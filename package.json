@@ -14,6 +14,7 @@
     "format:check": "prettier --check src tests tools \"*.{ts,js,json}\"",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
+    "assets:register": "node tools/asset-register.mjs",
     "validate:assets": "node tools/validate-assets.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run validate:assets && npm run build"
   },

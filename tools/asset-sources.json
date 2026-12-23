@@ -1,0 +1,497 @@
+{
+  "note": "Quelle der Wahrheit fuer Herkunft und Lizenz. docs/ASSET_LICENSES.md und public/assets/manifest.json werden daraus erzeugt: npm run assets:register",
+  "polyhaven": {
+    "license": "CC0-1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "changes": "Auf 512 bis 1024 px verkleinert, nach WebP gewandelt, Farbwerte teils vereinheitlicht (tools/asset-pipeline/06_textures.py); Modelle vereinfacht, Meshopt-komprimiert (07_models.mjs)",
+    "textures": {
+      "asphalt_02": {
+        "name": "Asphalt 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/asphalt_02"
+      },
+      "asphalt_snow": {
+        "name": "Asphalt Snow",
+        "authors": ["eye-candy.xyz"],
+        "url": "https://polyhaven.com/a/asphalt_snow"
+      },
+      "blue_plaster_weathered": {
+        "name": "Blue Plaster Weathered",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/blue_plaster_weathered"
+      },
+      "box_profile_metal_sheet": {
+        "name": "Box Profile Metal Sheet",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/box_profile_metal_sheet"
+      },
+      "brick_wall_001": {
+        "name": "Brick Wall 001",
+        "authors": ["Dimitrios Savva", "Rob Tuytel"],
+        "url": "https://polyhaven.com/a/brick_wall_001"
+      },
+      "brown_mud_02": {
+        "name": "Brown Mud 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/brown_mud_02"
+      },
+      "cobblestone_floor_04": {
+        "name": "Cobblestone Floor 04",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/cobblestone_floor_04"
+      },
+      "concrete_floor_worn_001": {
+        "name": "Concrete Floor Worn 001",
+        "authors": ["Dimitrios Savva", "Rico Cilliers"],
+        "url": "https://polyhaven.com/a/concrete_floor_worn_001"
+      },
+      "concrete_panels": {
+        "name": "Concrete Panels",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/concrete_panels"
+      },
+      "concrete_pavers": {
+        "name": "Concrete Pavers",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/concrete_pavers"
+      },
+      "concrete_wall_006": {
+        "name": "Concrete Wall 006",
+        "authors": ["Charlotte Baglioni", "Dario Barresi"],
+        "url": "https://polyhaven.com/a/concrete_wall_006"
+      },
+      "dark_wood": {
+        "name": "Dark Wood",
+        "authors": ["Dario Barresi", "Dimitrios Savva", "Rico Cilliers"],
+        "url": "https://polyhaven.com/a/dark_wood"
+      },
+      "fabric_leather_01": {
+        "name": "Fabric Leather 01",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/fabric_leather_01"
+      },
+      "floor_tiles_06": {
+        "name": "Floor Tiles 06",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/floor_tiles_06"
+      },
+      "granite_tile": {
+        "name": "Granite Tile",
+        "authors": ["Charlotte Baglioni"],
+        "url": "https://polyhaven.com/a/granite_tile"
+      },
+      "granite_wall": {
+        "name": "Granite Wall",
+        "authors": ["Dimitrios Savva"],
+        "url": "https://polyhaven.com/a/granite_wall"
+      },
+      "gravel_floor": {
+        "name": "Gravel Floor",
+        "authors": ["Jenelle van Heerden", "Matterfield"],
+        "url": "https://polyhaven.com/a/gravel_floor"
+      },
+      "green_metal_rust": {
+        "name": "Green Metal Rust",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/green_metal_rust"
+      },
+      "grey_plaster_02": {
+        "name": "Grey Plaster 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/grey_plaster_02"
+      },
+      "grey_roof_01": {
+        "name": "Grey Roof 01",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/grey_roof_01"
+      },
+      "large_sandstone_blocks": {
+        "name": "Large Sandstone Blocks",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/large_sandstone_blocks"
+      },
+      "long_white_tiles": {
+        "name": "Long White Tiles",
+        "authors": ["Jenelle van Heerden", "Sergej Majboroda"],
+        "url": "https://polyhaven.com/a/long_white_tiles"
+      },
+      "marble_01": {
+        "name": "Marble 01",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/marble_01"
+      },
+      "metal_plate": {
+        "name": "Metal Plate",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/metal_plate"
+      },
+      "old_linoleum_flooring_01": {
+        "name": "Old Linoleum Flooring 01",
+        "authors": ["Charlotte Baglioni"],
+        "url": "https://polyhaven.com/a/old_linoleum_flooring_01"
+      },
+      "painted_plaster_wall": {
+        "name": "Painted Plaster Wall",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/painted_plaster_wall"
+      },
+      "peeling_painted_wall": {
+        "name": "Peeling Painted Wall",
+        "authors": ["Dimitrios Savva"],
+        "url": "https://polyhaven.com/a/peeling_painted_wall"
+      },
+      "plastered_wall_02": {
+        "name": "Plastered Wall 02",
+        "authors": ["Charlotte Baglioni"],
+        "url": "https://polyhaven.com/a/plastered_wall_02"
+      },
+      "poly_wool_herringbone": {
+        "name": "Poly Wool Herringbone",
+        "authors": ["Rico Cilliers", "colormass"],
+        "url": "https://polyhaven.com/a/poly_wool_herringbone"
+      },
+      "red_brick_03": {
+        "name": "Red Brick 03",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/red_brick_03"
+      },
+      "rough_concrete": {
+        "name": "Rough Concrete",
+        "authors": ["Dimitrios Savva"],
+        "url": "https://polyhaven.com/a/rough_concrete"
+      },
+      "rusty_corrugated_iron": {
+        "name": "Rusty Corrugated Iron",
+        "authors": ["Charlotte Baglioni"],
+        "url": "https://polyhaven.com/a/rusty_corrugated_iron"
+      },
+      "rusty_metal_02": {
+        "name": "Rusty Metal 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/rusty_metal_02"
+      },
+      "rusty_painted_metal": {
+        "name": "Rusty Painted Metal",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/rusty_painted_metal"
+      },
+      "snow_02": {
+        "name": "Snow 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/snow_02"
+      },
+      "snow_03": {
+        "name": "Snow 03",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/snow_03"
+      },
+      "snow_field_aerial": {
+        "name": "Snow Field Aerial",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/snow_field_aerial"
+      },
+      "square_concrete_pavers": {
+        "name": "Square Concrete Pavers",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/square_concrete_pavers"
+      },
+      "terrazzo_tiles": {
+        "name": "Terrazzo Tiles",
+        "authors": ["Amal Kumar"],
+        "url": "https://polyhaven.com/a/terrazzo_tiles"
+      },
+      "white_bricks": {
+        "name": "White Bricks",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/white_bricks"
+      },
+      "wood_floor_worn": {
+        "name": "Wood Floor Worn",
+        "authors": ["Dimitrios Savva"],
+        "url": "https://polyhaven.com/a/wood_floor_worn"
+      },
+      "wood_peeling_paint_weathered": {
+        "name": "Wood Peeling Paint Weathered",
+        "authors": ["Dimitrios Savva", "Rob Tuytel"],
+        "url": "https://polyhaven.com/a/wood_peeling_paint_weathered"
+      },
+      "wood_planks_grey": {
+        "name": "Wood Planks Grey",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/wood_planks_grey"
+      },
+      "wool_boucle": {
+        "name": "Wool Boucle",
+        "authors": ["Rico Cilliers", "colormass"],
+        "url": "https://polyhaven.com/a/wool_boucle"
+      },
+      "worn_plaster_wall": {
+        "name": "Worn Plaster Wall",
+        "authors": ["Dimitrios Savva"],
+        "url": "https://polyhaven.com/a/worn_plaster_wall"
+      },
+      "yellow_plaster_02": {
+        "name": "Yellow Plaster 02",
+        "authors": ["Rob Tuytel"],
+        "url": "https://polyhaven.com/a/yellow_plaster_02"
+      }
+    },
+    "props": {
+      "Barrel_01": {
+        "name": "Barrel_01",
+        "authors": ["Jorge Camacho"],
+        "url": "https://polyhaven.com/a/Barrel_01"
+      },
+      "CashRegister_01": {
+        "name": "Cash Register 01",
+        "authors": ["Joe Seabuhr"],
+        "url": "https://polyhaven.com/a/CashRegister_01"
+      },
+      "GreenChair_01": {
+        "name": "Green Chair 01",
+        "authors": ["Kirill Sannikov"],
+        "url": "https://polyhaven.com/a/GreenChair_01"
+      },
+      "Shelf_01": {
+        "name": "Shelf 01",
+        "authors": ["Gabriel Radić"],
+        "url": "https://polyhaven.com/a/Shelf_01"
+      },
+      "Television_01": {
+        "name": "Television 01",
+        "authors": ["Gabriel Radić"],
+        "url": "https://polyhaven.com/a/Television_01"
+      },
+      "WoodenTable_01": {
+        "name": "Wooden Table 01",
+        "authors": ["Ethan Place"],
+        "url": "https://polyhaven.com/a/WoodenTable_01"
+      },
+      "bench_vice_01": {
+        "name": "Bench Vice 01",
+        "authors": ["Antanas Kep", "Yann Kervran"],
+        "url": "https://polyhaven.com/a/bench_vice_01"
+      },
+      "covered_car": {
+        "name": "Covered Car",
+        "authors": ["MP"],
+        "url": "https://polyhaven.com/a/covered_car"
+      },
+      "hand_truck": {
+        "name": "Hand Truck",
+        "authors": ["Mutanzom3D"],
+        "url": "https://polyhaven.com/a/hand_truck"
+      },
+      "hanging_industrial_lamp": {
+        "name": "Hanging Industrial Lamp",
+        "authors": ["Kuutti Siitonen"],
+        "url": "https://polyhaven.com/a/hanging_industrial_lamp"
+      },
+      "lifebuoy": {
+        "name": "Lifebuoy",
+        "authors": ["Hank Kaamura"],
+        "url": "https://polyhaven.com/a/lifebuoy"
+      },
+      "marble_bust_01": {
+        "name": "Marble Bust 01",
+        "authors": ["Rico Cilliers"],
+        "url": "https://polyhaven.com/a/marble_bust_01"
+      },
+      "metal_jug": {
+        "name": "Metal Jug",
+        "authors": ["Anzor Lezhava"],
+        "url": "https://polyhaven.com/a/metal_jug"
+      },
+      "metal_office_desk": {
+        "name": "Metal Office Desk",
+        "authors": ["Ulan Cabanilla"],
+        "url": "https://polyhaven.com/a/metal_office_desk"
+      },
+      "metal_trash_can": {
+        "name": "Metal Trash Can",
+        "authors": ["GurJas Studios"],
+        "url": "https://polyhaven.com/a/metal_trash_can"
+      },
+      "ocean_buoy": {
+        "name": "Ocean Buoy",
+        "authors": ["Mateusz Sadek"],
+        "url": "https://polyhaven.com/a/ocean_buoy"
+      },
+      "old_bed_frame": {
+        "name": "Old Bed Frame",
+        "authors": ["Luca B"],
+        "url": "https://polyhaven.com/a/old_bed_frame"
+      },
+      "old_drill_press": {
+        "name": "Old Drill Press",
+        "authors": ["Harsh Vardhan Singh"],
+        "url": "https://polyhaven.com/a/old_drill_press"
+      },
+      "old_military_crate": {
+        "name": "Old Military Crate",
+        "authors": ["Jack Mavar"],
+        "url": "https://polyhaven.com/a/old_military_crate"
+      },
+      "old_tyre": {
+        "name": "Old Tyre",
+        "authors": ["MP"],
+        "url": "https://polyhaven.com/a/old_tyre"
+      },
+      "painted_wooden_bench": {
+        "name": "Painted Wooden Bench",
+        "authors": ["Kirill Sannikov"],
+        "url": "https://polyhaven.com/a/painted_wooden_bench"
+      },
+      "painted_wooden_cabinet": {
+        "name": "Painted Wooden Cabinet",
+        "authors": ["Kirill Sannikov"],
+        "url": "https://polyhaven.com/a/painted_wooden_cabinet"
+      },
+      "painted_wooden_chair_01": {
+        "name": "Painted Wooden Chair 01",
+        "authors": ["Kuutti Siitonen"],
+        "url": "https://polyhaven.com/a/painted_wooden_chair_01"
+      },
+      "power_box_01": {
+        "name": "Power Box 01",
+        "authors": ["Rico Cilliers", "Yann Kervran"],
+        "url": "https://polyhaven.com/a/power_box_01"
+      },
+      "russian_food_cans_01": {
+        "name": "Russian Food Cans 01",
+        "authors": ["Kosan Aziz"],
+        "url": "https://polyhaven.com/a/russian_food_cans_01"
+      },
+      "rusted_spade_01": {
+        "name": "Rusted Spade 01",
+        "authors": ["Blemonade"],
+        "url": "https://polyhaven.com/a/rusted_spade_01"
+      },
+      "sofa_02": {
+        "name": "Sofa 02",
+        "authors": ["Kirill Sannikov"],
+        "url": "https://polyhaven.com/a/sofa_02"
+      },
+      "steel_frame_shelves_01": {
+        "name": "Steel Frame Shelves 01",
+        "authors": ["James Ray Cock"],
+        "url": "https://polyhaven.com/a/steel_frame_shelves_01"
+      },
+      "utility_box_01": {
+        "name": "Utility Box 01",
+        "authors": ["James Ray Cock"],
+        "url": "https://polyhaven.com/a/utility_box_01"
+      },
+      "vintage_radio_transceiver": {
+        "name": "Vintage Radio Transceiver",
+        "authors": ["Mateusz Sadek"],
+        "url": "https://polyhaven.com/a/vintage_radio_transceiver"
+      },
+      "wall_clock": {
+        "name": "Wall Clock",
+        "authors": ["PierreB3D"],
+        "url": "https://polyhaven.com/a/wall_clock"
+      },
+      "wooden_bookshelf_worn": {
+        "name": "Wooden Bookshelf Worn",
+        "authors": ["Ulan Cabanilla"],
+        "url": "https://polyhaven.com/a/wooden_bookshelf_worn"
+      },
+      "wooden_crate_01": {
+        "name": "Wooden Crate 01",
+        "authors": ["James Ray Cock"],
+        "url": "https://polyhaven.com/a/wooden_crate_01"
+      },
+      "wooden_ladder": {
+        "name": "Wooden Ladder",
+        "authors": ["Miroslav Turura"],
+        "url": "https://polyhaven.com/a/wooden_ladder"
+      }
+    }
+  },
+  "makehuman": {
+    "license": "CC0-1.0",
+    "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+    "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+    "tool": "MPFB 2.0.18 in Blender 4.2 LTS",
+    "files": {
+      "characters/militia.glb": "MakeHuman-Basisnetz, Kopfform, Kleidung, Muetze, Skelettgewichte und Gesichtsformen eigene Arbeit (01 bis 03, 07)",
+      "characters/citizen.glb": "wie oben, eigene Kleidung",
+      "textures/skin_militia.webp": "Hautbild old_lightskinned_male_diffuse, verkleinert",
+      "textures/skin_citizen.webp": "Hautbild middleage_lightskinned_male_diffuse, verkleinert"
+    }
+  },
+  "opengameart": [
+    {
+      "id": "42-snow-and-gravel-footsteps",
+      "url": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+      "author": "Corsica_S",
+      "license": "CC0-1.0",
+      "use": "Schritte auf Schnee und Kies"
+    },
+    {
+      "id": "fantozzis-footsteps-grasssand-stone",
+      "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "author": "Fantozzi",
+      "license": "CC0-1.0",
+      "use": "Schritte auf Stein"
+    },
+    {
+      "id": "metal-footsteps-on-concrete",
+      "url": "https://opengameart.org/content/metal-footsteps-on-concrete",
+      "author": "Thimras",
+      "license": "CC0-1.0",
+      "use": "Schritte des Verfolgers"
+    },
+    {
+      "id": "100-cc0-metal-and-wood-sfx",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "use": "Metall- und Holzgeraeusche"
+    },
+    {
+      "id": "door-open-door-close-set",
+      "url": "https://opengameart.org/content/door-open-door-close-set",
+      "author": "qubodup",
+      "license": "CC0-1.0",
+      "use": "Tueren"
+    },
+    {
+      "id": "storm-siren",
+      "url": "https://opengameart.org/content/storm-siren",
+      "author": "TinyWorlds",
+      "license": "CC0-1.0",
+      "use": "Sirenen"
+    }
+  ],
+  "own": {
+    "license": "Eigene Arbeit fuer dieses Projekt",
+    "items": [
+      ["models/statues/", "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"],
+      ["ui/", "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"],
+      [
+        "audio/mus_waltz.mp3",
+        "„Вальс полярной ночи“, Komposition Niklas Boketta, aus legacy/original-game.html uebertragen und neu instrumentiert"
+      ],
+      ["audio/mus_", "Musikflaechen, numerisch synthetisiert (08)"],
+      ["audio/amb_", "Umgebungsgeraeusche, synthetisiert (08)"],
+      [
+        "audio/vo_",
+        "Russische Durchsagen, eigener Text, Sprachsynthese espeak-ng (GPL-3.0-Werkzeug; Ausgabe ist frei nutzbar), bearbeitet"
+      ],
+      ["audio/wh_", "Gefluesterte Saetze, eigener Text, espeak-ng, bearbeitet"],
+      ["audio/sfx.flac", "Klangsammlung mit 91 Ausschnitten aus den genannten CC0-Sammlungen und eigener Synthese"],
+      ["audio/sfx.json", "Zeitmarken der Klangsammlung"],
+      ["audio/audio.json", "Metadaten und Untertiteltexte"],
+      ["audio/siren_far.mp3", "Sirene aus storm-siren (TinyWorlds, CC0), gefiltert und mit Hall versehen"],
+      ["audio/", "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"]
+    ]
+  },
+  "software": [
+    ["three.js 0.188", "MIT", "https://github.com/mrdoob/three.js"],
+    ["Oswald (Fontsource)", "OFL-1.1", "https://fontsource.org/fonts/oswald"],
+    ["PT Serif (Fontsource)", "OFL-1.1", "https://fontsource.org/fonts/pt-serif"],
+    ["PT Mono (Fontsource)", "OFL-1.1", "https://fontsource.org/fonts/pt-mono"]
+  ]
+}

@@ -248,6 +248,7 @@ export class Hud {
   private base: HTMLCanvasElement;
   private P: MapProjection;
   mapOpen = false;
+  /** Zuletzt gezeichnete Marker (IDs), fuer Tests der laufenden Aktualisierung. */ shown: string[] = [];
   inv: HTMLElement | null = null;
   private capT = 0;
   private cueT = 0;
@@ -436,7 +437,9 @@ export class Hud {
         g.setLineDash([]);
       }
     }
+    this.shown = [];
     for (const m of markers(s, this.P)) {
+      this.shown.push(m.id);
       if (m.kind === 'poster') this.poster(g, m.x, m.y, S * 0.019 * k * (1 + 0.1 * Math.sin(this.pulse * 3.2)), m.level - s.player.y);
       else if (m.kind === 'exit') {
         const r = S * 0.026 * k * (1 + 0.12 * Math.sin(this.pulse * 4));

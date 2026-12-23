@@ -47,7 +47,16 @@ export class Assets {
     let p = this.glb.get(path);
     if (!p) {
       const u = `${BASE}${path}.glb`;
-      p = this.track(u, () => this.loader.loadAsync(u)).then((g) => g.scene as THREE.Group);
+      p = this.track(u, () => this.loader.loadAsync(u)).then((g) => {
+        // Modelle bleiben ueber Kapitelwechsel im Speicher; die Szenenfreigabe laesst sie unangetastet.
+        g.scene.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          m.geometry.userData.cached = true;
+          for (const q of [m.material].flat()) q.userData.cached = true;
+        });
+        return g.scene as THREE.Group;
+      });
       this.glb.set(path, p);
     }
     return p;

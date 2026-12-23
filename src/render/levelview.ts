@@ -175,7 +175,7 @@ export class LevelView {
       sc = new THREE.Scene(),
       sk = makeSky(e);
     sc.add(sk);
-    this.env = this.own(pm.fromScene(sc, 0.03).texture);
+    this.env = this.own(pm.fromScene(sc, 0.03)).texture;
     pm.dispose();
     sk.geometry.dispose();
     (sk.material as THREE.Material).dispose();

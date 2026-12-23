@@ -29,6 +29,10 @@ export class Input {
   onBlur: () => void = () => {};
   capture: ((code: string) => void) | null = null;
   game = false;
+  /** Blickbewegung, die noch kein Simulationsschritt verarbeitet hat. */
+  get pendingLook(): readonly [number, number] {
+    return [this.lx, this.ly];
+  }
   private down = new Set<string>();
   private edge = new Set<Action>();
   private lx = 0;

@@ -116,7 +116,45 @@ export class GameView {
     this.enemy = new MilitiaView(m);
     this.scene.add(c.root, m.root);
   }
+  private prev = { x: 0, y: 0, z: 0, bob: 0, ex: 0, ey: 0, ez: 0, eyaw: 0 };
+  /** Vor jedem Simulationsschritt aufrufen: merkt den Stand fuer die Zwischenbildberechnung. */
+  snap(s: GameSession): void {
+    const p = s.player,
+      e = s.enemy;
+    Object.assign(this.prev, { x: p.x, y: p.vy, z: p.z, bob: p.bob, ex: e.x, ey: e.y, ez: e.z, eyaw: e.yaw });
+  }
+  /**
+   * Zeichnet zwischen zwei Simulationsschritten (60 Hz) weich, auch auf 120-Hz-Anzeigen. Der noch nicht verarbeitete
+   * Mausblick wird sofort gezeigt. Setzt die Werte nur fuer die Dauer von `draw`; die Simulation bleibt unberuehrt.
+   */
+  between(s: GameSession, a: number, look: readonly [number, number], draw: () => void): void {
+    const p = s.player,
+      e = s.enemy,
+      q = this.prev,
+      P = { x: p.x, vy: p.vy, z: p.z, bob: p.bob, yaw: p.yaw, pitch: p.pitch },
+      Q = { x: e.x, y: e.y, z: e.z, yaw: e.yaw };
+    if (Math.hypot(p.x - q.x, p.z - q.z) < 0.6 && Math.abs(p.vy - q.y) < 0.6) {
+      p.x = lerp(q.x, p.x, a);
+      p.vy = lerp(q.y, p.vy, a);
+      p.z = lerp(q.z, p.z, a);
+      p.bob = lerp(q.bob, p.bob, a);
+    }
+    if (Math.hypot(e.x - q.ex, e.z - q.ez) < 0.6) {
+      e.x = lerp(q.ex, e.x, a);
+      e.y = lerp(q.ey, e.y, a);
+      e.z = lerp(q.ez, e.z, a);
+      e.yaw = q.eyaw + angDiff(q.eyaw, e.yaw) * a;
+    }
+    if (s.hidden < 0) p.look(look[0], look[1]);
+    try {
+      draw();
+    } finally {
+      Object.assign(p, P);
+      Object.assign(e, Q);
+    }
+  }
   attach(s: GameSession): void {
+    this.snap(s);
     s.bus.on('stun', () => {
       this.flashV = 1;
       this.kick = 0.5;
@@ -144,7 +182,7 @@ export class GameView {
   aspect(w: number, h: number): void {
     this.cam.aspect = w / Math.max(1, h);
   }
-  /** Ein Bild. alpha: Interpolation entfaellt, da die Simulation mit 60 Hz und weicher Fusshoehe laeuft. */
+  /** Ein Bild; Zwischenstaende liefert between(). */
   update(dt: number, s: GameSession, o: { map: boolean; intro: number; paused: boolean }): void {
     this.t += dt;
     const p = s.player,
@@ -384,12 +422,20 @@ export class GameView {
     this.pipe.render(this.scene, this.cam);
   }
   dispose(): void {
+    // Alles, was nicht aus dem Modellspeicher stammt, gehoert dieser Szene (Skelette, Niederschlag, Handrequisiten).
+    this.scene.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (m.skeleton) m.skeleton.dispose();
+      if (m.geometry && !m.geometry.userData.cached) m.geometry.dispose();
+      if (m.material) for (const q of [m.material].flat()) if (!q.userData.cached) q.dispose();
+      const l = o as THREE.SpotLight;
+      if (l.isLight && l.castShadow) l.shadow.dispose();
+    });
     this.chars.forEach((c) => c.dispose());
     this.level.dispose();
     this.cookie.dispose();
     this.beamM.dispose();
     this.beam.geometry.dispose();
-    this.spot.shadow.map?.dispose();
     this.scene.clear();
   }
 }

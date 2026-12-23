@@ -96,7 +96,7 @@ export class Screens {
           },
           x.toUpperCase(),
         );
-        b.setAttribute('aria-label', x);
+        b.setAttribute('aria-label', { de: 'Deutsch', en: 'English', ru: 'Русский' }[x]);
         return b;
       }),
     );

@@ -1,0 +1,52 @@
+import { botUntil, expect, open, state, test, waitPlaying } from './game';
+
+/** Ganze Kampagne in zwei Haelften: jedes Kapitel wird durchgespielt und ueber die echte Schaltflaeche verlassen. */
+for (const [from, to] of [
+  [1, 5],
+  [6, 10],
+])
+  test(`Kampagne Kapitel ${from} bis ${to}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const done = Array.from({ length: from - 1 }, (_, i) => i + 1);
+    await open(page, {
+      seed: 2,
+      save: {
+        schemaVersion: 3,
+        unlocked: [...done, from],
+        completed: done,
+        current: from,
+        warned: true,
+        settings: { lang: 'de', difficulty: 'easy', quality: 'low' },
+      },
+    });
+    await page.getByRole('button', { name: from === 1 ? /Kapitel auswählen/ : /^Fortsetzen/ }).click();
+    if (from === 1) await page.locator('.card').first().click();
+    for (let n = from; n <= to; n++) {
+      await waitPlaying(page, n);
+      const s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+      expect([n, s.state, s.collected.length, s.errors, s.failed]).toEqual([
+        n,
+        n === 10 ? 'CAMPAIGN_COMPLETE' : 'CHAPTER_COMPLETE',
+        9,
+        [],
+        [],
+      ]);
+      await page.evaluate(() => window.__game.freeze(false));
+      if (n < to) await page.locator('.scr.end .btn.main').click();
+    }
+    if (to === 10) {
+      await page.locator('.scr.end .btn.main').click();
+      await expect(page.locator('.roll')).toBeVisible();
+      const save = await page.evaluate(
+        () => JSON.parse(localStorage.getItem('vorkuta1976.save')!) as { finished: boolean; completed: number[]; archive: string[] },
+      );
+      expect(save.finished).toBe(true);
+      expect(save.completed).toHaveLength(10);
+      expect(save.archive.filter((i) => Number(i.slice(1, 3)) >= from)).toHaveLength(45);
+    }
+    // Zurueck im Menue ist die Welt freigegeben; uebrig bleibt nur der Modellspeicher der gespielten Kapitel
+    // (eine einzige Stadt belegt rund 1000 Geometrien)
+    await page.evaluate(() => window.__game.app.toMenu());
+    await expect(page.locator('.menu')).toBeVisible();
+    expect((await state(page)).mem.geometries).toBeLessThan(200);
+  });

@@ -305,6 +305,8 @@ export class App {
       this.resize();
     }
   }
+  /** Nur im Testmodus: fester Startwert der Gegnerlogik (?test=1&seed=n). */
+  private readonly seed = Number(new URLSearchParams(location.search).get('seed')) || null;
   /** Profilwechsel wirkt sofort auf Aufloesung/Post; Geometrie und Licht beim naechsten Laden. */
   requality = false;
   // ---------------------------------------------------------------- Bildschirme
@@ -508,7 +510,7 @@ export class App {
   private newSession(cp: { collected: string[]; batteries: number[]; time: number } | null): void {
     const s = new GameSession(this.built!, {
       difficulty: this.settings.difficulty,
-      seed: this.test ? this.built!.def.seed : Date.now() & 0xffffff,
+      seed: this.test ? (this.seed ?? this.built!.def.seed) : Date.now() & 0xffffff,
       collected: cp?.collected,
       batteries: cp?.batteries,
     });
@@ -801,12 +803,16 @@ export class App {
       }
       const paused = this.state === 'PAUSED';
       if (this.session) {
-        if (!paused)
-          v.update(dt, s, {
-            map: this.hud?.mapOpen ?? false,
-            intro: this.state === 'INTRO' ? Math.max(0.001, this.introT / INTRO_TIME) : 0,
-            paused,
-          });
+        if (!paused) {
+          const draw = (): void =>
+            v.update(dt, s, {
+              map: this.hud?.mapOpen ?? false,
+              intro: this.state === 'INTRO' ? Math.max(0.001, this.introT / INTRO_TIME) : 0,
+              paused,
+            });
+          if (this.state === 'PLAYING') v.between(s, this.acc / STEP, this.input.pendingLook, draw);
+          else draw();
+        }
         if (!paused || this.frames % 6 === 0) v.render();
         this.hud?.update(paused ? 0 : dt, v.cam, this.input.device);
         this.dir?.update(dt, paused);
@@ -817,6 +823,7 @@ export class App {
     this.gl.tris = this.r.info.render.triangles;
   }
   private tick(f: InputFrame): void {
+    if (this.session) this.view?.snap(this.session);
     this.session?.tick(STEP, this.bot && this.state === 'PLAYING' ? this.bot.step() : f);
   }
   /** Lernweg in Kapitel 1: umsehen, Licht, Karte. */
@@ -858,6 +865,8 @@ export class App {
       cooldown: this.session?.light.cooldown ?? 0,
       hidden: this.session?.hidden ?? -1,
       exit: this.session?.exitOpen ?? false,
+      light: this.session?.light.on ?? false,
+      map: this.hud?.mapOpen ? [...this.hud.shown] : null,
       time: this.session?.time ?? 0,
       x: this.session?.player.x,
       y: this.session?.player.y,
@@ -875,22 +884,26 @@ export class App {
     },
     bot: (on: boolean, fight = true) => {
       if (on && this.session) {
-        this.bot = new Bot(this.session);
+        this.bot = this.bot?.s === this.session ? this.bot : new Bot(this.session);
         this.bot.fight = fight;
       } else this.bot = null;
     },
-    /** n Simulationsschritte ohne Rendern, dann ein echtes Bild. */
-    step: (n: number, f: Partial<InputFrame> = {}) => {
+    /** n Simulationsschritte ohne Rendern, dann auf Wunsch ein echtes Bild. */
+    step: (n: number, f: Partial<InputFrame> = {}, draw = true) => {
+      const was = this.stepping;
       this.stepping = true;
       for (let i = 0; i < n && (this.state === 'PLAYING' || this.state === 'CAPTURE'); i++) {
         this.tick({ ...NO_INPUT, ...f, ...(i ? { interact: false, light: false, stun: false } : {}) });
       }
-      if (this.session && this.view)
+      if (draw && this.session && this.view) {
         for (let i = 0; i < 4; i++) this.view.update(0.05, this.session, { map: this.hud?.mapOpen ?? false, intro: 0, paused: false });
-      this.r.info.reset();
-      this.view?.render();
-      this.hud?.update(0.05, this.view!.cam, this.input.device);
-      this.stepping = false;
+        this.r.info.reset();
+        this.view.render();
+        this.gl.calls = this.r.info.render.calls;
+        this.gl.tris = this.r.info.render.triangles;
+        this.hud?.update(0.05, this.view.cam, this.input.device);
+      }
+      this.stepping = was;
       return this.api.state();
     },
     freeze: (v: boolean) => {
