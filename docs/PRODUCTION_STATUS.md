@@ -8,6 +8,14 @@ Stand: 23. Dezember 2026 · Version 0.9.0 · Zweig `claude/modest-wozniak-1sgyq0
 
 Alle zehn Kapitel sind von Anfang bis Ende spielbar, mit 90 erreichbaren Plakaten, Verfolger, Karte, Schränken, Speichern und Finale. Nicht geprüft sind echte Macs, echte Controller, echte Grafikkarten und der Klang mit menschlichen Ohren. Deshalb heißt der Stand 0.9.0 und nicht 1.0.
 
+## Aktuelles Ziel
+
+Vorgabe von Niklas Boketta nach Version 0.9.0:
+
+- Das Spiel ist **vorerst nur für ihn selbst**. Keine Veröffentlichung, GitHub Pages bleibt aus.
+- Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
+- Es bleibt ein Einzelspieler-Spiel. Mehrspieler ist kein Thema dieser Phase.
+
 ## Definition of Done
 
 | Punkt (P0) | Stand | Nachweis |
@@ -98,11 +106,16 @@ Leningrad, Wolgograd und Swerdlowsk sind auf „Standard“ deutlich härter als
 
 ## Nächste Schritte
 
-1. Testplan aus [SPIELANLEITUNG.md](SPIELANLEITUNG.md) auf einem Mac durchgehen und Befunde notieren.
-2. Logo nach `assets/branding/` hochladen.
-3. GitHub Pages aktivieren.
-4. Leningrad, Wolgograd und Swerdlowsk nach echtem Spieltest nachjustieren.
-5. Stimmen auf Wunsch durch echte Aufnahmen ersetzen.
+1. Private Vorschau auf dem Mac öffnen und prüfen, ob ein Kapitel startet.
+2. Alle zehn Kapitel durchspielen, am besten auf „Erkundung“. Befunde hier unter „Rückmeldungen“ eintragen.
+3. Rückmeldungen abarbeiten.
+4. Logo nach `assets/branding/` hochladen.
+5. Leningrad, Wolgograd und Swerdlowsk nach dem Spieltest nachjustieren.
+6. Später und nur auf Wunsch: GitHub Pages aktivieren.
+
+## Rückmeldungen
+
+Noch keine.
 
 ## Prompt zum Fortsetzen
 
