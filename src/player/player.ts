@@ -23,7 +23,7 @@ export class Player {
     if (d < 1e-4) this.stride = Math.min(this.stride, st * 0.6); if (this.stride >= st) { this.stride -= st; return true; } return false;
   }
   private tryMove(dx: number, dz: number, w: CollisionWorld): boolean {
-    if (Math.abs(dx) + Math.abs(dz) < 1e-7) return true; const p = w.resolve(this.x + dx, this.z + dz, RADIUS, this.y, this.height), g = w.ground(p.x, p.z, this.y); if (g.y < this.y - MAX_DROP || g.y > this.y + 0.5) return false;
+    if (Math.abs(dx) + Math.abs(dz) < 1e-7) return true; const p = w.resolve(this.x + dx, this.z + dz, RADIUS, this.y, this.height), g = w.ground(p.x, p.z, this.y); if (g.y < this.y - MAX_DROP || g.y > this.y + 0.5) return false; const l = Math.hypot(dx, dz) || 1, q = w.ground(p.x + (dx / l) * 0.42, p.z + (dz / l) * 0.42, g.y); if (q.y < g.y - 0.58 || (q.zone === 0 && w.height(p.x + (dx / l) * 0.42, p.z + (dz / l) * 0.42) > g.y + 0.5 && q.y < g.y + 0.02 && q.y > g.y - 0.02 && g.zone === 0 && w.height(p.x, p.z) >= g.y - 0.03)) return false;
     if (Math.hypot(p.x - this.x, p.z - this.z) > Math.hypot(dx, dz) + 0.25) return false; this.x = p.x; this.z = p.z; this.y = g.y; this.surface = g.surface; this.zone = g.zone; return true;
   }
 }

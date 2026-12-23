@@ -4,5 +4,12 @@ const E = (num: number, slug: string, de: string, en: string, ru: string, load: 
 /** Reihenfolge der Kampagne. Jede Stadt ist ein eigener, dynamisch geladener Chunk. */
 export const LEVELS: LevelEntry[] = [
   E(1, '01-vorkuta', 'Workuta', 'Vorkuta', 'Воркута', () => import('./01-vorkuta/level').then((m) => m.level)),
+  E(2, '02-norilsk', 'Norilsk', 'Norilsk', 'Норильск', () => import('./02-norilsk/level').then((m) => m.level)),
+  E(3, '03-murmansk', 'Murmansk', 'Murmansk', 'Мурманск', () => import('./03-murmansk/level').then((m) => m.level)),
+  E(4, '04-leningrad', 'Leningrad', 'Leningrad', 'Ленинград', () => import('./04-leningrad/level').then((m) => m.level)),
+  E(5, '05-volgograd', 'Wolgograd', 'Volgograd', 'Волгоград', () => import('./05-volgograd/level').then((m) => m.level)),
+  E(6, '06-sverdlovsk', 'Swerdlowsk', 'Sverdlovsk', 'Свердловск', () => import('./06-sverdlovsk/level').then((m) => m.level)),
+  E(7, '07-novosibirsk', 'Nowosibirsk', 'Novosibirsk', 'Новосибирск', () => import('./07-novosibirsk/level').then((m) => m.level)),
+  E(8, '08-magadan', 'Magadan', 'Magadan', 'Магадан', () => import('./08-magadan/level').then((m) => m.level)),
 ];
 export const LEVEL_COUNT = 10;

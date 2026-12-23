@@ -81,10 +81,10 @@ export class CollisionWorld {
   }
   /** Freie Sichtlinie? `ignore` blendet Kaesten mit diesem Tag aus (z. B. den angesehenen Schrank). */
   los(ax: number, ay: number, az: number, bx: number, by: number, bz: number, ignore = '', solidOnly = true): boolean {
-    const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(len / (CELL * 0.5))); const seen = new Set<Box>();
+    const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(len / (CELL * 0.5))); const seen = new Set<Box>(), under = ay < this.height(ax, az) - 0.5 || by < this.height(bx, bz) - 0.5;
     for (let i = 0; i <= n; i++) {
       const t = i / n, px = ax + dx * t, pz = az + dz * t;
-      if (i > 0 && i < n && this.height(px, pz) > ay + dy * t + 0.05) return false;
+      if (!under && i > 0 && i < n && this.height(px, pz) > ay + dy * t + 0.05) return false;
       for (const b of this.near(this.bh, px, pz) as readonly Box[]) {
         if (!b.on || (solidOnly && b.see) || seen.has(b) || (ignore && b.tag === ignore)) continue; seen.add(b);
         if (segBox(b, ax, ay, az, dx, dy, dz)) return false;

@@ -36,9 +36,9 @@ export class WorldBuilder {
   paths: PathDef[] = []; plazas: { pts: [number, number][]; kind: PathDef['kind'] }[] = []; roofs: { x: number; z: number; hx: number; hz: number; c: number; s: number; y: number }[] = [];
   flats: { x: number; z: number; hx: number; hz: number; c: number; s: number; y: number; m: number }[] = [];
   spawn: Node3 = { x: 0, y: 0, z: 0, yaw: 0 }; exit = { x: 0, y: 0, z: 0, r: 2.4 }; patrol: Node3[] = []; batteries: Node3[] = []; watch: Node3[] = []; animated: { kind: 'flag' | 'banner' | 'swing' | 'crane'; m: number[]; w: number; h: number; text?: string }[] = [];
-  zone = 0; mask!: GroundMask; hgrid!: { n: number; cell: number; x0: number; data: Float32Array };
+  holes: { x0: number; x1: number; z0: number; z1: number }[] = []; zone = 0; mask!: GroundMask; hgrid!: { n: number; cell: number; x0: number; data: Float32Array };
   constructor(readonly terrain: TerrainOpt, seed: number) {
-    this.r = rng(seed); const h = terrain.half; this.col = new CollisionWorld((x, z) => this.hgrid ? this.sampleH(x, z) : this.rawHeight(x, z), (x, z) => this.surfaceAt(x, z), { x0: -h, x1: h, z0: -h, z1: h });
+    this.r = rng(seed); const h = terrain.half; this.col = new CollisionWorld((x, z) => { for (const q of this.holes) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return -30; return this.hgrid ? this.sampleH(x, z) : this.rawHeight(x, z); }, (x, z) => this.surfaceAt(x, z), { x0: -h, x1: h, z0: -h, z1: h });
   }
   frame(x: number, z: number, yaw = 0, y?: number): Frame { return new Frame(x, y ?? this.baseH(x, z), z, yaw); }
   // ---------------------------------------------------------------- Zonen / Innenraeume

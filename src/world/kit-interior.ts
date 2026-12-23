@@ -28,7 +28,7 @@ export function floorPlan(b: WorldBuilder, f: Frame, fp: { w: number; d: number;
       if (!r.noFloor) { const m = own.floor ?? 'lino'; b.quad(f, m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tint: [0.9, 0.9, 0.9] }); }
       if (!r.noCeil) b.quad(f, 'plaster2', [x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], { tint: [0.62, 0.62, 0.6] });
     }
-    for (const r of all) { if (r.noFloor) continue; const own = r.g ? rooms[0] : r; b.walk(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0 + 0.02, r.z1 - r.z0 + 0.02, y, y, def(own.floor ?? 'lino').surf ?? 'concrete'); }
+    for (const r of all) { if (r.noFloor) continue; const own = r.g ? rooms[0] : r; b.walk(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0 + 0.02, r.z1 - r.z0 + 0.02, y, y, def(own.floor ?? 'lino').surf ?? 'concrete'); if (y > 0.4) b.solid(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, -1.5, y - 0.04, { see: true }); }
     if (o.lamps !== false) for (const r of rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.max(1, Math.round(Math.max(w, d) / 6.5)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, lx = w > d ? r.x0 + w * t : (r.x0 + r.x1) / 2, lz = w > d ? (r.z0 + r.z1) / 2 : r.z0 + d * t; ceilingLamp(b, f, lx, y + r.h, lz, o.light ?? [1, 0.78, 0.5], (o.int ?? 1) * 7); } }
   });
   for (const g of gaps) if (g.door) { const alongX = g.x1 - g.x0 >= g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2; b.door(f, cx, y, cz, alongX ? 0 : Math.PI / 2, alongX ? g.x1 - g.x0 : g.z1 - g.z0, g.h ?? 2.15, g.door, { double: g.double }); }
