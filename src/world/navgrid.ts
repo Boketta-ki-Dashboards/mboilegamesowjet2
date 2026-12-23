@@ -1,7 +1,13 @@
 import { CollisionWorld, MAX_DROP } from './collision';
 
-export interface NavPoint { x: number; y: number; z: number; door: number }
-const DX = [1, 0, -1, 0, 1, -1, -1, 1], DZ = [0, 1, 0, -1, 1, 1, -1, -1];
+export interface NavPoint {
+  x: number;
+  y: number;
+  z: number;
+  door: number;
+}
+const DX = [1, 0, -1, 0, 1, -1, -1, 1],
+  DZ = [0, 1, 0, -1, 1, 1, -1, -1];
 const K = (ix: number, iz: number): number => (ix + 4096) * 8192 + (iz + 4096);
 
 /**
@@ -9,85 +15,254 @@ const K = (ix: number, iz: number): number => (ix + 4096) * 8192 + (iz + 4096);
  * Was hier nicht enthalten ist, ist zu Fuss nicht erreichbar -> Grundlage des LevelValidators.
  */
 export class NavGrid {
-  readonly x: number[] = []; readonly y: number[] = []; readonly z: number[] = []; readonly door: number[] = []; readonly zone: number[] = [];
-  readonly link: number[] = []; readonly tight: number[] = [];
+  readonly x: number[] = [];
+  readonly y: number[] = [];
+  readonly z: number[] = [];
+  readonly door: number[] = [];
+  readonly zone: number[] = [];
+  readonly link: number[] = [];
+  readonly tight: number[] = [];
   private cells = new Map<number, number[]>();
-  private g!: Float32Array; private f!: Float32Array; private from!: Int32Array; private mark!: Int32Array; private run = 0; private heap: number[] = [];
-  constructor(private w: CollisionWorld, seeds: { x: number; y: number; z: number }[], readonly cell = 0.5, readonly radius = 0.3) {
+  private g!: Float32Array;
+  private f!: Float32Array;
+  private from!: Int32Array;
+  private mark!: Int32Array;
+  private run = 0;
+  private heap: number[] = [];
+  constructor(
+    private w: CollisionWorld,
+    seeds: { x: number; y: number; z: number }[],
+    readonly cell = 0.5,
+    readonly radius = 0.3,
+  ) {
     for (const s of seeds) this.seed(s.x, s.y, s.z);
     for (let i = 0; i < this.x.length; i++) this.expand(i);
-    const n = this.x.length; this.g = new Float32Array(n); this.f = new Float32Array(n); this.from = new Int32Array(n); this.mark = new Int32Array(n);
+    const n = this.x.length;
+    this.g = new Float32Array(n);
+    this.f = new Float32Array(n);
+    this.from = new Int32Array(n);
+    this.mark = new Int32Array(n);
     // Wandnaehe leicht verteuern, damit Wege mittig verlaufen
-    for (let i = 0; i < n; i++) { let c = 0; for (let k = 0; k < 8; k++) if (this.link[i * 8 + k] < 0) c++; this.tight.push(c ? 1.55 : 1); }
+    for (let i = 0; i < n; i++) {
+      let c = 0;
+      for (let k = 0; k < 8; k++) if (this.link[i * 8 + k] < 0) c++;
+      this.tight.push(c ? 1.55 : 1);
+    }
   }
-  get size(): number { return this.x.length; }
+  get size(): number {
+    return this.x.length;
+  }
   private seed(x: number, y: number, z: number): void {
-    const ix = Math.round(x / this.cell), iz = Math.round(z / this.cell);
-    for (let r = 0; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && this.node(ix + a, iz + b, y, true) >= 0) return;
+    const ix = Math.round(x / this.cell),
+      iz = Math.round(z / this.cell);
+    for (let r = 0; r < 5; r++)
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && this.node(ix + a, iz + b, y, true) >= 0) return;
   }
   private node(ix: number, iz: number, y: number, up = false): number {
-    const a = this.cells.get(K(ix, iz)); if (a) for (const n of a) if (Math.abs(this.y[n] - y) < 0.62) return n;
-    const x = ix * this.cell, z = iz * this.cell, g = this.w.ground(x, z, y, up ? 1 : undefined); if (g.y > y + (up ? 1 : 0.47) || g.y < y - MAX_DROP * 0.72) return -1;
+    const a = this.cells.get(K(ix, iz));
+    if (a) for (const n of a) if (Math.abs(this.y[n] - y) < 0.62) return n;
+    const x = ix * this.cell,
+      z = iz * this.cell,
+      g = this.w.ground(x, z, y, up ? 1 : undefined);
+    if (g.y > y + (up ? 1 : 0.47) || g.y < y - MAX_DROP * 0.72) return -1;
     if (a) for (const n of a) if (Math.abs(this.y[n] - g.y) < 0.3) return n;
-    const c = this.w.clear(x, z, this.radius, g.y); if (!c.ok) return -1;
-    const id = this.x.length; this.x.push(x); this.y.push(g.y); this.z.push(z); this.door.push(c.door); this.zone.push(g.zone); for (let k = 0; k < 8; k++) this.link.push(-1);
-    if (a) a.push(id); else this.cells.set(K(ix, iz), [id]); return id;
+    const c = this.w.clear(x, z, this.radius, g.y);
+    if (!c.ok) return -1;
+    const id = this.x.length;
+    this.x.push(x);
+    this.y.push(g.y);
+    this.z.push(z);
+    this.door.push(c.door);
+    this.zone.push(g.zone);
+    for (let k = 0; k < 8; k++) this.link.push(-1);
+    if (a) a.push(id);
+    else this.cells.set(K(ix, iz), [id]);
+    return id;
   }
   private expand(i: number): void {
-    const ix = Math.round(this.x[i] / this.cell), iz = Math.round(this.z[i] / this.cell), y = this.y[i], o = i * 8;
-    for (let k = 0; k < 4; k++) { const n = this.node(ix + DX[k], iz + DZ[k], y); if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n; }
-    for (let k = 4; k < 8; k++) { const a = k - 4, b = (k - 3) % 4; if (this.link[o + a] < 0 || this.link[o + b] < 0) continue; const n = this.node(ix + DX[k], iz + DZ[k], y); if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n; }
+    const ix = Math.round(this.x[i] / this.cell),
+      iz = Math.round(this.z[i] / this.cell),
+      y = this.y[i],
+      o = i * 8;
+    for (let k = 0; k < 4; k++) {
+      const n = this.node(ix + DX[k], iz + DZ[k], y);
+      if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n;
+    }
+    for (let k = 4; k < 8; k++) {
+      const a = k - 4,
+        b = (k - 3) % 4;
+      if (this.link[o + a] < 0 || this.link[o + b] < 0) continue;
+      const n = this.node(ix + DX[k], iz + DZ[k], y);
+      if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n;
+    }
   }
   nearest(x: number, y: number, z: number, max = 3): number {
-    const ix = Math.round(x / this.cell), iz = Math.round(z / this.cell), R = Math.ceil(max / this.cell); let best = -1, bd = Infinity;
+    const ix = Math.round(x / this.cell),
+      iz = Math.round(z / this.cell),
+      R = Math.ceil(max / this.cell);
+    let best = -1,
+      bd = Infinity;
     for (let r = 0; r <= R; r++) {
       if (best >= 0 && (r - 1) * this.cell > Math.sqrt(bd)) break;
-      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
-        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = this.cells.get(K(ix + a, iz + b)); if (!c) continue;
-        for (const n of c) { const dy = Math.abs(this.y[n] - y); if (dy > 1.3) continue; const d = (this.x[n] - x) ** 2 + (this.z[n] - z) ** 2 + dy * dy * 4; if (d < bd) { bd = d; best = n; } }
-      }
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++) {
+          if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+          const c = this.cells.get(K(ix + a, iz + b));
+          if (!c) continue;
+          for (const n of c) {
+            const dy = Math.abs(this.y[n] - y);
+            if (dy > 1.3) continue;
+            const d = (this.x[n] - x) ** 2 + (this.z[n] - z) ** 2 + dy * dy * 4;
+            if (d < bd) {
+              bd = d;
+              best = n;
+            }
+          }
+        }
     }
     return best;
   }
   /** A*; liefert geglaettete Wegpunkte inkl. Ziel oder null. */
-  path(ax: number, ay: number, az: number, bx: number, by: number, bz: number, limit = 60000, jitter?: (n: number) => number): NavPoint[] | null {
-    const s = this.nearest(ax, ay, az), t = this.nearest(bx, by, bz); if (s < 0 || t < 0) return null; const raw = this.search(s, t, limit, jitter); if (!raw) return null; return this.pull(raw);
+  path(
+    ax: number,
+    ay: number,
+    az: number,
+    bx: number,
+    by: number,
+    bz: number,
+    limit = 60000,
+    jitter?: (n: number) => number,
+  ): NavPoint[] | null {
+    const s = this.nearest(ax, ay, az),
+      t = this.nearest(bx, by, bz);
+    if (s < 0 || t < 0) return null;
+    const raw = this.search(s, t, limit, jitter);
+    if (!raw) return null;
+    return this.pull(raw);
   }
   distance(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
-    const s = this.nearest(ax, ay, az), t = this.nearest(bx, by, bz); if (s < 0 || t < 0) return Infinity; const r = this.search(s, t, 200000); if (!r) return Infinity; let d = 0;
-    for (let i = 1; i < r.length; i++) d += Math.hypot(this.x[r[i]] - this.x[r[i - 1]], this.z[r[i]] - this.z[r[i - 1]]); return d;
+    const s = this.nearest(ax, ay, az),
+      t = this.nearest(bx, by, bz);
+    if (s < 0 || t < 0) return Infinity;
+    const r = this.search(s, t, 200000);
+    if (!r) return Infinity;
+    let d = 0;
+    for (let i = 1; i < r.length; i++) d += Math.hypot(this.x[r[i]] - this.x[r[i - 1]], this.z[r[i]] - this.z[r[i - 1]]);
+    return d;
   }
   private search(s: number, t: number, limit: number, jitter?: (n: number) => number): number[] | null {
-    const run = ++this.run, { g, f, from, mark, heap } = this, c = this.cell; heap.length = 0;
-    const hx = this.x[t], hz = this.z[t], hy = this.y[t], h = (n: number): number => { const a = Math.abs(this.x[n] - hx), b = Math.abs(this.z[n] - hz); return Math.max(a, b) + 0.414 * Math.min(a, b) + Math.abs(this.y[n] - hy) * 0.5; };
-    g[s] = 0; f[s] = h(s); from[s] = -1; mark[s] = run; this.push(s); let it = 0;
+    const run = ++this.run,
+      { g, f, from, mark, heap } = this,
+      c = this.cell;
+    heap.length = 0;
+    const hx = this.x[t],
+      hz = this.z[t],
+      hy = this.y[t],
+      h = (n: number): number => {
+        const a = Math.abs(this.x[n] - hx),
+          b = Math.abs(this.z[n] - hz);
+        return Math.max(a, b) + 0.414 * Math.min(a, b) + Math.abs(this.y[n] - hy) * 0.5;
+      };
+    g[s] = 0;
+    f[s] = h(s);
+    from[s] = -1;
+    mark[s] = run;
+    this.push(s);
+    let it = 0;
     while (heap.length) {
-      const n = this.pop(); if (n === t) { const r: number[] = []; for (let k = t; k >= 0; k = from[k]) r.push(k); return r.reverse(); }
+      const n = this.pop();
+      if (n === t) {
+        const r: number[] = [];
+        for (let k = t; k >= 0; k = from[k]) r.push(k);
+        return r.reverse();
+      }
       if (++it > limit) return null;
       for (let k = 0; k < 8; k++) {
-        const m = this.link[n * 8 + k]; if (m < 0) continue; let w = (k < 4 ? c : c * 1.414) * this.tight[m]; if (this.door[m] >= 0) w += 0.6; if (jitter) w *= jitter(m); const q = g[n] + w;
-        if (mark[m] !== run || q < g[m] - 1e-4) { mark[m] = run; g[m] = q; from[m] = n; f[m] = q + h(m); this.push(m); }
+        const m = this.link[n * 8 + k];
+        if (m < 0) continue;
+        let w = (k < 4 ? c : c * 1.414) * this.tight[m];
+        if (this.door[m] >= 0) w += 0.6;
+        if (jitter) w *= jitter(m);
+        const q = g[n] + w;
+        if (mark[m] !== run || q < g[m] - 1e-4) {
+          mark[m] = run;
+          g[m] = q;
+          from[m] = n;
+          f[m] = q + h(m);
+          this.push(m);
+        }
       }
     }
     return null;
   }
-  private push(n: number): void { const h = this.heap, f = this.f; let i = h.length; h.push(n); while (i > 0) { const p = (i - 1) >> 1; if (f[h[p]] <= f[n]) break; h[i] = h[p]; i = p; } h[i] = n; }
+  private push(n: number): void {
+    const h = this.heap,
+      f = this.f;
+    let i = h.length;
+    h.push(n);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (f[h[p]] <= f[n]) break;
+      h[i] = h[p];
+      i = p;
+    }
+    h[i] = n;
+  }
   private pop(): number {
-    const h = this.heap, f = this.f, top = h[0], last = h.pop()!; if (!h.length) return top; let i = 0;
-    for (;;) { let c = i * 2 + 1; if (c >= h.length) break; if (c + 1 < h.length && f[h[c + 1]] < f[h[c]]) c++; if (f[h[c]] >= f[last]) break; h[i] = h[c]; i = c; } h[i] = last; return top;
+    const h = this.heap,
+      f = this.f,
+      top = h[0],
+      last = h.pop()!;
+    if (!h.length) return top;
+    let i = 0;
+    for (;;) {
+      let c = i * 2 + 1;
+      if (c >= h.length) break;
+      if (c + 1 < h.length && f[h[c + 1]] < f[h[c]]) c++;
+      if (f[h[c]] >= f[last]) break;
+      h[i] = h[c];
+      i = c;
+    }
+    h[i] = last;
+    return top;
   }
   /** Gerade Begehbarkeit entlang des Netzes (kein Schneiden von Ecken oder Stufenkanten). */
   walkable(a: number, b: number): boolean {
-    const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], l = Math.hypot(dx, dz), n = Math.ceil(l / (this.cell * 0.5)); let y = this.y[a];
+    const dx = this.x[b] - this.x[a],
+      dz = this.z[b] - this.z[a],
+      l = Math.hypot(dx, dz),
+      n = Math.ceil(l / (this.cell * 0.5));
+    let y = this.y[a];
     for (let i = 1; i <= n; i++) {
-      const c = this.cells.get(K(Math.round((this.x[a] + (dx * i) / n) / this.cell), Math.round((this.z[a] + (dz * i) / n) / this.cell))); if (!c) return false; let ok = false;
-      for (const m of c) if (Math.abs(this.y[m] - y) < 0.4) { y = this.y[m]; ok = this.door[m] < 0 && this.tight[m] < 1.2; break; } if (!ok) return false;
+      const c = this.cells.get(K(Math.round((this.x[a] + (dx * i) / n) / this.cell), Math.round((this.z[a] + (dz * i) / n) / this.cell)));
+      if (!c) return false;
+      let ok = false;
+      for (const m of c)
+        if (Math.abs(this.y[m] - y) < 0.4) {
+          y = this.y[m];
+          ok = this.door[m] < 0 && this.tight[m] < 1.2;
+          break;
+        }
+      if (!ok) return false;
     }
     return Math.abs(y - this.y[b]) < 0.4;
   }
   private pull(r: number[]): NavPoint[] {
-    const out: NavPoint[] = [], P = (n: number): NavPoint => ({ x: this.x[n], y: this.y[n], z: this.z[n], door: this.door[n] }); let i = 0; out.push(P(r[0]));
-    while (i < r.length - 1) { let j = i + 1; for (let k = Math.min(r.length - 1, i + 60); k > i + 1; k -= Math.max(1, (k - i) >> 3)) if (this.walkable(r[i], r[k])) { j = k; break; } out.push(P(r[j])); i = j; }
+    const out: NavPoint[] = [],
+      P = (n: number): NavPoint => ({ x: this.x[n], y: this.y[n], z: this.z[n], door: this.door[n] });
+    let i = 0;
+    out.push(P(r[0]));
+    while (i < r.length - 1) {
+      let j = i + 1;
+      for (let k = Math.min(r.length - 1, i + 60); k > i + 1; k -= Math.max(1, (k - i) >> 3))
+        if (this.walkable(r[i], r[k])) {
+          j = k;
+          break;
+        }
+      out.push(P(r[j]));
+      i = j;
+    }
     return out;
   }
 }

@@ -273,7 +273,7 @@ def citizen():
     o.add('valenki', 'cloth', polyz(val, (-.38, -.42, -.01), (.38, .22, zk + .02), .0075, 6000), lambda v, n: np.where((v[:, 2] < .028)[:, None], [.05, .045, .045], np.array([.20, .185, .17]) * (1 + .2 * noise(v, 14))[:, None]), 4, only=('calf', 'foot', 'ball'))
     o.flesh('head', 'skin', headmask(d, zn - .07)); o.flesh('gloves', 'cloth', handmask(d), .0032, False, (.105, .085, .07), 7.0)
     o.eyes((.20, .27, .30), (.84, .81, .77)); o.helper('teeth_u', 'teeth', 'g_helper_upper_teeth', (.6, .55, .45)); o.helper('teeth_l', 'teeth', 'g_helper_lower_teeth', (.55, .5, .4))
-    top = d['co'][d['g_body']][:, 2].max(); HV = d['co'][d['g_body']]; hv = HV[HV[:, 2] > top - .13]; ha = np.abs(hv[:, 0]).max(); hb = (hv[:, 1].max() - hv[:, 1].min()) / 2; hy = (hv[:, 1].max() + hv[:, 1].min()) / 2; C = np.array([0, hy, top - .040])
+    top = d['co'][d['g_body']][:, 2].max(); HV = d['co'][d['g_body']]; hv = HV[HV[:, 2] > top - .13]; ha = np.abs(hv[:, 0]).max(); hb = (hv[:, 1].max() - hv[:, 1].min()) / 2; hy = (hv[:, 1].max() + hv[:, 1].min()) / 2; C = np.array([0, hy, top - .056])
     fur = lambda p: .0050 * noise(p, 130) + .0032 * noise(p, 260, 14)
     def ush(p):
         q = (p - C) @ rot('x', .10); dome = np.maximum(ell(q, (0, .004, -.005), (ha + .012, hb + .012, .084)), -q[:, 2] - .035); k = np.sqrt((q[:, 0] / (ha + .012)) ** 2 + (q[:, 1] / (hb + .012)) ** 2)

@@ -10,110 +10,619 @@ import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
 import { SCRIPT, type Fx } from './stages';
 
-export interface InputFrame { mx: number; mz: number; lookX: number; lookY: number; sprint: boolean; crouch: boolean; interact: boolean; light: boolean; stun: boolean }
-export const NO_INPUT: InputFrame = { mx: 0, mz: 0, lookX: 0, lookY: 0, sprint: false, crouch: false, interact: false, light: false, stun: false };
-export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
-export interface Focus { kind: 'poster' | 'locker' | 'door' | 'battery'; id: number; key: string; ok: boolean; x: number; y: number; z: number }
-export interface SessionEvents {
-  collect: { id: string; n: number; total: number }; stage: { n: number }; mapUpdated: { active: string[] }; exitUnlocked: object; hint: { key: string; dur?: number }; inventory: object;
-  light: { on: boolean }; lightDenied: { why: 'cooldown' | 'empty' }; stun: { energy: number }; step: { surface: Surface; sprint: boolean; crouch: boolean }; enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
-  enemy: { e: string; x: number; y: number; z: number }; look: { k: number }; locker: { id: number; phase: 'enter' | 'in' | 'exit' }; door: { id: number; open: boolean; by: 'player' | 'enemy' }; doorLocked: object; battery: { id: number }; fx: { fx: Fx; x: number; y: number; z: number }; capture: { kind: 'touch' | 'locker' }; gameover: object; complete: object;
+export interface InputFrame {
+  mx: number;
+  mz: number;
+  lookX: number;
+  lookY: number;
+  sprint: boolean;
+  crouch: boolean;
+  interact: boolean;
+  light: boolean;
+  stun: boolean;
 }
-export interface SessionOpts { difficulty?: Difficulty; seed?: number; collected?: Iterable<string>; batteries?: Iterable<number> }
-interface LampFx { t0: number; t1: number; kind: 'flicker' | 'out'; set: Set<number> }
+export const NO_INPUT: InputFrame = {
+  mx: 0,
+  mz: 0,
+  lookX: 0,
+  lookY: 0,
+  sprint: false,
+  crouch: false,
+  interact: false,
+  light: false,
+  stun: false,
+};
+export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
+export interface Focus {
+  kind: 'poster' | 'locker' | 'door' | 'battery';
+  id: number;
+  key: string;
+  ok: boolean;
+  x: number;
+  y: number;
+  z: number;
+}
+export interface SessionEvents {
+  collect: { id: string; n: number; total: number };
+  stage: { n: number };
+  mapUpdated: { active: string[] };
+  exitUnlocked: object;
+  hint: { key: string; dur?: number };
+  inventory: object;
+  light: { on: boolean };
+  lightDenied: { why: 'cooldown' | 'empty' };
+  stun: { energy: number };
+  step: { surface: Surface; sprint: boolean; crouch: boolean };
+  enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
+  enemy: { e: string; x: number; y: number; z: number };
+  look: { k: number };
+  locker: { id: number; phase: 'enter' | 'in' | 'exit' };
+  door: { id: number; open: boolean; by: 'player' | 'enemy' };
+  doorLocked: object;
+  battery: { id: number };
+  fx: { fx: Fx; x: number; y: number; z: number };
+  capture: { kind: 'touch' | 'locker' };
+  gameover: object;
+  complete: object;
+}
+export interface SessionOpts {
+  difficulty?: Difficulty;
+  seed?: number;
+  collected?: Iterable<string>;
+  batteries?: Iterable<number>;
+}
+interface LampFx {
+  t0: number;
+  t1: number;
+  kind: 'flicker' | 'out';
+  set: Set<number>;
+}
 export const CAPTURE_TIME = 2.1;
 
 /** Vollstaendige Spielsimulation eines Kapitels, ohne Rendering/DOM. Fester Zeitschritt durch den Aufrufer. */
 export class GameSession {
-  readonly bus = new Bus<SessionEvents>(); readonly player: Player; readonly light: Flashlight; readonly enemy: Militia; readonly rng: Rng;
-  state: SessionState = 'playing'; time = 0; collected: Set<string>; stage: number; focus: Focus | null = null; hidden = -1; lockerT = 0; lockerPhase: 'none' | 'enter' | 'in' | 'exit' = 'none'; lockerOpen: number[]; lockerFrom = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }; doorA: number[]; doorOn: boolean[]; batteriesTaken = new Set<number>();
-  threat = 0; canSee = false; captureT = 0; captureKind: 'touch' | 'locker' = 'touch'; stuns = 0; lampOut = 0; exitOpen = false; private queue: { t: number; fx: Fx }[] = []; private fired = new Set<number>(); private lampFx: LampFx[] = []; private dimmed = new Set<number>(); private lookCd = 0; private lookT = 0; private litCache = 1; private litT = 0;
-  constructor(readonly level: BuiltLevel, readonly o: SessionOpts = {}) {
-    const { b, def } = level, d = DIFF[o.difficulty ?? 'normal']; this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e); this.player = new Player(d.stamina); this.light = new Flashlight(0.17 * d.drain); this.collected = sanitize(def.num, o.collected ?? []); this.stage = this.collected.size; for (const i of o.batteries ?? []) this.batteriesTaken.add(i);
-    this.lockerOpen = b.lockers.map(() => 0); this.doorA = b.doors.map(() => 0); this.doorOn = b.doors.map(() => false); for (const q of b.doors) b.col.boxes[q.box].on = true;
-    this.enemy = new Militia({ col: b.col, nav: level.nav, rng: this.rng, lockers: b.lockers, watch: b.watch, patrol: b.patrol, exit: b.exit, mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 }, doorOpen: (i) => this.doorOn[i], doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen, openDoor: (i) => this.setDoor(i, true, 'enemy'), emit: (e, q) => this.enemyEvent(e, q) }, STAGES[this.stage], d);
-    this.player.place(b.spawn.x, b.spawn.y, b.spawn.z, b.spawn.yaw ?? 0); if (exitUnlocked(def.num, this.collected)) { this.exitOpen = true; b.doors.forEach((q) => { if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy'); }); } if (this.stage > 0) this.enemy.setStage(this.stage, STAGES[this.stage]);
+  readonly bus = new Bus<SessionEvents>();
+  readonly player: Player;
+  readonly light: Flashlight;
+  readonly enemy: Militia;
+  readonly rng: Rng;
+  state: SessionState = 'playing';
+  time = 0;
+  collected: Set<string>;
+  stage: number;
+  focus: Focus | null = null;
+  hidden = -1;
+  lockerT = 0;
+  lockerPhase: 'none' | 'enter' | 'in' | 'exit' = 'none';
+  lockerOpen: number[];
+  lockerFrom = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  doorA: number[];
+  doorOn: boolean[];
+  batteriesTaken = new Set<number>();
+  threat = 0;
+  canSee = false;
+  captureT = 0;
+  captureKind: 'touch' | 'locker' = 'touch';
+  stuns = 0;
+  lampOut = 0;
+  exitOpen = false;
+  private queue: { t: number; fx: Fx }[] = [];
+  private fired = new Set<number>();
+  private lampFx: LampFx[] = [];
+  private dimmed = new Set<number>();
+  private lookCd = 0;
+  private lookT = 0;
+  private litCache = 1;
+  private litT = 0;
+  constructor(
+    readonly level: BuiltLevel,
+    readonly o: SessionOpts = {},
+  ) {
+    const { b, def } = level,
+      d = DIFF[o.difficulty ?? 'normal'];
+    this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e);
+    this.player = new Player(d.stamina);
+    this.light = new Flashlight(0.17 * d.drain);
+    this.collected = sanitize(def.num, o.collected ?? []);
+    this.stage = this.collected.size;
+    for (const i of o.batteries ?? []) this.batteriesTaken.add(i);
+    this.lockerOpen = b.lockers.map(() => 0);
+    this.doorA = b.doors.map(() => 0);
+    this.doorOn = b.doors.map(() => false);
+    for (const q of b.doors) b.col.boxes[q.box].on = true;
+    this.enemy = new Militia(
+      {
+        col: b.col,
+        nav: level.nav,
+        rng: this.rng,
+        lockers: b.lockers,
+        watch: b.watch,
+        patrol: b.patrol,
+        exit: b.exit,
+        mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
+        doorOpen: (i) => this.doorOn[i],
+        doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen,
+        openDoor: (i) => this.setDoor(i, true, 'enemy'),
+        emit: (e, q) => this.enemyEvent(e, q),
+      },
+      STAGES[this.stage],
+      d,
+    );
+    this.player.place(b.spawn.x, b.spawn.y, b.spawn.z, b.spawn.yaw ?? 0);
+    if (exitUnlocked(def.num, this.collected)) {
+      this.exitOpen = true;
+      b.doors.forEach((q) => {
+        if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy');
+      });
+    }
+    if (this.stage > 0) this.enemy.setStage(this.stage, STAGES[this.stage]);
   }
-  get num(): number { return this.level.def.num; }
-  get active(): string[] { return activeMarkers(this.num, this.collected); }
-  spot(id: string): PosterSpot { return this.level.b.posters.find((p) => posterId(this.num, p.n) === id)!; }
-  view(): PlayerView { const p = this.player; return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, height: p.height, crouch: p.crouch, sprinting: p.sprinting, lightOn: this.light.on, hidden: this.hidden >= 0 && this.lockerPhase !== 'exit', lit: this.litCache, speed: p.speed }; }
+  get num(): number {
+    return this.level.def.num;
+  }
+  get active(): string[] {
+    return activeMarkers(this.num, this.collected);
+  }
+  spot(id: string): PosterSpot {
+    return this.level.b.posters.find((p) => posterId(this.num, p.n) === id)!;
+  }
+  view(): PlayerView {
+    const p = this.player;
+    return {
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      yaw: p.yaw,
+      height: p.height,
+      crouch: p.crouch,
+      sprinting: p.sprinting,
+      lightOn: this.light.on,
+      hidden: this.hidden >= 0 && this.lockerPhase !== 'exit',
+      lit: this.litCache,
+      speed: p.speed,
+    };
+  }
 
   tick(dt: number, i: InputFrame): void {
-    if (this.state === 'gameover' || this.state === 'complete') return; this.time += dt; this.doorAnim(dt);
-    if (this.state === 'capture') { this.captureT += dt; this.enemy.t += dt; if (this.captureT >= CAPTURE_TIME) { this.state = 'gameover'; this.bus.emit('gameover', {}); } return; }
-    const p = this.player, b = this.level.b; this.light.update(dt); if (this.lampOut > 0) this.lampOut -= dt; this.lookT += dt; this.lookCd = Math.max(0, this.lookCd - dt);
+    if (this.state === 'gameover' || this.state === 'complete') return;
+    this.time += dt;
+    this.doorAnim(dt);
+    if (this.state === 'capture') {
+      this.captureT += dt;
+      this.enemy.t += dt;
+      if (this.captureT >= CAPTURE_TIME) {
+        this.state = 'gameover';
+        this.bus.emit('gameover', {});
+      }
+      return;
+    }
+    const p = this.player,
+      b = this.level.b;
+    this.light.update(dt);
+    if (this.lampOut > 0) this.lampOut -= dt;
+    this.lookT += dt;
+    this.lookCd = Math.max(0, this.lookCd - dt);
     // --- Spielerzustand: frei ODER im Schrank, nie beides
-    if (this.hidden >= 0) this.lockerTick(dt, i); else { p.look(i.lookX, i.lookY); if (p.update(dt, i, b.col)) { const r = stepNoise(p.surface, p.sprinting, p.crouch); this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 }); this.enemy.hear(p.x, p.y, p.z, r, this.view()); } }
-    if (this.state !== 'playing') return; this.focus = this.hidden >= 0 ? null : this.findFocus(); if (i.interact) this.interact(); if (i.light || i.stun) this.lamp(i.stun && !i.light);
-    this.litT -= dt; if (this.litT <= 0) { this.litT = 0.25; this.litCache = this.exposure(); }
+    if (this.hidden >= 0) this.lockerTick(dt, i);
+    else {
+      p.look(i.lookX, i.lookY);
+      if (p.update(dt, i, b.col)) {
+        const r = stepNoise(p.surface, p.sprinting, p.crouch);
+        this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 });
+        this.enemy.hear(p.x, p.y, p.z, r, this.view());
+      }
+    }
+    if (this.state !== 'playing') return;
+    this.focus = this.hidden >= 0 ? null : this.findFocus();
+    if (i.interact) this.interact();
+    if (i.light || i.stun) this.lamp(i.stun && !i.light);
+    this.litT -= dt;
+    if (this.litT <= 0) {
+      this.litT = 0.25;
+      this.litCache = this.exposure();
+    }
     // --- Gegner
-    this.canSee = this.enemyVisible(); this.enemy.update(dt, this.view(), this.canSee); if (this.state !== 'playing') return; this.look(); this.runFx();
-    const E = this.enemy, d = E.dist(p), T = E.state === 'CHASE' || E.state === 'LOCKER_INVESTIGATE' ? clamp(1.15 - d / 30, 0.45, 1) : E.state === 'ALERT' ? 0.7 : E.state === 'SEARCH' ? clamp(0.55 - d / 60, 0.1, 0.5) : E.visible ? clamp(0.3 - d / 90, 0, 0.3) : 0; this.threat = damp(this.threat, T, T > this.threat ? 3 : 0.5, dt);
-    if (this.exitOpen && this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) { this.state = 'complete'; this.bus.emit('complete', {}); }
+    this.canSee = this.enemyVisible();
+    this.enemy.update(dt, this.view(), this.canSee);
+    if (this.state !== 'playing') return;
+    this.look();
+    this.runFx();
+    const E = this.enemy,
+      d = E.dist(p),
+      T =
+        E.state === 'CHASE' || E.state === 'LOCKER_INVESTIGATE'
+          ? clamp(1.15 - d / 30, 0.45, 1)
+          : E.state === 'ALERT'
+            ? 0.7
+            : E.state === 'SEARCH'
+              ? clamp(0.55 - d / 60, 0.1, 0.5)
+              : E.visible
+                ? clamp(0.3 - d / 90, 0, 0.3)
+                : 0;
+    this.threat = damp(this.threat, T, T > this.threat ? 3 : 0.5, dt);
+    if (this.exitOpen && this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) {
+      this.state = 'complete';
+      this.bus.emit('complete', {});
+    }
   }
   // ---------------------------------------------------------------- Interaktion
-  private aim(x: number, y: number, z: number, max: number, lateral: number, ignore = ''): number { const p = this.player, dx = x - p.x, dy = y - p.eye, dz = z - p.z, d = Math.hypot(dx, dy, dz); if (d > max) return -1; const f = p.forward(), t = dx * f[0] + dy * f[1] + dz * f[2]; if (t <= 0) return -1; const off = Math.sqrt(Math.max(0, d * d - t * t)); if (off > lateral) return -1; if (!this.level.b.col.los(p.x, p.eye, p.z, x, y, z, ignore, false)) return -1; return off + d * 0.12; }
+  private aim(x: number, y: number, z: number, max: number, lateral: number, ignore = ''): number {
+    const p = this.player,
+      dx = x - p.x,
+      dy = y - p.eye,
+      dz = z - p.z,
+      d = Math.hypot(dx, dy, dz);
+    if (d > max) return -1;
+    const f = p.forward(),
+      t = dx * f[0] + dy * f[1] + dz * f[2];
+    if (t <= 0) return -1;
+    const off = Math.sqrt(Math.max(0, d * d - t * t));
+    if (off > lateral) return -1;
+    if (!this.level.b.col.los(p.x, p.eye, p.z, x, y, z, ignore, false)) return -1;
+    return off + d * 0.12;
+  }
   private findFocus(): Focus | null {
-    const p = this.player, b = this.level.b; let best: Focus | null = null, bs = 1e9; const put = (s: number, f: Focus): void => { if (s >= 0 && s < bs) { bs = s; best = f; } };
-    for (const q of b.posters) { const id = posterId(this.num, q.n); if (this.collected.has(id)) continue; if ((p.x - q.x) * q.nx + (p.z - q.z) * q.nz < 0.1) continue; const ok = canCollect(this.num, this.collected, id); put(this.aim(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06, 2.7, 0.62), { kind: 'poster', id: q.n, key: ok ? 'prompt.poster' : 'prompt.posterLocked', ok, x: q.x, y: q.y, z: q.z }); }
-    for (const l of b.lockers) { const s = Math.sin(l.yaw), c = Math.cos(l.yaw); if ((p.x - l.x) * s + (p.z - l.z) * c < 0.25 || Math.abs(p.y - l.y) > 1) continue; put(this.aim(l.x + s * 0.33, l.y + 1.2, l.z + c * 0.33, 2.2, 0.75, 'locker' + l.id), { kind: 'locker', id: l.id, key: 'prompt.locker', ok: true, x: l.x + s * 0.33, y: l.y + 1.25, z: l.z + c * 0.33 }); }
-    for (const q of b.doors) { if (Math.abs(p.y - q.y) > 1.2) continue; const s = this.aim(q.x, q.y + 1.1, q.z, 2.3, 0.85, 'door' + q.id); const locked = q.locked === 'exit' && !this.exitOpen; put(s < 0 ? s : s + 0.15, { kind: 'door', id: q.id, key: locked ? 'prompt.doorLocked' : this.doorOn[q.id] ? 'prompt.doorClose' : 'prompt.doorOpen', ok: !locked, x: q.x, y: q.y + 1.1, z: q.z }); }
-    b.batteries.forEach((q, k) => { if (!this.batteriesTaken.has(k)) put(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6), { kind: 'battery', id: k, key: 'prompt.battery', ok: true, x: q.x, y: q.y + 0.2, z: q.z }); }); return best;
+    const p = this.player,
+      b = this.level.b;
+    let best: Focus | null = null,
+      bs = 1e9;
+    const put = (s: number, f: Focus): void => {
+      if (s >= 0 && s < bs) {
+        bs = s;
+        best = f;
+      }
+    };
+    for (const q of b.posters) {
+      const id = posterId(this.num, q.n);
+      if (this.collected.has(id)) continue;
+      if ((p.x - q.x) * q.nx + (p.z - q.z) * q.nz < 0.1) continue;
+      const ok = canCollect(this.num, this.collected, id);
+      put(this.aim(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06, 2.7, 0.62), {
+        kind: 'poster',
+        id: q.n,
+        key: ok ? 'prompt.poster' : 'prompt.posterLocked',
+        ok,
+        x: q.x,
+        y: q.y,
+        z: q.z,
+      });
+    }
+    for (const l of b.lockers) {
+      const s = Math.sin(l.yaw),
+        c = Math.cos(l.yaw);
+      if ((p.x - l.x) * s + (p.z - l.z) * c < 0.25 || Math.abs(p.y - l.y) > 1) continue;
+      put(this.aim(l.x + s * 0.33, l.y + 1.2, l.z + c * 0.33, 2.2, 0.75, 'locker' + l.id), {
+        kind: 'locker',
+        id: l.id,
+        key: 'prompt.locker',
+        ok: true,
+        x: l.x + s * 0.33,
+        y: l.y + 1.25,
+        z: l.z + c * 0.33,
+      });
+    }
+    for (const q of b.doors) {
+      if (Math.abs(p.y - q.y) > 1.2) continue;
+      const s = this.aim(q.x, q.y + 1.1, q.z, 2.3, 0.85, 'door' + q.id);
+      const locked = q.locked === 'exit' && !this.exitOpen;
+      put(s < 0 ? s : s + 0.15, {
+        kind: 'door',
+        id: q.id,
+        key: locked ? 'prompt.doorLocked' : this.doorOn[q.id] ? 'prompt.doorClose' : 'prompt.doorOpen',
+        ok: !locked,
+        x: q.x,
+        y: q.y + 1.1,
+        z: q.z,
+      });
+    }
+    b.batteries.forEach((q, k) => {
+      if (!this.batteriesTaken.has(k))
+        put(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6), {
+          kind: 'battery',
+          id: k,
+          key: 'prompt.battery',
+          ok: true,
+          x: q.x,
+          y: q.y + 0.2,
+          z: q.z,
+        });
+    });
+    return best;
   }
   private interact(): void {
-    if (this.hidden >= 0) { if (this.lockerPhase === 'in') { this.lockerPhase = 'exit'; this.lockerT = 0; this.bus.emit('locker', { id: this.hidden, phase: 'exit' }); } return; }
-    const f = this.focus; if (!f) { this.bus.emit('inventory', {}); return; }
-    if (f.kind === 'poster') { const id = posterId(this.num, f.id), n = collect(this.num, this.collected, id); if (!n) { this.bus.emit('hint', { key: 'hint.notActive' }); return; } this.collected = n; this.onCollected(id); }
-    else if (f.kind === 'locker') this.enterLocker(this.level.b.lockers[f.id]); else if (f.kind === 'door') { if (!f.ok) { this.bus.emit('doorLocked', {}); this.bus.emit('hint', { key: 'hint.exitLocked' }); } else this.setDoor(f.id, !this.doorOn[f.id], 'player'); } else { this.batteriesTaken.add(f.id); this.light.recharge(35); this.bus.emit('battery', { id: f.id }); }
+    if (this.hidden >= 0) {
+      if (this.lockerPhase === 'in') {
+        this.lockerPhase = 'exit';
+        this.lockerT = 0;
+        this.bus.emit('locker', { id: this.hidden, phase: 'exit' });
+      }
+      return;
+    }
+    const f = this.focus;
+    if (!f) {
+      this.bus.emit('inventory', {});
+      return;
+    }
+    if (f.kind === 'poster') {
+      const id = posterId(this.num, f.id),
+        n = collect(this.num, this.collected, id);
+      if (!n) {
+        this.bus.emit('hint', { key: 'hint.notActive' });
+        return;
+      }
+      this.collected = n;
+      this.onCollected(id);
+    } else if (f.kind === 'locker') this.enterLocker(this.level.b.lockers[f.id]);
+    else if (f.kind === 'door') {
+      if (!f.ok) {
+        this.bus.emit('doorLocked', {});
+        this.bus.emit('hint', { key: 'hint.exitLocked' });
+      } else this.setDoor(f.id, !this.doorOn[f.id], 'player');
+    } else {
+      this.batteriesTaken.add(f.id);
+      this.light.recharge(35);
+      this.bus.emit('battery', { id: f.id });
+    }
   }
   private onCollected(id: string): void {
-    this.stage = this.collected.size; this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage }); this.enemy.setStage(this.stage, STAGES[this.stage]); if (!this.fired.has(this.stage)) { this.fired.add(this.stage); for (const fx of SCRIPT[this.stage - 1].fx) this.queue.push({ t: this.time + fx.at, fx }); } this.bus.emit('stage', { n: this.stage }); this.bus.emit('mapUpdated', { active: this.active });
+    this.stage = this.collected.size;
+    this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage });
+    this.enemy.setStage(this.stage, STAGES[this.stage]);
+    if (!this.fired.has(this.stage)) {
+      this.fired.add(this.stage);
+      for (const fx of SCRIPT[this.stage - 1].fx) this.queue.push({ t: this.time + fx.at, fx });
+    }
+    this.bus.emit('stage', { n: this.stage });
+    this.bus.emit('mapUpdated', { active: this.active });
   }
-  setDoor(id: number, open: boolean, by: 'player' | 'enemy'): void { const q = this.level.b.doors[id]; if (this.doorOn[id] === open || (q.locked === 'exit' && !this.exitOpen)) return; if (!open) { const near = (o: { x: number; y: number; z: number }): boolean => Math.hypot(o.x - q.x, o.z - q.z) < 0.65 && Math.abs(o.y - q.y) < 1.5; if (near(this.player) || (this.enemy.visible && near(this.enemy))) return; } this.doorOn[id] = open; this.level.b.col.boxes[q.box].on = !open; this.bus.emit('door', { id, open, by }); if (by === 'player') this.enemy.hear(q.x, q.y, q.z, 7, this.view()); }
-  private doorAnim(dt: number): void { for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 6, dt); for (let i = 0; i < this.lockerOpen.length; i++) { const t = (this.hidden === i && ((this.lockerPhase === 'enter' && this.lockerT < 0.42) || (this.lockerPhase === 'exit' && this.lockerT > 0.0))) || (this.state === 'capture' && this.captureKind === 'locker' && this.enemy.lockerId === i) ? 1 : 0; this.lockerOpen[i] = damp(this.lockerOpen[i], t, 11, dt); } }
+  setDoor(id: number, open: boolean, by: 'player' | 'enemy'): void {
+    const q = this.level.b.doors[id];
+    if (this.doorOn[id] === open || (q.locked === 'exit' && !this.exitOpen)) return;
+    if (!open) {
+      const near = (o: { x: number; y: number; z: number }): boolean =>
+        Math.hypot(o.x - q.x, o.z - q.z) < 0.65 && Math.abs(o.y - q.y) < 1.5;
+      if (near(this.player) || (this.enemy.visible && near(this.enemy))) return;
+    }
+    this.doorOn[id] = open;
+    this.level.b.col.boxes[q.box].on = !open;
+    this.bus.emit('door', { id, open, by });
+    if (by === 'player') this.enemy.hear(q.x, q.y, q.z, 7, this.view());
+  }
+  private doorAnim(dt: number): void {
+    for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 6, dt);
+    for (let i = 0; i < this.lockerOpen.length; i++) {
+      const t =
+        (this.hidden === i &&
+          ((this.lockerPhase === 'enter' && this.lockerT < 0.42) || (this.lockerPhase === 'exit' && this.lockerT > 0.0))) ||
+        (this.state === 'capture' && this.captureKind === 'locker' && this.enemy.lockerId === i)
+          ? 1
+          : 0;
+      this.lockerOpen[i] = damp(this.lockerOpen[i], t, 11, dt);
+    }
+  }
   // ---------------------------------------------------------------- Schrank
-  private enterLocker(l: LockerDef): void { const p = this.player, inSight = this.enemy.visible && this.enemy.sees(this.view()); this.lockerFrom = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }; this.hidden = l.id; this.lockerPhase = 'enter'; this.lockerT = 0; this.light.on = false; p.vx = p.vz = p.speed = 0; p.crouch = 0; this.focus = null; this.bus.emit('locker', { id: l.id, phase: 'enter' }); const r = this.enemy.onLocker(l.id, this.view(), inSight); if (r === 'caught') this.bus.emit('hint', { key: 'hint.lockerSeen' }); }
+  private enterLocker(l: LockerDef): void {
+    const p = this.player,
+      inSight = this.enemy.visible && this.enemy.sees(this.view());
+    this.lockerFrom = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch };
+    this.hidden = l.id;
+    this.lockerPhase = 'enter';
+    this.lockerT = 0;
+    this.light.on = false;
+    p.vx = p.vz = p.speed = 0;
+    p.crouch = 0;
+    this.focus = null;
+    this.bus.emit('locker', { id: l.id, phase: 'enter' });
+    const r = this.enemy.onLocker(l.id, this.view(), inSight);
+    if (r === 'caught') this.bus.emit('hint', { key: 'hint.lockerSeen' });
+  }
   private lockerTick(dt: number, i: InputFrame): void {
-    const l = this.level.b.lockers[this.hidden], p = this.player; this.lockerT += dt; const face = l.yaw + Math.PI;
-    if (this.lockerPhase === 'enter' && this.lockerT >= 0.8) { this.lockerPhase = 'in'; this.bus.emit('locker', { id: l.id, phase: 'in' }); } if (this.lockerPhase === 'in') { p.look(i.lookX * 0.6, i.lookY * 0.6); let q = (p.yaw - face) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; p.yaw = face + clamp(q, -0.6, 0.6); p.pitch = clamp(p.pitch, -0.3, 0.3); }
-    if (this.lockerPhase !== 'exit') { p.x = l.x; p.y = p.vy = l.y; p.z = l.z; if (this.lockerPhase === 'enter') { p.yaw = face; p.pitch = 0; } } else { const ex = l.x + Math.sin(l.yaw) * 0.82, ez = l.z + Math.cos(l.yaw) * 0.82; if (this.lockerT >= 0.45) { const r = this.level.b.col.resolve(ex, ez, 0.3, l.y), g = this.level.b.col.ground(r.x, r.z, l.y); p.x = r.x; p.z = r.z; p.y = p.vy = g.y; this.hidden = -1; this.lockerPhase = 'none'; } }
+    const l = this.level.b.lockers[this.hidden],
+      p = this.player;
+    this.lockerT += dt;
+    const face = l.yaw + Math.PI;
+    if (this.lockerPhase === 'enter' && this.lockerT >= 0.8) {
+      this.lockerPhase = 'in';
+      this.bus.emit('locker', { id: l.id, phase: 'in' });
+    }
+    if (this.lockerPhase === 'in') {
+      p.look(i.lookX * 0.6, i.lookY * 0.6);
+      let q = (p.yaw - face) % (Math.PI * 2);
+      if (q > Math.PI) q -= Math.PI * 2;
+      if (q < -Math.PI) q += Math.PI * 2;
+      p.yaw = face + clamp(q, -0.6, 0.6);
+      p.pitch = clamp(p.pitch, -0.3, 0.3);
+    }
+    if (this.lockerPhase !== 'exit') {
+      p.x = l.x;
+      p.y = p.vy = l.y;
+      p.z = l.z;
+      if (this.lockerPhase === 'enter') {
+        p.yaw = face;
+        p.pitch = 0;
+      }
+    } else {
+      const ex = l.x + Math.sin(l.yaw) * 0.82,
+        ez = l.z + Math.cos(l.yaw) * 0.82;
+      if (this.lockerT >= 0.45) {
+        const r = this.level.b.col.resolve(ex, ez, 0.3, l.y),
+          g = this.level.b.col.ground(r.x, r.z, l.y);
+        p.x = r.x;
+        p.z = r.z;
+        p.y = p.vy = g.y;
+        this.hidden = -1;
+        this.lockerPhase = 'none';
+      }
+    }
   }
   // ---------------------------------------------------------------- Licht
-  stunTarget(): boolean { const E = this.enemy; if (!E.stunnable || this.hidden >= 0) return false; const p = this.player, tx = E.x, ty = E.y + 1.45, tz = E.z, dx = tx - p.x, dy = ty - p.eye, dz = tz - p.z, d = Math.hypot(dx, dy, dz); if (d > STUN_RANGE) return false; const f = p.forward(); if (Math.acos(clamp((dx * f[0] + dy * f[1] + dz * f[2]) / Math.max(d, 0.01), -1, 1)) > STUN_ANGLE + (d < 2 ? 0.3 : 0)) return false; return this.level.b.col.los(p.x, p.eye, p.z, tx, ty, tz); }
+  stunTarget(): boolean {
+    const E = this.enemy;
+    if (!E.stunnable || this.hidden >= 0) return false;
+    const p = this.player,
+      tx = E.x,
+      ty = E.y + 1.45,
+      tz = E.z,
+      dx = tx - p.x,
+      dy = ty - p.eye,
+      dz = tz - p.z,
+      d = Math.hypot(dx, dy, dz);
+    if (d > STUN_RANGE) return false;
+    const f = p.forward();
+    if (Math.acos(clamp((dx * f[0] + dy * f[1] + dz * f[2]) / Math.max(d, 0.01), -1, 1)) > STUN_ANGLE + (d < 2 ? 0.3 : 0)) return false;
+    return this.level.b.col.los(p.x, p.eye, p.z, tx, ty, tz);
+  }
   /** Vorrang: gueltiges Ziel + bereit -> Stun. Sonst schaltet F die Lampe normal; die reine Stun-Taste tut dann nichts. */
   private lamp(stunOnly: boolean): void {
-    if (this.hidden >= 0) return; if (this.light.stunReady && this.stunTarget()) { this.light.stun(); this.stuns++; this.enemy.stun(); this.bus.emit('stun', { energy: this.light.energy }); return; }
-    if (stunOnly) { this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' }); return; } if (this.light.toggle()) this.bus.emit('light', { on: this.light.on }); else this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
+    if (this.hidden >= 0) return;
+    if (this.light.stunReady && this.stunTarget()) {
+      this.light.stun();
+      this.stuns++;
+      this.enemy.stun();
+      this.bus.emit('stun', { energy: this.light.energy });
+      return;
+    }
+    if (stunOnly) {
+      this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
+      return;
+    }
+    if (this.light.toggle()) this.bus.emit('light', { on: this.light.on });
+    else this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
   }
-  private exposure(): number { const p = this.player; let s = 0; this.level.b.lamps.forEach((l, k) => { if (l.int <= 0) return; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < l.range && Math.abs(l.y - p.y) < 8) s += this.lampLevel(k) * (1 - d / l.range); }); return clamp(0.84 + s * 0.3, 0.84, 1.18); }
+  private exposure(): number {
+    const p = this.player;
+    let s = 0;
+    this.level.b.lamps.forEach((l, k) => {
+      if (l.int <= 0) return;
+      const d = Math.hypot(l.x - p.x, l.z - p.z);
+      if (d < l.range && Math.abs(l.y - p.y) < 8) s += this.lampLevel(k) * (1 - d / l.range);
+    });
+    return clamp(0.84 + s * 0.3, 0.84, 1.18);
+  }
   /** Helligkeit einer Leuchte 0..1 zur Spielzeit; Quelle fuer Bild UND Wahrnehmung. */
   lampLevel(k: number): number {
-    if (this.dimmed.has(k)) return 0; const l = this.level.b.lamps[k], t = this.time; let v = 1; for (const f of this.lampFx) if (t >= f.t0 && t < f.t1 && f.set.has(k)) v = f.kind === 'out' ? 0 : Math.sin(t * 31 + l.phase * 7) + Math.sin(t * 17.3 + l.phase * 3) > -0.4 ? 1 : 0.12;
-    if (l.group === 'cycA' || l.group === 'cycB') v *= this.cycle(l.group === 'cycA'); if (l.group === 'gust') { const g = this.gust(); if (g > 0) v *= Math.sin(t * 13 + l.phase * 9) > -0.2 ? 1 : 0.25; } return v;
+    if (this.dimmed.has(k)) return 0;
+    const l = this.level.b.lamps[k],
+      t = this.time;
+    let v = 1;
+    for (const f of this.lampFx)
+      if (t >= f.t0 && t < f.t1 && f.set.has(k))
+        v = f.kind === 'out' ? 0 : Math.sin(t * 31 + l.phase * 7) + Math.sin(t * 17.3 + l.phase * 3) > -0.4 ? 1 : 0.12;
+    if (l.group === 'cycA' || l.group === 'cycB') v *= this.cycle(l.group === 'cycA');
+    if (l.group === 'gust') {
+      const g = this.gust();
+      if (g > 0) v *= Math.sin(t * 13 + l.phase * 9) > -0.2 ? 1 : 0.25;
+    }
+    return v;
   }
   /** Norilsk: deterministischer Lichtwechsel, 22 s je Phase, 3 s vorher akustisch angekuendigt. */
   static readonly CYCLE = 22;
-  cycle(a: boolean): number { const P = GameSession.CYCLE, u = this.time % (2 * P), on = u < P === a, e = u % P; return on ? clamp(e / 0.8, 0.08, 1) : clamp(1 - e / 0.8, 0.08, 1); }
-  cycleWarning(): boolean { return this.time % GameSession.CYCLE > GameSession.CYCLE - 3; }
+  cycle(a: boolean): number {
+    const P = GameSession.CYCLE,
+      u = this.time % (2 * P),
+      on = u < P === a,
+      e = u % P;
+    return on ? clamp(e / 0.8, 0.08, 1) : clamp(1 - e / 0.8, 0.08, 1);
+  }
+  cycleWarning(): boolean {
+    return this.time % GameSession.CYCLE > GameSession.CYCLE - 3;
+  }
   /** Magadan: Boeen alle 37 s, 4 s lang; 2 s vorher hoerbar. */
-  gust(): number { const u = this.time % 37; return u > 33 ? 1 : 0; }
+  gust(): number {
+    const u = this.time % 37;
+    return u > 33 ? 1 : 0;
+  }
   // ---------------------------------------------------------------- Wahrnehmung des Spielers
-  private enemyVisible(): boolean { const E = this.enemy, p = this.player; if (!E.visible) return false; const dx = E.x - p.x, dz = E.z - p.z, d = Math.hypot(dx, dz); if (d > this.level.def.env.vis * 1.25) return false; const f = p.forward(), k = (dx * f[0] + dz * f[2]) / (Math.max(d, 0.01) * Math.hypot(f[0], f[2])); if (k < 0.64) return false; const c = this.level.b.col; return c.los(p.x, p.eye, p.z, E.x, E.y + 1.7, E.z) || c.los(p.x, p.eye, p.z, E.x, E.y + 1.1, E.z); }
-  private look(): void { if (!this.canSee) return; if (this.lookCd <= 0 && this.lookT > 9) { this.lookCd = 9; this.bus.emit('look', { k: clamp(1.2 - this.enemy.dist(this.player) / 40, 0.35, 1) }); } this.lookT = 0; }
+  private enemyVisible(): boolean {
+    const E = this.enemy,
+      p = this.player;
+    if (!E.visible) return false;
+    const dx = E.x - p.x,
+      dz = E.z - p.z,
+      d = Math.hypot(dx, dz);
+    if (d > this.level.def.env.vis * 1.25) return false;
+    const f = p.forward(),
+      k = (dx * f[0] + dz * f[2]) / (Math.max(d, 0.01) * Math.hypot(f[0], f[2]));
+    if (k < 0.64) return false;
+    const c = this.level.b.col;
+    return c.los(p.x, p.eye, p.z, E.x, E.y + 1.7, E.z) || c.los(p.x, p.eye, p.z, E.x, E.y + 1.1, E.z);
+  }
+  private look(): void {
+    if (!this.canSee) return;
+    if (this.lookCd <= 0 && this.lookT > 9) {
+      this.lookCd = 9;
+      this.bus.emit('look', { k: clamp(1.2 - this.enemy.dist(this.player) / 40, 0.35, 1) });
+    }
+    this.lookT = 0;
+  }
   // ---------------------------------------------------------------- Ereignisse
   private enemyEvent(e: string, q?: { kind?: 'touch' | 'locker' }): void {
-    const E = this.enemy; if (e === 'step') { this.bus.emit('enemyStep', { x: E.x, y: E.y, z: E.z, surface: this.level.b.col.ground(E.x, E.z, E.y).surface, run: E.speed > 2.8 }); return; }
-    if (e === 'capture') { if (this.state !== 'playing') return; this.state = 'capture'; this.captureT = 0; this.captureKind = q?.kind ?? 'touch'; this.queue.length = 0; this.light.on = false; this.focus = null; this.bus.emit('capture', { kind: this.captureKind }); return; } this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
+    const E = this.enemy;
+    if (e === 'step') {
+      this.bus.emit('enemyStep', { x: E.x, y: E.y, z: E.z, surface: this.level.b.col.ground(E.x, E.z, E.y).surface, run: E.speed > 2.8 });
+      return;
+    }
+    if (e === 'capture') {
+      if (this.state !== 'playing') return;
+      this.state = 'capture';
+      this.captureT = 0;
+      this.captureKind = q?.kind ?? 'touch';
+      this.queue.length = 0;
+      this.light.on = false;
+      this.focus = null;
+      this.bus.emit('capture', { kind: this.captureKind });
+      return;
+    }
+    this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
   }
   private runFx(): void {
-    if (!this.queue.length) return; const due = this.queue.filter((q) => q.t <= this.time); if (!due.length) return; this.queue = this.queue.filter((q) => q.t > this.time); const p = this.player, L = this.level.b.lamps;
+    if (!this.queue.length) return;
+    const due = this.queue.filter((q) => q.t <= this.time);
+    if (!due.length) return;
+    this.queue = this.queue.filter((q) => q.t > this.time);
+    const p = this.player,
+      L = this.level.b.lamps;
     for (const { fx } of due) {
-      let x = p.x, y = p.y + 1.4, z = p.z; if (fx.type === 'sound' && fx.where && fx.where !== 'none') { const a = p.yaw + (fx.where === 'behind' ? 0 : fx.where === 'far' ? Math.PI * (0.5 + this.rng()) : this.rng() * 6.28), r = fx.where === 'behind' ? 7 : fx.where === 'far' ? 34 : 8; x += Math.sin(a) * r; z += Math.cos(a) * r; y += fx.where === 'far' ? 6 : 0; }
-      if (fx.type === 'flicker' || fx.type === 'blackout') { const set = new Set<number>(); L.forEach((l, k) => { if (l.group !== 'exit' && this.rng() < fx.frac && Math.hypot(l.x - p.x, l.z - p.z) < 60) set.add(k); }); this.lampFx.push({ t0: this.time, t1: this.time + fx.dur, kind: fx.type === 'blackout' ? 'out' : 'flicker', set }); } else if (fx.type === 'dim') L.forEach((l, k) => { if (l.kind === 'street' && l.group === '' && this.rng() < fx.frac) this.dimmed.add(k); }); else if (fx.type === 'lamp') this.lampOut = fx.dur; else if (fx.type === 'approach') this.enemy.relocateNear(this.view(), fx.min, fx.max); else if (fx.type === 'exit') { this.exitOpen = true; this.level.b.doors.forEach((q) => { if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy'); }); this.bus.emit('exitUnlocked', {}); } this.bus.emit('fx', { fx, x, y, z });
-    } this.lampFx = this.lampFx.filter((f) => f.t1 > this.time);
+      let x = p.x,
+        y = p.y + 1.4,
+        z = p.z;
+      if (fx.type === 'sound' && fx.where && fx.where !== 'none') {
+        const a = p.yaw + (fx.where === 'behind' ? 0 : fx.where === 'far' ? Math.PI * (0.5 + this.rng()) : this.rng() * 6.28),
+          r = fx.where === 'behind' ? 7 : fx.where === 'far' ? 34 : 8;
+        x += Math.sin(a) * r;
+        z += Math.cos(a) * r;
+        y += fx.where === 'far' ? 6 : 0;
+      }
+      if (fx.type === 'flicker' || fx.type === 'blackout') {
+        const set = new Set<number>();
+        L.forEach((l, k) => {
+          if (l.group !== 'exit' && this.rng() < fx.frac && Math.hypot(l.x - p.x, l.z - p.z) < 60) set.add(k);
+        });
+        this.lampFx.push({ t0: this.time, t1: this.time + fx.dur, kind: fx.type === 'blackout' ? 'out' : 'flicker', set });
+      } else if (fx.type === 'dim')
+        L.forEach((l, k) => {
+          if (l.kind === 'street' && l.group === '' && this.rng() < fx.frac) this.dimmed.add(k);
+        });
+      else if (fx.type === 'lamp') this.lampOut = fx.dur;
+      else if (fx.type === 'approach') this.enemy.relocateNear(this.view(), fx.min, fx.max);
+      else if (fx.type === 'exit') {
+        this.exitOpen = true;
+        this.level.b.doors.forEach((q) => {
+          if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy');
+        });
+        this.bus.emit('exitUnlocked', {});
+      }
+      this.bus.emit('fx', { fx, x, y, z });
+    }
+    this.lampFx = this.lampFx.filter((f) => f.t1 > this.time);
   }
   /** Fuer Kontrollpunkte (leichter Modus). Nie waehrend einer Capture-Sequenz aufrufen. */
-  snapshot(): { collected: string[]; batteries: number[] } | null { return this.state === 'playing' ? { collected: [...this.collected], batteries: [...this.batteriesTaken] } : null; }
-  dispose(): void { this.bus.clear(); this.queue.length = 0; this.lampFx.length = 0; }
+  snapshot(): { collected: string[]; batteries: number[] } | null {
+    return this.state === 'playing' ? { collected: [...this.collected], batteries: [...this.batteriesTaken] } : null;
+  }
+  dispose(): void {
+    this.bus.clear();
+    this.queue.length = 0;
+    this.lampFx.length = 0;
+  }
 }

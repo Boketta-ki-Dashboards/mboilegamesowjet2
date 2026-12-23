@@ -1,13 +1,46 @@
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export interface DiffMods { sight: number; speed: number; react: number; search: number; stun: number; drain: number; stamina: number; hint: boolean }
+export interface DiffMods {
+  sight: number;
+  speed: number;
+  react: number;
+  search: number;
+  stun: number;
+  drain: number;
+  stamina: number;
+  hint: boolean;
+}
 export const DIFF: Record<Difficulty, DiffMods> = {
   easy: { sight: 0.75, speed: 0.92, react: 1.6, search: 0.7, stun: 2.4, drain: 0.6, stamina: 1.4, hint: true },
   normal: { sight: 1, speed: 1, react: 1, search: 1, stun: 1.8, drain: 1, stamina: 1, hint: false },
   hard: { sight: 1.2, speed: 1.05, react: 0.68, search: 1.35, stun: 1.5, drain: 1.35, stamina: 0.85, hint: false },
 };
 /** Stufenwerte 0..9 nach gesammelten Plakaten. */
-export interface StageParams { walk: number; chase: number; sight: number; react: number; lose: number; search: number; follow: number; seenLocker: number; hearing: number; knife: boolean; /** Sekunden, nach denen eine Jagd ohne Zugriff abbricht */ tire: number }
-const S = (walk: number, chase: number, sight: number, react: number, lose: number, search: number, follow: number, seenLocker: number, hearing: number, knife: boolean, tire: number): StageParams => ({ walk, chase, sight, react, lose, search, follow, seenLocker, hearing, knife, tire });
+export interface StageParams {
+  walk: number;
+  chase: number;
+  sight: number;
+  react: number;
+  lose: number;
+  search: number;
+  follow: number;
+  seenLocker: number;
+  hearing: number;
+  knife: boolean;
+  /** Sekunden, nach denen eine Jagd ohne Zugriff abbricht */ tire: number;
+}
+const S = (
+  walk: number,
+  chase: number,
+  sight: number,
+  react: number,
+  lose: number,
+  search: number,
+  follow: number,
+  seenLocker: number,
+  hearing: number,
+  knife: boolean,
+  tire: number,
+): StageParams => ({ walk, chase, sight, react, lose, search, follow, seenLocker, hearing, knife, tire });
 export const STAGES: StageParams[] = [
   S(0, 0, 0, 9, 0, 0, 99, 0, 0, false, 0),
   S(1.35, 3.1, 24, 1.6, 1.2, 6, 30, 3, 0.5, false, 5),

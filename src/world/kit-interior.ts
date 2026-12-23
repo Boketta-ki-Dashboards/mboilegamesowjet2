@@ -1,86 +1,539 @@
 import { Frame, type WorldBuilder, type P3 } from './builder';
 import { type Mat, type RGB, def } from './materials';
 
-export interface Room { x0: number; x1: number; z0: number; z1: number; h: number; wall?: Mat; floor?: Mat; tint?: RGB; dado?: RGB; noFloor?: boolean; noCeil?: boolean }
-export interface Gap { x0: number; x1: number; z0: number; z1: number; h?: number; door?: 'wood' | 'steel' | 'glass'; double?: boolean }
-export interface PlanOpt { y?: number; lamps?: boolean; dado?: RGB; light?: RGB; int?: number }
-export const DADO = { green: [0.33, 0.52, 0.42] as RGB, blue: [0.34, 0.47, 0.62] as RGB, ochre: [0.72, 0.56, 0.34] as RGB, red: [0.5, 0.24, 0.2] as RGB, none: [1, 1, 1] as RGB };
+export interface Room {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  h: number;
+  wall?: Mat;
+  floor?: Mat;
+  tint?: RGB;
+  dado?: RGB;
+  noFloor?: boolean;
+  noCeil?: boolean;
+}
+export interface Gap {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  h?: number;
+  door?: 'wood' | 'steel' | 'glass';
+  double?: boolean;
+}
+export interface PlanOpt {
+  y?: number;
+  lamps?: boolean;
+  dado?: RGB;
+  light?: RGB;
+  int?: number;
+}
+export const DADO = {
+  green: [0.33, 0.52, 0.42] as RGB,
+  blue: [0.34, 0.47, 0.62] as RGB,
+  ochre: [0.72, 0.56, 0.34] as RGB,
+  red: [0.5, 0.24, 0.2] as RGB,
+  none: [1, 1, 1] as RGB,
+};
 
 /** Grundriss aus freien Rechtecken: leitet Waende, Boeden, Decken und Kollision aus derselben Quelle ab. */
-export function floorPlan(b: WorldBuilder, f: Frame, fp: { w: number; d: number; solidH: number }, rooms: Room[], gaps: Gap[], zone: number, o: PlanOpt = {}): void {
-  const y = o.y ?? 0.12, all = [...rooms.map((r) => ({ ...r, g: false })), ...gaps.map((g) => ({ ...g, h: g.h ?? 2.15, g: true, wall: undefined, floor: undefined, tint: undefined, dado: undefined, noFloor: false, noCeil: false }))];
-  const cut = (v: number[]): number[] => [...new Set(v.map((q) => Math.round(q * 1000) / 1000))].sort((a, c) => a - c), W = fp.w / 2, D = fp.d / 2;
-  const xs = cut([-W, W, ...all.flatMap((r) => [r.x0, r.x1])]).filter((v) => v >= -W - 0.001 && v <= W + 0.001), zs = cut([-D, D, ...all.flatMap((r) => [r.z0, r.z1])]).filter((v) => v >= -D - 0.001 && v <= D + 0.001);
-  const at = (x: number, z: number) => { let q: (typeof all)[number] | null = null; for (const r of all) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (!q || (q.g && !r.g))) q = r; return q; };
-  const nx = xs.length - 1, nz = zs.length - 1, cell = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= nz ? null : at((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2);
+export function floorPlan(
+  b: WorldBuilder,
+  f: Frame,
+  fp: { w: number; d: number; solidH: number },
+  rooms: Room[],
+  gaps: Gap[],
+  zone: number,
+  o: PlanOpt = {},
+): void {
+  const y = o.y ?? 0.12,
+    all = [
+      ...rooms.map((r) => ({ ...r, g: false })),
+      ...gaps.map((g) => ({
+        ...g,
+        h: g.h ?? 2.15,
+        g: true,
+        wall: undefined,
+        floor: undefined,
+        tint: undefined,
+        dado: undefined,
+        noFloor: false,
+        noCeil: false,
+      })),
+    ];
+  const cut = (v: number[]): number[] => [...new Set(v.map((q) => Math.round(q * 1000) / 1000))].sort((a, c) => a - c),
+    W = fp.w / 2,
+    D = fp.d / 2;
+  const xs = cut([-W, W, ...all.flatMap((r) => [r.x0, r.x1])]).filter((v) => v >= -W - 0.001 && v <= W + 0.001),
+    zs = cut([-D, D, ...all.flatMap((r) => [r.z0, r.z1])]).filter((v) => v >= -D - 0.001 && v <= D + 0.001);
+  const at = (x: number, z: number) => {
+    let q: (typeof all)[number] | null = null;
+    for (const r of all) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (!q || (q.g && !r.g))) q = r;
+    return q;
+  };
+  const nx = xs.length - 1,
+    nz = zs.length - 1,
+    cell = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= nz ? null : at((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2));
   // Kollision: feste Zellen spaltenweise zusammenfassen
-  const done = new Set<number>(); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (cell(i, j) || done.has(j * nx + i)) continue; let e = i; while (e + 1 < nx && !cell(e + 1, j) && !done.has(j * nx + e + 1)) e++; let k = j; for (;;) { let ok = k + 1 < nz; for (let q = i; ok && q <= e; q++) if (cell(q, k + 1) || done.has((k + 1) * nx + q)) ok = false; if (!ok) break; k++; } for (let a = j; a <= k; a++) for (let q = i; q <= e; q++) done.add(a * nx + q); b.solid(f, (xs[i] + xs[e + 1]) / 2, (zs[j] + zs[k + 1]) / 2, xs[e + 1] - xs[i], zs[k + 1] - zs[j], -1, fp.solidH); }
+  const done = new Set<number>();
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      if (cell(i, j) || done.has(j * nx + i)) continue;
+      let e = i;
+      while (e + 1 < nx && !cell(e + 1, j) && !done.has(j * nx + e + 1)) e++;
+      let k = j;
+      for (;;) {
+        let ok = k + 1 < nz;
+        for (let q = i; ok && q <= e; q++) if (cell(q, k + 1) || done.has((k + 1) * nx + q)) ok = false;
+        if (!ok) break;
+        k++;
+      }
+      for (let a = j; a <= k; a++) for (let q = i; q <= e; q++) done.add(a * nx + q);
+      b.solid(f, (xs[i] + xs[e + 1]) / 2, (zs[j] + zs[k + 1]) / 2, xs[e + 1] - xs[i], zs[k + 1] - zs[j], -1, fp.solidH);
+    }
   b.within(zone, () => {
     const wall = (r: (typeof all)[number], x0: number, z0: number, x1: number, z1: number, y0: number, y1: number): void => {
-      const own = r.g ? rooms[0] : r, m = own.wall ?? 'wallP', t = own.tint ?? [0.86, 0.85, 0.8], dd = own.dado ?? o.dado ?? DADO.green, split = y + 1.45, L = Math.hypot(x1 - x0, z1 - z0), T = def(m).tile, u0 = (Math.abs(x1 - x0) > Math.abs(z1 - z0) ? x0 : z0) / T;
-      const q = (a: number, c: number, tint: RGB): void => { if (c - a < 0.01) return; b.quad(f, m, [x0, a, z0], [x1, a, z1], [x1, c, z1], [x0, c, z0], { uv: [u0, a / T, u0 + L / T, a / T, u0 + L / T, c / T, u0, c / T], tints: [a < y + 0.05 ? [tint[0] * 0.55, tint[1] * 0.55, tint[2] * 0.55] : tint, a < y + 0.05 ? [tint[0] * 0.55, tint[1] * 0.55, tint[2] * 0.55] : tint, tint, tint] }); };
-      if (dd !== DADO.none && y0 < split && y1 > split) { q(y0, y0 + 0.35, dd); q(y0 + 0.35, split, dd); q(split, split + 0.04, [0.12, 0.12, 0.12]); q(split + 0.04, y1, t); } else { q(y0, y1, y0 > split ? t : dd === DADO.none ? t : dd); }
+      const own = r.g ? rooms[0] : r,
+        m = own.wall ?? 'wallP',
+        t = own.tint ?? [0.86, 0.85, 0.8],
+        dd = own.dado ?? o.dado ?? DADO.green,
+        split = y + 1.45,
+        L = Math.hypot(x1 - x0, z1 - z0),
+        T = def(m).tile,
+        u0 = (Math.abs(x1 - x0) > Math.abs(z1 - z0) ? x0 : z0) / T;
+      const q = (a: number, c: number, tint: RGB): void => {
+        if (c - a < 0.01) return;
+        b.quad(f, m, [x0, a, z0], [x1, a, z1], [x1, c, z1], [x0, c, z0], {
+          uv: [u0, a / T, u0 + L / T, a / T, u0 + L / T, c / T, u0, c / T],
+          tints: [
+            a < y + 0.05 ? [tint[0] * 0.55, tint[1] * 0.55, tint[2] * 0.55] : tint,
+            a < y + 0.05 ? [tint[0] * 0.55, tint[1] * 0.55, tint[2] * 0.55] : tint,
+            tint,
+            tint,
+          ],
+        });
+      };
+      if (dd !== DADO.none && y0 < split && y1 > split) {
+        q(y0, y0 + 0.35, dd);
+        q(y0 + 0.35, split, dd);
+        q(split, split + 0.04, [0.12, 0.12, 0.12]);
+        q(split + 0.04, y1, t);
+      } else {
+        q(y0, y1, y0 > split ? t : dd === DADO.none ? t : dd);
+      }
     };
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const r = cell(i, j); if (!r) continue; const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1], top = y + r.h, own = r.g ? rooms[0] : r;
-      const side = (n: ReturnType<typeof cell>, ax: number, az: number, bx: number, bz: number, edge: boolean): void => { if (edge) return; if (!n) wall(r, ax, az, bx, bz, y, top); else if (n.h < r.h - 0.01) wall(r, ax, az, bx, bz, y + n.h, top); };
-      side(cell(i - 1, j), x0, z1, x0, z0, i === 0 && r.g); side(cell(i + 1, j), x1, z0, x1, z1, i === nx - 1 && r.g); side(cell(i, j - 1), x0, z0, x1, z0, j === 0 && r.g); side(cell(i, j + 1), x1, z1, x0, z1, j === nz - 1 && r.g);
-      if (!r.noFloor) { const m = own.floor ?? 'lino'; b.quad(f, m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tint: [0.9, 0.9, 0.9] }); }
-      if (!r.noCeil) b.quad(f, 'plaster2', [x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], { tint: [0.62, 0.62, 0.6] });
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const r = cell(i, j);
+        if (!r) continue;
+        const x0 = xs[i],
+          x1 = xs[i + 1],
+          z0 = zs[j],
+          z1 = zs[j + 1],
+          top = y + r.h,
+          own = r.g ? rooms[0] : r;
+        const side = (n: ReturnType<typeof cell>, ax: number, az: number, bx: number, bz: number, edge: boolean): void => {
+          if (edge) return;
+          if (!n) wall(r, ax, az, bx, bz, y, top);
+          else if (n.h < r.h - 0.01) wall(r, ax, az, bx, bz, y + n.h, top);
+        };
+        side(cell(i - 1, j), x0, z1, x0, z0, i === 0 && r.g);
+        side(cell(i + 1, j), x1, z0, x1, z1, i === nx - 1 && r.g);
+        side(cell(i, j - 1), x0, z0, x1, z0, j === 0 && r.g);
+        side(cell(i, j + 1), x1, z1, x0, z1, j === nz - 1 && r.g);
+        if (!r.noFloor) {
+          const m = own.floor ?? 'lino';
+          b.quad(f, m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tint: [0.9, 0.9, 0.9] });
+        }
+        if (!r.noCeil) b.quad(f, 'plaster2', [x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], { tint: [0.62, 0.62, 0.6] });
+      }
+    for (const r of all) {
+      if (r.noFloor) continue;
+      const own = r.g ? rooms[0] : r;
+      b.walk(
+        f,
+        (r.x0 + r.x1) / 2,
+        (r.z0 + r.z1) / 2,
+        r.x1 - r.x0 + 0.02,
+        r.z1 - r.z0 + 0.02,
+        y,
+        y,
+        def(own.floor ?? 'lino').surf ?? 'concrete',
+      );
+      if (y > 0.4) b.solid(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, -1.5, y - 0.04, { see: true });
     }
-    for (const r of all) { if (r.noFloor) continue; const own = r.g ? rooms[0] : r; b.walk(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0 + 0.02, r.z1 - r.z0 + 0.02, y, y, def(own.floor ?? 'lino').surf ?? 'concrete'); if (y > 0.4) b.solid(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, -1.5, y - 0.04, { see: true }); }
-    if (o.lamps !== false) for (const r of rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.max(1, Math.round(Math.max(w, d) / 6.5)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, lx = w > d ? r.x0 + w * t : (r.x0 + r.x1) / 2, lz = w > d ? (r.z0 + r.z1) / 2 : r.z0 + d * t; ceilingLamp(b, f, lx, y + r.h, lz, o.light ?? [1, 0.78, 0.5], (o.int ?? 1) * 7); } }
+    if (o.lamps !== false)
+      for (const r of rooms) {
+        const w = r.x1 - r.x0,
+          d = r.z1 - r.z0,
+          n = Math.max(1, Math.round(Math.max(w, d) / 6.5));
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n,
+            lx = w > d ? r.x0 + w * t : (r.x0 + r.x1) / 2,
+            lz = w > d ? (r.z0 + r.z1) / 2 : r.z0 + d * t;
+          ceilingLamp(b, f, lx, y + r.h, lz, o.light ?? [1, 0.78, 0.5], (o.int ?? 1) * 7);
+        }
+      }
   });
-  for (const g of gaps) if (g.door) { const alongX = g.x1 - g.x0 >= g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2; b.door(f, cx, y, cz, alongX ? 0 : Math.PI / 2, alongX ? g.x1 - g.x0 : g.z1 - g.z0, g.h ?? 2.15, g.door, { double: g.double }); }
+  for (const g of gaps)
+    if (g.door) {
+      const alongX = g.x1 - g.x0 >= g.z1 - g.z0,
+        cx = (g.x0 + g.x1) / 2,
+        cz = (g.z0 + g.z1) / 2;
+      b.door(f, cx, y, cz, alongX ? 0 : Math.PI / 2, alongX ? g.x1 - g.x0 : g.z1 - g.z0, g.h ?? 2.15, g.door, { double: g.double });
+    }
 }
-export function ceilingLamp(b: WorldBuilder, f: Frame, x: number, y: number, z: number, c: RGB = [1, 0.78, 0.5], int = 7, drop = 0.35): void { b.cyl(f, 'flat', x, y - drop, z, 0.012, 0.012, drop, 5, [0.1, 0.1, 0.1], false); b.lathe(f, 'enamel', x, z, [[0.02, 0.06], [0.06, 0.05], [0.17, -0.03]], 12, [0.55, 0.55, 0.5], 0, 6.2832, y - drop); b.lathe(f, 'glow', x, z, [[0.001, -0.075], [0.045, -0.055], [0.055, -0.01], [0.03, 0.03]], 8, c, 0, 6.2832, y - drop); b.lamp(f, x, y - drop - 0.12, z, c, int, 9); }
-export function stairsVis(b: WorldBuilder, f: Frame, x0: number, x1: number, z0: number, z1: number, h0: number, h1: number, mat: Mat = 'terr', under = true): void { // Stufen von z0 (h0) nach z1 (h1)
-  const n = Math.max(2, Math.round(Math.abs(h1 - h0) / 0.165)), dz = (z1 - z0) / n, dh = (h1 - h0) / n, w = x1 - x0, cx = (x0 + x1) / 2;
-  for (let i = 0; i < n; i++) { const top = h0 + dh * (i + 1), a = z0 + dz * i, c = a + dz, lo = Math.min(a, c), hi = Math.max(a, c); b.quad(f, mat, [x0, top, hi], [x1, top, hi], [x1, top, lo], [x0, top, lo], { tint: [0.82, 0.82, 0.8] }); const e = dz > 0 ? a : a; if (dz > 0) b.quad(f, mat, [x1, top - dh, e], [x0, top - dh, e], [x0, top, e], [x1, top, e], { tint: [0.5, 0.5, 0.48] }); else b.quad(f, mat, [x0, top - dh, e], [x1, top - dh, e], [x1, top, e], [x0, top, e], { tint: [0.5, 0.5, 0.48] }); b.box(f, 'concrete', x0 - 0.02 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] }); b.box(f, 'concrete', x1 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] }); }
-  if (under) { const s: P3[] = dz > 0 ? [[x0, h0 - 0.16, z0], [x1, h0 - 0.16, z0], [x1, h1 - 0.16, z1], [x0, h1 - 0.16, z1]] : [[x0, h1 - 0.16, z1], [x1, h1 - 0.16, z1], [x1, h0 - 0.16, z0], [x0, h0 - 0.16, z0]]; b.quad(f, 'plaster2', s[0], s[1], s[2], s[3], { tint: [0.6, 0.6, 0.58] }); }
-  void cx; void w;
+export function ceilingLamp(
+  b: WorldBuilder,
+  f: Frame,
+  x: number,
+  y: number,
+  z: number,
+  c: RGB = [1, 0.78, 0.5],
+  int = 7,
+  drop = 0.35,
+): void {
+  b.cyl(f, 'flat', x, y - drop, z, 0.012, 0.012, drop, 5, [0.1, 0.1, 0.1], false);
+  b.lathe(
+    f,
+    'enamel',
+    x,
+    z,
+    [
+      [0.02, 0.06],
+      [0.06, 0.05],
+      [0.17, -0.03],
+    ],
+    12,
+    [0.55, 0.55, 0.5],
+    0,
+    6.2832,
+    y - drop,
+  );
+  b.lathe(
+    f,
+    'glow',
+    x,
+    z,
+    [
+      [0.001, -0.075],
+      [0.045, -0.055],
+      [0.055, -0.01],
+      [0.03, 0.03],
+    ],
+    8,
+    c,
+    0,
+    6.2832,
+    y - drop,
+  );
+  b.lamp(f, x, y - drop - 0.12, z, c, int, 9);
 }
-export function railing(b: WorldBuilder, f: Frame, pts: P3[], h = 0.92, step = 0.16, wood = true): void { const top = pts.map((p) => [p[0], p[1] + h, p[2]] as P3); b.tube(f, wood ? 'woodD' : 'metal', top, wood ? 0.032 : 0.022, 6, wood ? [0.7, 0.42, 0.3] : [0.35, 0.37, 0.38]); b.tube(f, 'flat', pts.map((p) => [p[0], p[1] + 0.1, p[2]] as P3), 0.014, 4, [0.12, 0.13, 0.14]); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], c = pts[i + 1], L = Math.hypot(c[0] - a[0], c[2] - a[2]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k <= n; k++) { const t = k / n; b.box(f, 'flat', a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t + h / 2, a[2] + (c[2] - a[2]) * t, 0.016, h, 0.016, { tint: [0.12, 0.13, 0.14], skip: 'tb' }); } } }
-export function mailboxes(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number): void { const g = f.sub(x, y, z, ry); b.box(g, 'enamel', 0, 0, 0.09, 1.25, 0.8, 0.18, { tint: [0.16, 0.27, 0.36] }); for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { b.box(g, 'enamel', -0.5 + i * 0.25, -0.29 + j * 0.195, 0.186, 0.225, 0.17, 0.016, { tint: j === 1 && i === 3 ? [0.1, 0.12, 0.14] : [0.2, 0.34, 0.44] }); b.box(g, 'flat', -0.5 + i * 0.25, -0.24 + j * 0.195, 0.197, 0.13, 0.014, 0.006, { tint: [0.02, 0.02, 0.02] }); } b.sign(g, 'ПОЧТА', 'plate', 0, 0.5, 0.1, 0.5, 0.13); }
-export function radiator(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, n = 9): void { const g = f.sub(x, y, z, ry); for (let i = 0; i < n; i++) b.box(g, 'enamel', (i - (n - 1) / 2) * 0.082, 0.4, 0.09, 0.062, 0.56, 0.13, { tint: [0.55, 0.55, 0.5] }); b.tube(g, 'enamel', [[-n * 0.041 - 0.25, 0.16, 0.09], [n * 0.041, 0.16, 0.09]], 0.022, 6, [0.5, 0.5, 0.46]); b.tube(g, 'enamel', [[-n * 0.041 - 0.25, 0.64, 0.09], [n * 0.041, 0.64, 0.09]], 0.022, 6, [0.5, 0.5, 0.46]); }
-export function flatDoor(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, num: string, tint: RGB = [0.32, 0.17, 0.1]): void { const g = f.sub(x, y, z, ry); b.box(g, 'woodD', 0, 1.03, 0.02, 1.02, 2.1, 0.05, { tint: [0.5, 0.5, 0.48], skip: 'k' }); b.box(g, 'leather', 0, 1.0, 0.05, 0.86, 1.96, 0.05, { tint, skip: 'k' }); for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) b.box(g, 'gold', -0.3 + i * 0.3 + (j % 2) * 0.0, 0.25 + j * 0.3, 0.078, 0.018, 0.018, 0.01, { tint: [0.6, 0.5, 0.3] }); b.cyl(g, 'chrome', 0.34, 0.98, 0.085, 0.022, 0.022, 0.05, 8, [0.6, 0.6, 0.55]); b.sign(g, num, 'plate', 0, 1.62, 0.082, 0.13, 0.09); }
-export function notice(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, w = 1.3, h = 0.95, title = 'ОБЪЯВЛЕНИЯ'): void { const g = f.sub(x, y, z, ry); b.box(g, 'woodD', 0, 0, 0.02, w + 0.1, h + 0.1, 0.04, { tint: [0.55, 0.4, 0.3], skip: 'k' }); b.sign(g, title, 'board', 0, 0, 0.044, w, h); }
-export function innerWindow(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, w = 1.4, h = 1.5): void { const g = f.sub(x, y, z, ry); b.box(g, 'winDark', 0, 0, 0.01, w, h, 0.02, { tint: [0.6, 0.7, 0.9], skip: 'kltrb' }); for (const q of [-1, 0, 1]) b.box(g, 'enamel', (q * w) / 2, 0, 0.035, 0.07, h + 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' }); for (const q of [-1, 0.45, 1]) b.box(g, 'enamel', 0, (q * h) / 2, 0.035, w, 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' }); b.box(g, 'enamel', 0, -h / 2 - 0.05, 0.1, w + 0.2, 0.05, 0.2, { tint: [0.62, 0.62, 0.6] }); }
+export function stairsVis(
+  b: WorldBuilder,
+  f: Frame,
+  x0: number,
+  x1: number,
+  z0: number,
+  z1: number,
+  h0: number,
+  h1: number,
+  mat: Mat = 'terr',
+  under = true,
+): void {
+  // Stufen von z0 (h0) nach z1 (h1)
+  const n = Math.max(2, Math.round(Math.abs(h1 - h0) / 0.165)),
+    dz = (z1 - z0) / n,
+    dh = (h1 - h0) / n,
+    w = x1 - x0,
+    cx = (x0 + x1) / 2;
+  for (let i = 0; i < n; i++) {
+    const top = h0 + dh * (i + 1),
+      a = z0 + dz * i,
+      c = a + dz,
+      lo = Math.min(a, c),
+      hi = Math.max(a, c);
+    b.quad(f, mat, [x0, top, hi], [x1, top, hi], [x1, top, lo], [x0, top, lo], { tint: [0.82, 0.82, 0.8] });
+    const e = dz > 0 ? a : a;
+    if (dz > 0) b.quad(f, mat, [x1, top - dh, e], [x0, top - dh, e], [x0, top, e], [x1, top, e], { tint: [0.5, 0.5, 0.48] });
+    else b.quad(f, mat, [x0, top - dh, e], [x1, top - dh, e], [x1, top, e], [x0, top, e], { tint: [0.5, 0.5, 0.48] });
+    b.box(f, 'concrete', x0 - 0.02 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] });
+    b.box(f, 'concrete', x1 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] });
+  }
+  if (under) {
+    const s: P3[] =
+      dz > 0
+        ? [
+            [x0, h0 - 0.16, z0],
+            [x1, h0 - 0.16, z0],
+            [x1, h1 - 0.16, z1],
+            [x0, h1 - 0.16, z1],
+          ]
+        : [
+            [x0, h1 - 0.16, z1],
+            [x1, h1 - 0.16, z1],
+            [x1, h0 - 0.16, z0],
+            [x0, h0 - 0.16, z0],
+          ];
+    b.quad(f, 'plaster2', s[0], s[1], s[2], s[3], { tint: [0.6, 0.6, 0.58] });
+  }
+  void cx;
+  void w;
+}
+export function railing(b: WorldBuilder, f: Frame, pts: P3[], h = 0.92, step = 0.16, wood = true): void {
+  const top = pts.map((p) => [p[0], p[1] + h, p[2]] as P3);
+  b.tube(f, wood ? 'woodD' : 'metal', top, wood ? 0.032 : 0.022, 6, wood ? [0.7, 0.42, 0.3] : [0.35, 0.37, 0.38]);
+  b.tube(
+    f,
+    'flat',
+    pts.map((p) => [p[0], p[1] + 0.1, p[2]] as P3),
+    0.014,
+    4,
+    [0.12, 0.13, 0.14],
+  );
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i],
+      c = pts[i + 1],
+      L = Math.hypot(c[0] - a[0], c[2] - a[2]),
+      n = Math.max(1, Math.round(L / step));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      b.box(f, 'flat', a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t + h / 2, a[2] + (c[2] - a[2]) * t, 0.016, h, 0.016, {
+        tint: [0.12, 0.13, 0.14],
+        skip: 'tb',
+      });
+    }
+  }
+}
+export function mailboxes(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number): void {
+  const g = f.sub(x, y, z, ry);
+  b.box(g, 'enamel', 0, 0, 0.09, 1.25, 0.8, 0.18, { tint: [0.16, 0.27, 0.36] });
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 4; j++) {
+      b.box(g, 'enamel', -0.5 + i * 0.25, -0.29 + j * 0.195, 0.186, 0.225, 0.17, 0.016, {
+        tint: j === 1 && i === 3 ? [0.1, 0.12, 0.14] : [0.2, 0.34, 0.44],
+      });
+      b.box(g, 'flat', -0.5 + i * 0.25, -0.24 + j * 0.195, 0.197, 0.13, 0.014, 0.006, { tint: [0.02, 0.02, 0.02] });
+    }
+  b.sign(g, 'ПОЧТА', 'plate', 0, 0.5, 0.1, 0.5, 0.13);
+}
+export function radiator(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, n = 9): void {
+  const g = f.sub(x, y, z, ry);
+  for (let i = 0; i < n; i++) b.box(g, 'enamel', (i - (n - 1) / 2) * 0.082, 0.4, 0.09, 0.062, 0.56, 0.13, { tint: [0.55, 0.55, 0.5] });
+  b.tube(
+    g,
+    'enamel',
+    [
+      [-n * 0.041 - 0.25, 0.16, 0.09],
+      [n * 0.041, 0.16, 0.09],
+    ],
+    0.022,
+    6,
+    [0.5, 0.5, 0.46],
+  );
+  b.tube(
+    g,
+    'enamel',
+    [
+      [-n * 0.041 - 0.25, 0.64, 0.09],
+      [n * 0.041, 0.64, 0.09],
+    ],
+    0.022,
+    6,
+    [0.5, 0.5, 0.46],
+  );
+}
+export function flatDoor(
+  b: WorldBuilder,
+  f: Frame,
+  x: number,
+  y: number,
+  z: number,
+  ry: number,
+  num: string,
+  tint: RGB = [0.32, 0.17, 0.1],
+): void {
+  const g = f.sub(x, y, z, ry);
+  b.box(g, 'woodD', 0, 1.03, 0.02, 1.02, 2.1, 0.05, { tint: [0.5, 0.5, 0.48], skip: 'k' });
+  b.box(g, 'leather', 0, 1.0, 0.05, 0.86, 1.96, 0.05, { tint, skip: 'k' });
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 6; j++)
+      b.box(g, 'gold', -0.3 + i * 0.3 + (j % 2) * 0.0, 0.25 + j * 0.3, 0.078, 0.018, 0.018, 0.01, { tint: [0.6, 0.5, 0.3] });
+  b.cyl(g, 'chrome', 0.34, 0.98, 0.085, 0.022, 0.022, 0.05, 8, [0.6, 0.6, 0.55]);
+  b.sign(g, num, 'plate', 0, 1.62, 0.082, 0.13, 0.09);
+}
+export function notice(
+  b: WorldBuilder,
+  f: Frame,
+  x: number,
+  y: number,
+  z: number,
+  ry: number,
+  w = 1.3,
+  h = 0.95,
+  title = 'ОБЪЯВЛЕНИЯ',
+): void {
+  const g = f.sub(x, y, z, ry);
+  b.box(g, 'woodD', 0, 0, 0.02, w + 0.1, h + 0.1, 0.04, { tint: [0.55, 0.4, 0.3], skip: 'k' });
+  b.sign(g, title, 'board', 0, 0, 0.044, w, h);
+}
+export function innerWindow(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, w = 1.4, h = 1.5): void {
+  const g = f.sub(x, y, z, ry);
+  b.box(g, 'winDark', 0, 0, 0.01, w, h, 0.02, { tint: [0.6, 0.7, 0.9], skip: 'kltrb' });
+  for (const q of [-1, 0, 1]) b.box(g, 'enamel', (q * w) / 2, 0, 0.035, 0.07, h + 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' });
+  for (const q of [-1, 0.45, 1]) b.box(g, 'enamel', 0, (q * h) / 2, 0.035, w, 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' });
+  b.box(g, 'enamel', 0, -h / 2 - 0.05, 0.1, w + 0.2, 0.05, 0.2, { tint: [0.62, 0.62, 0.6] });
+}
 
 /**
  * Podjezd: Windfang, Postkaesten, sechs Stufen zum Hochparterre, Zwischenpodest mit Fenster, erster Stock.
  * Rahmenursprung = Mitte der Tueroeffnung in der Fassadenebene, +z zeigt nach draussen.
  */
 export const STAIR = { w: 3.5, d: 7.5, inset: 0.32 };
-export function stairwell(b: WorldBuilder, f: Frame, o: { num: number; dado?: RGB; name?: string; locker?: boolean; blocked?: boolean; flats?: number }): number {
-  const zone = b.room(o.name ?? 'Подъезд ' + o.num, f, 0, -4, 6.5, 7), W = STAIR.w / 2, y0 = 0.12, dado = o.dado ?? DADO.green, IN = -STAIR.inset, B = IN - STAIR.d, L1 = 1.2, H = 2.82, L2 = 4.0, top = 6.7, no = o.flats ?? o.num * 4 - 3;
-  const z = (s: number): number => IN - s, tint: RGB = [0.84, 0.83, 0.77];
+export function stairwell(
+  b: WorldBuilder,
+  f: Frame,
+  o: { num: number; dado?: RGB; name?: string; locker?: boolean; blocked?: boolean; flats?: number },
+): number {
+  const zone = b.room(o.name ?? 'Подъезд ' + o.num, f, 0, -4, 6.5, 7),
+    W = STAIR.w / 2,
+    y0 = 0.12,
+    dado = o.dado ?? DADO.green,
+    IN = -STAIR.inset,
+    B = IN - STAIR.d,
+    L1 = 1.2,
+    H = 2.82,
+    L2 = 4.0,
+    top = 6.7,
+    no = o.flats ?? o.num * 4 - 3;
+  const z = (s: number): number => IN - s,
+    tint: RGB = [0.84, 0.83, 0.77];
   b.within(zone, () => {
-    const wallX = (x: number, dir: number, za: number, zb: number, ya: number, yb: number, t: RGB): void => { if (dir > 0) b.quad(f, 'wallP', [x, ya, za], [x, ya, zb], [x, yb, zb], [x, yb, za], { tint: t }); else b.quad(f, 'wallP', [x, ya, zb], [x, ya, za], [x, yb, za], [x, yb, zb], { tint: t }); };
-    for (const [x, dir] of [[-W, 1], [W, -1]] as const) { wallX(x, dir, IN, B, 0, y0 + 1.45, dado); wallX(x, dir, IN, B, y0 + 1.45, L1 + 1.45, dado); wallX(x, dir, IN, B, L1 + 1.45, L1 + 1.5, [0.1, 0.1, 0.1]); wallX(x, dir, IN, B, L1 + 1.5, L2, tint); wallX(x, dir, IN, B, L2, L2 + 1.45, dado); wallX(x, dir, IN, B, L2 + 1.45, top, tint); }
-    const back = (ya: number, yb: number, t: RGB): void => b.quad(f, 'wallP', [-W, ya, B], [W, ya, B], [W, yb, B], [-W, yb, B], { tint: t }); back(L1, L1 + 1.45, dado); back(L1 + 1.45, L2, tint); back(L2, L2 + 1.45, dado); back(L2 + 1.45, top, tint);
-    const fr = (xa: number, xb: number, ya: number, yb: number, t: RGB): void => b.quad(f, 'wallP', [xb, ya, IN], [xa, ya, IN], [xa, yb, IN], [xb, yb, IN], { tint: t }); fr(-W, -0.68, 0, 1.57, dado); fr(0.68, W, 0, 1.57, dado); fr(-W, -0.68, 1.57, H, tint); fr(0.68, W, 1.57, H, tint); fr(-0.68, 0.68, 2.27, H, tint); fr(-W, W, H, H + 1.45, dado); fr(-W, W, H + 1.45, top, tint);
-    for (const s of [-1, 1]) b.quad(f, 'wallP', s < 0 ? [-0.68, 0, 0] : [0.68, 0, IN], s < 0 ? [-0.68, 0, IN] : [0.68, 0, 0], s < 0 ? [-0.68, 2.27, IN] : [0.68, 2.27, 0], s < 0 ? [-0.68, 2.27, 0] : [0.68, 2.27, IN], { tint: dado }); b.quad(f, 'wallP', [-0.68, 2.27, IN], [0.68, 2.27, IN], [0.68, 2.27, 0], [-0.68, 2.27, 0], { tint });
-    const fl = (xa: number, xb: number, sa: number, sb: number, y: number, m: Mat = 'tile'): void => { b.quad(f, m, [xa, y, z(sa)], [xb, y, z(sa)], [xb, y, z(sb)], [xa, y, z(sb)], { tint: [0.85, 0.85, 0.82] }); b.walk(f, (xa + xb) / 2, (z(sa) + z(sb)) / 2, xb - xa + 0.02, sb - sa + 0.04, y, y, 'stone'); };
-    const ce = (sa: number, sb: number, y: number): void => b.quad(f, 'plaster2', [-W, y, z(sb)], [W, y, z(sb)], [W, y, z(sa)], [-W, y, z(sa)], { tint: [0.6, 0.6, 0.58] });
-    fl(-W, W, -0.4, 2.65, y0); fl(-W, W, 4.6, STAIR.d, L1); fl(-W, W, 0, 2.0, H, 'terr'); fl(-W, W, 4.6, STAIR.d, L2, 'terr'); ce(0, 2.0, H - 0.16); ce(4.6, STAIR.d, L2 - 0.16); ce(0, STAIR.d, top);
-    for (const [s, y] of [[2.0, H], [4.6, L2]] as const) b.box(f, 'concrete', 0, y - 0.08, z(s), W * 2, 0.17, 0.04, { tint: [0.6, 0.6, 0.58] });
+    const wallX = (x: number, dir: number, za: number, zb: number, ya: number, yb: number, t: RGB): void => {
+      if (dir > 0) b.quad(f, 'wallP', [x, ya, za], [x, ya, zb], [x, yb, zb], [x, yb, za], { tint: t });
+      else b.quad(f, 'wallP', [x, ya, zb], [x, ya, za], [x, yb, za], [x, yb, zb], { tint: t });
+    };
+    for (const [x, dir] of [
+      [-W, 1],
+      [W, -1],
+    ] as const) {
+      wallX(x, dir, IN, B, 0, y0 + 1.45, dado);
+      wallX(x, dir, IN, B, y0 + 1.45, L1 + 1.45, dado);
+      wallX(x, dir, IN, B, L1 + 1.45, L1 + 1.5, [0.1, 0.1, 0.1]);
+      wallX(x, dir, IN, B, L1 + 1.5, L2, tint);
+      wallX(x, dir, IN, B, L2, L2 + 1.45, dado);
+      wallX(x, dir, IN, B, L2 + 1.45, top, tint);
+    }
+    const back = (ya: number, yb: number, t: RGB): void =>
+      b.quad(f, 'wallP', [-W, ya, B], [W, ya, B], [W, yb, B], [-W, yb, B], { tint: t });
+    back(L1, L1 + 1.45, dado);
+    back(L1 + 1.45, L2, tint);
+    back(L2, L2 + 1.45, dado);
+    back(L2 + 1.45, top, tint);
+    const fr = (xa: number, xb: number, ya: number, yb: number, t: RGB): void =>
+      b.quad(f, 'wallP', [xb, ya, IN], [xa, ya, IN], [xa, yb, IN], [xb, yb, IN], { tint: t });
+    fr(-W, -0.68, 0, 1.57, dado);
+    fr(0.68, W, 0, 1.57, dado);
+    fr(-W, -0.68, 1.57, H, tint);
+    fr(0.68, W, 1.57, H, tint);
+    fr(-0.68, 0.68, 2.27, H, tint);
+    fr(-W, W, H, H + 1.45, dado);
+    fr(-W, W, H + 1.45, top, tint);
+    for (const s of [-1, 1])
+      b.quad(
+        f,
+        'wallP',
+        s < 0 ? [-0.68, 0, 0] : [0.68, 0, IN],
+        s < 0 ? [-0.68, 0, IN] : [0.68, 0, 0],
+        s < 0 ? [-0.68, 2.27, IN] : [0.68, 2.27, 0],
+        s < 0 ? [-0.68, 2.27, 0] : [0.68, 2.27, IN],
+        { tint: dado },
+      );
+    b.quad(f, 'wallP', [-0.68, 2.27, IN], [0.68, 2.27, IN], [0.68, 2.27, 0], [-0.68, 2.27, 0], { tint });
+    const fl = (xa: number, xb: number, sa: number, sb: number, y: number, m: Mat = 'tile'): void => {
+      b.quad(f, m, [xa, y, z(sa)], [xb, y, z(sa)], [xb, y, z(sb)], [xa, y, z(sb)], { tint: [0.85, 0.85, 0.82] });
+      b.walk(f, (xa + xb) / 2, (z(sa) + z(sb)) / 2, xb - xa + 0.02, sb - sa + 0.04, y, y, 'stone');
+    };
+    const ce = (sa: number, sb: number, y: number): void =>
+      b.quad(f, 'plaster2', [-W, y, z(sb)], [W, y, z(sb)], [W, y, z(sa)], [-W, y, z(sa)], { tint: [0.6, 0.6, 0.58] });
+    fl(-W, W, -0.4, 2.65, y0);
+    fl(-W, W, 4.6, STAIR.d, L1);
+    fl(-W, W, 0, 2.0, H, 'terr');
+    fl(-W, W, 4.6, STAIR.d, L2, 'terr');
+    ce(0, 2.0, H - 0.16);
+    ce(4.6, STAIR.d, L2 - 0.16);
+    ce(0, STAIR.d, top);
+    for (const [s, y] of [
+      [2.0, H],
+      [4.6, L2],
+    ] as const)
+      b.box(f, 'concrete', 0, y - 0.08, z(s), W * 2, 0.17, 0.04, { tint: [0.6, 0.6, 0.58] });
     // Laeufe: 1 links hoch, 2 rechts zurueck, 3 links hoch
-    stairsVis(b, f, -W, -0.06, z(2.6), z(4.6), y0, L1); b.walk(f, (-W - 0.06) / 2, z(3.6), W - 0.06, 2.04, L1, y0, 'stone');
-    stairsVis(b, f, 0.06, W, z(4.6), z(2.0), L1, H); b.walk(f, (W + 0.06) / 2, z(3.3), W - 0.06, 2.64, L1, H, 'stone');
-    stairsVis(b, f, -W, -0.06, z(2.0), z(4.6), H, L2); b.walk(f, (-W - 0.06) / 2, z(3.3), W - 0.06, 2.64, L2, H, 'stone');
+    stairsVis(b, f, -W, -0.06, z(2.6), z(4.6), y0, L1);
+    b.walk(f, (-W - 0.06) / 2, z(3.6), W - 0.06, 2.04, L1, y0, 'stone');
+    stairsVis(b, f, 0.06, W, z(4.6), z(2.0), L1, H);
+    b.walk(f, (W + 0.06) / 2, z(3.3), W - 0.06, 2.64, L1, H, 'stone');
+    stairsVis(b, f, -W, -0.06, z(2.0), z(4.6), H, L2);
+    b.walk(f, (-W - 0.06) / 2, z(3.3), W - 0.06, 2.64, L2, H, 'stone');
     // Abstellnische unter Lauf 2 verschlossen
-    b.box(f, 'wallP', (W + 0.06) / 2, 0.75, z(2.67), W - 0.06, 1.3, 0.06, { tint: dado }); b.box(f, 'woodD', 0.95, 0.72, z(2.63), 0.8, 1.15, 0.04, { tint: [0.45, 0.4, 0.35] }); b.solid(f, (W + 0.06) / 2, z(3.65), W - 0.02, 1.96, 0, 1.25);
-    railing(b, f, [[-0.04, y0, z(2.6)], [-0.04, L1, z(4.6)]]); railing(b, f, [[0.04, L1, z(4.6)], [0.04, H, z(2.0)]]); railing(b, f, [[-0.04, H, z(2.0)], [-0.04, L2, z(4.6)], [W, L2, z(4.6)]]); b.solid(f, 0, z(3.6), 0.07, 2.0, 0, 1.9, { see: true }); b.solid(f, 0, z(3.3), 0.07, 2.6, 1.6, 4.9, { see: true }); b.solid(f, W / 2, z(4.6), W, 0.07, L2 - 0.1, L2 + 0.95, { see: true });
-    mailboxes(b, f, -W + 0.0, 1.35, z(1.15), Math.PI / 2); radiator(b, f, W, y0, z(1.7), -Math.PI / 2); innerWindow(b, f, 0, H + 1.35, IN + 0.0, Math.PI, 1.5, 1.6); radiator(b, f, 0, H, IN, Math.PI, 8);
-    for (const [y, k] of [[L1, 0], [L2, 3]] as const) { flatDoor(b, f, -0.75, y, B, 0, String(no + k)); flatDoor(b, f, 0.75, y, B, 0, String(no + k + 1), [0.14, 0.18, 0.14]); flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]); b.box(f, 'enamel', -W + 0.1, y + 1.5, z(5.1), 0.2, 0.55, 0.42, { tint: [0.35, 0.37, 0.36] }); }
-    b.box(f, 'cloth', -0.75, L1 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.35, 0.2, 0.15] }); b.box(f, 'cloth', 0.75, L2 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.2, 0.25, 0.2] });
-    ceilingLamp(b, f, 0, H - 0.17, z(1.0), [1, 0.76, 0.46], 5, 0.12); ceilingLamp(b, f, 0, L2 - 0.17, z(6.1), [1, 0.74, 0.44], 6, 0.12); ceilingLamp(b, f, 0, top, z(5.8), [1, 0.8, 0.55], 6, 0.2);
+    b.box(f, 'wallP', (W + 0.06) / 2, 0.75, z(2.67), W - 0.06, 1.3, 0.06, { tint: dado });
+    b.box(f, 'woodD', 0.95, 0.72, z(2.63), 0.8, 1.15, 0.04, { tint: [0.45, 0.4, 0.35] });
+    b.solid(f, (W + 0.06) / 2, z(3.65), W - 0.02, 1.96, 0, 1.25);
+    railing(b, f, [
+      [-0.04, y0, z(2.6)],
+      [-0.04, L1, z(4.6)],
+    ]);
+    railing(b, f, [
+      [0.04, L1, z(4.6)],
+      [0.04, H, z(2.0)],
+    ]);
+    railing(b, f, [
+      [-0.04, H, z(2.0)],
+      [-0.04, L2, z(4.6)],
+      [W, L2, z(4.6)],
+    ]);
+    b.solid(f, 0, z(3.6), 0.07, 2.0, 0, 1.9, { see: true });
+    b.solid(f, 0, z(3.3), 0.07, 2.6, 1.6, 4.9, { see: true });
+    b.solid(f, W / 2, z(4.6), W, 0.07, L2 - 0.1, L2 + 0.95, { see: true });
+    mailboxes(b, f, -W + 0.0, 1.35, z(1.15), Math.PI / 2);
+    radiator(b, f, W, y0, z(1.7), -Math.PI / 2);
+    innerWindow(b, f, 0, H + 1.35, IN + 0.0, Math.PI, 1.5, 1.6);
+    radiator(b, f, 0, H, IN, Math.PI, 8);
+    for (const [y, k] of [
+      [L1, 0],
+      [L2, 3],
+    ] as const) {
+      flatDoor(b, f, -0.75, y, B, 0, String(no + k));
+      flatDoor(b, f, 0.75, y, B, 0, String(no + k + 1), [0.14, 0.18, 0.14]);
+      flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]);
+      b.box(f, 'enamel', -W + 0.1, y + 1.5, z(5.1), 0.2, 0.55, 0.42, { tint: [0.35, 0.37, 0.36] });
+    }
+    b.box(f, 'cloth', -0.75, L1 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.35, 0.2, 0.15] });
+    b.box(f, 'cloth', 0.75, L2 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.2, 0.25, 0.2] });
+    ceilingLamp(b, f, 0, H - 0.17, z(1.0), [1, 0.76, 0.46], 5, 0.12);
+    ceilingLamp(b, f, 0, L2 - 0.17, z(6.1), [1, 0.74, 0.44], 6, 0.12);
+    ceilingLamp(b, f, 0, top, z(5.8), [1, 0.8, 0.55], 6, 0.2);
   });
   // Wandkollision
-  for (const s of [-1, 1]) b.solid(f, s * (W + 0.15), IN - STAIR.d / 2, 0.3, STAIR.d, -1, 8); b.solid(f, 0, B - 0.15, W * 2, 0.3, -1, 8); for (const s of [-1, 1]) b.solid(f, s * (0.68 + (W - 0.68) / 2), IN / 2, W - 0.68, STAIR.inset, -1, 8); b.solid(f, 0, IN / 2, 1.36, STAIR.inset, 2.3, 8);
-  b.within(zone, () => { b.door(f, 0, y0, -0.12, 0, 1.36, 2.12, 'wood', { double: true }); if (o.locker !== false) b.locker(f, W - 0.33, y0, z(0.68), -Math.PI / 2); });
-  b.mapRect('room', f, 0, IN - STAIR.d / 2, STAIR.w, STAIR.d); return zone;
+  for (const s of [-1, 1]) b.solid(f, s * (W + 0.15), IN - STAIR.d / 2, 0.3, STAIR.d, -1, 8);
+  b.solid(f, 0, B - 0.15, W * 2, 0.3, -1, 8);
+  for (const s of [-1, 1]) b.solid(f, s * (0.68 + (W - 0.68) / 2), IN / 2, W - 0.68, STAIR.inset, -1, 8);
+  b.solid(f, 0, IN / 2, 1.36, STAIR.inset, 2.3, 8);
+  b.within(zone, () => {
+    b.door(f, 0, y0, -0.12, 0, 1.36, 2.12, 'wood', { double: true });
+    if (o.locker !== false) b.locker(f, W - 0.33, y0, z(0.68), -Math.PI / 2);
+  });
+  b.mapRect('room', f, 0, IN - STAIR.d / 2, STAIR.w, STAIR.d);
+  return zone;
 }
 /** Position der Plakatwand im Treppenhaus: 0 = Schwarzes Brett Erdgeschoss, 1 = Hochparterre, 2 = erster Stock. */
-export function stairPoster(b: WorldBuilder, f: Frame, zone: number, n: number, level: 0 | 1 | 2, place: string): void { b.within(zone, () => { const W = STAIR.w / 2, z = (s: number): number => -STAIR.inset - s; if (level === 0) b.poster(n, f, -W, 1.55, z(2.18), Math.PI / 2, place); else b.poster(n, f, -W, (level === 1 ? 1.2 : 4.0) + 1.5, z(6.35), Math.PI / 2, place); }); }
+export function stairPoster(b: WorldBuilder, f: Frame, zone: number, n: number, level: 0 | 1 | 2, place: string): void {
+  b.within(zone, () => {
+    const W = STAIR.w / 2,
+      z = (s: number): number => -STAIR.inset - s;
+    if (level === 0) b.poster(n, f, -W, 1.55, z(2.18), Math.PI / 2, place);
+    else b.poster(n, f, -W, (level === 1 ? 1.2 : 4.0) + 1.5, z(6.35), Math.PI / 2, place);
+  });
+}

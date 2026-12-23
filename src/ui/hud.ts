@@ -14,50 +14,696 @@ import * as THREE from 'three';
 type G = CanvasRenderingContext2D;
 /** Statische Kartenebene aus denselben Polygonen, die auch die 3D-Welt platzieren. */
 export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
-  const c = document.createElement('canvas'), top = Math.round(size * 0.085), bot = Math.round(size * 0.075); c.width = size; c.height = size + top + bot; const g = c.getContext('2d')!, P = new MapProjection(L.def.terrain.half, size), b = L.b, W = size, H = c.height; g.fillStyle = '#cdc3a3'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) { const n = vnoise(x * 0.012, y * 0.012) * 0.6 + vnoise(x * 0.07, y * 0.07) * 0.4; g.fillStyle = n > 0.5 ? `rgba(96,72,34,${(n - 0.5) * 0.22})` : `rgba(255,250,228,${(0.5 - n) * 0.2})`; g.fillRect(x, y, 6, 6); }
-  g.save(); g.translate(0, top); g.beginPath(); g.rect(size * 0.03, size * 0.005, size * 0.94, size * 0.985); g.clip(); g.strokeStyle = 'rgba(70,96,112,.26)'; g.lineWidth = 1; const st = 20 * P.k; for (let x = (size / 2) % st; x < size; x += st) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, size); g.moveTo(0, x); g.lineTo(size, x); g.stroke(); }
-  const poly = (p: [number, number][]): void => { g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(P.x(q[0]), P.y(q[1])) : g.moveTo(P.x(q[0]), P.y(q[1])))); }; const of = (k: string): typeof b.mapPolys => b.mapPolys.filter((q) => q.kind === k); g.lineJoin = g.lineCap = 'round';
-  for (const q of of('water')) { poly(q.pts); g.closePath(); g.fillStyle = 'rgba(88,122,136,.55)'; g.fill(); g.strokeStyle = 'rgba(40,70,84,.8)'; g.lineWidth = size * 0.002; g.stroke(); } for (const q of of('park')) { poly(q.pts); g.closePath(); g.fillStyle = 'rgba(110,128,84,.32)'; g.fill(); }
-  for (const [k, col, m] of [['road', 'rgba(74,66,52,.75)', 1.12], ['road', '#e0d8bc', 0.94]] as const) for (const q of of(k)) { poly(q.pts); g.strokeStyle = col; g.lineWidth = Math.max(2, (q.w ?? 5) * P.k * m); g.stroke(); } for (const q of of('plaza')) { poly(q.pts); g.closePath(); g.fillStyle = 'rgba(224,214,184,.85)'; g.fill(); g.strokeStyle = 'rgba(74,66,52,.55)'; g.lineWidth = 1.5; g.stroke(); } g.setLineDash([size * 0.011, size * 0.009]); for (const q of of('path')) { poly(q.pts); g.strokeStyle = 'rgba(92,78,54,.72)'; g.lineWidth = Math.max(1.4, size * 0.0032); g.stroke(); } g.setLineDash([]); for (const q of of('rail')) { poly(q.pts); g.strokeStyle = '#3c372d'; g.lineWidth = size * 0.005; g.stroke(); g.strokeStyle = '#cdc3a3'; g.lineWidth = size * 0.0024; g.setLineDash([size * 0.009, size * 0.009]); g.stroke(); g.setLineDash([]); }
-  for (const q of of('building')) { poly(q.pts); g.closePath(); g.fillStyle = '#8b8069'; g.fill(); g.strokeStyle = '#2c2820'; g.lineWidth = size * 0.0028; g.stroke(); } for (const q of of('culture')) { poly(q.pts); g.closePath(); g.fillStyle = '#a2764a'; g.fill(); g.strokeStyle = '#2c2820'; g.lineWidth = size * 0.004; g.stroke(); } for (const q of of('room')) { poly(q.pts); g.closePath(); g.fillStyle = '#ece4c8'; g.fill(); g.strokeStyle = '#2c2820'; g.lineWidth = size * 0.0016; g.stroke(); }
-  for (const q of of('stairs')) { const [a, d, e, f] = q.pts; if (!f) continue; poly(q.pts); g.closePath(); g.fillStyle = '#efe7cc'; g.fill(); g.strokeStyle = '#4c4433'; g.lineWidth = 1; g.stroke(); const l1 = Math.hypot(e[0] - d[0], e[1] - d[1]), n = Math.max(3, Math.round((l1 * P.k) / (size * 0.006))); for (let i = 1; i < n; i++) { const k = i / n; g.beginPath(); g.moveTo(P.x(a[0] + (f[0] - a[0]) * k), P.y(a[1] + (f[1] - a[1]) * k)); g.lineTo(P.x(d[0] + (e[0] - d[0]) * k), P.y(d[1] + (e[1] - d[1]) * k)); g.stroke(); } } for (const q of of('fence')) { poly(q.pts); g.strokeStyle = '#3a342a'; g.lineWidth = size * 0.0032; g.stroke(); }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; for (const l of b.labels) { const s = (l.size * size) / 760; g.save(); g.translate(P.x(l.x), P.y(l.z)); let r = l.rot ?? 0; while (r > Math.PI / 2) r -= Math.PI; while (r < -Math.PI / 2) r += Math.PI; g.rotate(r); g.font = `600 ${s}px Oswald, sans-serif`; g.lineWidth = s * 0.26; g.strokeStyle = 'rgba(205,195,163,.88)'; g.strokeText(l.text, 0, 0); g.fillStyle = '#2a251c'; g.fillText(l.text, 0, 0); g.restore(); } for (const l of b.landmarks) { starPath(g, P.x(l.x), P.y(l.z), size * 0.017, '#7a1a14'); starPath(g, P.x(l.x), P.y(l.z), size * 0.012, '#b3241d'); } g.restore();
-  g.strokeStyle = '#2c2820'; g.lineWidth = size * 0.004; g.strokeRect(size * 0.03, top + size * 0.005, size * 0.94, size * 0.985); g.fillStyle = '#26211a'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `700 ${size * 0.046}px Oswald`; g.fillText('КАРТА РАЙОНА', size * 0.032, top * 0.72); g.font = `400 ${size * 0.026}px "PT Serif"`; g.textAlign = 'right'; g.fillText(`${L.def.city.ru.toUpperCase()} · 1976 · М 1:2000`, size * 0.968, top * 0.7); g.textAlign = 'center'; g.font = `700 ${size * 0.026}px Oswald`; const nx = size * 0.925, ny = top + size * 0.065; g.fillText('С', nx, ny - size * 0.026); g.beginPath(); g.moveTo(nx, ny - size * 0.02); g.lineTo(nx + size * 0.011, ny + size * 0.022); g.lineTo(nx, ny + size * 0.012); g.lineTo(nx - size * 0.011, ny + size * 0.022); g.fill();
-  g.strokeStyle = 'rgba(70,52,26,.30)'; g.lineWidth = 2; for (const k of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(W * k, 0); g.lineTo(W * k + 2, H); g.moveTo(0, H * k); g.lineTo(W, H * k - 2); g.stroke(); } g.strokeStyle = 'rgba(255,252,236,.32)'; for (const k of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(W * k + 3, 0); g.lineTo(W * k + 4, H); g.moveTo(0, H * k + 3); g.lineTo(W, H * k + 2); g.stroke(); } return c;
+  const c = document.createElement('canvas'),
+    top = Math.round(size * 0.085),
+    bot = Math.round(size * 0.075);
+  c.width = size;
+  c.height = size + top + bot;
+  const g = c.getContext('2d')!,
+    P = new MapProjection(L.def.terrain.half, size),
+    b = L.b,
+    W = size,
+    H = c.height;
+  g.fillStyle = '#cdc3a3';
+  g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 6)
+    for (let x = 0; x < W; x += 6) {
+      const n = vnoise(x * 0.012, y * 0.012) * 0.6 + vnoise(x * 0.07, y * 0.07) * 0.4;
+      g.fillStyle = n > 0.5 ? `rgba(96,72,34,${(n - 0.5) * 0.22})` : `rgba(255,250,228,${(0.5 - n) * 0.2})`;
+      g.fillRect(x, y, 6, 6);
+    }
+  g.save();
+  g.translate(0, top);
+  g.beginPath();
+  g.rect(size * 0.03, size * 0.005, size * 0.94, size * 0.985);
+  g.clip();
+  g.strokeStyle = 'rgba(70,96,112,.26)';
+  g.lineWidth = 1;
+  const st = 20 * P.k;
+  for (let x = (size / 2) % st; x < size; x += st) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, size);
+    g.moveTo(0, x);
+    g.lineTo(size, x);
+    g.stroke();
+  }
+  const poly = (p: [number, number][]): void => {
+    g.beginPath();
+    p.forEach((q, i) => (i ? g.lineTo(P.x(q[0]), P.y(q[1])) : g.moveTo(P.x(q[0]), P.y(q[1]))));
+  };
+  const of = (k: string): typeof b.mapPolys => b.mapPolys.filter((q) => q.kind === k);
+  g.lineJoin = g.lineCap = 'round';
+  for (const q of of('water')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = 'rgba(88,122,136,.55)';
+    g.fill();
+    g.strokeStyle = 'rgba(40,70,84,.8)';
+    g.lineWidth = size * 0.002;
+    g.stroke();
+  }
+  for (const q of of('park')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = 'rgba(110,128,84,.32)';
+    g.fill();
+  }
+  for (const [k, col, m] of [
+    ['road', 'rgba(74,66,52,.75)', 1.12],
+    ['road', '#e0d8bc', 0.94],
+  ] as const)
+    for (const q of of(k)) {
+      poly(q.pts);
+      g.strokeStyle = col;
+      g.lineWidth = Math.max(2, (q.w ?? 5) * P.k * m);
+      g.stroke();
+    }
+  for (const q of of('plaza')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = 'rgba(224,214,184,.85)';
+    g.fill();
+    g.strokeStyle = 'rgba(74,66,52,.55)';
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  g.setLineDash([size * 0.011, size * 0.009]);
+  for (const q of of('path')) {
+    poly(q.pts);
+    g.strokeStyle = 'rgba(92,78,54,.72)';
+    g.lineWidth = Math.max(1.4, size * 0.0032);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  for (const q of of('rail')) {
+    poly(q.pts);
+    g.strokeStyle = '#3c372d';
+    g.lineWidth = size * 0.005;
+    g.stroke();
+    g.strokeStyle = '#cdc3a3';
+    g.lineWidth = size * 0.0024;
+    g.setLineDash([size * 0.009, size * 0.009]);
+    g.stroke();
+    g.setLineDash([]);
+  }
+  for (const q of of('building')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = '#8b8069';
+    g.fill();
+    g.strokeStyle = '#2c2820';
+    g.lineWidth = size * 0.0028;
+    g.stroke();
+  }
+  for (const q of of('culture')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = '#a2764a';
+    g.fill();
+    g.strokeStyle = '#2c2820';
+    g.lineWidth = size * 0.004;
+    g.stroke();
+  }
+  for (const q of of('room')) {
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = '#ece4c8';
+    g.fill();
+    g.strokeStyle = '#2c2820';
+    g.lineWidth = size * 0.0016;
+    g.stroke();
+  }
+  for (const q of of('stairs')) {
+    const [a, d, e, f] = q.pts;
+    if (!f) continue;
+    poly(q.pts);
+    g.closePath();
+    g.fillStyle = '#efe7cc';
+    g.fill();
+    g.strokeStyle = '#4c4433';
+    g.lineWidth = 1;
+    g.stroke();
+    const l1 = Math.hypot(e[0] - d[0], e[1] - d[1]),
+      n = Math.max(3, Math.round((l1 * P.k) / (size * 0.006)));
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      g.beginPath();
+      g.moveTo(P.x(a[0] + (f[0] - a[0]) * k), P.y(a[1] + (f[1] - a[1]) * k));
+      g.lineTo(P.x(d[0] + (e[0] - d[0]) * k), P.y(d[1] + (e[1] - d[1]) * k));
+      g.stroke();
+    }
+  }
+  for (const q of of('fence')) {
+    poly(q.pts);
+    g.strokeStyle = '#3a342a';
+    g.lineWidth = size * 0.0032;
+    g.stroke();
+  }
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const l of b.labels) {
+    const s = (l.size * size) / 760;
+    g.save();
+    g.translate(P.x(l.x), P.y(l.z));
+    let r = l.rot ?? 0;
+    while (r > Math.PI / 2) r -= Math.PI;
+    while (r < -Math.PI / 2) r += Math.PI;
+    g.rotate(r);
+    g.font = `600 ${s}px Oswald, sans-serif`;
+    g.lineWidth = s * 0.26;
+    g.strokeStyle = 'rgba(205,195,163,.88)';
+    g.strokeText(l.text, 0, 0);
+    g.fillStyle = '#2a251c';
+    g.fillText(l.text, 0, 0);
+    g.restore();
+  }
+  for (const l of b.landmarks) {
+    starPath(g, P.x(l.x), P.y(l.z), size * 0.017, '#7a1a14');
+    starPath(g, P.x(l.x), P.y(l.z), size * 0.012, '#b3241d');
+  }
+  g.restore();
+  g.strokeStyle = '#2c2820';
+  g.lineWidth = size * 0.004;
+  g.strokeRect(size * 0.03, top + size * 0.005, size * 0.94, size * 0.985);
+  g.fillStyle = '#26211a';
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.font = `700 ${size * 0.046}px Oswald`;
+  g.fillText('КАРТА РАЙОНА', size * 0.032, top * 0.72);
+  g.font = `400 ${size * 0.026}px "PT Serif"`;
+  g.textAlign = 'right';
+  g.fillText(`${L.def.city.ru.toUpperCase()} · 1976 · М 1:2000`, size * 0.968, top * 0.7);
+  g.textAlign = 'center';
+  g.font = `700 ${size * 0.026}px Oswald`;
+  const nx = size * 0.925,
+    ny = top + size * 0.065;
+  g.fillText('С', nx, ny - size * 0.026);
+  g.beginPath();
+  g.moveTo(nx, ny - size * 0.02);
+  g.lineTo(nx + size * 0.011, ny + size * 0.022);
+  g.lineTo(nx, ny + size * 0.012);
+  g.lineTo(nx - size * 0.011, ny + size * 0.022);
+  g.fill();
+  g.strokeStyle = 'rgba(70,52,26,.30)';
+  g.lineWidth = 2;
+  for (const k of [1 / 3, 2 / 3]) {
+    g.beginPath();
+    g.moveTo(W * k, 0);
+    g.lineTo(W * k + 2, H);
+    g.moveTo(0, H * k);
+    g.lineTo(W, H * k - 2);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,252,236,.32)';
+  for (const k of [1 / 3, 2 / 3]) {
+    g.beginPath();
+    g.moveTo(W * k + 3, 0);
+    g.lineTo(W * k + 4, H);
+    g.moveTo(0, H * k + 3);
+    g.lineTo(W, H * k + 2);
+    g.stroke();
+  }
+  return c;
 }
 export class Hud {
-  readonly el: HTMLElement; private cnt: HTMLElement; private pips: HTMLElement[] = []; private cell: HTMLElement; private fill: HTMLElement; private pct: HTMLElement; private dot: HTMLElement; private stam: HTMLElement; private prm: HTMLElement; private prmK: HTMLElement; private prmT: HTMLElement; private cap: HTMLElement; private cue: HTMLElement; private obj: HTMLElement; private fps: HTMLElement; private slit: HTMLElement; private map: HTMLElement; private cv: HTMLCanvasElement; private base: HTMLCanvasElement; private P: MapProjection; mapOpen = false; inv: HTMLElement | null = null; private capT = 0; private cueT = 0; private objT = 0; private n = -1; private pulse = 0; private touch: HTMLElement; private route: [number, number][] | null = null; private routeT = 0; private v = new THREE.Vector3(); private size: number;
-  constructor(private s: GameSession, private L: BuiltLevel, private set: Settings, private input: Input) {
-    const pip = h('div', { class: 'pips' }); for (let i = 0; i < 9; i++) { const e = h('i'); this.pips.push(e); pip.append(e); } const svg = '<svg viewBox="0 0 26 38" aria-hidden="true"><path d="M2 2h22v34H2z" fill="#d8cfae"/><path d="M5 5h16v18H5z" fill="#b3241d"/><path d="M13 7.500l1.700 4.200 4.500.3-3.500 2.900 1.100 4.400-3.800-2.400-3.800 2.400 1.100-4.400-3.500-2.900 4.500-.3z" fill="#f0dfae"/><path d="M6 27h14v2H6zm2 4h10v1.500H8z" fill="#2a251c"/></svg>'; const ic = h('span'); ic.innerHTML = svg; this.cnt = h('b', {}, '0'); this.fill = h('i'); this.cell = h('div', { class: 'cell' }, this.fill); this.pct = h('span', {}, '100%'); this.dot = h('div', { class: 'dot' }); this.stam = h('div', { class: 'stam' }, h('i')); this.prmK = h('span', { class: 'key' }); this.prmT = h('span'); this.prm = h('div', { class: 'prm', style: 'opacity:0' }, this.prmK, this.prmT); this.cap = h('div', { class: 'cap', 'aria-live': 'polite' }); this.cue = h('div', { class: 'cue' }); this.obj = h('div', { class: 'obj' }); this.fps = h('div', { class: 'fps' }); this.slit = h('div', { class: 'slit' });
-    this.size = Math.min(1100, Math.max(620, Math.round(Math.min(innerHeight * 0.76, innerWidth * 0.47) * Math.min(2, devicePixelRatio || 1)))); this.base = paintMap(L, this.size); this.P = new MapProjection(L.def.terrain.half, this.size); this.cv = h('canvas', { width: this.base.width, height: this.base.height }); this.map = h('div', { class: 'map', role: 'img', 'aria-label': t('map.title') }, this.cv); this.touch = this.buildTouch(); this.el = h('div', { class: 'hud' }, this.slit, this.touch, this.map, h('div', { class: 'bl' }, h('div', { class: 'cnt' }, ic, h('span', {}, this.cnt, h('small', {}, ' / 9'))), pip, h('div', { class: 'bat' }, this.cell, this.pct)), this.dot, this.stam, this.prm, this.obj, this.cap, this.cue, this.fps);
+  readonly el: HTMLElement;
+  private cnt: HTMLElement;
+  private pips: HTMLElement[] = [];
+  private cell: HTMLElement;
+  private fill: HTMLElement;
+  private pct: HTMLElement;
+  private dot: HTMLElement;
+  private stam: HTMLElement;
+  private prm: HTMLElement;
+  private prmK: HTMLElement;
+  private prmT: HTMLElement;
+  private cap: HTMLElement;
+  private cue: HTMLElement;
+  private obj: HTMLElement;
+  private fps: HTMLElement;
+  private slit: HTMLElement;
+  private map: HTMLElement;
+  private cv: HTMLCanvasElement;
+  private base: HTMLCanvasElement;
+  private P: MapProjection;
+  mapOpen = false;
+  inv: HTMLElement | null = null;
+  private capT = 0;
+  private cueT = 0;
+  private objT = 0;
+  private n = -1;
+  private pulse = 0;
+  private touch: HTMLElement;
+  private route: [number, number][] | null = null;
+  private routeT = 0;
+  private v = new THREE.Vector3();
+  private size: number;
+  constructor(
+    private s: GameSession,
+    private L: BuiltLevel,
+    private set: Settings,
+    private input: Input,
+  ) {
+    const pip = h('div', { class: 'pips' });
+    for (let i = 0; i < 9; i++) {
+      const e = h('i');
+      this.pips.push(e);
+      pip.append(e);
+    }
+    const svg =
+      '<svg viewBox="0 0 26 38" aria-hidden="true"><path d="M2 2h22v34H2z" fill="#d8cfae"/><path d="M5 5h16v18H5z" fill="#b3241d"/><path d="M13 7.500l1.700 4.200 4.500.3-3.500 2.900 1.100 4.400-3.800-2.400-3.800 2.400 1.100-4.400-3.500-2.900 4.500-.3z" fill="#f0dfae"/><path d="M6 27h14v2H6zm2 4h10v1.500H8z" fill="#2a251c"/></svg>';
+    const ic = h('span');
+    ic.innerHTML = svg;
+    this.cnt = h('b', {}, '0');
+    this.fill = h('i');
+    this.cell = h('div', { class: 'cell' }, this.fill);
+    this.pct = h('span', {}, '100%');
+    this.dot = h('div', { class: 'dot' });
+    this.stam = h('div', { class: 'stam' }, h('i'));
+    this.prmK = h('span', { class: 'key' });
+    this.prmT = h('span');
+    this.prm = h('div', { class: 'prm', style: 'opacity:0' }, this.prmK, this.prmT);
+    this.cap = h('div', { class: 'cap', 'aria-live': 'polite' });
+    this.cue = h('div', { class: 'cue' });
+    this.obj = h('div', { class: 'obj' });
+    this.fps = h('div', { class: 'fps' });
+    this.slit = h('div', { class: 'slit' });
+    this.size = Math.min(
+      1100,
+      Math.max(620, Math.round(Math.min(innerHeight * 0.76, innerWidth * 0.47) * Math.min(2, devicePixelRatio || 1))),
+    );
+    this.base = paintMap(L, this.size);
+    this.P = new MapProjection(L.def.terrain.half, this.size);
+    this.cv = h('canvas', { width: this.base.width, height: this.base.height });
+    this.map = h('div', { class: 'map', role: 'img', 'aria-label': t('map.title') }, this.cv);
+    this.touch = this.buildTouch();
+    this.el = h(
+      'div',
+      { class: 'hud' },
+      this.slit,
+      this.touch,
+      this.map,
+      h(
+        'div',
+        { class: 'bl' },
+        h('div', { class: 'cnt' }, ic, h('span', {}, this.cnt, h('small', {}, ' / 9'))),
+        pip,
+        h('div', { class: 'bat' }, this.cell, this.pct),
+      ),
+      this.dot,
+      this.stam,
+      this.prm,
+      this.obj,
+      this.cap,
+      this.cue,
+      this.fps,
+    );
   }
-  toggleMap(v = !this.mapOpen): boolean { this.mapOpen = v; this.map.classList.toggle('on', v); this.el.classList.toggle('mapon', v); if (v) this.drawMap(0); return v; }
-  caption(txt: string, dur = 4): void { this.cap.textContent = txt; this.cap.classList.add('on'); this.capT = dur; }
-  sound(key: string, dir?: number): void { if (!this.set.subtitles) return; let d = ''; if (dir !== undefined) { let a = dir % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; d = ' ' + t(Math.abs(a) < 0.8 ? 'dir.front' : Math.abs(a) > 2.35 ? 'dir.back' : a > 0 ? 'dir.left' : 'dir.right'); } this.cue.textContent = `[${t(key)}${d}]`; this.cue.classList.add('on'); this.cueT = 2.2; }
-  objective(a: string, b: string, dur = 5): void { this.obj.replaceChildren(h('b', {}, a), h('span', {}, b)); this.obj.classList.add('on'); this.objT = dur; }
-  showFps(v: string): void { this.fps.textContent = v; }
+  toggleMap(v = !this.mapOpen): boolean {
+    this.mapOpen = v;
+    this.map.classList.toggle('on', v);
+    this.el.classList.toggle('mapon', v);
+    if (v) this.drawMap(0);
+    return v;
+  }
+  caption(txt: string, dur = 4): void {
+    this.cap.textContent = txt;
+    this.cap.classList.add('on');
+    this.capT = dur;
+  }
+  sound(key: string, dir?: number): void {
+    if (!this.set.subtitles) return;
+    let d = '';
+    if (dir !== undefined) {
+      let a = dir % (Math.PI * 2);
+      if (a > Math.PI) a -= Math.PI * 2;
+      if (a < -Math.PI) a += Math.PI * 2;
+      d = ' ' + t(Math.abs(a) < 0.8 ? 'dir.front' : Math.abs(a) > 2.35 ? 'dir.back' : a > 0 ? 'dir.left' : 'dir.right');
+    }
+    this.cue.textContent = `[${t(key)}${d}]`;
+    this.cue.classList.add('on');
+    this.cueT = 2.2;
+  }
+  objective(a: string, b: string, dur = 5): void {
+    this.obj.replaceChildren(h('b', {}, a), h('span', {}, b));
+    this.obj.classList.add('on');
+    this.objT = dur;
+  }
+  showFps(v: string): void {
+    this.fps.textContent = v;
+  }
   update(dt: number, cam: THREE.PerspectiveCamera, dev: Device): void {
-    const s = this.s, set = this.set, p = s.player; if (this.n !== s.collected.size) { const was = this.n; this.n = s.collected.size; this.cnt.textContent = String(this.n); this.pips.forEach((e, i) => { e.classList.toggle('on', i < this.n); e.classList.toggle('new', was >= 0 && i === this.n - 1); }); } const L = s.light, cd = L.cooldown > 0; this.cell.className = 'cell' + (cd ? ' cd' : L.energy < 20 ? ' low' : ''); this.fill.style.width = `${cd ? (1 - L.cooldown / STUN_LOCK) * 100 : L.energy}%`; const tx = cd ? `${t('hud.cooldown')} ${L.cooldown.toFixed(1)} s` : `${Math.round(L.energy)}%`; if (this.pct.textContent !== tx) this.pct.textContent = tx;
-    for (const [k, e] of [['capT', this.cap], ['cueT', this.cue], ['objT', this.obj]] as const) if (this[k] > 0) { this[k] -= dt; if (this[k] <= 0) e.classList.remove('on'); } const st = this.stam.firstElementChild as HTMLElement; this.stam.classList.toggle('on', p.stamina < 0.97 && s.hidden < 0); st.style.width = `${p.stamina * 100}%`; this.slit.classList.toggle('on', s.hidden >= 0 && s.lockerPhase === 'in');
-    const f = s.focus, stun = s.light.stunReady && s.enemy.dangerous && s.stunTarget(); this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none'; this.dot.classList.toggle('hot', !!f); if (stun) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58); else if (s.hidden >= 0) { if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78); else this.prm.style.opacity = '0'; } else if (f && set.hints) { this.v.set(f.x, f.y, f.z).project(cam); const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)), y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9)); this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y); } else this.prm.style.opacity = '0'; if (this.mapOpen) this.drawMap(dt); this.touch.classList.toggle('on', dev === 'touch' || set.touch === 'on');
+    const s = this.s,
+      set = this.set,
+      p = s.player;
+    if (this.n !== s.collected.size) {
+      const was = this.n;
+      this.n = s.collected.size;
+      this.cnt.textContent = String(this.n);
+      this.pips.forEach((e, i) => {
+        e.classList.toggle('on', i < this.n);
+        e.classList.toggle('new', was >= 0 && i === this.n - 1);
+      });
+    }
+    const L = s.light,
+      cd = L.cooldown > 0;
+    this.cell.className = 'cell' + (cd ? ' cd' : L.energy < 20 ? ' low' : '');
+    this.fill.style.width = `${cd ? (1 - L.cooldown / STUN_LOCK) * 100 : L.energy}%`;
+    const tx = cd ? `${t('hud.cooldown')} ${L.cooldown.toFixed(1)} s` : `${Math.round(L.energy)}%`;
+    if (this.pct.textContent !== tx) this.pct.textContent = tx;
+    for (const [k, e] of [
+      ['capT', this.cap],
+      ['cueT', this.cue],
+      ['objT', this.obj],
+    ] as const)
+      if (this[k] > 0) {
+        this[k] -= dt;
+        if (this[k] <= 0) e.classList.remove('on');
+      }
+    const st = this.stam.firstElementChild as HTMLElement;
+    this.stam.classList.toggle('on', p.stamina < 0.97 && s.hidden < 0);
+    st.style.width = `${p.stamina * 100}%`;
+    this.slit.classList.toggle('on', s.hidden >= 0 && s.lockerPhase === 'in');
+    const f = s.focus,
+      stun = s.light.stunReady && s.enemy.dangerous && s.stunTarget();
+    this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none';
+    this.dot.classList.toggle('hot', !!f);
+    if (stun) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
+    else if (s.hidden >= 0) {
+      if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);
+      else this.prm.style.opacity = '0';
+    } else if (f && set.hints) {
+      this.v.set(f.x, f.y, f.z).project(cam);
+      const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)),
+        y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
+      this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y);
+    } else this.prm.style.opacity = '0';
+    if (this.mapOpen) this.drawMap(dt);
+    this.touch.classList.toggle('on', dev === 'touch' || set.touch === 'on');
   }
-  private prompt(k: string, x: string, ok: boolean, px: number, py: number): void { this.prmK.textContent = k; this.prmT.textContent = x; this.prm.className = 'prm' + (ok ? '' : ' no'); this.prm.style.left = px + '%'; this.prm.style.top = py + '%'; this.prm.style.opacity = '1'; }
+  private prompt(k: string, x: string, ok: boolean, px: number, py: number): void {
+    this.prmK.textContent = k;
+    this.prmT.textContent = x;
+    this.prm.className = 'prm' + (ok ? '' : ' no');
+    this.prm.style.left = px + '%';
+    this.prm.style.top = py + '%';
+    this.prm.style.opacity = '1';
+  }
   private drawMap(dt: number): void {
-    const g = this.cv.getContext('2d')!, S = this.size, s = this.s, top = Math.round(S * 0.085), k = this.set.bigText ? 1.45 : 1; this.pulse += dt; g.drawImage(this.base, 0, 0); g.save(); g.translate(0, top); if (this.set.mapHelp || s.o.difficulty === 'easy') { this.routeT -= dt; if (this.routeT <= 0) { this.routeT = 1.5; this.route = this.findRoute(); } if (this.route) { g.strokeStyle = 'rgba(179,36,29,.45)'; g.lineWidth = S * 0.005; g.setLineDash([S * 0.012, S * 0.012]); g.beginPath(); this.route.forEach((q, i) => (i ? g.lineTo(this.P.x(q[0]), this.P.y(q[1])) : g.moveTo(this.P.x(q[0]), this.P.y(q[1])))); g.stroke(); g.setLineDash([]); } }
-    for (const m of markers(s, this.P)) { if (m.kind === 'poster') this.poster(g, m.x, m.y, S * 0.019 * k * (1 + 0.1 * Math.sin(this.pulse * 3.2)), m.level - s.player.y); else if (m.kind === 'exit') { const r = S * 0.026 * k * (1 + 0.12 * Math.sin(this.pulse * 4)); g.strokeStyle = '#b3241d'; g.lineWidth = S * 0.006; g.strokeRect(m.x - r, m.y - r, r * 2, r * 2); g.fillStyle = '#b3241d'; g.beginPath(); g.moveTo(m.x - r * 0.5, m.y - r * 0.55); g.lineTo(m.x + r * 0.6, m.y); g.lineTo(m.x - r * 0.5, m.y + r * 0.55); g.fill(); } else if (m.kind === 'player') { const r = S * 0.021 * k; g.save(); g.translate(m.x, m.y); g.rotate(this.P.heading(s.player.yaw)); g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r * 0.8, r * 0.85); g.lineTo(0, r * 0.4); g.lineTo(-r * 0.8, r * 0.85); g.closePath(); g.fillStyle = '#f6efd6'; g.strokeStyle = '#15120d'; g.lineWidth = S * 0.0045; g.stroke(); g.fill(); g.restore(); } } g.restore();
-    const y = this.cv.height - S * 0.024, fz = S * 0.026 * (k > 1 ? 1.15 : 1); g.font = `400 ${fz}px "PT Serif", serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; let x = S * 0.034; const it = (d: (cx: number) => void, a: string): void => { d(x + fz * 0.5); g.fillStyle = '#26211a'; g.font = `400 ${fz}px "PT Serif", serif`; g.fillText(a, x + fz * 1.25, y); x += fz * 1.9 + g.measureText(a).width; }; it((c) => { g.fillStyle = '#f6efd6'; g.strokeStyle = '#15120d'; g.lineWidth = 2; g.beginPath(); g.moveTo(c, y - fz * 0.55); g.lineTo(c + fz * 0.4, y + fz * 0.45); g.lineTo(c - fz * 0.4, y + fz * 0.45); g.closePath(); g.fill(); g.stroke(); }, `Вы · ${t('map.you')}`); it((c) => this.poster(g, c, y, fz * 0.42, 0), `Плакат · ${t('map.poster')}`); it((c) => starPath(g, c, y, fz * 0.5, '#b3241d'), `Ориентир · ${t('map.landmark')}`); if (s.exitOpen) it((c) => { g.strokeStyle = '#b3241d'; g.lineWidth = 3; g.strokeRect(c - fz * 0.4, y - fz * 0.4, fz * 0.8, fz * 0.8); }, `Выход · ${t('map.exit')}`); else if (s.player.zone) it((c) => { g.fillStyle = '#ece4c8'; g.strokeStyle = '#2c2820'; g.lineWidth = 2; g.fillRect(c - fz * 0.4, y - fz * 0.35, fz * 0.8, fz * 0.7); g.strokeRect(c - fz * 0.4, y - fz * 0.35, fz * 0.8, fz * 0.7); }, this.L.b.zones[s.player.zone].name + ' · ' + this.floorLabel());
+    const g = this.cv.getContext('2d')!,
+      S = this.size,
+      s = this.s,
+      top = Math.round(S * 0.085),
+      k = this.set.bigText ? 1.45 : 1;
+    this.pulse += dt;
+    g.drawImage(this.base, 0, 0);
+    g.save();
+    g.translate(0, top);
+    if (this.set.mapHelp || s.o.difficulty === 'easy') {
+      this.routeT -= dt;
+      if (this.routeT <= 0) {
+        this.routeT = 1.5;
+        this.route = this.findRoute();
+      }
+      if (this.route) {
+        g.strokeStyle = 'rgba(179,36,29,.45)';
+        g.lineWidth = S * 0.005;
+        g.setLineDash([S * 0.012, S * 0.012]);
+        g.beginPath();
+        this.route.forEach((q, i) => (i ? g.lineTo(this.P.x(q[0]), this.P.y(q[1])) : g.moveTo(this.P.x(q[0]), this.P.y(q[1]))));
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    for (const m of markers(s, this.P)) {
+      if (m.kind === 'poster') this.poster(g, m.x, m.y, S * 0.019 * k * (1 + 0.1 * Math.sin(this.pulse * 3.2)), m.level - s.player.y);
+      else if (m.kind === 'exit') {
+        const r = S * 0.026 * k * (1 + 0.12 * Math.sin(this.pulse * 4));
+        g.strokeStyle = '#b3241d';
+        g.lineWidth = S * 0.006;
+        g.strokeRect(m.x - r, m.y - r, r * 2, r * 2);
+        g.fillStyle = '#b3241d';
+        g.beginPath();
+        g.moveTo(m.x - r * 0.5, m.y - r * 0.55);
+        g.lineTo(m.x + r * 0.6, m.y);
+        g.lineTo(m.x - r * 0.5, m.y + r * 0.55);
+        g.fill();
+      } else if (m.kind === 'player') {
+        const r = S * 0.021 * k;
+        g.save();
+        g.translate(m.x, m.y);
+        g.rotate(this.P.heading(s.player.yaw));
+        g.beginPath();
+        g.moveTo(0, -r * 1.25);
+        g.lineTo(r * 0.8, r * 0.85);
+        g.lineTo(0, r * 0.4);
+        g.lineTo(-r * 0.8, r * 0.85);
+        g.closePath();
+        g.fillStyle = '#f6efd6';
+        g.strokeStyle = '#15120d';
+        g.lineWidth = S * 0.0045;
+        g.stroke();
+        g.fill();
+        g.restore();
+      }
+    }
+    g.restore();
+    const y = this.cv.height - S * 0.024,
+      fz = S * 0.026 * (k > 1 ? 1.15 : 1);
+    g.font = `400 ${fz}px "PT Serif", serif`;
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    let x = S * 0.034;
+    const it = (d: (cx: number) => void, a: string): void => {
+      d(x + fz * 0.5);
+      g.fillStyle = '#26211a';
+      g.font = `400 ${fz}px "PT Serif", serif`;
+      g.fillText(a, x + fz * 1.25, y);
+      x += fz * 1.9 + g.measureText(a).width;
+    };
+    it(
+      (c) => {
+        g.fillStyle = '#f6efd6';
+        g.strokeStyle = '#15120d';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(c, y - fz * 0.55);
+        g.lineTo(c + fz * 0.4, y + fz * 0.45);
+        g.lineTo(c - fz * 0.4, y + fz * 0.45);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      },
+      `Вы · ${t('map.you')}`,
+    );
+    it((c) => this.poster(g, c, y, fz * 0.42, 0), `Плакат · ${t('map.poster')}`);
+    it((c) => starPath(g, c, y, fz * 0.5, '#b3241d'), `Ориентир · ${t('map.landmark')}`);
+    if (s.exitOpen)
+      it(
+        (c) => {
+          g.strokeStyle = '#b3241d';
+          g.lineWidth = 3;
+          g.strokeRect(c - fz * 0.4, y - fz * 0.4, fz * 0.8, fz * 0.8);
+        },
+        `Выход · ${t('map.exit')}`,
+      );
+    else if (s.player.zone)
+      it(
+        (c) => {
+          g.fillStyle = '#ece4c8';
+          g.strokeStyle = '#2c2820';
+          g.lineWidth = 2;
+          g.fillRect(c - fz * 0.4, y - fz * 0.35, fz * 0.8, fz * 0.7);
+          g.strokeRect(c - fz * 0.4, y - fz * 0.35, fz * 0.8, fz * 0.7);
+        },
+        this.L.b.zones[s.player.zone].name + ' · ' + this.floorLabel(),
+      );
   }
-  private floorLabel(): string { const z = this.L.b.zones[this.s.player.zone], f = Math.max(0, Math.round((this.s.player.y - z.y0 - 1.1) / 2.8)); return `${f + 1}. эт.`; }
-  private poster(g: G, x: number, y: number, r: number, dh: number): void { g.fillStyle = '#b3241d'; g.strokeStyle = '#f6efd6'; g.lineWidth = r * 0.3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f6efd6'; g.fillRect(x - r * 0.32, y - r * 0.5, r * 0.64, r); if (Math.abs(dh) > 2.2) { g.fillStyle = '#26211a'; const s = dh > 0 ? -1 : 1; g.beginPath(); g.moveTo(x + r * 1.5, y + s * r * 0.75); g.lineTo(x + r * 2.2, y - s * r * 0.45); g.lineTo(x + r * 0.8, y - s * r * 0.45); g.fill(); } }
-  private findRoute(): [number, number][] | null { const s = this.s, N = this.L.nav, p = s.player; let best: [number, number][] | null = null, bd = 1e9; const T = s.exitOpen ? [this.L.b.exit] : s.active.map((i) => { const q = s.spot(i); return { x: q.x + q.nx * 0.9, y: q.y - 1.5, z: q.z + q.nz * 0.9 }; }); for (const q of T) { const r = N.path(p.x, p.y, p.z, q.x, q.y, q.z, 150000); if (!r) continue; let d = 0; for (let i = 1; i < r.length; i++) d += Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z); if (d < bd) { bd = d; best = r.map((n) => [n.x, n.z]); } } return best; }
+  private floorLabel(): string {
+    const z = this.L.b.zones[this.s.player.zone],
+      f = Math.max(0, Math.round((this.s.player.y - z.y0 - 1.1) / 2.8));
+    return `${f + 1}. эт.`;
+  }
+  private poster(g: G, x: number, y: number, r: number, dh: number): void {
+    g.fillStyle = '#b3241d';
+    g.strokeStyle = '#f6efd6';
+    g.lineWidth = r * 0.3;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#f6efd6';
+    g.fillRect(x - r * 0.32, y - r * 0.5, r * 0.64, r);
+    if (Math.abs(dh) > 2.2) {
+      g.fillStyle = '#26211a';
+      const s = dh > 0 ? -1 : 1;
+      g.beginPath();
+      g.moveTo(x + r * 1.5, y + s * r * 0.75);
+      g.lineTo(x + r * 2.2, y - s * r * 0.45);
+      g.lineTo(x + r * 0.8, y - s * r * 0.45);
+      g.fill();
+    }
+  }
+  private findRoute(): [number, number][] | null {
+    const s = this.s,
+      N = this.L.nav,
+      p = s.player;
+    let best: [number, number][] | null = null,
+      bd = 1e9;
+    const T = s.exitOpen
+      ? [this.L.b.exit]
+      : s.active.map((i) => {
+          const q = s.spot(i);
+          return { x: q.x + q.nx * 0.9, y: q.y - 1.5, z: q.z + q.nz * 0.9 };
+        });
+    for (const q of T) {
+      const r = N.path(p.x, p.y, p.z, q.x, q.y, q.z, 150000);
+      if (!r) continue;
+      let d = 0;
+      for (let i = 1; i < r.length; i++) d += Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z);
+      if (d < bd) {
+        bd = d;
+        best = r.map((n) => [n.x, n.z]);
+      }
+    }
+    return best;
+  }
   toggleInventory(v = !this.inv, dev: Device = 'kb'): boolean {
-    if (this.inv) { this.inv.remove(); this.inv = null; } if (!v) return false; const s = this.s, k = { light: keyLabel('light', this.set, dev), stun: keyLabel('stun', this.set, dev) }, pp = h('div', { class: 'pp' }); for (const id of s.collected) { const c = h('canvas', { width: 160, height: 240 }), e = posterById(id); if (e) { drawPoster(c.getContext('2d')!, 160, 240, e.spec, e.level * 10 + e.n); c.title = e.title.ru; } pp.append(c); } const tl = h('div'); tl.innerHTML = '<svg viewBox="0 0 160 60" aria-hidden="true"><path d="M8 20h86l14-6h14l22-9v50l-22-9h-14l-14-6H8z" fill="#3a3f36"/><path d="M122 14l22-9v50l-22-9z" fill="#8d9296"/><path d="M146 6h6v48h-6z" fill="#e8d9a4"/><path d="M20 20v20M30 20v20M40 20v20M50 20v20M60 20v20" stroke="#1d201b" stroke-width="3"/><path d="M72 15h18v6H72z" fill="#b3241d"/></svg>'; const n = s.batteriesTaken.size; this.inv = h('div', { class: 'inv' }, h('h3', {}, t('inv.title')), h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), h('p', {}, `${Math.round(s.light.energy)} %`))), h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)), h('h4', {}, `${t('inv.batteries')}: ${n} / ${this.L.b.batteries.length}`), h('h4', {}, `${t('inv.posters')}: ${s.collected.size} / 9`), s.collected.size ? pp : h('p', {}, t('inv.empty'))); this.el.append(this.inv); return true;
+    if (this.inv) {
+      this.inv.remove();
+      this.inv = null;
+    }
+    if (!v) return false;
+    const s = this.s,
+      k = { light: keyLabel('light', this.set, dev), stun: keyLabel('stun', this.set, dev) },
+      pp = h('div', { class: 'pp' });
+    for (const id of s.collected) {
+      const c = h('canvas', { width: 160, height: 240 }),
+        e = posterById(id);
+      if (e) {
+        drawPoster(c.getContext('2d')!, 160, 240, e.spec, e.level * 10 + e.n);
+        c.title = e.title.ru;
+      }
+      pp.append(c);
+    }
+    const tl = h('div');
+    tl.innerHTML =
+      '<svg viewBox="0 0 160 60" aria-hidden="true"><path d="M8 20h86l14-6h14l22-9v50l-22-9h-14l-14-6H8z" fill="#3a3f36"/><path d="M122 14l22-9v50l-22-9z" fill="#8d9296"/><path d="M146 6h6v48h-6z" fill="#e8d9a4"/><path d="M20 20v20M30 20v20M40 20v20M50 20v20M60 20v20" stroke="#1d201b" stroke-width="3"/><path d="M72 15h18v6H72z" fill="#b3241d"/></svg>';
+    const n = s.batteriesTaken.size;
+    this.inv = h(
+      'div',
+      { class: 'inv' },
+      h('h3', {}, t('inv.title')),
+      h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), h('p', {}, `${Math.round(s.light.energy)} %`))),
+      h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)),
+      h('h4', {}, `${t('inv.batteries')}: ${n} / ${this.L.b.batteries.length}`),
+      h('h4', {}, `${t('inv.posters')}: ${s.collected.size} / 9`),
+      s.collected.size ? pp : h('p', {}, t('inv.empty')),
+    );
+    this.el.append(this.inv);
+    return true;
   }
   private buildTouch(): HTMLElement {
-    const I = this.input, k = h('i'), joy = h('div', { class: 'joy' }, k), look = h('div', { class: 'look' }); let jid = -1, lid = -1, lx = 0, ly = 0; const mv = (e: PointerEvent): void => { const r = joy.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } k.style.transform = `translate(${x * R * 0.9}px,${y * R * 0.9}px)`; const q = l < 0.16 ? 0 : 1; I.touch.mx = x * q; I.touch.mz = y * q; }; const up = (): void => { jid = -1; I.touch.mx = I.touch.mz = 0; k.style.transform = ''; };
-    joy.addEventListener('pointerdown', (e) => { e.preventDefault(); jid = e.pointerId; joy.setPointerCapture(e.pointerId); mv(e); }); joy.addEventListener('pointermove', (e) => { if (e.pointerId === jid) mv(e); }); joy.addEventListener('pointerup', up); joy.addEventListener('pointercancel', up); look.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); lid = e.pointerId; lx = e.clientX; ly = e.clientY; look.setPointerCapture(e.pointerId); }); look.addEventListener('pointermove', (e) => { if (e.pointerId !== lid) return; I.look((e.clientX - lx) * 0.0052 * this.set.sens, (e.clientY - ly) * 0.0044 * this.set.sens); lx = e.clientX; ly = e.clientY; }); const le = (): void => { lid = -1; }; look.addEventListener('pointerup', le); look.addEventListener('pointercancel', le);
-    const btn = (txt: string, r: string, b: string, f: (e: HTMLElement) => void, u?: () => void): HTMLElement => { const e = h('button', { class: 'tb', style: `right:${r};bottom:${b}` }, txt); e.addEventListener('pointerdown', (q) => { q.preventDefault(); q.stopPropagation(); f(e); }); if (u) { e.addEventListener('pointerup', u); e.addEventListener('pointercancel', u); } return e; };
-    return h('div', { class: 'touch' }, look, joy, btn(t('a.interact').split(' ')[0], '4vw', '7vh', () => I.tap('interact')), btn(t('tut.light'), '4vw', '27vh', () => I.tap('light')), btn(t('a.map'), 'calc(4vw + 18vmin)', '16vh', () => I.tap('map')), btn(t('a.sprint'), 'calc(4vw + 36vmin)', '7vh', () => { I.touch.sprint = true; }, () => { I.touch.sprint = false; }), btn('II', '4vw', '80vh', () => I.tap('pause')), btn(t('a.crouch'), 'calc(4vw + 18vmin)', '37vh', (e) => { I.touch.crouch = !I.touch.crouch; e.classList.toggle('on', I.touch.crouch); }));
+    const I = this.input,
+      k = h('i'),
+      joy = h('div', { class: 'joy' }, k),
+      look = h('div', { class: 'look' });
+    let jid = -1,
+      lid = -1,
+      lx = 0,
+      ly = 0;
+    const mv = (e: PointerEvent): void => {
+      const r = joy.getBoundingClientRect(),
+        R = r.width / 2;
+      let x = (e.clientX - r.left - R) / R,
+        y = (e.clientY - r.top - R) / R;
+      const l = Math.hypot(x, y);
+      if (l > 1) {
+        x /= l;
+        y /= l;
+      }
+      k.style.transform = `translate(${x * R * 0.9}px,${y * R * 0.9}px)`;
+      const q = l < 0.16 ? 0 : 1;
+      I.touch.mx = x * q;
+      I.touch.mz = y * q;
+    };
+    const up = (): void => {
+      jid = -1;
+      I.touch.mx = I.touch.mz = 0;
+      k.style.transform = '';
+    };
+    joy.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      jid = e.pointerId;
+      joy.setPointerCapture(e.pointerId);
+      mv(e);
+    });
+    joy.addEventListener('pointermove', (e) => {
+      if (e.pointerId === jid) mv(e);
+    });
+    joy.addEventListener('pointerup', up);
+    joy.addEventListener('pointercancel', up);
+    look.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      e.preventDefault();
+      lid = e.pointerId;
+      lx = e.clientX;
+      ly = e.clientY;
+      look.setPointerCapture(e.pointerId);
+    });
+    look.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lid) return;
+      I.look((e.clientX - lx) * 0.0052 * this.set.sens, (e.clientY - ly) * 0.0044 * this.set.sens);
+      lx = e.clientX;
+      ly = e.clientY;
+    });
+    const le = (): void => {
+      lid = -1;
+    };
+    look.addEventListener('pointerup', le);
+    look.addEventListener('pointercancel', le);
+    const btn = (txt: string, r: string, b: string, f: (e: HTMLElement) => void, u?: () => void): HTMLElement => {
+      const e = h('button', { class: 'tb', style: `right:${r};bottom:${b}` }, txt);
+      e.addEventListener('pointerdown', (q) => {
+        q.preventDefault();
+        q.stopPropagation();
+        f(e);
+      });
+      if (u) {
+        e.addEventListener('pointerup', u);
+        e.addEventListener('pointercancel', u);
+      }
+      return e;
+    };
+    return h(
+      'div',
+      { class: 'touch' },
+      look,
+      joy,
+      btn(t('a.interact').split(' ')[0], '4vw', '7vh', () => I.tap('interact')),
+      btn(t('tut.light'), '4vw', '27vh', () => I.tap('light')),
+      btn(t('a.map'), 'calc(4vw + 18vmin)', '16vh', () => I.tap('map')),
+      btn(
+        t('a.sprint'),
+        'calc(4vw + 36vmin)',
+        '7vh',
+        () => {
+          I.touch.sprint = true;
+        },
+        () => {
+          I.touch.sprint = false;
+        },
+      ),
+      btn('II', '4vw', '80vh', () => I.tap('pause')),
+      btn(t('a.crouch'), 'calc(4vw + 18vmin)', '37vh', (e) => {
+        I.touch.crouch = !I.touch.crouch;
+        e.classList.toggle('on', I.touch.crouch);
+      }),
+    );
   }
-  dispose(): void { this.el.remove(); this.route = null; }
+  dispose(): void {
+    this.el.remove();
+    this.route = null;
+  }
 }

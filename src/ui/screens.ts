@@ -12,51 +12,727 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-type Btn = HTMLButtonElement; const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
+type Btn = HTMLButtonElement;
+const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const pic = (n: number): string => `background-image:url(${BASE}ui/ch${String(n).padStart(2, '0')}.webp)`;
 /** Alle Menueseiten. Jede liefert ein Element; die Navigation (zurueck, Fokus) steuert die App zentral. */
 export class Screens {
   constructor(private a: App) {}
-  private file(title: string, body: Node, ...foot: Node[]): HTMLElement { return h('div', { class: 'scr file' }, h('div', { class: 'in' }, h('header', {}, h('h2', {}, title), h('div', { class: 'row' }, ...foot, btn(t('ui.back'), () => this.a.back()))), h('div', { class: 'body' }, body))); }
-  splash(done: () => void): HTMLElement { const e = h('div', { class: 'scr splash', onclick: done }, h('div', {}, h('b', {}, 'BOKETTA'), h('b', { style: 'font-size:1.5rem;letter-spacing:.42em;margin-right:-.42em' }, 'INTERNATIONAL'), h('i'), h('div', { class: 'press' }, t('menu.press')))); return e; }
-  menu(): HTMLElement {
-    const a = this.a, d = a.save.data, cp = d.checkpoint, n = cp?.level ?? d.current, L = LEVELS[n - 1], mi = (x: string, f: () => void, em?: string): Btn => { const b = h('button', { class: 'mi', onclick: f }, x); if (em) b.append(h('em', {}, em)); return b; }; const l = h('div', { class: 'list' }); if (a.save.hasProgress && L) l.append(mi(t('menu.continue'), () => a.play(n, !!cp), `${L.city[lang()]}${cp ? ` · ${cp.collected.length}/9` : ''}`)); l.append(mi(t('menu.new'), () => a.show('new')), mi(t('menu.chapters'), () => a.show('chapters')), mi(t('menu.archive'), () => a.show('archive'), `${d.archive.length}/90`), mi(t('menu.settings'), () => a.show('settings')), mi(t('menu.controls'), () => a.show('controls')), mi(t('menu.credits'), () => a.show('credits'))); if (document.fullscreenEnabled) l.append(mi(t('menu.fullscreen'), () => a.fullscreen()));
-    const lg = h('div', { class: 'row', style: 'gap:.3rem' }, ...(['de', 'en', 'ru'] as Lang[]).map((x) => { const b = h('button', { class: 'tab' + (x === lang() ? ' on' : ''), style: 'margin-right:.7rem', onclick: () => { a.settings.lang = x; setLang(x); a.save.write(); a.show('menu', true); } }, x.toUpperCase()); b.setAttribute('aria-label', x); return b; }));
-    return h('div', { class: 'scr menu' }, h('div', { class: 'col' }, h('h1', { class: 'brand' }, 'Vorkuta', h('small', {}, '1976')), h('p', { class: 'sub' }, 'THE NINE POSTERS'), h('p', { class: 'ru' }, 'ВОРКУТА 1976 — ДЕВЯТЬ ПЛАКАТОВ'), l), h('div', { class: 'foot' }, lg, h('div', { class: 'r' }, a.save.persistent ? '' : h('div', { class: 'warn' }, t('s.noStore')), a.save.status === 'corrupt' ? h('div', { class: 'warn' }, t('s.corrupt')) : '', 'BOKETTA INTERNATIONAL', h('br'), `v${VERSION}`)));
+  private file(title: string, body: Node, ...foot: Node[]): HTMLElement {
+    return h(
+      'div',
+      { class: 'scr file' },
+      h(
+        'div',
+        { class: 'in' },
+        h(
+          'header',
+          {},
+          h('h2', {}, title),
+          h(
+            'div',
+            { class: 'row' },
+            ...foot,
+            btn(t('ui.back'), () => this.a.back()),
+          ),
+        ),
+        h('div', { class: 'body' }, body),
+      ),
+    );
   }
-  warn(next: () => void): HTMLElement { return h('div', { class: 'scr file' }, h('div', { class: 'in', style: 'justify-content:center' }, h('div', { class: 'narrow' }, h('h2', { style: 'margin-bottom:1.2rem' }, t('warn.title')), h('p', { class: 'txt', style: 'margin-bottom:2rem' }, t('warn.text')), h('div', { class: 'row' }, btn(t('warn.ok'), next, 'btn main'), btn(t('set.access'), () => { this.tab = 'access'; this.a.show('settings'); }))))); }
+  splash(done: () => void): HTMLElement {
+    const e = h(
+      'div',
+      { class: 'scr splash', onclick: done },
+      h(
+        'div',
+        {},
+        h('b', {}, 'BOKETTA'),
+        h('b', { style: 'font-size:1.5rem;letter-spacing:.42em;margin-right:-.42em' }, 'INTERNATIONAL'),
+        h('i'),
+        h('div', { class: 'press' }, t('menu.press')),
+      ),
+    );
+    return e;
+  }
+  menu(): HTMLElement {
+    const a = this.a,
+      d = a.save.data,
+      cp = d.checkpoint,
+      n = cp?.level ?? d.current,
+      L = LEVELS[n - 1],
+      mi = (x: string, f: () => void, em?: string): Btn => {
+        const b = h('button', { class: 'mi', onclick: f }, x);
+        if (em) b.append(h('em', {}, em));
+        return b;
+      };
+    const l = h('div', { class: 'list' });
+    if (a.save.hasProgress && L)
+      l.append(mi(t('menu.continue'), () => a.play(n, !!cp), `${L.city[lang()]}${cp ? ` · ${cp.collected.length}/9` : ''}`));
+    l.append(
+      mi(t('menu.new'), () => a.show('new')),
+      mi(t('menu.chapters'), () => a.show('chapters')),
+      mi(t('menu.archive'), () => a.show('archive'), `${d.archive.length}/90`),
+      mi(t('menu.settings'), () => a.show('settings')),
+      mi(t('menu.controls'), () => a.show('controls')),
+      mi(t('menu.credits'), () => a.show('credits')),
+    );
+    if (document.fullscreenEnabled) l.append(mi(t('menu.fullscreen'), () => a.fullscreen()));
+    const lg = h(
+      'div',
+      { class: 'row', style: 'gap:.3rem' },
+      ...(['de', 'en', 'ru'] as Lang[]).map((x) => {
+        const b = h(
+          'button',
+          {
+            class: 'tab' + (x === lang() ? ' on' : ''),
+            style: 'margin-right:.7rem',
+            onclick: () => {
+              a.settings.lang = x;
+              setLang(x);
+              a.save.write();
+              a.show('menu', true);
+            },
+          },
+          x.toUpperCase(),
+        );
+        b.setAttribute('aria-label', x);
+        return b;
+      }),
+    );
+    return h(
+      'div',
+      { class: 'scr menu' },
+      h(
+        'div',
+        { class: 'col' },
+        h('h1', { class: 'brand' }, 'Vorkuta', h('small', {}, '1976')),
+        h('p', { class: 'sub' }, 'THE NINE POSTERS'),
+        h('p', { class: 'ru' }, 'ВОРКУТА 1976 — ДЕВЯТЬ ПЛАКАТОВ'),
+        l,
+      ),
+      h(
+        'div',
+        { class: 'foot' },
+        lg,
+        h(
+          'div',
+          { class: 'r' },
+          a.save.persistent ? '' : h('div', { class: 'warn' }, t('s.noStore')),
+          a.save.status === 'corrupt' ? h('div', { class: 'warn' }, t('s.corrupt')) : '',
+          'BOKETTA INTERNATIONAL',
+          h('br'),
+          `v${VERSION}`,
+        ),
+      ),
+    );
+  }
+  warn(next: () => void): HTMLElement {
+    return h(
+      'div',
+      { class: 'scr file' },
+      h(
+        'div',
+        { class: 'in', style: 'justify-content:center' },
+        h(
+          'div',
+          { class: 'narrow' },
+          h('h2', { style: 'margin-bottom:1.2rem' }, t('warn.title')),
+          h('p', { class: 'txt', style: 'margin-bottom:2rem' }, t('warn.text')),
+          h(
+            'div',
+            { class: 'row' },
+            btn(t('warn.ok'), next, 'btn main'),
+            btn(t('set.access'), () => {
+              this.tab = 'access';
+              this.a.show('settings');
+            }),
+          ),
+        ),
+      ),
+    );
+  }
   newGame(): HTMLElement {
-    const a = this.a; let sel: Difficulty = a.settings.difficulty; const box = h('div', { class: 'narrow' }); const draw = (): void => { box.replaceChildren(h('p', { class: 'txt', style: 'margin-bottom:.8rem' }, t('new.diff')), ...(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => h('button', { class: 'choice' + (d === sel ? ' sel' : ''), onclick: () => { sel = d; go(); } }, h('b', {}, t('diff.' + d)), h('span', {}, t(`diff.${d}.d`)))), a.save.hasProgress ? h('p', { class: 'txt warn', style: 'margin-top:1rem' }, t('new.warnReset')) : ''); }; const start = (): void => { a.settings.difficulty = sel; a.save.resetCampaign(); a.save.data.settings = a.settings; a.save.write(); a.play(1); }; const go = (): void => { if (a.save.hasProgress) { box.replaceChildren(h('p', { class: 'txt', style: 'margin-bottom:1.6rem' }, t('new.warnReset')), h('div', { class: 'row' }, btn(t('ui.cancel'), () => { draw(); set(box, box.querySelector('button')); }, 'btn main'), btn(t('new.confirm'), start))); set(box, box.querySelector('button')); } else start(); }; draw(); return this.file(t('new.title'), box);
+    const a = this.a;
+    let sel: Difficulty = a.settings.difficulty;
+    const box = h('div', { class: 'narrow' });
+    const draw = (): void => {
+      box.replaceChildren(
+        h('p', { class: 'txt', style: 'margin-bottom:.8rem' }, t('new.diff')),
+        ...(['easy', 'normal', 'hard'] as Difficulty[]).map((d) =>
+          h(
+            'button',
+            {
+              class: 'choice' + (d === sel ? ' sel' : ''),
+              onclick: () => {
+                sel = d;
+                go();
+              },
+            },
+            h('b', {}, t('diff.' + d)),
+            h('span', {}, t(`diff.${d}.d`)),
+          ),
+        ),
+        a.save.hasProgress ? h('p', { class: 'txt warn', style: 'margin-top:1rem' }, t('new.warnReset')) : '',
+      );
+    };
+    const start = (): void => {
+      a.settings.difficulty = sel;
+      a.save.resetCampaign();
+      a.save.data.settings = a.settings;
+      a.save.write();
+      a.play(1);
+    };
+    const go = (): void => {
+      if (a.save.hasProgress) {
+        box.replaceChildren(
+          h('p', { class: 'txt', style: 'margin-bottom:1.6rem' }, t('new.warnReset')),
+          h(
+            'div',
+            { class: 'row' },
+            btn(
+              t('ui.cancel'),
+              () => {
+                draw();
+                set(box, box.querySelector('button'));
+              },
+              'btn main',
+            ),
+            btn(t('new.confirm'), start),
+          ),
+        );
+        set(box, box.querySelector('button'));
+      } else start();
+    };
+    draw();
+    return this.file(t('new.title'), box);
   }
   chapters(): HTMLElement {
-    const a = this.a, d = a.save.data, g = h('div', { class: 'cards' }); for (let n = 1; n <= LEVEL_COUNT; n++) { const L = LEVELS[n - 1]; if (!L) continue; const open = d.unlocked.includes(n) || a.dev, done = d.completed.includes(n), st = d.stats[n], c = d.archive.filter((i) => i.startsWith(L.id)).length; const e = h('button', { class: 'card' + (open ? '' : ' lock'), onclick: () => { if (open) a.play(n); else { a.audio.play('ui_err', { dry: true }); a.toast(t('ch.unlockHint')); } } }, h('div', { class: 'pic', style: pic(n) }), h('b', {}, `${n}. ${L.city[lang()]}`), h('i', {}, lang() === 'ru' ? L.city.en : L.city.ru), h('div', { class: 'st' }, h('span', {}, `${c}/9`), h('span', {}, open ? (st?.best ? time(st.best) : t('ch.open')) : t('ch.locked'))), done ? h('div', { class: 'stamp' }, t('ch.done')) : ''); g.append(e); } return this.file(t('ch.title'), g);
+    const a = this.a,
+      d = a.save.data,
+      g = h('div', { class: 'cards' });
+    for (let n = 1; n <= LEVEL_COUNT; n++) {
+      const L = LEVELS[n - 1];
+      if (!L) continue;
+      const open = d.unlocked.includes(n) || a.dev,
+        done = d.completed.includes(n),
+        st = d.stats[n],
+        c = d.archive.filter((i) => i.startsWith(L.id)).length;
+      const e = h(
+        'button',
+        {
+          class: 'card' + (open ? '' : ' lock'),
+          onclick: () => {
+            if (open) a.play(n);
+            else {
+              a.audio.play('ui_err', { dry: true });
+              a.toast(t('ch.unlockHint'));
+            }
+          },
+        },
+        h('div', { class: 'pic', style: pic(n) }),
+        h('b', {}, `${n}. ${L.city[lang()]}`),
+        h('i', {}, lang() === 'ru' ? L.city.en : L.city.ru),
+        h(
+          'div',
+          { class: 'st' },
+          h('span', {}, `${c}/9`),
+          h('span', {}, open ? (st?.best ? time(st.best) : t('ch.open')) : t('ch.locked')),
+        ),
+        done ? h('div', { class: 'stamp' }, t('ch.done')) : '',
+      );
+      g.append(e);
+    }
+    return this.file(t('ch.title'), g);
   }
   private tab: GroupName | 'lang' = 'gameplay';
   settings(): HTMLElement {
-    const a = this.a, S = a.settings, body = h('div'), tabs = h('div', { class: 'tabs' }), names = [...(Object.keys(GROUPS) as GroupName[]), 'lang'] as (GroupName | 'lang')[]; const save = (k?: keyof Settings): void => { a.applySettings(k); a.save.write(); };
-    const seg = (opts: [string, string][], get: () => string, put: (v: string) => void): HTMLElement => { const e = h('div', { class: 'seg' }); const dr = (): void => e.childNodes.forEach((c, i) => (c as HTMLElement).classList.toggle('on', opts[i][0] === get())); for (const [v, l] of opts) e.append(h('button', { onclick: () => { put(v); dr(); } }, l)); dr(); return e; }; const row = (l: string, c: Node, warn = false): HTMLElement => h('div', { class: 'opt' }, h('span', { class: warn ? 'warn' : '' }, l), c);
-    const ctl = (k: keyof Settings): HTMLElement => { const v = S[k], R = RANGE[k]; const U = S as unknown as Record<string, unknown>; if (R) { const f = (x: number): string => (k === 'fov' ? `${x}°` : k === 'fpsLimit' ? (x ? String(x) : '–') : k === 'deadzone' ? x.toFixed(2) : `${Math.round(x * 100)}%`), out = h('output', {}, f(v as number)), i = h('input', { type: 'range', min: String(R[0]), max: String(R[1]), step: String(R[2]), value: String(v), 'aria-label': t('s.' + k), oninput: () => { U[k] = Number(i.value); out.textContent = f(Number(i.value)); save(k); } }); i.value = String(v); return row(t('s.' + k), h('div', { class: 'rng' }, i, out)); } if (typeof v === 'boolean') return row(t('s.' + k), seg([['1', t('ui.on')], ['0', t('ui.off')]], () => (S[k] ? '1' : '0'), (x) => { U[k] = x === '1'; save(k); }));
-      const E: Partial<Record<keyof Settings, [string, string][]>> = { difficulty: [['easy', t('diff.easy')], ['normal', t('diff.normal')], ['hard', t('diff.hard')]], quality: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], touch: [['auto', 'Auto'], ['on', t('ui.on')], ['off', t('ui.off')]] }; return row(t('s.' + k), seg(E[k] ?? [], () => String(S[k]), (x) => { U[k] = x; save(k); })); };
+    const a = this.a,
+      S = a.settings,
+      body = h('div'),
+      tabs = h('div', { class: 'tabs' }),
+      names = [...(Object.keys(GROUPS) as GroupName[]), 'lang'] as (GroupName | 'lang')[];
+    const save = (k?: keyof Settings): void => {
+      a.applySettings(k);
+      a.save.write();
+    };
+    const seg = (opts: [string, string][], get: () => string, put: (v: string) => void): HTMLElement => {
+      const e = h('div', { class: 'seg' });
+      const dr = (): void => e.childNodes.forEach((c, i) => (c as HTMLElement).classList.toggle('on', opts[i][0] === get()));
+      for (const [v, l] of opts)
+        e.append(
+          h(
+            'button',
+            {
+              onclick: () => {
+                put(v);
+                dr();
+              },
+            },
+            l,
+          ),
+        );
+      dr();
+      return e;
+    };
+    const row = (l: string, c: Node, warn = false): HTMLElement =>
+      h('div', { class: 'opt' }, h('span', { class: warn ? 'warn' : '' }, l), c);
+    const ctl = (k: keyof Settings): HTMLElement => {
+      const v = S[k],
+        R = RANGE[k];
+      const U = S as unknown as Record<string, unknown>;
+      if (R) {
+        const f = (x: number): string =>
+            k === 'fov' ? `${x}°` : k === 'fpsLimit' ? (x ? String(x) : '–') : k === 'deadzone' ? x.toFixed(2) : `${Math.round(x * 100)}%`,
+          out = h('output', {}, f(v as number)),
+          i = h('input', {
+            type: 'range',
+            min: String(R[0]),
+            max: String(R[1]),
+            step: String(R[2]),
+            value: String(v),
+            'aria-label': t('s.' + k),
+            oninput: () => {
+              U[k] = Number(i.value);
+              out.textContent = f(Number(i.value));
+              save(k);
+            },
+          });
+        i.value = String(v);
+        return row(t('s.' + k), h('div', { class: 'rng' }, i, out));
+      }
+      if (typeof v === 'boolean')
+        return row(
+          t('s.' + k),
+          seg(
+            [
+              ['1', t('ui.on')],
+              ['0', t('ui.off')],
+            ],
+            () => (S[k] ? '1' : '0'),
+            (x) => {
+              U[k] = x === '1';
+              save(k);
+            },
+          ),
+        );
+      const E: Partial<Record<keyof Settings, [string, string][]>> = {
+        difficulty: [
+          ['easy', t('diff.easy')],
+          ['normal', t('diff.normal')],
+          ['hard', t('diff.hard')],
+        ],
+        quality: [
+          ['auto', 'Auto'],
+          ['low', 'Low'],
+          ['medium', 'Medium'],
+          ['high', 'High'],
+          ['ultra', 'Ultra'],
+        ],
+        touch: [
+          ['auto', 'Auto'],
+          ['on', t('ui.on')],
+          ['off', t('ui.off')],
+        ],
+      };
+      return row(
+        t('s.' + k),
+        seg(
+          E[k] ?? [],
+          () => String(S[k]),
+          (x) => {
+            U[k] = x;
+            save(k);
+          },
+        ),
+      );
+    };
     const draw = (): void => {
-      tabs.replaceChildren(...names.map((n) => h('button', { class: 'tab' + (n === this.tab ? ' on' : ''), onclick: () => { this.tab = n; draw(); } }, t('set.' + n)))); body.replaceChildren(); if (this.tab === 'lang') { body.append(row(t('s.language'), seg([['de', 'Deutsch'], ['en', 'English'], ['ru', 'Русский']], () => S.lang, (x) => { S.lang = x as Lang; setLang(S.lang); save('lang'); a.show('settings', true); })), row(t('s.data'), h('div', {}, btn(t('s.wipe'), () => a.confirm(t('s.wipeAsk'), () => { a.save.resetCampaign(); a.save.data.settings = S; a.save.write(); a.show('settings', true); })))), h('p', { class: 'txt', style: 'margin-top:1.2rem' }, a.save.persistent ? t('s.saved') : t('s.noStore'))); return; }
-      const grp = this.tab; for (const k of GROUPS[grp]) if (k !== 'keys') body.append(ctl(k)); if (grp === 'graphics') { const gx = (c: string): string => `background-image:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -110 200 220'><path fill='${c}' d='M-58 100 L-50 -14 Q-40 -44 -14 -48 L-17 -70 Q-34 -96 0 -98 Q34 -96 17 -70 L14 -48 Q40 -44 50 -14 L58 100Z'/></svg>`)}")`; const T = h('div', { class: 'gammaT' }, h('div', { style: gx('#0b0b0c') }), h('div', { style: gx('#26272a') }), h('div', { style: gx('#6a6c70') })); const upd = (): void => { T.style.filter = `brightness(${Math.pow(S.gamma, 1.8)})`; }; upd(); body.addEventListener('input', upd); body.append(row(t('s.gammaHint'), T)); }
-      if (grp === 'controls') { body.append(row(t('s.pad'), h('span', { class: 'k' }, a.input.padName ?? t('s.noPad')))); const conf = keyConflicts(S.keys); body.append(h('h3', { style: 'margin:1rem .6rem .3rem;font-size:1.3rem' }, t('s.keys'))); for (const k of Object.keys(S.keys) as Action[]) { const b = h('button', { onclick: () => { b.textContent = t('s.pressKey'); a.input.capture = (c) => { if (c !== 'Escape' || k === 'pause') S.keys[k] = c; save('keys'); draw(); const q = body.querySelector<HTMLElement>(`[data-k="${k}"]`); if (q) set(body, q); }; } }, keyLabel(k, S, 'kb')); b.dataset.k = k; body.append(row(t('a.' + k) + (conf.includes(k) ? ` — ${t('s.conflict')}` : ''), h('div', { class: 'seg' }, b), conf.includes(k))); } }
-      body.append(h('div', { class: 'row', style: 'margin:1.4rem .6rem' }, btn(t('ui.reset'), () => { const D = cleanSettings(DEFAULTS) as unknown as Record<string, unknown>, U = S as unknown as Record<string, unknown>; for (const k of GROUPS[grp]) U[k] = D[k]; save(); draw(); }))); };
-    draw(); return this.file(t('menu.settings'), h('div', {}, tabs, body));
+      tabs.replaceChildren(
+        ...names.map((n) =>
+          h(
+            'button',
+            {
+              class: 'tab' + (n === this.tab ? ' on' : ''),
+              onclick: () => {
+                this.tab = n;
+                draw();
+              },
+            },
+            t('set.' + n),
+          ),
+        ),
+      );
+      body.replaceChildren();
+      if (this.tab === 'lang') {
+        body.append(
+          row(
+            t('s.language'),
+            seg(
+              [
+                ['de', 'Deutsch'],
+                ['en', 'English'],
+                ['ru', 'Русский'],
+              ],
+              () => S.lang,
+              (x) => {
+                S.lang = x as Lang;
+                setLang(S.lang);
+                save('lang');
+                a.show('settings', true);
+              },
+            ),
+          ),
+          row(
+            t('s.data'),
+            h(
+              'div',
+              {},
+              btn(t('s.wipe'), () =>
+                a.confirm(t('s.wipeAsk'), () => {
+                  a.save.resetCampaign();
+                  a.save.data.settings = S;
+                  a.save.write();
+                  a.show('settings', true);
+                }),
+              ),
+            ),
+          ),
+          h('p', { class: 'txt', style: 'margin-top:1.2rem' }, a.save.persistent ? t('s.saved') : t('s.noStore')),
+        );
+        return;
+      }
+      const grp = this.tab;
+      for (const k of GROUPS[grp]) if (k !== 'keys') body.append(ctl(k));
+      if (grp === 'graphics') {
+        const gx = (c: string): string =>
+          `background-image:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -110 200 220'><path fill='${c}' d='M-58 100 L-50 -14 Q-40 -44 -14 -48 L-17 -70 Q-34 -96 0 -98 Q34 -96 17 -70 L14 -48 Q40 -44 50 -14 L58 100Z'/></svg>`)}")`;
+        const T = h(
+          'div',
+          { class: 'gammaT' },
+          h('div', { style: gx('#0b0b0c') }),
+          h('div', { style: gx('#26272a') }),
+          h('div', { style: gx('#6a6c70') }),
+        );
+        const upd = (): void => {
+          T.style.filter = `brightness(${Math.pow(S.gamma, 1.8)})`;
+        };
+        upd();
+        body.addEventListener('input', upd);
+        body.append(row(t('s.gammaHint'), T));
+      }
+      if (grp === 'controls') {
+        body.append(row(t('s.pad'), h('span', { class: 'k' }, a.input.padName ?? t('s.noPad'))));
+        const conf = keyConflicts(S.keys);
+        body.append(h('h3', { style: 'margin:1rem .6rem .3rem;font-size:1.3rem' }, t('s.keys')));
+        for (const k of Object.keys(S.keys) as Action[]) {
+          const b = h(
+            'button',
+            {
+              onclick: () => {
+                b.textContent = t('s.pressKey');
+                a.input.capture = (c) => {
+                  if (c !== 'Escape' || k === 'pause') S.keys[k] = c;
+                  save('keys');
+                  draw();
+                  const q = body.querySelector<HTMLElement>(`[data-k="${k}"]`);
+                  if (q) set(body, q);
+                };
+              },
+            },
+            keyLabel(k, S, 'kb'),
+          );
+          b.dataset.k = k;
+          body.append(
+            row(t('a.' + k) + (conf.includes(k) ? ` — ${t('s.conflict')}` : ''), h('div', { class: 'seg' }, b), conf.includes(k)),
+          );
+        }
+      }
+      body.append(
+        h(
+          'div',
+          { class: 'row', style: 'margin:1.4rem .6rem' },
+          btn(t('ui.reset'), () => {
+            const D = cleanSettings(DEFAULTS) as unknown as Record<string, unknown>,
+              U = S as unknown as Record<string, unknown>;
+            for (const k of GROUPS[grp]) U[k] = D[k];
+            save();
+            draw();
+          }),
+        ),
+      );
+    };
+    draw();
+    return this.file(t('menu.settings'), h('div', {}, tabs, body));
   }
-  controls(): HTMLElement { const a = this.a, S = a.settings, dv = a.input.device, v = Object.fromEntries((Object.keys(S.keys) as Action[]).map((k) => [k, keyLabel(k, S, dv === 'touch' ? 'kb' : dv)])), p = (k: string): Node[] => [h('h3', {}, t(`help.${k}.h`)), h('p', { class: 'txt' }, t('help.' + k, v))]; const ks = h('div', { class: 'keys' }); for (const k of Object.keys(S.keys) as Action[]) ks.append(h('span', {}, h('span', { class: 'key' }, keyLabel(k, S, 'kb')), ' ', h('span', { class: 'key', style: 'background:#3a372f;color:#e4dbc2' }, keyLabel(k, S, 'pad'))), h('span', {}, t('a.' + k))); return this.file(t('menu.controls'), h('div', { class: 'two' }, h('div', {}, ...p('goal'), ...p('him'), ...p('light'), ...p('locker'), ...p('map')), h('div', {}, ks, h('p', { class: 'txt', style: 'margin-top:1.6rem;color:var(--dim)' }, t('help.fiction'))))); }
+  controls(): HTMLElement {
+    const a = this.a,
+      S = a.settings,
+      dv = a.input.device,
+      v = Object.fromEntries((Object.keys(S.keys) as Action[]).map((k) => [k, keyLabel(k, S, dv === 'touch' ? 'kb' : dv)])),
+      p = (k: string): Node[] => [h('h3', {}, t(`help.${k}.h`)), h('p', { class: 'txt' }, t('help.' + k, v))];
+    const ks = h('div', { class: 'keys' });
+    for (const k of Object.keys(S.keys) as Action[])
+      ks.append(
+        h(
+          'span',
+          {},
+          h('span', { class: 'key' }, keyLabel(k, S, 'kb')),
+          ' ',
+          h('span', { class: 'key', style: 'background:#3a372f;color:#e4dbc2' }, keyLabel(k, S, 'pad')),
+        ),
+        h('span', {}, t('a.' + k)),
+      );
+    return this.file(
+      t('menu.controls'),
+      h(
+        'div',
+        { class: 'two' },
+        h('div', {}, ...p('goal'), ...p('him'), ...p('light'), ...p('locker'), ...p('map')),
+        h('div', {}, ks, h('p', { class: 'txt', style: 'margin-top:1.6rem;color:var(--dim)' }, t('help.fiction'))),
+      ),
+    );
+  }
   archive(): HTMLElement {
-    const a = this.a, got = new Set(a.save.data.archive), det = h('div', { class: 'd' }), G = h('div', { class: 'g' }); const show = (id: string): void => { const e = posterById(id)!, ok = got.has(id); det.replaceChildren(); if (!ok) { det.append(h('b', {}, t('arc.hidden')), h('p', { class: 'k' }, `№ ${id.toUpperCase()}`)); return; } const c = h('canvas', { width: 480, height: 720 }); drawPoster(c.getContext('2d')!, 480, 720, e.spec, e.level * 10 + e.n); det.append(c, h('b', {}, e.title[lang()]), h('p', { class: 'k' }, `№ ${id.toUpperCase()} · «Заря» · ${e.spec.year}`), h('p', { class: 'txt', style: 'margin:.7rem 0' }, e.note[lang()]), h('p', { class: 'k' }, t('arc.origin'))); };
-    LEVELS.forEach((L) => { const pp = h('div', { class: 'pp' }); for (const e of POSTERS.filter((q) => q.level === L.num)) { const ok = got.has(e.id), b = h('button', { class: 'p' + (ok ? '' : ' no'), onclick: () => show(e.id), onfocus: () => show(e.id) }); b.setAttribute('aria-label', ok ? e.title[lang()] : t('arc.hidden')); if (ok) { const c = document.createElement('canvas'); c.width = 128; c.height = 192; drawPoster(c.getContext('2d')!, 128, 192, e.spec, e.level * 10 + e.n); c.style.cssText = 'width:100%;height:100%;display:block'; b.append(c); } pp.append(b); } G.append(h('h3', {}, `${L.num}. ${L.city[lang()]}`), pp); }); show(a.save.data.archive[a.save.data.archive.length - 1] ?? 'l01-p01'); return this.file(`${t('arc.title')} · ${got.size}/90`, h('div', { class: 'arc' }, G, det));
+    const a = this.a,
+      got = new Set(a.save.data.archive),
+      det = h('div', { class: 'd' }),
+      G = h('div', { class: 'g' });
+    const show = (id: string): void => {
+      const e = posterById(id)!,
+        ok = got.has(id);
+      det.replaceChildren();
+      if (!ok) {
+        det.append(h('b', {}, t('arc.hidden')), h('p', { class: 'k' }, `№ ${id.toUpperCase()}`));
+        return;
+      }
+      const c = h('canvas', { width: 480, height: 720 });
+      drawPoster(c.getContext('2d')!, 480, 720, e.spec, e.level * 10 + e.n);
+      det.append(
+        c,
+        h('b', {}, e.title[lang()]),
+        h('p', { class: 'k' }, `№ ${id.toUpperCase()} · «Заря» · ${e.spec.year}`),
+        h('p', { class: 'txt', style: 'margin:.7rem 0' }, e.note[lang()]),
+        h('p', { class: 'k' }, t('arc.origin')),
+      );
+    };
+    LEVELS.forEach((L) => {
+      const pp = h('div', { class: 'pp' });
+      for (const e of POSTERS.filter((q) => q.level === L.num)) {
+        const ok = got.has(e.id),
+          b = h('button', { class: 'p' + (ok ? '' : ' no'), onclick: () => show(e.id), onfocus: () => show(e.id) });
+        b.setAttribute('aria-label', ok ? e.title[lang()] : t('arc.hidden'));
+        if (ok) {
+          const c = document.createElement('canvas');
+          c.width = 128;
+          c.height = 192;
+          drawPoster(c.getContext('2d')!, 128, 192, e.spec, e.level * 10 + e.n);
+          c.style.cssText = 'width:100%;height:100%;display:block';
+          b.append(c);
+        }
+        pp.append(b);
+      }
+      G.append(h('h3', {}, `${L.num}. ${L.city[lang()]}`), pp);
+    });
+    show(a.save.data.archive[a.save.data.archive.length - 1] ?? 'l01-p01');
+    return this.file(`${t('arc.title')} · ${got.size}/90`, h('div', { class: 'arc' }, G, det));
   }
-  private creditBody(): Node[] { return [h('h2', {}, 'VORKUTA 1976'), h('p', {}, 'THE NINE POSTERS'), h('h3', {}, 'BOKETTA INTERNATIONAL'), h('p', {}, t('cr.concept')), h('p', {}, t('cr.waltz')), h('p', { style: 'max-width:44rem;margin:1.6rem auto' }, t('cr.fiction')), h('h3', {}, t('cr.assets')), ...ASSET_CREDITS.map((c) => h('p', {}, c)), h('h3', {}, 'Software'), ...LIB_CREDITS.map((c) => h('p', {}, c))]; }
-  credits(): HTMLElement { return this.file(t('menu.credits'), h('div', { class: 'txt', style: 'max-width:60rem;line-height:1.65' }, ...this.creditBody().map((n) => { (n as HTMLElement).style.textAlign = 'left'; if ((n as HTMLElement).tagName === 'H3') (n as HTMLElement).style.cssText = 'font:600 1.35rem var(--f);margin:1.4rem 0 .3rem;color:#e8dcb8'; return n; }))); }
-  roll(done: () => void): HTMLElement { const T = h('div', { class: 't' }, ...this.creditBody(), h('h2', { style: 'margin-top:12rem' }, 'Спасибо.')); T.addEventListener('animationend', done); return h('div', { class: 'scr end', style: 'display:block' }, h('div', { class: 'roll' }, T), h('div', { style: 'position:absolute;right:3vw;bottom:3vh' }, btn(t('ui.skip'), done))); }
-  loading(n: number): { el: HTMLElement; set: (f: number, s?: string) => void } { const L = LEVELS[n - 1], i = h('i'), s = h('span', { class: 'k' }, t('load.world')); const el = h('div', { class: 'scr load' }, h('div', { class: 'still', style: pic(n) + ';opacity:.24;z-index:0' }), h('div', { class: 'c' }, h('h3', {}, L.city.ru), h('h2', {}, L.city[lang()]), h('div', { class: 'bar' }, i), s, h('p', { class: 'txt', style: 'margin-top:1.4rem' }, t('tip.' + ((n + Math.floor(Math.random() * 5)) % 5))))); return { el, set: (f, x) => { i.style.width = `${Math.round(f * 100)}%`; if (x) s.textContent = x; } }; }
-  error(msg: string, retry: () => void): HTMLElement { return h('div', { class: 'scr end' }, h('div', { class: 'c' }, h('h2', { style: 'font-size:3rem' }, t('load.error')), h('p', { class: 'k', style: 'margin:1.4rem 0 2rem;user-select:text' }, msg), h('div', { class: 'row' }, btn(t('ui.retry'), retry, 'btn main'), btn(t('ui.menu'), () => this.a.toMenu())))); }
-  pause(): HTMLElement { const a = this.a, mi = (x: string, f: () => void): Btn => h('button', { class: 'mi', onclick: f }, x); return h('div', { class: 'scr pause' }, h('div', { class: 'col', style: 'position:absolute;left:6.2vw;top:50%;transform:translateY(-50%)' }, h('h2', { style: 'font-size:4.2rem;font-weight:700' }, t('pause.title')), h('p', { class: 'txt' }, t('pause.note')), h('div', { class: 'list' }, mi(t('ui.resume'), () => a.resume()), mi(t('menu.settings'), () => a.show('settings')), mi(t('menu.controls'), () => a.show('controls')), mi(t('ui.restart'), () => a.confirm(t('ui.restart') + '?', () => a.restart())), mi(t('ui.menu'), () => a.confirm(t('ui.menu') + '?', () => a.toMenu()))))); }
-  over(o: { level: number; posters: number; time: number; kind: 'touch' | 'locker'; cp: boolean }): HTMLElement { const a = this.a, L = LEVELS[o.level - 1]; return h('div', { class: 'scr end red' }, h('div', { class: 'c' }, h('h2', {}, t('over.title')), h('p', { class: 'txt', style: 'margin-top:1rem' }, t('over.' + o.kind)), h('div', { class: 'dl' }, h('span', {}, t('ch.title')), h('b', {}, `${o.level}. ${L.city[lang()]}`), h('span', {}, t('hud.posters')), h('b', {}, `${o.posters}/9`), h('span', {}, t('over.time')), h('b', {}, time(o.time))), h('div', { class: 'row' }, o.cp ? btn(t('over.retryCp'), () => a.play(o.level, true), 'btn main') : '', btn(t('over.retry'), () => a.restart(), o.cp ? 'btn' : 'btn main'), btn(t('ui.menu'), () => a.toMenu())))); }
-  done(o: { level: number; time: number; next: number | null; outro: string }): HTMLElement { const a = this.a, L = LEVELS[o.level - 1], N = o.next ? LEVELS[o.next - 1] : null; return h('div', { class: 'scr end' }, h('div', { class: 'still', style: pic(o.level) + ';opacity:.2;z-index:0' }), h('div', { class: 'c', style: 'position:relative' }, h('p', { class: 'txt' }, t('done.title')), h('h2', {}, L.city[lang()]), h('p', { class: 'txt', style: 'margin-top:1.2rem' }, o.outro), h('div', { class: 'dl' }, h('span', {}, t('hud.posters')), h('b', {}, '9/9'), h('span', {}, t('over.time')), h('b', {}, time(o.time))), h('div', { class: 'row' }, N ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '', btn(t('ui.menu'), () => a.toMenu(), N ? 'btn' : 'btn main')))); }
-  finale(done: () => void): HTMLElement { return h('div', { class: 'scr end', onclick: () => {} }, h('div', { class: 'c' }, h('h2', {}, t('fin.title')), h('p', { class: 'txt', style: 'white-space:pre-line;margin:1.6rem 0 2.2rem;font-size:1.3rem' }, t('fin.text')), h('p', { class: 'k', style: 'margin-bottom:1.6rem' }, t('fin.total')), btn(t('menu.credits'), done, 'btn main'))); }
-  confirm(msg: string, yes: () => void, no: () => void): HTMLElement { return h('div', { class: 'scr file', style: 'background:rgba(4,5,7,.93)' }, h('div', { class: 'in', style: 'justify-content:center' }, h('div', { class: 'narrow' }, h('p', { class: 'txt', style: 'font-size:1.5rem;margin-bottom:1.8rem' }, msg), h('div', { class: 'row' }, btn(t('ui.no'), no, 'btn main'), btn(t('ui.yes'), yes))))); }
+  private creditBody(): Node[] {
+    return [
+      h('h2', {}, 'VORKUTA 1976'),
+      h('p', {}, 'THE NINE POSTERS'),
+      h('h3', {}, 'BOKETTA INTERNATIONAL'),
+      h('p', {}, t('cr.concept')),
+      h('p', {}, t('cr.waltz')),
+      h('p', { style: 'max-width:44rem;margin:1.6rem auto' }, t('cr.fiction')),
+      h('h3', {}, t('cr.assets')),
+      ...ASSET_CREDITS.map((c) => h('p', {}, c)),
+      h('h3', {}, 'Software'),
+      ...LIB_CREDITS.map((c) => h('p', {}, c)),
+    ];
+  }
+  credits(): HTMLElement {
+    return this.file(
+      t('menu.credits'),
+      h(
+        'div',
+        { class: 'txt', style: 'max-width:60rem;line-height:1.65' },
+        ...this.creditBody().map((n) => {
+          (n as HTMLElement).style.textAlign = 'left';
+          if ((n as HTMLElement).tagName === 'H3')
+            (n as HTMLElement).style.cssText = 'font:600 1.35rem var(--f);margin:1.4rem 0 .3rem;color:#e8dcb8';
+          return n;
+        }),
+      ),
+    );
+  }
+  roll(done: () => void): HTMLElement {
+    const T = h('div', { class: 't' }, ...this.creditBody(), h('h2', { style: 'margin-top:12rem' }, 'Спасибо.'));
+    T.addEventListener('animationend', done);
+    return h(
+      'div',
+      { class: 'scr end', style: 'display:block' },
+      h('div', { class: 'roll' }, T),
+      h('div', { style: 'position:absolute;right:3vw;bottom:3vh' }, btn(t('ui.skip'), done)),
+    );
+  }
+  loading(n: number): { el: HTMLElement; set: (f: number, s?: string) => void } {
+    const L = LEVELS[n - 1],
+      i = h('i'),
+      s = h('span', { class: 'k' }, t('load.world'));
+    const el = h(
+      'div',
+      { class: 'scr load' },
+      h('div', { class: 'still', style: pic(n) + ';opacity:.24;z-index:0' }),
+      h(
+        'div',
+        { class: 'c' },
+        h('h3', {}, L.city.ru),
+        h('h2', {}, L.city[lang()]),
+        h('div', { class: 'bar' }, i),
+        s,
+        h('p', { class: 'txt', style: 'margin-top:1.4rem' }, t('tip.' + ((n + Math.floor(Math.random() * 5)) % 5))),
+      ),
+    );
+    return {
+      el,
+      set: (f, x) => {
+        i.style.width = `${Math.round(f * 100)}%`;
+        if (x) s.textContent = x;
+      },
+    };
+  }
+  error(msg: string, retry: () => void): HTMLElement {
+    return h(
+      'div',
+      { class: 'scr end' },
+      h(
+        'div',
+        { class: 'c' },
+        h('h2', { style: 'font-size:3rem' }, t('load.error')),
+        h('p', { class: 'k', style: 'margin:1.4rem 0 2rem;user-select:text' }, msg),
+        h(
+          'div',
+          { class: 'row' },
+          btn(t('ui.retry'), retry, 'btn main'),
+          btn(t('ui.menu'), () => this.a.toMenu()),
+        ),
+      ),
+    );
+  }
+  pause(): HTMLElement {
+    const a = this.a,
+      mi = (x: string, f: () => void): Btn => h('button', { class: 'mi', onclick: f }, x);
+    return h(
+      'div',
+      { class: 'scr pause' },
+      h(
+        'div',
+        { class: 'col', style: 'position:absolute;left:6.2vw;top:50%;transform:translateY(-50%)' },
+        h('h2', { style: 'font-size:4.2rem;font-weight:700' }, t('pause.title')),
+        h('p', { class: 'txt' }, t('pause.note')),
+        h(
+          'div',
+          { class: 'list' },
+          mi(t('ui.resume'), () => a.resume()),
+          mi(t('menu.settings'), () => a.show('settings')),
+          mi(t('menu.controls'), () => a.show('controls')),
+          mi(t('ui.restart'), () => a.confirm(t('ui.restart') + '?', () => a.restart())),
+          mi(t('ui.menu'), () => a.confirm(t('ui.menu') + '?', () => a.toMenu())),
+        ),
+      ),
+    );
+  }
+  over(o: { level: number; posters: number; time: number; kind: 'touch' | 'locker'; cp: boolean }): HTMLElement {
+    const a = this.a,
+      L = LEVELS[o.level - 1];
+    return h(
+      'div',
+      { class: 'scr end red' },
+      h(
+        'div',
+        { class: 'c' },
+        h('h2', {}, t('over.title')),
+        h('p', { class: 'txt', style: 'margin-top:1rem' }, t('over.' + o.kind)),
+        h(
+          'div',
+          { class: 'dl' },
+          h('span', {}, t('ch.title')),
+          h('b', {}, `${o.level}. ${L.city[lang()]}`),
+          h('span', {}, t('hud.posters')),
+          h('b', {}, `${o.posters}/9`),
+          h('span', {}, t('over.time')),
+          h('b', {}, time(o.time)),
+        ),
+        h(
+          'div',
+          { class: 'row' },
+          o.cp ? btn(t('over.retryCp'), () => a.play(o.level, true), 'btn main') : '',
+          btn(t('over.retry'), () => a.restart(), o.cp ? 'btn' : 'btn main'),
+          btn(t('ui.menu'), () => a.toMenu()),
+        ),
+      ),
+    );
+  }
+  done(o: { level: number; time: number; next: number | null; outro: string }): HTMLElement {
+    const a = this.a,
+      L = LEVELS[o.level - 1],
+      N = o.next ? LEVELS[o.next - 1] : null;
+    return h(
+      'div',
+      { class: 'scr end' },
+      h('div', { class: 'still', style: pic(o.level) + ';opacity:.2;z-index:0' }),
+      h(
+        'div',
+        { class: 'c', style: 'position:relative' },
+        h('p', { class: 'txt' }, t('done.title')),
+        h('h2', {}, L.city[lang()]),
+        h('p', { class: 'txt', style: 'margin-top:1.2rem' }, o.outro),
+        h(
+          'div',
+          { class: 'dl' },
+          h('span', {}, t('hud.posters')),
+          h('b', {}, '9/9'),
+          h('span', {}, t('over.time')),
+          h('b', {}, time(o.time)),
+        ),
+        h(
+          'div',
+          { class: 'row' },
+          N ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
+          btn(t('ui.menu'), () => a.toMenu(), N ? 'btn' : 'btn main'),
+        ),
+      ),
+    );
+  }
+  finale(done: () => void): HTMLElement {
+    return h(
+      'div',
+      { class: 'scr end', onclick: () => {} },
+      h(
+        'div',
+        { class: 'c' },
+        h('h2', {}, t('fin.title')),
+        h('p', { class: 'txt', style: 'white-space:pre-line;margin:1.6rem 0 2.2rem;font-size:1.3rem' }, t('fin.text')),
+        h('p', { class: 'k', style: 'margin-bottom:1.6rem' }, t('fin.total')),
+        btn(t('menu.credits'), done, 'btn main'),
+      ),
+    );
+  }
+  confirm(msg: string, yes: () => void, no: () => void): HTMLElement {
+    return h(
+      'div',
+      { class: 'scr file', style: 'background:rgba(4,5,7,.93)' },
+      h(
+        'div',
+        { class: 'in', style: 'justify-content:center' },
+        h(
+          'div',
+          { class: 'narrow' },
+          h('p', { class: 'txt', style: 'font-size:1.5rem;margin-bottom:1.8rem' }, msg),
+          h('div', { class: 'row' }, btn(t('ui.no'), no, 'btn main'), btn(t('ui.yes'), yes)),
+        ),
+      ),
+    );
+  }
 }
