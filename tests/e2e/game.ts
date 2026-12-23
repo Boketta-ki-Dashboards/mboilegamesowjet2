@@ -12,9 +12,11 @@ export const test = base.extend<{ problems: string[] }>({
   problems: [
     async ({ page, browserName }, use) => {
       const p: string[] = [];
-      // WebKit meldet Downloads, die ein Neuladen der Seite abbricht, als Zugriffsfehler. Echte fehlende Dateien
-      // faengt weiterhin die Pruefung der Antwortcodes ab.
-      const aborted = (m: string): boolean => browserName === 'webkit' && /due to access control checks/.test(m);
+      // WebKit und Firefox melden Downloads, die ein Neuladen der Seite abbricht, als Fehler. Echte fehlende
+      // Dateien faengt weiterhin die Pruefung der Antwortcodes ab.
+      const aborted = (m: string): boolean =>
+        (browserName === 'webkit' && /due to access control checks/.test(m)) ||
+        (browserName === 'firefox' && /Navigated away from page/.test(m));
       page.on('pageerror', (e) => {
         if (!aborted(e.message)) p.push('Ausnahme: ' + e.message);
       });
