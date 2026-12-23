@@ -12,10 +12,26 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173/',
     viewport: { width: 480, height: 300 },
-    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
     screenshot: 'only-on-failure',
     actionTimeout: 20_000,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 480, height: 300 }, locale: 'de-DE' } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 480, height: 300 },
+        locale: 'de-DE',
+        launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+      },
+    },
+    // Weitere Browser-Engines nur auf Anforderung: E2E_ENGINES=1 (eigener CI-Auftrag)
+    ...(process.env.E2E_ENGINES
+      ? [
+          { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 480, height: 300 }, locale: 'de-DE' } },
+          { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 480, height: 300 }, locale: 'de-DE' } },
+        ]
+      : []),
+  ],
   webServer: { command: 'npm run preview', url: 'http://localhost:4173/', reuseExistingServer: !process.env.CI, timeout: 30_000 },
 });
