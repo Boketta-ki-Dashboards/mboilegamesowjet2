@@ -8,13 +8,9 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 for (const n of only.length ? only : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
   const p = await b.newPage({ viewport: { width: 480, height: 300 } });
   let bytes = 0;
-  p.on('response', async (r) => {
-    try {
-      bytes += (await r.body()).length;
-    } catch {
-      /* abgebrochen */
-    }
-  });
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Network.enable');
+  cdp.on('Network.loadingFinished', (e) => (bytes += e.encodedDataLength));
   await p.addInitScript(
     (s) => window.localStorage.setItem('vorkuta1976.save', s),
     JSON.stringify({ schemaVersion: 3, warned: true, settings: { quality: q } }),

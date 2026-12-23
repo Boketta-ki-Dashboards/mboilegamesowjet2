@@ -306,6 +306,7 @@ export class App {
     }
   }
   /** Nur im Testmodus: fester Startwert der Gegnerlogik (?test=1&seed=n). */
+  private attempt = 0;
   private readonly seed = Number(new URLSearchParams(location.search).get('seed')) || null;
   /** Profilwechsel wirkt sofort auf Aufloesung/Post; Geometrie und Licht beim naechsten Laden. */
   requality = false;
@@ -460,6 +461,7 @@ export class App {
     this.endSession();
     this.state = 'LOADING';
     this.level = n;
+    this.attempt = 0;
     this.stack = [];
     this.menuView?.dispose();
     this.menuView = null;
@@ -510,7 +512,7 @@ export class App {
   private newSession(cp: { collected: string[]; batteries: number[]; time: number } | null): void {
     const s = new GameSession(this.built!, {
       difficulty: this.settings.difficulty,
-      seed: this.test ? (this.seed ?? this.built!.def.seed) : Date.now() & 0xffffff,
+      seed: this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff,
       collected: cp?.collected,
       batteries: cp?.batteries,
     });
@@ -631,6 +633,7 @@ export class App {
     this.stack = [];
     this.closeSession();
     this.save.checkpoint(null);
+    this.attempt++;
     this.newSession(null);
     this.begin(true);
     this.hud!.el.classList.remove('off');

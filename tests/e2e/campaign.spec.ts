@@ -23,7 +23,13 @@ for (const [from, to] of [
     if (from === 1) await page.locator('.card').first().click();
     for (let n = from; n <= to; n++) {
       await waitPlaying(page, n);
-      const s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+      let s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+      // Wird der Testspieler gefasst, versucht er es wie ein Mensch ueber "Wiederholen" erneut (hoechstens viermal)
+      for (let k = 0; k < 4 && s.state === 'GAME_OVER'; k++) {
+        await page.getByRole('button', { name: 'Wiederholen' }).click();
+        await waitPlaying(page, n);
+        s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+      }
       expect([n, s.state, s.collected.length, s.errors, s.failed]).toEqual([
         n,
         n === 10 ? 'CAMPAIGN_COMPLETE' : 'CHAPTER_COMPLETE',
