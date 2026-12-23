@@ -57,7 +57,7 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <color_fragment>',
-          `#include <color_fragment>\n { float up = smoothstep(0.45, 0.82, vWn.y + (vn(vWp.xz * 3.1) - 0.5) * 0.35); float dust = smoothstep(0.62, 0.95, vn(vWp.xz * 0.9 + vWp.y * 0.7)) * 0.10 + smoothstep(0.75, 0.0, vWp.y - uFogH) * 0.0; snowK = clamp((up + dust * step(0.0, vWn.y)) * uSnow * ${snow.toFixed(2)}, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * (0.82 + 0.18 * vn(vWp.xz * 7.0)), snowK); diffuseColor.rgb *= 1.0 - 0.34 * uWet * (1.0 - snowK); }`,
+          `#include <color_fragment>\n { float up = smoothstep(0.45, 0.82, vWn.y + (vn(vWp.xz * 3.1) - 0.5) * 0.35); float dust = smoothstep(0.62, 0.95, vn(vWp.xz * 0.9 + vWp.y * 0.7)) * 0.10 + (1.0 - smoothstep(0.0, 0.75, vWp.y - uFogH)) * 0.0; snowK = clamp((up + dust * step(0.0, vWn.y)) * uSnow * ${snow.toFixed(2)}, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * (0.82 + 0.18 * vn(vWp.xz * 7.0)), snowK); diffuseColor.rgb *= 1.0 - 0.34 * uWet * (1.0 - snowK); }`,
         )
         .replace(
           '#include <roughnessmap_fragment>',

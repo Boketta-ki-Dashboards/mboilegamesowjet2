@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SAFE } from './glsl';
 import type { Quality } from './quality';
 export interface PostParams {
   grain: number;
@@ -52,7 +53,9 @@ export class Pipeline {
     const S = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial =>
       new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false });
     this.down = S(
-      'varying vec2 u; uniform sampler2D s; uniform vec2 px; uniform float th; void main(){ vec3 c = texture2D(s, u + px * vec2(-1,-1)).rgb + texture2D(s, u + px * vec2(1,-1)).rgb + texture2D(s, u + px * vec2(-1,1)).rgb + texture2D(s, u + px).rgb; c *= 0.25; c = min(c, vec3(12.0)); if (th > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(th * 0.6, th * 2.2, l); } gl_FragColor = vec4(c, 1.0); }',
+      SAFE +
+        // Ungueltige Pixel duerfen nie in die Bloom-Kette gelangen, sonst werden sie zu grossen Flaechen
+        'varying vec2 u; uniform sampler2D s; uniform vec2 px; uniform float th; void main(){ vec3 c = fin(texture2D(s, u + px * vec2(-1,-1)).rgb) + fin(texture2D(s, u + px * vec2(1,-1)).rgb) + fin(texture2D(s, u + px * vec2(-1,1)).rgb) + fin(texture2D(s, u + px).rgb); c *= 0.25; c = min(c, vec3(12.0)); if (th > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(th * 0.6, th * 2.2, l); } gl_FragColor = vec4(c, 1.0); }',
       { s: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } },
     );
     this.up = S(
@@ -62,10 +65,10 @@ export class Pipeline {
     this.up.blending = THREE.AdditiveBlending;
     this.up.transparent = true;
     this.fin = S(
-      `varying vec2 u; uniform sampler2D s, bl; uniform vec2 res; uniform float grain, vig, bloom, chroma, glitch, gamma, sat, gain, fade, danger, retro, t, black; uniform vec3 tint;
+      `${SAFE}varying vec2 u; uniform sampler2D s, bl; uniform vec2 res; uniform float grain, vig, bloom, chroma, glitch, gamma, sat, gain, fade, danger, retro, t, black; uniform vec3 tint;
 float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 270.0), 270.0); q = (floor(q * g) + 0.5) / g; } float b1 = floor(q.y * 26.0 + t * 7.0); float tear = step(1.0 - glitch * 0.35, h(vec2(b1, floor(t * 14.0)))); q.x += (h(vec2(b1, floor(t * 20.0))) - 0.5) * 0.055 * tear * glitch + sin(q.y * 90.0 + t * 30.0) * 0.0011 * glitch; vec2 d = q - 0.5; float r2 = dot(d, d); float ca = (chroma * 0.0022 + glitch * 0.007 + danger * 0.0022) * (0.25 + r2 * 3.0); vec3 c; c.r = texture2D(s, q - d * ca).r; c.g = texture2D(s, q).g; c.b = texture2D(s, q + d * ca).b; c += texture2D(bl, q).rgb * bloom * 0.11; c *= gain * 1.18; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat * (1.0 - danger * 0.35)) * tint; c = aces(c); c = pow(c, vec3(1.0 / (2.2 * gamma))); float v = smoothstep(0.95, 0.22, r2 * (1.65 + danger * 0.6)); c *= mix(1.0, v, vig * 0.82); c.r += danger * 0.05 * smoothstep(0.12, 0.6, r2); float n = h(q * res * 0.5 + fract(t * 13.7) * 91.0) - 0.5; float lum = dot(c, vec3(0.33)); c += n * grain * 0.075 * (1.0 - lum * 0.65); c += glitch * 0.05 * (h(vec2(floor(q.y * res.y * 0.5), t)) - 0.5); if (retro > 0.5) c = floor(c * 31.0 + h(gl_FragCoord.xy) * 0.9) / 31.0; c = mix(c, vec3(0.0), clamp(fade, 0.0, 1.0)); c = mix(c, vec3(0.0), black); gl_FragColor = vec4(c, 1.0); }`,
+void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 270.0), 270.0); q = (floor(q * g) + 0.5) / g; } float b1 = floor(q.y * 26.0 + t * 7.0); float tear = step(1.0 - glitch * 0.35, h(vec2(b1, floor(t * 14.0)))); q.x += (h(vec2(b1, floor(t * 20.0))) - 0.5) * 0.055 * tear * glitch + sin(q.y * 90.0 + t * 30.0) * 0.0011 * glitch; vec2 d = q - 0.5; float r2 = dot(d, d); float ca = (chroma * 0.0022 + glitch * 0.007 + danger * 0.0022) * (0.25 + r2 * 3.0); vec3 c; c.r = texture2D(s, q - d * ca).r; c.g = texture2D(s, q).g; c.b = texture2D(s, q + d * ca).b; c = fin(c); c += fin(texture2D(bl, q).rgb) * bloom * 0.11; c *= gain * 1.18; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat * (1.0 - danger * 0.35)) * tint; c = aces(c); c = pow(c, vec3(1.0 / (2.2 * gamma))); float v = 1.0 - smoothstep(0.22, 0.95, r2 * (1.65 + danger * 0.6)); c *= mix(1.0, v, vig * 0.82); c.r += danger * 0.05 * smoothstep(0.12, 0.6, r2); float n = h(q * res * 0.5 + fract(t * 13.7) * 91.0) - 0.5; float lum = dot(c, vec3(0.33)); c += n * grain * 0.075 * (1.0 - lum * 0.65); c += glitch * 0.05 * (h(vec2(floor(q.y * res.y * 0.5), t)) - 0.5); if (retro > 0.5) c = floor(c * 31.0 + h(gl_FragCoord.xy) * 0.9) / 31.0; c = mix(c, vec3(0.0), clamp(fade, 0.0, 1.0)); c = mix(c, vec3(0.0), black); gl_FragColor = vec4(c, 1.0); }`,
       {
         s: { value: null },
         bl: { value: null },

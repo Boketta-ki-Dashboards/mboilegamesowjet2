@@ -8,6 +8,7 @@ import { Character, MilitiaView, PlayerBody } from './characters';
 import { LevelView } from './levelview';
 import type { Pipeline } from './pipeline';
 import { radial } from './atlas';
+import { SAFE } from './glsl';
 
 export interface ViewSettings {
   fov: number;
@@ -92,7 +93,8 @@ export class GameView {
       vertexShader:
         'varying float h; varying vec3 n; varying vec3 v; void main(){ h = -position.y; vec4 w = modelMatrix * vec4(position, 1.0); n = normalize(mat3(modelMatrix) * vec3(position.x, 0.0, position.z)); v = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader:
-        'varying float h; varying vec3 n; varying vec3 v; uniform float k, fd; void main(){ float e = pow(abs(dot(normalize(n), v)), 2.2); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * e * k * pow(1.0 - h, 1.6) * smoothstep(0.02, 0.10, h), 1.0); }',
+        SAFE +
+        'varying float h; varying vec3 n; varying vec3 v; uniform float k, fd; void main(){ float r = clamp(1.0 - h, 0.0, 1.0), e = pow(clamp(abs(dot(dir(n), dir(v))), 0.0, 1.0), 2.2); gl_FragColor = vec4(fin(vec3(1.0, 0.9, 0.7) * e * k * pow(r, 1.6) * smoothstep(0.02, 0.10, h)), 1.0); }',
     });
     const g = new THREE.CylinderGeometry(0.02, 1, 1, 24, 1, true);
     g.translate(0, -0.5, 0);
@@ -302,7 +304,7 @@ export class GameView {
       if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed, 0.01) > 0.9) near = ed;
     }
     this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
-    const I = this.lampI + this.flashV * 5;
+    const I = this.lampI + this.flashV * 1.9;
     this.spot.intensity = I * 62 * this.adapt;
     this.spot.visible = I > 0.002;
     this.fill.position.copy(L).addScaledVector(W, 0.25);
@@ -310,7 +312,7 @@ export class GameView {
     W.copy(c).sub(L).normalize();
     this.beam.position.copy(L);
     this.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), W);
-    this.beamM.uniforms.k.value = I * 0.035 * (0.6 + this.L.def.env.fogDensity * 20);
+    this.beamM.uniforms.k.value = (this.lampI + this.flashV * 0.8) * 0.035 * (0.6 + this.L.def.env.fogDensity * 20);
     this.beam.visible = I > 0.01;
     this.flash.p.copy(L);
     this.flash.d.copy(W);

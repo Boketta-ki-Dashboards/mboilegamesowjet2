@@ -73,7 +73,7 @@ export class Precipitation {
     const vs =
       `uniform float t, half_, ps; uniform vec3 box, wind, fp, fd, col; uniform float fi; uniform sampler2D mask; uniform vec4 lp[6]; uniform vec3 lc[6]; attribute float seed; ${rain ? 'attribute float en;' : ''} varying vec3 vc; varying float va;
 void main(){ float k = 0.7 + seed * 0.6; vec3 p = position * box + wind * t * k; ${rain ? '' : 'p.x += sin(t * (0.6 + seed) + seed * 40.0) * 0.35; p.z += cos(t * (0.5 + seed * 0.7) + seed * 27.0) * 0.35;'} vec3 c = cameraPosition; p = mod(p - c + box * 0.5, box) - box * 0.5 + c; p.y += 1.5; ${rain ? 'p -= normalize(wind) * en * 0.38;' : ''}
-vec2 uv = p.xz / (2.0 * half_) + 0.5; float roof = texture2D(mask, uv).r; vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv; va = smoothstep(box.x * 0.52, box.x * 0.3, length(p - c)) * smoothstep(0.25, 0.9, d); if (p.y < roof) { va = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
+vec2 uv = p.xz / (2.0 * half_) + 0.5; float roof = texture2D(mask, uv).r; vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv; va = (1.0 - smoothstep(box.x * 0.3, box.x * 0.52, length(p - c))) * smoothstep(0.25, 0.9, d); if (p.y < roof) { va = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 0.01), fd); l += vec3(1.0, 0.88, 0.66) * fi * smoothstep(0.86, 0.97, co) / (1.0 + dq * dq * 0.10); for (int i = 0; i < 6; i++) { float e = distance(p, lp[i].xyz); l += lc[i] * lp[i].w / (1.5 + e * e); } vc = l; ${rain ? '' : `gl_PointSize = clamp(ps * (${sleet ? '0.010' : mist ? '0.02' : '0.016'} + seed * 0.016) / max(d, 0.3), 1.0, 26.0);`} }`.replace(
         /half_/g,
         'halfW',
@@ -85,7 +85,7 @@ vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 
       vertexShader: vs,
       fragmentShader: rain
         ? 'varying vec3 vc; varying float va; void main(){ gl_FragColor = vec4(vc, va * 0.32); }'
-        : `varying vec3 vc; varying float va; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.12, r); if (a * va < 0.01) discard; gl_FragColor = vec4(vc, a * va * ${mist ? '0.10' : '0.85'}); }`,
+        : `varying vec3 vc; varying float va; void main(){ float r = length(gl_PointCoord - 0.5); float a = (1.0 - smoothstep(0.12, 0.5, r)); if (a * va < 0.01) discard; gl_FragColor = vec4(vc, a * va * ${mist ? '0.10' : '0.85'}); }`,
     });
     this.obj = rain ? new THREE.LineSegments(g, mat) : new THREE.Points(g, mat);
     this.obj.frustumCulled = false;

@@ -6,6 +6,7 @@ import type { DoorDef, LampDef, LockerDef, SignDef } from '../world/builder';
 import type { Quality } from './quality';
 import { MATS, type Mat } from '../world/materials';
 import { bannerTexture, buildSigns, flagTexture, radial, windowAtlas } from './atlas';
+import { SAFE } from './glsl';
 import { makeShared, Materials, patch, type Shared } from './material';
 import { makeSky } from './sky';
 import { Precipitation, roofMask } from './weather';
@@ -663,7 +664,8 @@ export class LevelView {
         vertexShader:
           'varying float h; varying vec3 c; varying vec3 n; varying vec3 v; varying float a; uniform float uFogD; void main(){ h = -position.y; c = instanceColor; vec4 w = instanceMatrix * vec4(position, 1.0); n = normalize(vec3(position.x, 0.0, position.z)); v = normalize(cameraPosition - w.xyz); float d = distance(cameraPosition, w.xyz); a = exp(-d * uFogD * 1.1) * smoothstep(1.0, 4.0, d); gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader:
-          'varying float h; varying vec3 c; varying vec3 n; varying vec3 v; varying float a; void main(){ float e = pow(abs(dot(normalize(n), normalize(vec3(v.x, 0.0, v.z)))), 1.6); gl_FragColor = vec4(c * e * pow(1.0 - h, 1.7) * a * 0.15, 1.0); }',
+          SAFE +
+          'varying float h; varying vec3 c; varying vec3 n; varying vec3 v; varying float a; void main(){ float k = clamp(1.0 - h, 0.0, 1.0), e = pow(clamp(abs(dot(dir(n), dir(vec3(v.x, 0.0, v.z)))), 0.0, 1.0), 1.6); gl_FragColor = vec4(fin(c * e * pow(k, 1.7) * a * 0.15), 1.0); }',
       }),
     );
     this.cones = new THREE.InstancedMesh(cg, cm, Math.max(1, this.coneDefs.length));
