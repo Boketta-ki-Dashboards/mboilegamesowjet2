@@ -230,7 +230,9 @@ export function terminal(
     front: [
       { x: -w * 0.3, y: 0.95, w: w * 0.24, h: 2.1, k: 'shop', lit: true },
       { x: 0, y: 0.08, w: 1.7, h: 2.22, k: 'hole' },
-      { x: w * 0.3, y: 0.95, w: w * 0.24, h: 2.1, k: 'shop', lit: true },
+      { x: w * 0.2, y: 0.95, w: w * 0.13, h: 2.1, k: 'shop', lit: true },
+      // Zweiter Eingang: Das letzte Plakat haengt nie in einer Sackgasse.
+      { x: w * 0.36, y: 0.08, w: 1.46, h: 2.22, k: 'hole' },
     ],
     back: [
       { x: 0, y: 0.08, w: 2.2, h: 2.4, k: 'hole' },
@@ -242,6 +244,7 @@ export function terminal(
     rooms: [{ x0: -W, x1: W, z0: -D, z1: D, h: 3.5, floor: 'tile', dado: o.dado }],
     gaps: [
       { x0: -0.85, x1: 0.85, z0: D, z1: d / 2, h: 2.2, door: 'glass', double: true },
+      { x0: w * 0.36 - 0.73, x1: w * 0.36 + 0.73, z0: D, z1: d / 2, h: 2.2, door: 'wood' },
       { x0: -1.1, x1: 1.1, z0: -d / 2, z1: -D, h: 2.4 },
     ],
   });

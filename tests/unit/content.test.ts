@@ -1,0 +1,32 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../../src/levels';
+import { posterId } from '../../src/gameplay/progress';
+import { POSTERS } from '../../src/posters/registry';
+import { STR } from '../../src/i18n/strings';
+
+describe('Inhalte', () => {
+  it('90 Plakate mit eindeutiger ID, eindeutigem russischem Text und Eintraegen in drei Sprachen', () => {
+    expect(POSTERS).toHaveLength(90);
+    expect(new Set(POSTERS.map((p) => p.id)).size).toBe(90);
+    for (let l = 1; l <= 10; l++) for (let n = 1; n <= 9; n++) expect(POSTERS.some((p) => p.id === posterId(l, n))).toBe(true);
+    for (const p of POSTERS) for (const v of Object.values(p.title)) expect(v.trim().length).toBeGreaterThan(1);
+    expect(new Set(POSTERS.map((p) => p.title.ru)).size).toBe(90);
+  });
+  it('zehn Kapitel mit eigener Nummer, Stadt, Titel und Kapitelbild', async () => {
+    expect(LEVELS).toHaveLength(10);
+    const D = await Promise.all(LEVELS.map((l) => l.load()));
+    expect(D.map((d) => d.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(new Set(D.map((d) => d.city.ru)).size).toBe(10);
+    expect(new Set(D.map((d) => d.mechanic)).size).toBe(10);
+    for (const d of D) {
+      expect(existsSync(`public/assets/ui/ch${String(d.num).padStart(2, '0')}.webp`)).toBe(true);
+      for (const f of [d.city, d.title, d.intro, d.outro, d.exitText, d.mechanicText])
+        for (const k of ['de', 'en', 'ru'] as const) expect(f[k].length).toBeGreaterThan(1);
+    }
+  });
+  it('alle Oberflaechentexte liegen in DE, EN und RU vor', () => {
+    for (const [k, v] of Object.entries(STR))
+      for (const q of ['de', 'en', 'ru'] as const) expect(v[['de', 'en', 'ru'].indexOf(q)], `${k}.${q}`).toBeTruthy();
+  });
+});

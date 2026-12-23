@@ -30,14 +30,14 @@ for (let k = 0; k < tries; k++) {
     s.tick(1 / 60, bot.step());
     st[s.enemy.state] = (st[s.enemy.state] ?? 0) + 1 / 60;
     if (s.enemy.visible) near = Math.min(near, s.enemy.dist(s.player));
-    if (s.time - lastT > 25) {
-      if (Math.hypot(s.player.x - lx, s.player.z - lz) < 0.5 && s.hidden < 0) {
-        ev.push(`HAENGT@${s.player.x.toFixed(1)},${s.player.y.toFixed(1)},${s.player.z.toFixed(1)} ziel ${s.active}`);
-        break;
-      }
+    // Echter Stillstand: 20 s ohne 0,3 m Bewegung, ausserhalb eines Schranks
+    if (s.hidden >= 0 || Math.hypot(s.player.x - lx, s.player.z - lz) > 0.3) {
       lastT = s.time;
       lx = s.player.x;
       lz = s.player.z;
+    } else if (s.time - lastT > 20) {
+      ev.push(`HAENGT@${s.player.x.toFixed(1)},${s.player.y.toFixed(1)},${s.player.z.toFixed(1)} ziel ${s.active}`);
+      break;
     }
   }
   console.log(

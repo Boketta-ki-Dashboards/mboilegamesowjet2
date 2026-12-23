@@ -95,20 +95,8 @@ export function validateLevel(L: BuiltLevel): Report {
   const lock = new Set(b.doors.filter((d) => d.locked === 'exit').map((d) => d.id));
   if (!lock.size) E('kein gesperrter Ausgang');
   // Ausgang darf ohne 9/9 nicht umgangen werden
-  const s = N.nearest(b.spawn.x, b.spawn.y, b.spawn.z),
-    seen = new Uint8Array(N.size),
-    q = [s];
-  seen[s] = 1;
-  for (let i = 0; i < q.length; i++)
-    for (let k = 0; k < 8; k++) {
-      const m = N.link[q[i] * 8 + k];
-      if (m >= 0 && !seen[m] && !lock.has(N.door[m])) {
-        seen[m] = 1;
-        q.push(m);
-      }
-    }
-  if (ex >= 0 && seen[ex]) E('Ausgang ohne Freischaltung erreichbar');
-  for (const r of reach) if (!seen[r.node]) E(`${posterId(def.num, r.n)} liegt hinter dem gesperrten Ausgang`);
+  if (ex >= 0 && !L.sealed[ex]) E('Ausgang ohne Freischaltung erreichbar');
+  for (const r of reach) if (L.sealed[r.node]) E(`${posterId(def.num, r.n)} liegt hinter dem gesperrten Ausgang`);
   for (const p of b.patrol)
     if (N.nearest(p.x, p.y, p.z, 2) < 0) warnings.push(`${def.id}: Patrouillenpunkt ${p.x},${p.z} liegt nicht im Netz`);
   for (const p of b.watch)

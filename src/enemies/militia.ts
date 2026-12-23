@@ -43,6 +43,7 @@ export interface MWorld {
   doorOpen(id: number): boolean;
   openDoor(id: number): void;
   doorLocked(id: number): boolean;
+  /** Netzknoten liegt hinter dem noch gesperrten Ausgang. */ closed(node: number): boolean;
   emit(
     e: 'alert' | 'chase' | 'lost' | 'search' | 'capture' | 'handle' | 'step' | 'spawn' | 'vanish' | 'rattle',
     d?: { kind?: 'touch' | 'locker' },
@@ -194,12 +195,18 @@ export class Militia {
   }
   private go(x: number, y: number, z: number): void {
     this.goal = { x, y, z };
+    this.pi = 1;
+    this.repath = 0;
+    // Unerreichbare Ziele sofort verwerfen: eine Suche danach wuerde jedes Mal das ganze Netz absuchen.
+    const n = this.w.nav.nearest(x, y, z);
+    if (n < 0 || this.w.closed(n)) {
+      this.path = [];
+      return;
+    }
     this.path =
       this.w.nav.path(this.x, this.y, this.z, x, y, z, 90000, (n) =>
         this.w.nav.door[n] >= 0 && this.w.doorLocked(this.w.nav.door[n]) ? 500 : 1,
       ) ?? [];
-    this.pi = 1;
-    this.repath = 0;
   }
   private arrived(r = 0.6): boolean {
     return Math.hypot(this.goal.x - this.x, this.goal.z - this.z) < r || this.pi >= this.path.length;
@@ -300,7 +307,7 @@ export class Militia {
     for (const q of w.watch) test(q.x, q.y, q.z, 1.6);
     for (let i = 0; i < 46; i++) {
       const k = Math.floor(w.rng() * N.size);
-      if (N.zone[k] === 0 && N.tight[k] < 1.2) test(N.x[k], N.y[k], N.z[k], 0);
+      if (N.zone[k] === 0 && N.tight[k] < 1.2 && !w.closed(k)) test(N.x[k], N.y[k], N.z[k], 0);
     }
     if (!c.length) return false;
     c.sort((a, b) => b.s - a.s);
@@ -326,7 +333,8 @@ export class Militia {
     for (let i = 0; i < 60 && !best; i++) {
       const k = Math.floor(this.w.rng() * N.size),
         d = Math.hypot(N.x[k] - p.x, N.z[k] - p.z);
-      if (d >= r0 && d <= r1 && N.tight[k] < 1.2 && Math.abs(N.y[k] - p.y) < 6) best = { x: N.x[k], y: N.y[k], z: N.z[k] };
+      if (d >= r0 && d <= r1 && N.tight[k] < 1.2 && !this.w.closed(k) && Math.abs(N.y[k] - p.y) < 6)
+        best = { x: N.x[k], y: N.y[k], z: N.z[k] };
     }
     if (!best) best = { x: p.x, y: p.y, z: p.z };
     this.go(best.x, best.y, best.z);
@@ -346,7 +354,8 @@ export class Militia {
     for (let i = 0; i < 80 && this.points.length < 6; i++) {
       const k = Math.floor(this.w.rng() * N.size),
         d = Math.hypot(N.x[k] - this.lx, N.z[k] - this.lz);
-      if (d > 4 && d < 13 && Math.abs(N.y[k] - this.ly) < 4) this.points.push({ x: N.x[k], y: N.y[k], z: N.z[k], locker: -1 });
+      if (d > 4 && d < 13 && Math.abs(N.y[k] - this.ly) < 4 && !this.w.closed(k))
+        this.points.push({ x: N.x[k], y: N.y[k], z: N.z[k], locker: -1 });
     }
     this.set('SEARCH');
     this.path = [];
@@ -645,7 +654,7 @@ export class Militia {
       const k = Math.floor(this.w.rng() * N.size),
         d = Math.hypot(N.x[k] - this.x, N.z[k] - this.z),
         e = Math.hypot(N.x[k] - p.x, N.z[k] - p.z);
-      if (d < 6 || d > 26 || N.zone[k] !== 0) continue;
+      if (d < 6 || d > 26 || N.zone[k] !== 0 || this.w.closed(k)) continue;
       const s = e * 0.4 - d * 0.5 + (this.w.col.los(p.x, p.y + 1.5, p.z, N.x[k], N.y[k] + 1.6, N.z[k]) ? 0 : 12);
       if (s > bs) {
         bs = s;

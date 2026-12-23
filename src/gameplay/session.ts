@@ -142,6 +142,7 @@ export class GameSession {
         mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
         doorOpen: (i) => this.doorOn[i],
         doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen,
+        closed: (n) => !this.exitOpen && level.sealed[n] === 1,
         openDoor: (i) => this.setDoor(i, true, 'enemy'),
         emit: (e, q) => this.enemyEvent(e, q),
       },

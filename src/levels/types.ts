@@ -58,6 +58,7 @@ export interface BuiltLevel {
   def: LevelDef;
   b: WorldBuilder;
   nav: NavGrid;
+  /** 1 = Netzknoten, der nur durch den gesperrten Ausgang erreichbar ist. */ sealed: Uint8Array;
 }
 
 /** Baut Welt, Kollision und Navigationsnetz. Laeuft identisch in Node-Tests und im Browser. */
@@ -71,7 +72,25 @@ export function buildLevel(def: LevelDef): BuiltLevel {
     const q = b.col.ground(n.x, n.z, n.y + 0.7, 0.9);
     n.y = q.y;
   }
-  return { def, b, nav: new NavGrid(b.col, [b.spawn]) };
+  const nav = new NavGrid(b.col, [b.spawn]);
+  return { def, b, nav, sealed: behindExit(b, nav) };
+}
+/** Flutfuellung ab dem Start, ohne gesperrte Tueren zu durchqueren. */
+function behindExit(b: WorldBuilder, N: NavGrid): Uint8Array {
+  const lock = new Set(b.doors.filter((d) => d.locked === 'exit').map((d) => d.id)),
+    sealed = new Uint8Array(N.size).fill(1),
+    q = [N.nearest(b.spawn.x, b.spawn.y, b.spawn.z)];
+  if (q[0] < 0) return sealed.fill(0);
+  sealed[q[0]] = 0;
+  for (let i = 0; i < q.length; i++)
+    for (let k = 0; k < 8; k++) {
+      const m = N.link[q[i] * 8 + k];
+      if (m >= 0 && sealed[m] && !lock.has(N.door[m])) {
+        sealed[m] = 0;
+        q.push(m);
+      }
+    }
+  return sealed;
 }
 /** Hilfen fuer Leveldateien: Knoten auf Gelaendehoehe. */
 export const at = (b: WorldBuilder, x: number, z: number, y?: number): { x: number; y: number; z: number } => ({
