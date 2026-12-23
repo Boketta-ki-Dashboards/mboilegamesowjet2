@@ -1,0 +1,37 @@
+import { angDiff, clamp } from '../engine/math';
+import type { NavPoint } from '../world/navgrid';
+import { standNode } from '../levels/validate';
+import { type GameSession, type InputFrame, NO_INPUT } from './session';
+
+/** Automatischer Testspieler. Nutzt nur InputFrames, also denselben Weg wie Tastatur/Gamepad. */
+export class Bot {
+  private path: NavPoint[] = []; private i = 0; private target = ''; private stand = -1; private re = 0; private press = 0; log: string[] = []; fight = true; sprint = false;
+  constructor(readonly s: GameSession) {}
+  private route(x: number, y: number, z: number): void { const p = this.s.player; this.path = this.s.level.nav.path(p.x, p.y, p.z, x, y, z, 400000) ?? []; this.i = 1; }
+  private turn(f: InputFrame, x: number, y: number, z: number, k = 0.3): number { const p = this.s.player, yaw = Math.atan2(-(x - p.x), -(z - p.z)), pit = Math.atan2(y - p.eye, Math.hypot(x - p.x, z - p.z)), dy = angDiff(p.yaw, yaw); f.lookX = clamp(-dy * k, -0.2, 0.2); f.lookY = clamp(-(pit - p.pitch) * k, -0.2, 0.2); return Math.abs(dy) + Math.abs(pit - p.pitch); }
+  step(): InputFrame {
+    const s = this.s, p = s.player, f: InputFrame = { ...NO_INPUT }, N = s.level.nav, b = s.level.b; if (this.press > 0) this.press--;
+    if (this.fight && s.enemy.visible && (s.enemy.state === 'CHASE' || s.enemy.state === 'ALERT') && s.light.stunReady && s.enemy.dist(p) < 6 && s.hidden < 0) { const e = this.turn(f, s.enemy.x, s.enemy.y + 1.45, s.enemy.z, 0.5); if (e < 0.15 && this.press === 0 && s.stunTarget()) { f.light = true; this.press = 20; } return f; }
+    if (this.fight && this.survive(f)) return f; f.sprint = this.sprint; const act = s.active, key = s.exitOpen ? 'exit' : act.join();
+    if (key !== this.target) { this.target = key; this.stand = -1; if (s.exitOpen) this.route(b.exit.x, b.exit.y, b.exit.z); else { let bd = 1e9; for (const id of act) { const q = s.spot(id), k = standNode(s.level, q.x, q.y, q.z, q.nx, q.nz); if (k < 0) continue; const d = N.distance(p.x, p.y, p.z, N.x[k], N.y[k], N.z[k]); if (d < bd) { bd = d; this.stand = k; this.goal = id; } } if (this.stand >= 0) this.route(N.x[this.stand], N.y[this.stand], N.z[this.stand]); } this.re = 0; }
+    this.re++; if (this.re > 900) { this.re = 0; if (this.i < this.path.length) { const e = this.path[this.path.length - 1]; this.route(e.x, e.y, e.z); } }
+    if (this.i >= this.path.length) { if (s.exitOpen) { this.turn(f, b.exit.x, p.eye, b.exit.z); f.mz = -1; return f; } const q = s.spot(this.goal); const e = this.turn(f, q.x, q.y, q.z); if (e < 0.05 && this.press === 0) { if (s.focus?.kind === 'poster' && s.focus.id === q.n) { f.interact = true; this.press = 15; } else if (this.stand >= 0 && Math.hypot(N.x[this.stand] - p.x, N.z[this.stand] - p.z) > 0.3) this.route(N.x[this.stand], N.y[this.stand], N.z[this.stand]); } return f; }
+    const w = this.path[this.i], d = Math.hypot(w.x - p.x, w.z - p.z); if (d < 0.3) { this.i++; return f; }
+    for (let k = this.i; k < Math.min(this.path.length, this.i + 3); k++) { const q = this.path[k]; if (q.door >= 0 && !s.doorOn[q.door]) { const D = b.doors[q.door]; if (Math.hypot(D.x - p.x, D.z - p.z) < 1.7) { const e = this.turn(f, D.x, D.y + 1.1, D.z); if (e < 0.12 && this.press === 0 && s.focus?.kind === 'door') { f.interact = true; this.press = 20; } if (s.focus?.kind !== 'door' && e < 0.12) f.mz = -0.4; return f; } } }
+    const e = this.turn(f, w.x, p.eye, w.z, 0.35); f.mz = e < 0.9 ? -1 : 0; return f;
+  }
+  private goal = ''; private fleeT = 0; private hideT = 0; private locker = -1;
+  /** Flucht: Sichtlinie brechen oder rechtzeitig in einen Schrank; liefert true, solange geflohen wird. */
+  private survive(f: InputFrame): boolean {
+    const s = this.s, E = s.enemy, p = s.player, N = s.level.nav, b = s.level.b;
+    if (s.hidden >= 0) { this.hideT += 1 / 60; if (s.lockerPhase === 'in' && this.hideT > 9 && (E.dist(p) > 11 || this.hideT > 45) && this.press === 0) { f.interact = true; this.press = 60; this.target = ''; this.fleeT = 0; } return true; }
+    this.hideT = 0; const hot = E.visible && (E.state === 'CHASE' || E.state === 'ALERT' || (E.state === 'STUNNED' && E.dist(p) < 14)); if (hot) { if (this.fleeT <= 0) this.pickFlee(); this.fleeT = 2.5; } else if (this.fleeT > 0) { this.fleeT -= 1 / 60; if (this.fleeT <= 0) { this.target = ''; this.locker = -1; return false; } } else return false;
+    f.sprint = true; if (this.i >= this.path.length) { if (this.locker >= 0) { const l = b.lockers[this.locker], e = this.turn(f, l.x + Math.sin(l.yaw) * 0.33, l.y + 1.2, l.z + Math.cos(l.yaw) * 0.33, 0.5); if (E.dist(p) > 7 && !E.sees(s.view())) { if (e < 0.15 && s.focus?.kind === 'locker' && this.press === 0) { f.interact = true; this.press = 30; } if (e < 0.2 && !s.focus) f.mz = -0.4; return true; } } this.pickFlee(); return true; }
+    const w = this.path[this.i], d = Math.hypot(w.x - p.x, w.z - p.z); if (d < 0.35) { this.i++; return true; } for (let k = this.i; k < Math.min(this.path.length, this.i + 2); k++) { const q = this.path[k]; if (q.door >= 0 && !s.doorOn[q.door]) { const D = b.doors[q.door]; if (D.locked && !s.exitOpen) { this.pickFlee(); return true; } if (Math.hypot(D.x - p.x, D.z - p.z) < 1.8) { const e = this.turn(f, D.x, D.y + 1.1, D.z, 0.6); if (e < 0.15 && this.press === 0 && s.focus?.kind === 'door') { f.interact = true; this.press = 12; } if (!s.focus && e < 0.15) f.mz = -0.4; return true; } } } const e = this.turn(f, w.x, p.eye, w.z, 0.5); f.mz = e < 1 ? -1 : 0; void N; return true;
+  }
+  private pickFlee(): void {
+    const s = this.s, E = s.enemy, p = s.player, N = s.level.nav, b = s.level.b, ax = p.x - E.x, az = p.z - E.z, al = Math.hypot(ax, az) || 1; let bs = -1e9, best = -1; this.locker = -1;
+    for (const l of b.lockers) { const x = l.x + Math.sin(l.yaw) * 0.95, z = l.z + Math.cos(l.yaw) * 0.95, d = Math.hypot(x - p.x, z - p.z); if (d > 38 || d < 4) continue; const dot = ((x - p.x) * ax + (z - p.z) * az) / (d * al); if (dot < -0.1) continue; const sc = 22 - d * 0.5 + dot * 10; if (sc > bs) { bs = sc; best = N.nearest(x, l.y, z); this.locker = l.id; } }
+    for (let i = 0; i < 60; i++) { const k = Math.floor(s.rng() * N.size), d = Math.hypot(N.x[k] - p.x, N.z[k] - p.z); if (d < 14 || d > 40) continue; const dot = ((N.x[k] - p.x) * ax + (N.z[k] - p.z) * az) / (d * al), sc = dot * 16 + (b.col.los(E.x, E.y + 1.7, E.z, N.x[k], N.y[k] + 1.4, N.z[k]) ? 0 : 8); if (sc > bs) { bs = sc; best = k; this.locker = -1; } } if (best >= 0) this.route(N.x[best], N.y[best], N.z[best]);
+  }
+}

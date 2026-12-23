@@ -1,0 +1,44 @@
+{
+  "name": "vorkuta-1976",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "VORKUTA 1976 - THE NINE POSTERS. Browser 3D survival horror. Game concept: Niklas Boketta.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests tools --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "validate:assets": "node tools/validate-assets.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run validate:assets && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/pt-mono": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "@fontsource/ruslan-display": "^5.3.1",
+    "@fontsource/special-elite": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "eslint": "^10.17.0",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
