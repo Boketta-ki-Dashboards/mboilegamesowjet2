@@ -85,18 +85,16 @@ export function wall(b: WorldBuilder, f: Frame, w: number, h: number, mat: Mat, 
         u = (v % 4) / 4,
         t = Math.floor(v / 4) / 4,
         p = 0.004;
-      b.quad(
-        f,
-        lit ? 'winLit' : 'winDark',
-        [gx - gw / 2, gy - gh / 2, z + 0.01],
-        [gx + gw / 2, gy - gh / 2, z + 0.01],
-        [gx + gw / 2, gy + gh / 2, z + 0.01],
-        [gx - gw / 2, gy + gh / 2, z + 0.01],
-        {
-          uv: [u + p, t + p, u + 0.25 - p, t + p, u + 0.25 - p, t + 0.25 - p, u + p, t + 0.25 - p],
-          tint: lit ? pick(b.r, WARM) : [0.8 + b.r() * 0.4, 1, 1],
-        },
-      );
+      b.pane(f, gx, gy, z + 0.01, gw, gh, lit, lit ? pick(b.r, WARM) : [0.8 + b.r() * 0.4, 1, 1], [
+        u + p,
+        t + p,
+        u + 0.25 - p,
+        t + p,
+        u + 0.25 - p,
+        t + 0.25 - p,
+        u + p,
+        t + 0.25 - p,
+      ]);
     };
     const bar = (bx: number, by: number, bw: number, bh: number, t = fr): void =>
       b.box(f, 'enamel', bx, by, z + 0.045, bw, bh, 0.06, { tint: t, skip: 'k' });

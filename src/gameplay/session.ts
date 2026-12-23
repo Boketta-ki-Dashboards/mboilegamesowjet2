@@ -1,5 +1,5 @@
 import { Bus } from '../engine/events';
-import { clamp, damp, rng, type Rng } from '../engine/math';
+import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
@@ -8,7 +8,11 @@ import { Player, stepNoise } from '../player/player';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
-import { SCRIPT, type Fx } from './stages';
+import { SCRIPT, SIRENS, type Fx, type SirenKind } from './stages';
+import { Civilians } from './civilians';
+import { HorrorDirector, type HorrorEvent } from './horror';
+import { Phantom } from '../enemies/phantom';
+import { QuoteDeck } from '../story/quotes';
 
 export interface InputFrame {
   mx: number;
@@ -64,15 +68,23 @@ export interface SessionEvents {
   doorLocked: object;
   battery: { id: number };
   fx: { fx: Fx; x: number; y: number; z: number };
+  /** Ereignis der Regie (Kategorien A bis C) */ horror: HorrorEvent;
+  ghost: { e: 'appear' | 'notice' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'; x: number; y: number; z: number };
+  /** Nach einem Geist: Nummer in QUOTES */ quote: { i: number };
+  siren: { kind: SirenKind; x0: number; z0: number; x1: number; z1: number; cx: number; cz: number; dur: number; gain: number };
+  /** Funk, Rufe und Rauschen der Miliz */ say: { id: SayId; mode: 'shout' | 'radio'; x: number; y: number; z: number };
+  civLeft: { x: number; y: number; z: number };
   capture: { kind: 'touch' | 'locker'; variant: CaptureVariant };
   gameover: object;
   complete: object;
 }
+export type SayId = 'stoyat' | 'stoy' | 'on_zdes' | 'podezd' | 'vizhu' | 'ne_upusti' | 'dvor' | 'static';
 export interface SessionOpts {
   difficulty?: Difficulty;
   seed?: number;
   collected?: Iterable<string>;
   batteries?: Iterable<number>;
+  /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
 interface LampFx {
   t0: number;
@@ -110,6 +122,13 @@ export class GameSession {
   stuns = 0;
   lampOut = 0;
   exitOpen = false;
+  readonly civ: Civilians;
+  readonly dir: HorrorDirector;
+  readonly ghost: Phantom;
+  private readonly deck: QuoteDeck;
+  /** Sekunden Benommenheit nach einem Geist; die ersten drei bremsen den Spieler. */ daze = 0;
+  /** Erloschene Fenster: Nummer -> Zeitpunkt, an dem wieder Licht brennt. */ private winOff = new Map<number, number>();
+  private sayT = 6;
   /** Schrank, den die Miliz gerade durchsucht (leer). */ peek = { id: -1, t: 0 };
   private queue: { t: number; fx: Fx }[] = [];
   private fired = new Set<number>();
@@ -160,6 +179,27 @@ export class GameSession {
       STAGES[this.stage],
       d,
     );
+    const seed = o.seed ?? def.seed;
+    this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8));
+    this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
+    this.dir = new HorrorDirector(level, seed);
+    this.deck = new QuoteDeck(rng(seed ^ 0x3b9));
+    const street = b.lamps.map((l) => (l.kind === 'street' && l.group === '' ? l : { x: 1e9, z: 1e9 }));
+    this.ghost = new Phantom({
+      col: b.col,
+      nav: level.nav,
+      rng: rng(seed ^ 0x91d5),
+      vis: def.env.vis,
+      lamps: street,
+      keep: [
+        ...b.posters.map((q) => ({ x: q.x, z: q.z, r: 2.6 })),
+        ...b.lockers.map((q) => ({ x: q.x, z: q.z, r: 1.6 })),
+        { x: b.exit.x, z: b.exit.z, r: 8 },
+      ],
+      closed: (n) => !this.exitOpen && level.sealed[n] === 1,
+      militia: () => (this.enemy.visible ? this.enemy : null),
+      emit: (e) => this.ghostEvent(e),
+    });
     this.player.place(b.spawn.x, b.spawn.y, b.spawn.z, b.spawn.yaw ?? 0);
     if (exitUnlocked(def.num, this.collected)) {
       this.exitOpen = true;
@@ -168,6 +208,7 @@ export class GameSession {
       });
     }
     if (this.stage > 0) this.enemy.setStage(this.stage, STAGES[this.stage]);
+    if (this.stage >= 3) this.dir.arm(12);
   }
   get num(): number {
     return this.level.def.num;
@@ -213,6 +254,7 @@ export class GameSession {
     }
     const p = this.player,
       b = this.level.b;
+    i = this.seize(dt, i);
     this.light.update(dt);
     if (this.lampOut > 0) this.lampOut -= dt;
     this.lookCd = Math.max(0, this.lookCd - dt);
@@ -239,10 +281,14 @@ export class GameSession {
     }
     // --- Gegner
     this.canSee = this.enemyVisible();
+    if (this.daze > 0 || this.ghost.state === 'NOTICE' || this.ghost.state === 'RUSH' || this.ghost.state === 'HIT')
+      this.enemy.grace = Math.max(this.enemy.grace, 1);
     this.enemy.update(dt, this.view(), this.canSee);
     if (this.state !== 'playing') return;
     this.separate();
     this.look(dt);
+    if (!this.o.quiet) this.haunt(dt);
+    this.chatter(dt);
     this.runFx();
     const E = this.enemy,
       d = E.dist(p),
@@ -493,6 +539,10 @@ export class GameSession {
   /** Vorrang: gueltiges Ziel + bereit -> Stun. Sonst schaltet F die Lampe normal; die reine Stun-Taste tut dann nichts. */
   private lamp(stunOnly: boolean): void {
     if (this.hidden >= 0) return;
+    if (this.lampOut > 0) {
+      this.bus.emit('lightDenied', { why: 'empty' });
+      return;
+    }
     if (this.light.stunReady && this.stunTarget()) {
       this.light.stun();
       this.stuns++;
@@ -519,7 +569,7 @@ export class GameSession {
   }
   /** Helligkeit einer Leuchte 0..1 zur Spielzeit; Quelle fuer Bild UND Wahrnehmung. */
   lampLevel(k: number): number {
-    if (this.dimmed.has(k)) return 0;
+    if (this.dimmed.has(k) || (this.ghost.active && this.ghost.lamp === k)) return 0;
     const l = this.level.b.lamps[k],
       t = this.time;
     let v = 1;
@@ -633,6 +683,13 @@ export class GameSession {
       if (q.id === this.hidden) e = 'rattle';
       else this.peek = { id: q.id, t: 1.5 };
     }
+    if (e === 'chase' && this.sayT < 8) {
+      this.say(this.rng() < 0.5 ? 'stoyat' : 'stoy', 'shout');
+      this.sayT = 9 + this.rng() * 4;
+    } else if (e === 'search') {
+      this.say(this.player.zone > 0 ? 'podezd' : this.rng() < 0.5 ? 'dvor' : 'ne_upusti', 'radio');
+      this.sayT = 12;
+    }
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
   }
   private variant(): CaptureVariant {
@@ -668,7 +725,25 @@ export class GameSession {
           if (l.group !== 'exit' && this.rng() < fx.frac && Math.hypot(l.x - p.x, l.z - p.z) < 60) set.add(k);
         });
         this.lampFx.push({ t0: this.time, t1: this.time + fx.dur, kind: fx.type === 'blackout' ? 'out' : 'flicker', set });
-      } else if (fx.type === 'dim')
+      } else if (fx.type === 'sector') {
+        // Stromausfall in einer Himmelsrichtung: ein ganzer Teil des Viertels wird dunkel, der Rest bleibt hell
+        const a = this.rng() * 6.283,
+          set = new Set<number>();
+        L.forEach((l, k) => {
+          if (l.group !== 'exit' && !l.group.startsWith('beacon') && (l.x - p.x) * Math.sin(a) + (l.z - p.z) * Math.cos(a) > -4) set.add(k);
+        });
+        this.lampFx.push({ t0: this.time, t1: this.time + fx.dur, kind: 'out', set });
+        this.level.b.windows.forEach((w, k) => {
+          if ((w.x - p.x) * Math.sin(a) + (w.z - p.z) * Math.cos(a) > 6 && !this.winOff.has(k)) this.winOff.set(k, this.time + fx.dur);
+        });
+      } else if (fx.type === 'windows')
+        this.level.b.windows.forEach((_, k) => {
+          if (this.rng() < fx.frac) this.winOff.set(k, 1e9);
+        });
+      else if (fx.type === 'phantom') this.dir.arm();
+      else if (fx.type === 'siren') this.siren(fx.kind, fx.gain ?? 1);
+      else if (fx.type === 'radio') this.say('static', 'radio');
+      else if (fx.type === 'dim')
         L.forEach((l, k) => {
           if (l.kind === 'street' && l.group === '' && this.rng() < fx.frac) this.dimmed.add(k);
         });
@@ -684,6 +759,115 @@ export class GameSession {
       this.bus.emit('fx', { fx, x, y, z });
     }
     this.lampFx = this.lampFx.filter((f) => f.t1 > this.time);
+  }
+  // ---------------------------------------------------------------- Regie, Geist, Bewohner
+  private haunt(dt: number): void {
+    const p = this.player,
+      E = this.enemy,
+      b = this.level.b,
+      G = this.ghost,
+      hunted = E.state === 'CHASE' || E.state === 'ALERT' || E.state === 'LOCKER_INVESTIGATE';
+    this.civ.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw }, E);
+    const eye = { x: p.x, y: p.y, z: p.z, ey: p.eye, yaw: p.yaw, pitch: p.pitch, zone: p.zone, vx: p.vx, vz: p.vz };
+    // Miliz geht vor: solange sie jagt oder der Spieler im Schrank sitzt, zieht sich der wartende Geist zurueck
+    if (G.state === 'STAND' && (hunted || this.hidden >= 0)) {
+      G.clear();
+      this.dir.ghostDone('missed', this.stage);
+    }
+    G.update(dt, eye);
+    if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
+    for (const [k, t] of this.winOff) if (t <= this.time) this.winOff.delete(k);
+    this.dir.update(dt, {
+      stage: this.stage,
+      time: this.time,
+      p: { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw, zone: p.zone, speed: p.speed },
+      hidden: this.hidden >= 0,
+      hunted,
+      searching: E.state === 'SEARCH' || (E.visible && E.dist(p) < 14),
+      threat: this.threat,
+      ghost: G.active,
+      dazed: this.daze > 0,
+      lampLevel: (k) => this.lampLevel(k),
+      windowOn: (k) => this.windowOn(k),
+      sees: (x, y, z) => b.col.los(p.x, p.eye, p.z, x, y, z),
+      stare: () => this.civ.stare(p),
+      summon: () => G.appear(eye),
+      emit: (e) => this.horror(e),
+    });
+  }
+  windowOn(k: number): boolean {
+    return !this.winOff.has(k);
+  }
+  private horror(e: HorrorEvent): void {
+    if (e.id === 'lampPass') this.lampFx.push({ t0: this.time, t1: this.time + e.dur, kind: 'out', set: new Set([e.ref]) });
+    else if (e.id === 'windowOff') this.winOff.set(e.ref, this.time + e.dur);
+    else if (e.id === 'windowOn') this.winOff.delete(e.ref);
+    this.bus.emit('horror', e);
+  }
+  private ghostEvent(e: SessionEvents['ghost']['e']): void {
+    const G = this.ghost;
+    this.bus.emit('ghost', { e, x: G.x, y: G.y, z: G.z });
+    if (e === 'notice') this.enemy.grace = Math.max(this.enemy.grace, 4);
+    else if (e === 'hit') {
+      // Nicht toedlich: Lampe faellt aus, kurze Benommenheit, danach hat der Spieler Schonzeit vor der Miliz
+      this.daze = 6.5;
+      this.lampOut = Math.max(this.lampOut, 5.5);
+      this.enemy.grace = Math.max(this.enemy.grace, 8.5);
+      this.queueQuote = this.time + 0.95;
+      this.dir.ghostDone('hit', this.stage);
+    } else if (e === 'escaped') this.dir.ghostDone('escaped', this.stage);
+    else if (e === 'missed') this.dir.ghostDone('missed', this.stage);
+  }
+  private queueQuote = Infinity;
+  /** Waehrend des Geisterschrecks wird der Blick herumgerissen; danach laeuft es sich drei Sekunden schwer. */
+  private seize(dt: number, i: InputFrame): InputFrame {
+    if (this.time >= this.queueQuote) {
+      this.queueQuote = Infinity;
+      this.bus.emit('quote', { i: this.deck.next() });
+    }
+    const G = this.ghost,
+      p = this.player;
+    if (G.state === 'HIT') {
+      const a = Math.atan2(-(G.x - p.x), -(G.z - p.z)),
+        k = 1 - Math.exp(-13 * dt);
+      p.yaw += angDiff(p.yaw, a) * k;
+      p.pitch += (Math.atan2(G.face - p.eye, Math.max(0.6, G.dist(p))) * 0.8 - p.pitch) * k;
+      return NO_INPUT;
+    }
+    if (this.daze > 3) return { ...i, mx: i.mx * 0.55, mz: i.mz * 0.55, sprint: false, light: false, stun: false };
+    return i;
+  }
+  /** Sirene mit Weg: Bogen um den Spieler, weit ausserhalb der Sichtweite. */
+  private siren(kind: SirenKind, gain: number): void {
+    const S = SIRENS[kind],
+      p = this.player,
+      plant = this.level.b.spots.find((q) => q.kind === 'plant'),
+      a = kind === 'plant' && plant ? Math.atan2(plant.x - p.x, plant.z - p.z) : this.rng() * 6.283,
+      c = a + S.arc * (this.rng() < 0.5 ? -1 : 1),
+      at = (w: number, d: number): [number, number] => [p.x + Math.sin(w) * d, p.z + Math.cos(w) * d],
+      [x0, z0] = at(a, S.from),
+      [x1, z1] = at(c, S.to),
+      [cx, cz] = at((a + c) / 2, kind === 'pass' ? 24 : (S.from + S.to) / 2);
+    this.bus.emit('siren', { kind, x0, z0, x1, z1, cx, cz, dur: S.dur, gain });
+    this.civ.siren(x0, z0);
+  }
+  private say(id: SayId, mode: 'shout' | 'radio'): void {
+    const E = this.enemy;
+    this.bus.emit('say', { id, mode, x: E.x, y: E.y + 1.5, z: E.z });
+  }
+  /** Funkverkehr auf Streife; Rufe kommen ueber enemyEvent. */
+  private chatter(dt: number): void {
+    const E = this.enemy;
+    this.sayT -= dt;
+    if (this.sayT > 0 || !E.visible || this.stage < 2 || E.grace > 0) return;
+    const d = E.dist(this.player);
+    if (E.state === 'CHASE') {
+      if (E.sinceSeen < 0.5) this.say('vizhu', 'radio');
+      this.sayT = 10 + this.rng() * 6;
+    } else if (d < 34 && (E.state === 'PATROL' || E.state === 'WATCH' || E.state === 'FOLLOW')) {
+      this.say(this.stage >= 3 && this.rng() < 0.35 ? 'on_zdes' : 'static', 'radio');
+      this.sayT = 20 + this.rng() * 18;
+    } else this.sayT = 3;
   }
   /** Fuer Kontrollpunkte (leichter Modus). Nie waehrend einer Capture-Sequenz aufrufen. */
   snapshot(): { collected: string[]; batteries: number[] } | null {

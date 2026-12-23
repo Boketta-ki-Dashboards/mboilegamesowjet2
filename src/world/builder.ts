@@ -3,6 +3,7 @@ import { type Mat, type RGB, def } from './materials';
 import { clamp, lerp, rng, segDist, smooth, vnoise, type Rng } from '../engine/math';
 
 export interface Batch {
+  key: string;
   pos: number[];
   nor: number[];
   uv: number[];
@@ -185,6 +186,11 @@ export class WorldBuilder {
   watch: Node3[] = [];
   animated: { kind: 'flag' | 'banner' | 'swing' | 'crane'; m: number[]; w: number; h: number; text?: string }[] = [];
   holes: { x0: number; x1: number; z0: number; z1: number }[] = [];
+  /** Beleuchtete Fenster: einzeln schaltbar (Horrorereignisse, Ausfaelle). `k`/`v`: Stapel und erster Eckpunkt. */
+  windows: { x: number; y: number; z: number; nx: number; nz: number; w: number; h: number; k: string; v: number; lit: boolean }[] = [];
+  /** Klang- und Ereignisquellen: Telefonzelle, Radio, Lautsprecher, Schaukel, Dampf, Werk. */
+  spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
+    [];
   zone = 0;
   mask!: GroundMask;
   hgrid!: { n: number; cell: number; x0: number; data: Float32Array };
@@ -228,9 +234,24 @@ export class WorldBuilder {
     if (!b)
       this.batches.set(
         k,
-        (b = { pos: [], nor: [], uv: [], col: [], idx: [], mat, zone: this.zone, cx: (cx + 0.5) * c, cz: (cz + 0.5) * c }),
+        (b = { key: k, pos: [], nor: [], uv: [], col: [], idx: [], mat, zone: this.zone, cx: (cx + 0.5) * c, cz: (cz + 0.5) * c }),
       );
     return b;
+  }
+  spot(kind: (typeof this.spots)[number]['kind'], f: Frame, x: number, y: number, z: number): void {
+    this.spots.push({ kind, x: f.px(x, z), y: f.y + y, z: f.pz(x, z), zone: this.zone });
+  }
+  /** Fensterscheibe in lokaler Ebene z, Blick nach +z; merkt sich ihre Eckpunkte. */
+  pane(f: Frame, x: number, y: number, z: number, w: number, h: number, lit: boolean, tint: RGB, uv: number[]): void {
+    const mat: Mat = lit ? 'winLit' : 'winDark',
+      B = this.batch(mat, f.px(x - w / 2, z), f.pz(x - w / 2, z)),
+      v = B.pos.length / 3;
+    this.quad(f, mat, [x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z], {
+      uv,
+      tint,
+    });
+    if (!this.zone && lit && w > 0.4)
+      this.windows.push({ x: f.px(x, z), y: f.y + y, z: f.pz(x, z), nx: f.s, nz: f.c, w, h, k: B.key, v, lit });
   }
   /** Viereck aus lokalen Punkten (gegen den Uhrzeigersinn von aussen gesehen). */
   quad(f: Frame, mat: Mat, a: P3, b: P3, c: P3, d: P3, o: { tint?: RGB; uv?: number[]; tints?: RGB[] } = {}): void {

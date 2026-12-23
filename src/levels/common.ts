@@ -73,6 +73,7 @@ export function stock(b: WorldBuilder, f: Frame, x: number, z: number, ry = 0): 
   b.prop('russian_food_cans_01', f, x, 0.95, z, ry + 0.2, { s: 1.4 });
 }
 export function desk(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry = 0, radio = false): void {
+  if (radio) b.spot('radio', f, x, y + 0.9, z);
   const g = f.sub(x, y, z, ry);
   b.prop('metal_office_desk', g, 0, 0, 0, 0, { s: 1, box: [1.5, 0.8, 0.8] });
   b.prop('painted_wooden_chair_01', g, 0.1, 0, -0.85, 0.2, { s: 1 });
@@ -326,6 +327,7 @@ export function yardBenches(b: WorldBuilder, L: [number, number, number][]): voi
 }
 /** Foerderturm (Kopjor) als Bergbau-Landmarke mit rotem Stern. */
 export function headframe(b: WorldBuilder, x: number, z: number, yaw: number, h = 34): void {
+  b.spots.push({ kind: 'plant', x, y: h * 0.4, z, zone: 0 });
   const f = b.frame(x, z, yaw, b.baseH(x, z)),
     t: RGB = [0.1, 0.1, 0.11];
   const L = (a: [number, number, number], c: [number, number, number], r = 0.2): void => b.tube(f, 'flat', [a, c], r, 4, t);

@@ -51,6 +51,7 @@ export interface LevelDef {
   intro: L10n;
   outro: L10n;
   exitText: L10n;
+  /** Dichte der Bewohner relativ zu Workuta (1) */ civil?: number;
   mods?: { sight?: number; hearing?: number; speed?: number };
   build: (b: WorldBuilder) => void;
 }

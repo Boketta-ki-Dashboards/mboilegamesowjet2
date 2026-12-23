@@ -511,19 +511,32 @@ export class Militia {
   private enter(p: PlayerView, min: number, max: number): boolean {
     const w = this.w,
       N = w.nav,
-      e = p.y + 1.5;
+      e = p.y + 1.5,
+      v = Math.hypot(p.vx, p.vz);
+    // Zweiter Standpunkt: ein paar Schritte weiter auf dem Laufweg
+    let ax = p.x,
+      az = p.z;
+    if (v > 1) {
+      const qx = p.x + (p.vx / v) * 9,
+        qz = p.z + (p.vz / v) * 9;
+      if (w.col.los(p.x, p.y + 0.9, p.z, qx, p.y + 0.9, qz, '', false)) {
+        ax = qx;
+        az = qz;
+      }
+    }
     let best: { a: number; b: number; s: number } | null = null;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 170; i++) {
       const b = Math.floor(w.rng() * N.size),
         d = Math.hypot(N.x[b] - p.x, N.z[b] - p.z);
       if (d < min || d > max || N.zone[b] !== 0 || N.tight[b] > 1.2 || w.closed(b) || Math.abs(N.y[b] - p.y) > 6) continue;
       const f = (-(N.x[b] - p.x) * Math.sin(p.yaw) - (N.z[b] - p.z) * Math.cos(p.yaw)) / d;
-      if (f < 0.45 || Math.hypot(N.x[b] - w.exit.x, N.z[b] - w.exit.z) < 18) continue;
-      if (!w.col.los(p.x, e, p.z, N.x[b], N.y[b] + 1.2, N.z[b])) continue;
+      if (f < 0.35 || Math.hypot(N.x[b] - w.exit.x, N.z[b] - w.exit.z) < 18) continue;
+      const [sx, sz] = i % 2 ? [ax, az] : [p.x, p.z];
+      if (!w.col.los(sx, e, sz, N.x[b], N.y[b] + 1.2, N.z[b])) continue;
       const lamp = w.lamps.some((l) => Math.hypot(l.x - N.x[b], l.z - N.z[b]) < 5) ? 1.5 : 0;
       for (let k = 0; k < 10; k++) {
         const g = w.rng() * 6.283,
-          q = 4 + w.rng() * 9,
+          q = 1.8 + w.rng() * 5,
           a = N.nearest(N.x[b] + Math.sin(g) * q, N.y[b], N.z[b] + Math.cos(g) * q, 1.5);
         if (a < 0 || N.zone[a] !== 0 || w.closed(a) || Math.hypot(N.x[a] - p.x, N.z[a] - p.z) < min * 0.8) continue;
         if (w.col.los(p.x, e, p.z, N.x[a], N.y[a] + 1.7, N.z[a]) || w.col.los(p.x, e, p.z, N.x[a], N.y[a] + 0.7, N.z[a])) continue;
@@ -669,6 +682,7 @@ export class Militia {
           this.walk(this.p.walk, dt);
           break;
         }
+        if (this.enterTo) this.unseen = 0;
         this.enterTo = null;
         this.faceP(p, 3, dt);
         // Kommt der Spieler naeher, weicht er nicht: er wartet und geht dann selbst einen Schritt entgegen
@@ -684,7 +698,7 @@ export class Militia {
         }
         this.speed = damp(this.speed, 0, 8, dt);
         if (this.seenByPlayer > 3.2) this.retreat(p);
-        else if (this.unseen > 12) this.vanish(this.sighted ? 6 : 0.5, this.sighted ? 6 : 0.5);
+        else if (this.unseen > (this.sighted ? 12 : 6)) this.vanish(this.sighted ? 6 : 0.4, this.sighted ? 6 : 0.4);
         break;
       }
       case 'WATCH': {
@@ -709,9 +723,12 @@ export class Militia {
           } else this.speed = damp(this.speed, 0, 8, dt);
         } else {
           this.speed = damp(this.speed, 0, 8, dt);
-          if (this.t > 3.5) {
-            this.set('PATROL');
-            this.roam(p);
+          if (this.t > (this.sighted ? 3.5 : 7)) {
+            if (!this.sighted) this.vanish(0.3, 0.3);
+            else {
+              this.set('PATROL');
+              this.roam(p);
+            }
           }
         }
         break;

@@ -614,6 +614,7 @@ export function kiosk(b: WorldBuilder, x: number, z: number, yaw: number, name: 
   b.roofMask(f, 0, 0, 3.6, 2.8, 2.5);
   b.mapRect('building', f, 0, 0, 3, 2.3);
   b.lamp(f, 0, 1.8, 1.5, [1, 0.72, 0.42], 8, 9);
+  b.spot('radio', f, 0, 1.6, 0);
   return f.sub(0, 0, -1.1, Math.PI);
 }
 export function busStop(
@@ -676,6 +677,7 @@ export function phoneBooth(b: WorldBuilder, f: Frame, x: number, z: number, ry =
   for (const s of [-1, 1]) b.box(g, 'glass', s * 0.45, 1.3, 0, 0.02, 1.7, 0.83, { tint: [0.6, 0.7, 0.75] });
   b.box(g, 'enamel', 0, 1.42, -0.34, 0.32, 0.5, 0.18, { tint: [0.12, 0.13, 0.14] });
   b.sign(g, 'ТЕЛЕФОН', 'shop', 0, 2.32, 0.52, 0.85, 0.14);
+  b.spot('phone', g, 0, 1.4, 0);
   b.solid(g, 0, 0, 1, 1, 0, 2.4, { see: true });
 }
 /** Waermetrasse auf Stuetzen, optional mit Portal zum Unterqueren. */
@@ -704,6 +706,10 @@ export function heatPipe(b: WorldBuilder, pts: [number, number][], y = 0.9, r = 
     }
   }
   for (let i = 0; i < pts.length - 1; i++) {
+    // Undichte Stelle: hier tritt Dampf aus
+    const sx = pts[i][0] * 0.4 + pts[i + 1][0] * 0.6,
+      sz = pts[i][1] * 0.4 + pts[i + 1][1] * 0.6;
+    b.spots.push({ kind: 'steam', x: sx, y: b.baseH(sx, sz) + y + r, z: sz, zone: 0 });
     const [a, c] = [pts[i], pts[i + 1]],
       L = Math.hypot(c[0] - a[0], c[1] - a[1]),
       yaw = Math.atan2(-(c[1] - a[1]), c[0] - a[0]),
@@ -723,6 +729,7 @@ export function heatPipe(b: WorldBuilder, pts: [number, number][], y = 0.9, r = 
   }
 }
 export function chimney(b: WorldBuilder, x: number, z: number, h: number, r = 2.2, stripes = true): void {
+  b.spots.push({ kind: 'plant', x, y: h * 0.4, z, zone: 0 });
   const f = b.frame(x, z, 0, b.baseH(x, z));
   const n = 9;
   for (let i = 0; i < n; i++) {
@@ -911,6 +918,7 @@ export function playground(b: WorldBuilder, x: number, z: number, yaw: number): 
   b.animated.push({ kind: 'swing', m: mat4(f.sub(-0.6, 2.2, 0)), w: 0.5, h: 1.65 });
   b.animated.push({ kind: 'swing', m: mat4(f.sub(0.7, 2.2, 0)), w: 0.5, h: 1.65 });
   b.solid(f, 0, 0, 3.4, 0.5, 0, 2, { see: true });
+  b.spot('swing', f, 0, 1.6, 0);
   const g = f.sub(6, 0, 1, 0.4);
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
@@ -1147,4 +1155,31 @@ export function drift(b: WorldBuilder, f: Frame, x: number, z: number, L: number
     b.quad(f, 'snow', [x + a, -0.08, z + d], [x + c, -0.08, z + d], [x + c, hc * 0.55, z + d * 0.4], [x + a, ha * 0.55, z + d * 0.4]);
     b.quad(f, 'snow', [x + a, ha * 0.55, z + d * 0.4], [x + c, hc * 0.55, z + d * 0.4], [x + c, hc, z], [x + a, ha, z]);
   }
+}
+
+/** Strassenlautsprecher am Mast («колокольчик»): vier Trichter; Quelle fuer Durchsagen. */
+export function loudspeaker(b: WorldBuilder, x: number, z: number, yaw = 0, h = 5.6): void {
+  const f = b.frame(x, z, yaw, b.baseH(x, z));
+  b.cyl(f, 'woodG', 0, 0, 0, 0.11, 0.09, h + 0.5, 8, [0.42, 0.38, 0.32]);
+  for (const a of [0, 1]) {
+    const g = f.sub(0, h, 0, a * Math.PI);
+    b.lathe(
+      g.sub(0, 0, 0.12),
+      'enamel',
+      0,
+      0,
+      [
+        [0.05, 0],
+        [0.07, 0.1],
+        [0.13, 0.24],
+        [0.27, 0.34],
+        [0.28, 0.35],
+      ],
+      14,
+      [0.42, 0.45, 0.44],
+    );
+    b.box(g, 'enamel', 0, 0.05, 0.12, 0.16, 0.2, 0.2, { tint: [0.3, 0.33, 0.33] });
+  }
+  b.solid(f, 0, 0, 0.24, 0.24, 0, h, { see: true });
+  b.spot('speaker', f, 0, h, 0);
 }
