@@ -1,5 +1,5 @@
 import { posterId } from '../../src/gameplay/progress';
-import { botUntil, expect, open, play, state, step, test, waitPlaying } from './game';
+import { botUntil, expect, open, play, state, step, test, waitPlaying, playLive } from './game';
 
 const ids = (...n: number[]): string[] => n.map((k) => posterId(1, k));
 
@@ -50,8 +50,7 @@ test('Zugriff fuehrt zum Game Over, Neustart beginnt frisch', async ({ page }) =
 test('Tastatur steuert die Figur wirklich: laufen, Licht, Karte, Taschen', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 300 });
   await open(page);
-  await play(page, 1);
-  await page.evaluate(() => window.__game.freeze(false));
+  await playLive(page, 1);
   const a = await state(page);
   await page.keyboard.down('w');
   await expect

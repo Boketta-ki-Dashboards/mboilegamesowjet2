@@ -69,6 +69,17 @@ export async function play(page: Page, n: number): Promise<void> {
   await page.evaluate((k) => window.__game.play(k), n);
   await waitPlaying(page, n);
 }
+/**
+ * Startet das Kapitel und laesst es in Echtzeit laufen. Ohne Grafikkarte blockiert das Uebersetzen der Shader die ersten
+ * Bilder mehrere Sekunden; Eingaben werden deshalb erst geprueft, wenn wirklich Bilder laufen.
+ */
+export async function playLive(page: Page, n: number): Promise<void> {
+  await play(page, n);
+  await step(page, 0);
+  const from = (await state(page)).frames;
+  await page.evaluate(() => window.__game.freeze(false));
+  await page.waitForFunction((f) => window.__game.state().frames > f + 3, from, { timeout: 90_000 });
+}
 export const step = (page: Page, n: number, f: Parameters<Api['step']>[1] = {}, draw = true): Promise<State> =>
   page.evaluate(([k, q, d]) => window.__game.step(k, q, d), [n, f, draw] as const);
 /** Laesst den Testspieler laufen, bis die Bedingung gilt; er gibt nur Eingaben, wie Tastatur oder Gamepad. */

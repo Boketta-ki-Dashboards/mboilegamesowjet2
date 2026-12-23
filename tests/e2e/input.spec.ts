@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, open, play, state, test } from './game';
+import { expect, open, play, state, test, playLive } from './game';
 
 /** Simulierter Standard-Controller (Gamepad-API). Echte Hardware wird damit nicht geprueft. */
 async function pad(page: Page): Promise<(o: { axes?: number[]; press?: number[] }) => Promise<void>> {
@@ -37,8 +37,7 @@ test('Controller: Menue, Laufen, Blick, Licht, Karte und Pause', async ({ page }
   await set({ press: [13] });
   await expect.poll(() => focused(page)).not.toBe(first);
   await set({});
-  await play(page, 1);
-  await page.evaluate(() => window.__game.freeze(false));
+  await playLive(page, 1);
   const a = await state(page);
   await set({ axes: [0, -1, 0, 0] });
   await expect
@@ -67,8 +66,7 @@ test('Controller: Menue, Laufen, Blick, Licht, Karte und Pause', async ({ page }
 
 test('Fokusverlust pausiert und laesst keine Taste haengen; Pause haelt die Spielzeit an', async ({ page }) => {
   await open(page);
-  await play(page, 1);
-  await page.evaluate(() => window.__game.freeze(false));
+  await playLive(page, 1);
   await page.keyboard.down('w');
   await expect.poll(async () => (await state(page)).time).toBeGreaterThan(0.2);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -100,8 +98,7 @@ test.describe('Touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 640, height: 300 } });
   test('Bedienfelder erscheinen; Lampe, Karte und Pause reagieren auf Antippen', async ({ page }) => {
     await open(page);
-    await play(page, 1);
-    await page.evaluate(() => window.__game.freeze(false));
+    await playLive(page, 1);
     await page.touchscreen.tap(320, 100);
     await expect(page.locator('.touch')).toHaveClass(/on/);
     // Echte Beruehrung auf die Bildschirmposition des Knopfs
