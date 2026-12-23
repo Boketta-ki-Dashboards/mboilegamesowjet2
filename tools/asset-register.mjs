@@ -33,7 +33,10 @@ export function manifest() {
     .map((f) => {
       const b = readFileSync(join(ROOT, f));
       return {
-        id: f.replace(/\.json$/, '.meta').replace(/\.(webp|glb|mp3|flac)$/, '').replaceAll('/', '.'),
+        id: f
+          .replace(/\.json$/, '.meta')
+          .replace(/\.(webp|glb|mp3|flac)$/, '')
+          .replaceAll('/', '.'),
         file: f,
         type: TYPE[f.split('.').pop()] ?? 'unbekannt',
         priority: priority(f),
