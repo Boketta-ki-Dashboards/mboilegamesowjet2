@@ -11,5 +11,7 @@ export const LEVELS: LevelEntry[] = [
   E(6, '06-sverdlovsk', 'Swerdlowsk', 'Sverdlovsk', 'Свердловск', () => import('./06-sverdlovsk/level').then((m) => m.level)),
   E(7, '07-novosibirsk', 'Nowosibirsk', 'Novosibirsk', 'Новосибирск', () => import('./07-novosibirsk/level').then((m) => m.level)),
   E(8, '08-magadan', 'Magadan', 'Magadan', 'Магадан', () => import('./08-magadan/level').then((m) => m.level)),
+  E(9, '09-vladivostok', 'Wladiwostok', 'Vladivostok', 'Владивосток', () => import('./09-vladivostok/level').then((m) => m.level)),
+  E(10, '10-moscow', 'Moskau', 'Moscow', 'Москва', () => import('./10-moscow/level').then((m) => m.level)),
 ];
 export const LEVEL_COUNT = 10;
