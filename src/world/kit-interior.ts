@@ -509,6 +509,11 @@ export function stairwell(
       flatDoor(b, f, 0.75, y, B, 0, String(no + k + 1), [0.14, 0.18, 0.14]);
       flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]);
       b.box(f, 'enamel', -W + 0.1, y + 1.5, z(5.1), 0.2, 0.55, 0.42, { tint: [0.35, 0.37, 0.36] });
+      // Zaehlerkasten: Tuerblatt, Sichtfenster, Griff, Warnschild
+      b.box(f, 'enamel', -W + 0.205, y + 1.5, z(5.1), 0.014, 0.49, 0.36, { tint: [0.27, 0.29, 0.28] });
+      b.box(f, 'flat', -W + 0.214, y + 1.6, z(5.1), 0.008, 0.13, 0.22, { tint: [0.03, 0.035, 0.04] });
+      b.box(f, 'metal', -W + 0.222, y + 1.46, z(5.1) + 0.14, 0.02, 0.07, 0.02, { tint: [0.6, 0.6, 0.58] });
+      b.sign(f, '220 В', 'plate', -W + 0.216, y + 1.39, z(5.1) - 0.03, 0.17, 0.075, Math.PI / 2);
     }
     b.box(f, 'cloth', -0.75, L1 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.35, 0.2, 0.15] });
     b.box(f, 'cloth', 0.75, L2 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.2, 0.25, 0.2] });

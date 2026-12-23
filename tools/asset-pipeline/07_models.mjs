@@ -1,5 +1,5 @@
 // Schritt 7: Modelle fuer die Laufzeit optimieren (Vereinfachung, 512er WebP, Meshopt).
-// node 07_models.mjs <ph/mod-ordner> <workdir> <public/assets>
+// node 07_models.mjs <ph/mod-ordner> <workdir> <public/assets> [figuren]   (figuren: nur die beiden Charaktere)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld, simplify, textureCompress, reorder, quantize, join, flatten } from '@gltf-transform/functions';
@@ -8,7 +8,7 @@ import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
-const [src, work, out] = process.argv.slice(2);
+const [src, work, out, only] = process.argv.slice(2);
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -71,7 +71,7 @@ fs.mkdirSync(`${out}/models/props`, { recursive: true });
 fs.mkdirSync(`${out}/models/statues`, { recursive: true });
 fs.mkdirSync(`${out}/characters`, { recursive: true });
 let total = 0;
-for (const [m, target] of Object.entries(PROPS)) {
+for (const [m, target] of only ? [] : Object.entries(PROPS)) {
   const doc = await io.read(path.join(src, m, `${m}.gltf`));
   const before = tris(doc);
   await doc.transform(flatten(), join(), weld());
@@ -81,7 +81,7 @@ for (const [m, target] of Object.entries(PROPS)) {
   total += s;
   console.log(m, before | 0, '->', tris(doc) | 0, (s / 1024) | 0, 'KB');
 }
-for (const f of fs.readdirSync(`${work}/statues`)) {
+for (const f of only ? [] : fs.readdirSync(`${work}/statues`)) {
   const doc = await io.read(`${work}/statues/${f}`);
   const s = await finish(doc, `${out}/models/statues/${f}`);
   total += s;

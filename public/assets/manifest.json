@@ -484,8 +484,8 @@
   "file": "characters/citizen.glb",
   "type": "model/gltf-binary",
   "priority": "level",
-  "bytes": 459548,
-  "sha256": "4c156a1e1b119b06",
+  "bytes": 458012,
+  "sha256": "b1448bc512fb91ce",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
   "license": "CC0-1.0"
@@ -495,8 +495,8 @@
   "file": "characters/militia.glb",
   "type": "model/gltf-binary",
   "priority": "level",
-  "bytes": 502212,
-  "sha256": "aae5dfc1e7897977",
+  "bytes": 533936,
+  "sha256": "d6e61992cb38cf90",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
   "license": "CC0-1.0"

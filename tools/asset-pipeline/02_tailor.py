@@ -127,7 +127,7 @@ def loadc(n, height):
     for k in ('co', 'H', 'T', 'm_scream', 'm_grin', 'm_blink'): d[k] = d[k] * s
     d['j'] = {b: d['H'][i] for i, b in enumerate(d['bones'])}; d['jt'] = {b: d['T'][i] for i, b in enumerate(d['bones'])}
     dom = d['W'].argmax(1); nm = np.array(list(d['bones'])); d['dom'] = nm[dom]; return d
-def headmask(d, zcut): return (np.isin(d['dom'], ['head', 'neck_01', 'spine_03', 'clavicle_l', 'clavicle_r'])) & (d['co'][:, 2] > zcut)
+def headmask(d, zcut): return (np.isin(d['dom'], ['head', 'neck_01', 'spine_03', 'clavicle_l', 'clavicle_r'])) & (d['co'][:, 2] > zcut) & ((d['co'][:, 2] > zcut + .055) | (np.abs(d['co'][:, 0]) < .058))
 def handmask(d): return np.array([n.startswith(('hand', 'index', 'middle', 'ring', 'pinky', 'thumb', 'lowerarm')) for n in d['dom']])
 def armframe(j, s): return j['upperarm_' + s], j['lowerarm_' + s], j['hand_' + s]
 def skirt_rule(names, zhip, zhem, k=.75):
@@ -207,7 +207,7 @@ def militia():
     # Kopf + Haende
     top = d['co'][d['g_body']][:, 2].max(); hc = np.array([0, j['head'][1] + .012, top - .095])
     o.flesh('head', 'skin', headmask(d, zn - .075)); o.flesh('hands', 'skin', handmask(d) & (d['co'][:, 2] < 1e9), morph=False)
-    o.eyes((.55, .62, .66), (.80, .76, .70)); o.helper('teeth_u', 'teeth', 'g_helper_upper_teeth', (.50, .43, .30)); o.helper('teeth_l', 'teeth', 'g_helper_lower_teeth', (.46, .39, .27)); o.helper('tongue', 'teeth', 'g_helper_tongue', (.22, .06, .06))
+    o.eyes((.55, .62, .66), (.80, .76, .70)); o.helper('teeth_u', 'teeth', 'g_helper_upper_teeth', (.50, .43, .30)); o.helper('teeth_l', 'teeth', 'g_helper_lower_teeth', (.46, .39, .27)); mc = d['co'][d['g_helper_tongue']]; mo = (mc.min(0) + mc.max(0)) / 2 + [0, .012, 0]; o.add('tongue', 'cloth', polyz(lambda p: ell(p, mo, (.024, .020, .026)), mo - .034, mo + .034, .004, 500), (.002, .001, .001), 2, bone='head')
     # Schirmmuetze (Furaschka)
     HV = d['co'][d['g_body']]; hv = HV[HV[:, 2] > top - .13]; ha = np.abs(hv[:, 0]).max() + .006; hb = (hv[:, 1].max() - hv[:, 1].min()) / 2 + .006; hy = (hv[:, 1].max() + hv[:, 1].min()) / 2
     C = np.array([0, hy, top - .050]); R = rot('x', .11)
@@ -216,17 +216,17 @@ def militia():
     def crown(p):
         q = loc(p); up = np.clip((q[:, 2] - .020) / .045, 0, 1); fl = .036 * np.sin(up * np.pi / 2) ; a, b = ha + fl, hb + fl * 1.0; h = .078 + .030 * ss(.06, -.12, q[:, 1]); k = np.sqrt((q[:, 0] / a) ** 2 + (q[:, 1] / b) ** 2)
         side = (k - 1) * ha; topz = h - .018 * np.clip(k, 0, 1.2) ** 2; return sm(np.maximum(side, np.maximum(.024 - q[:, 2], q[:, 2] - topz)), np.full(len(p), 9.), .001) - .004 + .0012 * noise(p, 90)
-    o.add('cap', 'cloth', polyz(crown, C - .20, C + .20, .0048, 4200), CL * 1.0, 4, bone='head')
-    o.add('capband', 'cloth', polyz(lambda p: band(loc(p), -.022, .026, .006), C - .17, C + .17, .0045, 1500), lambda v, n: np.where((loc(v)[:, 2] < -.017)[:, None], [.10, .10, .12], [.40, .030, .035]), 6, bone='head')
+    o.add('cap', 'cloth', polyz(crown, C - .20, C + .20, .0038, 6000), CL * 1.0, 4, bone='head')
+    o.add('capband', 'cloth', polyz(lambda p: band(loc(p), -.022, .026, .006), C - .17, C + .17, .0030, 3600), lambda v, n: np.where((loc(v)[:, 2] < -.017)[:, None], [.10, .10, .12], [.40, .030, .035]), 6, bone='head')
     def visor(p):
         q = loc(p); y = q[:, 1] + hb - .018; k = np.sqrt((q[:, 0] / (ha - .006)) ** 2 + (np.minimum(y, 0) / .066) ** 2); zz = -.020 + .62 * y + 2.6 * (q[:, 0] ** 2) * -1.0
         return np.maximum(np.maximum((k - 1) * .06, y - .02), np.abs(q[:, 2] - zz) - .0032)
-    o.add('visor', 'leather', polyz(visor, C + [-.12, -.24, -.12], C + [.12, 0, .03], .0032, 2400), (.012, .012, .014), 6, bone='head')
+    o.add('visor', 'leather', polyz(visor, C + [-.12, -.24, -.12], C + [.12, 0, .03], .0024, 3400), (.012, .012, .014), 6, bone='head')
     ck = C + np.array([0, -hb - .006, .002]) @ R.T; ck2 = C + np.array([0, -hb - .024, .052]) @ R.T
     def cock(p):
         q = (p - ck) @ R; e = ell(q, (0, 0, 0), (.017, .005, .021)); a = np.arctan2(q[:, 0], q[:, 2]); rr = np.hypot(q[:, 0], q[:, 2]); st = np.maximum(rr - (.0095 + .0045 * np.cos(5 * a)), np.abs(q[:, 1] + .004) - .0035)
         cord = np.maximum(np.abs(band(loc(p), -.024, -.015, .010)), 0) - .0016; cord = np.where(loc(p)[:, 1] < -.02, cord, 9); return np.minimum(np.minimum(e, st), cord)
-    o.add('cockade', 'metal', polyz(cock, C + [-.14, -.18, -.06], C + [.14, 0, .06], .0026, 2600), lambda v, n: np.where((np.hypot(((v - ck) @ R)[:, 0], ((v - ck) @ R)[:, 2]) < .0105)[:, None] & (((v - ck) @ R)[:, 1] < -.004)[:, None], [.55, .03, .03], [.66, .50, .20]), 4, bone='head')
+    o.add('cockade', 'metal', polyz(cock, C + [-.14, -.18, -.06], C + [.14, 0, .06], .0020, 4200), lambda v, n: np.where((np.hypot(((v - ck) @ R)[:, 0], ((v - ck) @ R)[:, 2]) < .0105)[:, None] & (((v - ck) @ R)[:, 1] < -.004)[:, None], [.55, .03, .03], [.66, .50, .20]), 4, bone='head')
     # Haaransatz unter der Muetze
     o.save('militia')
 

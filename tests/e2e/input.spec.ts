@@ -95,3 +95,25 @@ test('Tastenbelegung laesst sich aendern und wirkt', async ({ page }) => {
   await page.keyboard.press('k');
   await expect.poll(async () => (await state(page)).map !== null).toBe(true);
 });
+
+test.describe('Touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 640, height: 300 } });
+  test('Bedienfelder erscheinen; Lampe, Karte und Pause reagieren auf Antippen', async ({ page }) => {
+    await open(page);
+    await play(page, 1);
+    await page.evaluate(() => window.__game.freeze(false));
+    await page.touchscreen.tap(320, 100);
+    await expect(page.locator('.touch')).toHaveClass(/on/);
+    // Echte Beruehrung auf die Bildschirmposition des Knopfs
+    const tap = async (label: string): Promise<void> => {
+      const b = (await page.locator('.tb', { hasText: label }).boundingBox())!;
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    };
+    await tap('Karte');
+    await expect.poll(async () => (await state(page)).map !== null).toBe(true);
+    await tap('Lampe');
+    await expect.poll(async () => (await state(page)).light).toBe(true);
+    await tap('II');
+    await expect.poll(async () => (await state(page)).state).toBe('PAUSED');
+  });
+});

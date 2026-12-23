@@ -35,7 +35,7 @@ export class GameView {
   enemy!: MilitiaView;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
   private fill = new THREE.PointLight(0xffe2b8, 0, 3.4, 1.6);
-  private scareL = new THREE.SpotLight(0xdfe8ff, 0, 4, 0.9, 0.7, 1.2);
+  private scareL = new THREE.SpotLight(0xdfe8ff, 0, 4, 0.46, 0.9, 1.2);
   private beam: THREE.Mesh;
   private beamM: THREE.ShaderMaterial;
   private lampI = 0;
@@ -269,6 +269,11 @@ export class GameView {
     T.glitch = this.glitch * st.glitch + (s.canSee && s.enemy.dist(p) < 9 && s.stage >= 2 ? 0.16 * st.glitch : 0);
     T.danger = s.threat > 0.4 ? smooth(0.4, 1, s.threat) * 0.9 : 0;
     T.fade = 0;
+    if (s.state === 'capture') {
+      // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
+      T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
+      T.danger = 0.75;
+    }
     if (s.state === 'capture') T.fade = smooth(CAPTURE_TIME * 0.6, CAPTURE_TIME * 0.94, s.captureT);
     if (s.state === 'gameover') T.fade = 1;
     this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
@@ -288,7 +293,15 @@ export class GameView {
     const c = intro ? F.copy(L).addScaledVector(W, 8) : F.copy(cam.position).addScaledVector(W, 9);
     this.spot.target.position.copy(c);
     this.spot.target.updateMatrixWorld();
-    this.adapt = damp(this.adapt, clamp((this.focusDist(cam.position, W) / 6.5) ** 1.25, 0.1, 1), 9, dt);
+    let near = this.focusDist(cam.position, W);
+    // Die Figur steht nicht in der Kollisionswelt: im Lichtkegel zaehlt ihr eigener Abstand
+    if (s.enemy.visible && !intro) {
+      const ex = s.enemy.x - cam.position.x,
+        ez = s.enemy.z - cam.position.z,
+        ed = Math.hypot(ex, ez);
+      if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed, 0.01) > 0.9) near = ed;
+    }
+    this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
     const I = this.lampI + this.flashV * 5;
     this.spot.intensity = I * 62 * this.adapt;
     this.spot.visible = I > 0.002;
@@ -380,13 +393,12 @@ export class GameView {
     if (u < 0.05 && !hid) this.enemy.update(dt, E2, this.t);
     else this.enemy.capture(dt, clamp((u - 0.04) / 0.9, 0, 1) * (0.55 + 0.45 * sc), cam.position, F, j * 40, E2.p.knife);
     cam.updateMatrixWorld();
-    V.set(0.1, -0.42, 0.02).applyQuaternion(cam.quaternion).add(cam.position);
+    V.set(0.07, -0.34, 0.05).applyQuaternion(cam.quaternion).add(cam.position);
     this.scareL.position.copy(V);
-    this.scareL.target.position.copy(cam.position).addScaledVector(F, 0.7);
+    this.scareL.target.position.copy(cam.position).addScaledVector(F, 0.5);
     this.scareL.target.updateMatrixWorld();
     this.scareL.intensity = 5.5 * smooth(0.05, 0.12, u) * (0.75 + 0.25 * Math.sin(this.t * 47)) * (0.5 + 0.5 * sc);
     this.glitch = Math.max(this.glitch, 0.55 * this.set.glitch * (1 - u));
-    this.pipe.p.danger = 0.5;
   }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
   menu(dt: number, t: number, still: boolean, at: { x: number; y: number; z: number; lx: number; ly: number; lz: number }): void {

@@ -685,7 +685,7 @@ export class Hud {
       look,
       joy,
       btn(t('a.interact').split(' ')[0], '4vw', '7vh', () => I.tap('interact')),
-      btn(t('tut.light'), '4vw', '27vh', () => I.tap('light')),
+      btn(t('a.light').split(' ')[0], '4vw', '27vh', () => I.tap('light')),
       btn(t('a.map'), 'calc(4vw + 18vmin)', '16vh', () => I.tap('map')),
       btn(
         t('a.sprint'),

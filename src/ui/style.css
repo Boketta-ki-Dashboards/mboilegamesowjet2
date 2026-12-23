@@ -838,6 +838,16 @@ input[type='range'].f::-moz-range-thumb {
 .hud.mapon .bl {
   left: calc(min(72vh, 44vw) + 3.4vw);
 }
+/* Texte ruecken neben die Karte, damit nichts uebereinanderliegt */
+.hud.mapon .cap,
+.hud.mapon .cue,
+.hud.mapon .obj {
+  left: calc(50% + min(36vh, 22vw));
+  max-width: 48vw;
+}
+.hud.mapon .cue {
+  bottom: 23vh;
+}
 .map.on {
   transform: translateY(0) rotate(-1.6deg);
 }
@@ -1092,8 +1102,17 @@ body.tch .hud .bl {
   top: max(3vh, env(safe-area-inset-top));
 }
 body.tch .map {
-  left: 22vw;
-  width: min(84vh, 50vw);
+  left: 27vw;
+  width: min(84vh, 44vw);
+}
+body.tch .hud.mapon .bl {
+  left: max(2.2vw, env(safe-area-inset-left));
+}
+body.tch .hud.mapon .cap,
+body.tch .hud.mapon .cue {
+  left: 12vw;
+  bottom: 44vh;
+  max-width: 21vw;
 }
 @media (orientation: portrait) and (max-width: 820px) {
   body.tch .rot {

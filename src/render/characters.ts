@@ -49,7 +49,7 @@ export class Character {
         roughness: 0.96,
         color: 0xffffff,
       }),
-      leather: new THREE.MeshStandardMaterial({ normalMap: q.detail ? lea : null, vertexColors: true, roughness: 0.36 }),
+      leather: new THREE.MeshStandardMaterial({ normalMap: q.detail ? lea : null, vertexColors: true, roughness: 0.58 }),
       metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.85 }),
       eye: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, emissive: name === 'militia' ? 0x11161a : 0 }),
       teeth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
@@ -269,17 +269,17 @@ export class MilitiaView {
     const c = this.c,
       r = c.rig,
       k = smooth(0, 0.22, u),
-      dist = 0.9 - k * 0.42 + jitter * 0.01;
+      dist = 0.9 - k * 0.44 - smooth(0.3, 0.95, u) * 0.07 + jitter * 0.01;
     c.root.visible = true;
     V1.set(fwd.x, 0, fwd.z).normalize();
     const eye = 1.735;
-    c.root.position.set(cam.x + V1.x * dist, cam.y - eye + 0.045 - (1 - k) * 0.1, cam.z + V1.z * dist);
+    c.root.position.set(cam.x + V1.x * dist, cam.y - eye + 0.012 - (1 - k) * 0.1, cam.z + V1.z * dist);
     c.root.rotation.y = Math.atan2(-V1.x, -V1.z);
     locomotion(r, 0.4, 0, { arms: false });
     r.rot('spine_01', 0.1 * k, 0);
     r.rot('spine_03', 0.06, 0);
     r.rot('neck_01', -0.05, 0, 0.05);
-    r.rot('head', -0.06 + Math.sin(u * 60) * 0.035, Math.sin(u * 47) * 0.05, 0.2 * k + Math.sin(u * 53) * 0.05);
+    r.rot('head', 0.005 + Math.sin(u * 60) * 0.03, Math.sin(u * 47) * 0.05, 0.2 * k + Math.sin(u * 53) * 0.05);
     this.knife.visible = knife;
     if (knife) {
       r.aim('upperarm_r', -0.55, 0.35, 0.55);
