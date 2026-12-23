@@ -5,8 +5,8 @@ export interface MatDef { tex?: string; tile: number; rough?: number; metal?: nu
 const T = (tex: string, tile: number, o: Partial<MatDef> = {}): MatDef => ({ tex, tile, snow: 1, ...o });
 export const MATS = {
   plaster: T('worn_plaster_wall', 3.2), plaster2: T('plastered_wall_02', 3), plasterY: T('yellow_plaster_02', 3), plasterB: T('blue_plaster_weathered', 3), plasterG: T('grey_plaster_02', 3),
-  concrete: T('concrete_wall_006', 3, { surf: 'concrete' }), rough: T('rough_concrete', 3, { surf: 'concrete' }), panel: T('concrete_panels', 5.2), brickW: T('white_bricks', 2.2), brickR: T('red_brick_03', 1.8), brick: T('brick_wall_001', 2.2),
-  stone: T('large_sandstone_blocks', 3.2), granite: T('granite_tile', 2, { rough: 0.6, surf: 'stone' }), graniteW: T('granite_wall', 2.6), marble: T('marble_01', 2.4, { rough: 0.5, surf: 'stone' }),
+  concrete: T('concrete_wall_006', 3, { surf: 'concrete' }), rough: T('rough_concrete', 3, { surf: 'concrete' }), panel: T('grey_plaster_02', 3.6), brickW: T('white_bricks', 2.2), brickR: T('red_brick_03', 1.8), brick: T('brick_wall_001', 2.2),
+  stone: T('large_sandstone_blocks', 3.2), granite: T('granite_tile', 2, { rough: 0.6, surf: 'stone' }), graniteW: T('granite_tile', 1.9, { rough: 0.55 }), marble: T('marble_01', 2.4, { rough: 0.5, surf: 'stone' }),
   roof: T('grey_roof_01', 3), corr: T('rusty_corrugated_iron', 2.4, { surf: 'metal' }), sheet: T('box_profile_metal_sheet', 2, { surf: 'metal' }), metal: T('metal_plate', 1.4, { rough: 0.7, surf: 'metal' }), rust: T('rusty_metal_02', 1.6, { surf: 'metal' }), mgreen: T('green_metal_rust', 1.5, { surf: 'metal' }), mpaint: T('rusty_painted_metal', 1.6, { surf: 'metal' }),
   wood: T('wood_peeling_paint_weathered', 1.6, { surf: 'wood' }), woodD: T('dark_wood', 1.4, { surf: 'wood' }), woodG: T('wood_planks_grey', 1.8, { surf: 'wood' }),
   pavers: T('concrete_pavers', 2.4, { surf: 'concrete' }), cobble: T('cobblestone_floor_04', 2.4, { surf: 'stone' }), asphalt: T('asphalt_02', 4, { surf: 'asphalt' }), snow: T('snow_02', 3, { snow: 0, surf: 'snow' }),
