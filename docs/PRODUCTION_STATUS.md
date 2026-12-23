@@ -23,7 +23,7 @@ Alle zehn Kapitel sind von Anfang bis Ende spielbar, mit 90 erreichbaren Plakate
 | Kapitelabschluss, Speichern, Übergang | erfüllt | `campaign.spec.ts` |
 | Zehn eigene Städte, 90 Plakate, Finale | erfüllt | `levels.test.ts`, `campaign.spec.ts` |
 | Alle Assets im Build und mit Lizenz | erfüllt | `npm run validate:assets` (233 Dateien) |
-| Sauberer Build und Tests | erfüllt | GitHub Actions, Ablauf „CI“ |
+| Sauberer Build und Tests | erfüllt | GitHub Actions, [Lauf 51340375148](https://github.com/Boketta-ki-Dashboards/mboilegamesowjet2/actions/runs/51340375148) zu Commit `a17d357` |
 
 | Punkt (P1) | Stand |
 | --- | --- |
@@ -31,7 +31,7 @@ Alle zehn Kapitel sind von Anfang bis Ende spielbar, mit 90 erreichbaren Plakate
 | Optionen, Tastatur, Controller, DE/EN/RU, Barrierearmut | fertig. Controller nur simuliert geprüft. |
 | Eigene Stimmung je Stadt | fertig |
 | Ton | fertig und technisch gemessen, aber nie angehört |
-| Installationsfreier Online-Test | GitHub Pages ist nicht aktiviert. Der Ablauf „Pages“ liegt bereit, siehe README. |
+| Installationsfreier Online-Test | Offen. GitHub Pages ist nicht aktiviert, der Ablauf „Pages“ liegt bereit, siehe README. Eine private Vorschau liegt im Claude-Konto des Auftraggebers. Dort sind Menü und Oberfläche geprüft, der Kapitelstart nicht. |
 
 ## Tests
 
@@ -39,7 +39,7 @@ Alle zehn Kapitel sind von Anfang bis Ende spielbar, mit 90 erreichbaren Plakate
 | --- | --- |
 | Unit-Tests | 96 Tests: Regeln, Speichern, Verfolger, Karte, alle Level, vollständige Durchläufe |
 | Browser-Tests (Chromium) | 17 Tests: Start, Tastatur, Controller-Simulation, Touch, Karte, Tod, Neustart, Speichern, ganze Kampagne, Speicherlecks, Fenstergrößen, Unterpfad |
-| WebKit und Firefox | Starttest in der CI |
+| WebKit und Firefox | 5 Starttests je Engine in der CI: Menü, Kampagnenstart, Intro, Karte, Pause, Einstellungen. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
 | Asset-Prüfung | Lizenz, Verweise, Größen, Modelle |
 | Tonprüfung | `python3 tools/audio-check.py`: Pegel, Übersteuerung, Schleifennähte |
 
