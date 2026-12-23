@@ -7,8 +7,9 @@ import { STUN_LOCK } from '../gameplay/flashlight';
 import { posterById } from '../posters/registry';
 import { drawPoster, starPath } from '../posters/art';
 import { vnoise } from '../engine/math';
-import { h } from './dom';
-import { t } from '../i18n/strings';
+import { h, time } from './dom';
+import { lang, t } from '../i18n/strings';
+import { QUOTES } from '../story/quotes';
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -250,6 +251,18 @@ export class Hud {
   mapOpen = false;
   /** Zuletzt gezeichnete Marker (IDs), fuer Tests der laufenden Aktualisierung. */ shown: string[] = [];
   inv: HTMLElement | null = null;
+  /** Lebende Felder der offenen Taschen; alle lesen denselben Spielzustand wie HUD und Karte. */
+  private iv: {
+    lamp: HTMLElement;
+    bat: HTMLElement;
+    cnt: HTMLElement;
+    pp: HTMLElement;
+    none: HTMLElement;
+    stat: HTMLElement;
+    ids: string[];
+  } | null = null;
+  private quoteEl: HTMLElement;
+  private quoteT = 0;
   private capT = 0;
   private cueT = 0;
   private objT = 0;
@@ -289,6 +302,7 @@ export class Hud {
     this.cue = h('div', { class: 'cue' });
     this.obj = h('div', { class: 'obj' });
     this.fps = h('div', { class: 'fps' });
+    this.quoteEl = h('div', { class: 'quote', 'aria-live': 'polite', lang: 'ru' });
     this.slit = h('div', { class: 'slit' });
     this.size = Math.min(
       1100,
@@ -302,6 +316,7 @@ export class Hud {
     this.el = h(
       'div',
       { class: 'hud' },
+      this.quoteEl,
       this.slit,
       this.touch,
       this.map,
@@ -325,7 +340,11 @@ export class Hud {
     this.mapOpen = v;
     this.map.classList.toggle('on', v);
     this.el.classList.toggle('mapon', v);
-    if (v) this.drawMap(0);
+    if (v) {
+      // Karte und Taschen teilen sich den Platz: es bleibt immer Sicht nach vorn
+      this.toggleInventory(false);
+      this.drawMap(0);
+    }
     return v;
   }
   caption(txt: string, dur = 4): void {
@@ -345,6 +364,32 @@ export class Hud {
     this.cue.textContent = `[${t(key)}${d}]`;
     this.cue.classList.add('on');
     this.cueT = 2.2;
+  }
+  /** Literaturzitat nach einem Geist: dunkler Grund, langsames Einblenden, der Autor darunter. */
+  quote(i: number, dur = 5.6): void {
+    const q = QUOTES[i];
+    if (!q) return;
+    this.quoteEl.replaceChildren(
+      h(
+        'div',
+        {},
+        h('p', { class: 'q' }, `«${q.ru}»`),
+        lang() === 'ru' || !this.set.subtitles ? null : h('p', { class: 'tr', lang: lang() }, q[lang() as 'de' | 'en']),
+        h('p', { class: 'by' }, `${q.author} · ${q.work}, ${q.year}`),
+      ),
+    );
+    this.quoteEl.classList.add('on');
+    this.quoteT = dur;
+  }
+  get quoting(): boolean {
+    return this.quoteT > 0;
+  }
+  /** Ruf oder Funkspruch: russisch mit Uebersetzung. */
+  spoken(key: string, ru: string): void {
+    if (!this.set.subtitles) return;
+    this.cue.textContent = lang() === 'ru' ? `«${ru}»` : `«${ru}» ${t(key)}`;
+    this.cue.classList.add('on');
+    this.cueT = 2.6;
   }
   objective(a: string, b: string, dur = 5): void {
     this.obj.replaceChildren(h('b', {}, a), h('span', {}, b));
@@ -401,6 +446,11 @@ export class Hud {
       this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y);
     } else this.prm.style.opacity = '0';
     if (this.mapOpen) this.drawMap(dt);
+    if (this.inv) this.refreshInv();
+    if (this.quoteT > 0) {
+      this.quoteT -= dt;
+      if (this.quoteT <= 0) this.quoteEl.classList.remove('on');
+    }
     this.touch.classList.toggle('on', dev === 'touch' || set.touch === 'on');
   }
   private prompt(k: string, x: string, ok: boolean, px: number, py: number): void {
@@ -575,37 +625,70 @@ export class Hud {
   toggleInventory(v = !this.inv, dev: Device = 'kb'): boolean {
     if (this.inv) {
       this.inv.remove();
-      this.inv = null;
+      this.inv = this.iv = null;
     }
     if (!v) return false;
-    const s = this.s,
-      k = { light: keyLabel('light', this.set, dev), stun: keyLabel('stun', this.set, dev) },
-      pp = h('div', { class: 'pp' });
+    if (this.mapOpen) this.toggleMap(false);
+    const k = { light: keyLabel('light', this.set, dev), stun: keyLabel('stun', this.set, dev) },
+      tl = h('div'),
+      iv = {
+        lamp: h('p'),
+        bat: h('h4'),
+        cnt: h('h4'),
+        pp: h('div', { class: 'pp' }),
+        none: h('p', {}, t('inv.empty')),
+        stat: h('p', { class: 'st' }),
+        ids: [] as string[],
+      };
+    tl.innerHTML =
+      '<svg viewBox="0 0 160 60" aria-hidden="true"><path d="M8 20h86l14-6h14l22-9v50l-22-9h-14l-14-6H8z" fill="#3a3f36"/><path d="M122 14l22-9v50l-22-9z" fill="#8d9296"/><path d="M146 6h6v48h-6z" fill="#e8d9a4"/><path d="M20 20v20M30 20v20M40 20v20M50 20v20M60 20v20" stroke="#1d201b" stroke-width="3"/><path d="M72 15h18v6H72z" fill="#b3241d"/></svg>';
+    this.iv = iv;
+    this.inv = h(
+      'div',
+      { class: 'inv' },
+      h('h3', {}, t('inv.title')),
+      h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), iv.lamp)),
+      h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)),
+      iv.bat,
+      iv.cnt,
+      iv.none,
+      iv.pp,
+      iv.stat,
+    );
+    this.refreshInv();
+    this.el.append(this.inv);
+    return true;
+  }
+  /** Jedes Bild: schreibt nur, was sich geaendert hat. Neue Plakate erscheinen, waehrend die Taschen offen sind. */
+  private refreshInv(): void {
+    const v = this.iv,
+      s = this.s;
+    if (!v) return;
+    const L = s.light,
+      put = (e: HTMLElement, x: string): void => {
+        if (e.textContent !== x) e.textContent = x;
+      },
+      state =
+        s.lampOut > 0 ? t('inv.dead') : L.cooldown > 0 ? `${t('hud.cooldown')} ${L.cooldown.toFixed(1)} s` : t(L.on ? 'inv.on' : 'inv.off');
+    put(v.lamp, `${Math.round(L.energy)} % · ${state}`);
+    put(v.bat, `${t('inv.batteries')}: ${s.batteriesTaken.size} / ${this.L.b.batteries.length}`);
+    put(v.cnt, `${t('inv.posters')}: ${s.collected.size} / 9`);
+    put(
+      v.stat,
+      `${t('inv.chapter')} ${this.L.def.num}: ${this.L.def.city[lang()]} · ${t('inv.time')} ${time(s.time)} · ${t('inv.next')}: ${s.exitOpen ? t('map.exit') : s.active.length}`,
+    );
+    v.none.style.display = s.collected.size ? 'none' : '';
     for (const id of s.collected) {
+      if (v.ids.includes(id)) continue;
       const c = h('canvas', { width: 160, height: 240 }),
         e = posterById(id);
       if (e) {
         drawPoster(c.getContext('2d')!, 160, 240, e.spec, e.level * 10 + e.n);
         c.title = e.title.ru;
       }
-      pp.append(c);
+      v.pp.append(c);
+      v.ids.push(id);
     }
-    const tl = h('div');
-    tl.innerHTML =
-      '<svg viewBox="0 0 160 60" aria-hidden="true"><path d="M8 20h86l14-6h14l22-9v50l-22-9h-14l-14-6H8z" fill="#3a3f36"/><path d="M122 14l22-9v50l-22-9z" fill="#8d9296"/><path d="M146 6h6v48h-6z" fill="#e8d9a4"/><path d="M20 20v20M30 20v20M40 20v20M50 20v20M60 20v20" stroke="#1d201b" stroke-width="3"/><path d="M72 15h18v6H72z" fill="#b3241d"/></svg>';
-    const n = s.batteriesTaken.size;
-    this.inv = h(
-      'div',
-      { class: 'inv' },
-      h('h3', {}, t('inv.title')),
-      h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), h('p', {}, `${Math.round(s.light.energy)} %`))),
-      h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)),
-      h('h4', {}, `${t('inv.batteries')}: ${n} / ${this.L.b.batteries.length}`),
-      h('h4', {}, `${t('inv.posters')}: ${s.collected.size} / 9`),
-      s.collected.size ? pp : h('p', {}, t('inv.empty')),
-    );
-    this.el.append(this.inv);
-    return true;
   }
   private buildTouch(): HTMLElement {
     const I = this.input,

@@ -16,7 +16,8 @@ export interface ViewSettings {
   shake: number;
   glitch: number;
   scare: number;
-  grain: boolean;
+  /** 0 = aus */ grain: number;
+  /** Weniger Lichtblitze */ calm: boolean;
   vignette: boolean;
   bloom: boolean;
   retro: boolean;
@@ -262,7 +263,7 @@ export class GameView {
     T.sat = e.sat;
     T.gain = e.gain;
     T.tint.setRGB(...e.tint);
-    T.grain = st.grain ? 1 : 0;
+    T.grain = st.grain;
     T.vignette = st.vignette ? 1 : 0.25;
     T.bloom = st.bloom ? 1 : 0;
     T.chroma = 0.5;
@@ -421,7 +422,7 @@ export class GameView {
     T.sat = e.sat;
     T.gain = e.gain * 1.05;
     T.tint.setRGB(...e.tint);
-    T.grain = this.set.grain ? 1 : 0;
+    T.grain = this.set.grain;
     T.vignette = 1;
     T.bloom = this.set.bloom ? 1.1 : 0;
     T.chroma = 0.6;

@@ -27,6 +27,7 @@ export interface SaveData {
   checkpoint: Checkpoint | null;
   finished: boolean;
   warned: boolean;
+  /** Hinweis zum Geist schon gezeigt (seit 0.9.1) */ warnedGhost: boolean;
   settings: Settings;
 }
 export interface StorageLike {
@@ -45,6 +46,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   checkpoint: null,
   finished: false,
   warned: false,
+  warnedGhost: false,
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -84,6 +86,7 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   d.playTime = num(o.playTime, 0, 1e8, 0);
   d.finished = o.finished === true && d.completed.includes(LEVELS_TOTAL);
   d.warned = o.warned === true;
+  d.warnedGhost = o.warnedGhost === true;
   if (o.stats && typeof o.stats === 'object')
     for (const [k, v] of Object.entries(o.stats as Record<string, unknown>)) {
       const n = Number(k);

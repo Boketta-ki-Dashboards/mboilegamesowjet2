@@ -909,6 +909,77 @@ input[type='range'].f::-moz-range-thumb {
   width: 9.5rem;
   flex: none;
 }
+.inv .st {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(38, 34, 27, 0.45);
+  font: 400 0.86rem var(--m);
+}
+/* Zitat nach einem Geist */
+.quote {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 1.5s ease,
+    visibility 0s 1.5s;
+  background: radial-gradient(ellipse at 50% 46%, rgba(44, 6, 6, 0.72), rgba(8, 3, 4, 0.9) 58%, rgba(3, 2, 3, 0.95));
+}
+.quote.on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.5s ease,
+    visibility 0s;
+}
+.quote > div {
+  max-width: min(50rem, 82vw);
+  text-align: center;
+  font-family: var(--s);
+  text-shadow: 0 0 1.4rem rgba(120, 12, 8, 0.55);
+}
+.quote p {
+  opacity: 0;
+}
+.quote.on p {
+  animation: qin 2.4s ease 0.35s forwards;
+}
+.quote.on .tr {
+  animation-delay: 1.3s;
+}
+.quote.on .by {
+  animation-delay: 1.9s;
+}
+@keyframes qin {
+  from {
+    opacity: 0;
+    letter-spacing: 0.035em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0;
+  }
+}
+.quote .q {
+  font-size: 2.35rem;
+  line-height: 1.36;
+  color: #d9b9a2;
+}
+.quote .tr {
+  margin-top: 1.1rem;
+  font-size: 1.12rem;
+  line-height: 1.45;
+  color: #a08f82;
+}
+.quote .by {
+  margin-top: 1.7rem;
+  font-size: 1rem;
+  color: #a8443a;
+}
 /* Ende/Pause */
 .end {
   background: #050608;

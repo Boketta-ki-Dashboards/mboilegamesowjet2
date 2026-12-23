@@ -13,7 +13,7 @@ import { loadFonts } from './render/atlas';
 import { GameView, INTRO_TIME } from './render/gameview';
 import { Pipeline } from './render/pipeline';
 import { QUALITY, type Quality, type QualityName } from './render/quality';
-import { lang, setLang, t } from './i18n/strings';
+import { lang, setLang, STR, t } from './i18n/strings';
 import { Hud } from './ui/hud';
 import { Screens } from './ui/screens';
 import { h, moveFocus, set } from './ui/dom';
@@ -266,7 +266,8 @@ export class App {
     shake: number;
     glitch: number;
     scare: number;
-    grain: boolean;
+    grain: number;
+    calm: boolean;
     vignette: boolean;
     bloom: boolean;
     retro: boolean;
@@ -275,11 +276,12 @@ export class App {
     const s = this.settings;
     return {
       fov: s.fov,
-      headBob: s.headBob,
-      shake: s.shake,
-      glitch: s.glitch,
+      headBob: s.headBob * (s.calmCam ? 0.25 : 1),
+      shake: s.shake * (s.calmCam ? 0.2 : 1),
+      glitch: s.glitch * (s.calmFlash ? 0.4 : 1),
+      calm: s.calmFlash,
       scare: s.softHorror ? Math.min(s.scare, 0.6) : s.scare,
-      grain: s.grain,
+      grain: s.grain ? s.grainAmt : 0,
       vignette: s.vignette,
       bloom: s.bloom,
       retro: s.retro,
@@ -555,11 +557,32 @@ export class App {
       H.el.classList.add('off');
       this.input.rumble(1, 700);
     });
+    b.on('quote', (e) => H.quote(e.i));
+    b.on('ghost', (e) => {
+      if (e.e === 'hit') {
+        // Nichts darf den Blick verdecken oder nach dem Schreck offen stehen bleiben
+        H.toggleMap(false);
+        H.toggleInventory(false);
+        this.input.rumble(1, 420);
+      } else if (e.e === 'gone' && s.daze > 0 && !this.save.data.warnedGhost) {
+        // Nur beim allerersten Mal: ein Satz, wie man ihr entkommt
+        this.save.data.warnedGhost = true;
+        this.save.write();
+        setTimeout(() => this.session === s && H.caption(t('hint.ghost'), 5), 7200);
+      }
+    });
+    b.on('say', (e) => {
+      if (e.id !== 'static') H.spoken('say.' + e.id, STR[`say.${e.id}`][2]);
+    });
     b.on('gameover', () => this.gameOver());
     b.on('complete', () => this.complete());
     b.on('stun', () => this.input.rumble(0.6, 160));
     b.on('enemy', (e) => {
-      if (e.e === 'chase') this.input.rumble(0.5, 220);
+      if (e.e === 'chase') {
+        this.input.rumble(0.5, 220);
+        // Beginnt eine Jagd, verschwinden die Taschen von selbst; die Karte bleibt, wo der Spieler sie haben will
+        H.toggleInventory(false);
+      }
     });
   }
   private voice(clip: string, id: string): void {

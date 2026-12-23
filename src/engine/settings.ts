@@ -14,6 +14,7 @@ export interface Settings {
   quality: 'auto' | QualityName;
   scale: number;
   grain: boolean;
+  /** Staerke des Filmkorns */ grainAmt: number;
   vignette: boolean;
   bloom: boolean;
   retro: boolean;
@@ -25,6 +26,7 @@ export interface Settings {
   music: number;
   ambient: number;
   voice: number;
+  /** Alles, was von Miliz und Geist kommt */ enemy: number;
   scareVol: number;
   dynamic: boolean;
   subtitles: boolean;
@@ -43,6 +45,8 @@ export interface Settings {
   scare: number;
   bigText: boolean;
   reducedMotion: boolean;
+  /** Weniger Lichtblitze */ calmFlash: boolean;
+  /** Weniger Kamerabewegung */ calmCam: boolean;
 }
 export const DEFAULT_KEYS: Record<Action, string> = {
   forward: 'KeyW',
@@ -69,6 +73,7 @@ export const DEFAULTS: Settings = {
   quality: 'auto',
   scale: 1,
   grain: true,
+  grainAmt: 1,
   vignette: true,
   bloom: true,
   retro: false,
@@ -80,6 +85,7 @@ export const DEFAULTS: Settings = {
   music: 0.8,
   ambient: 0.9,
   voice: 1,
+  enemy: 1,
   scareVol: 1,
   dynamic: true,
   subtitles: true,
@@ -98,13 +104,15 @@ export const DEFAULTS: Settings = {
   scare: 1,
   bigText: false,
   reducedMotion: false,
+  calmFlash: false,
+  calmCam: false,
 };
 export const GROUPS = {
   gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp'],
-  graphics: ['quality', 'scale', 'grain', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
-  audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'scareVol', 'dynamic', 'softHorror'],
+  graphics: ['quality', 'scale', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
+  audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'enemy', 'scareVol', 'dynamic', 'softHorror'],
   controls: ['sens', 'padSens', 'deadzone', 'invertY', 'vibration', 'touch', 'keys'],
-  access: ['headBob', 'shake', 'fov', 'glitch', 'scare', 'subtitles', 'bigText', 'reducedMotion'],
+  access: ['calmFlash', 'calmCam', 'headBob', 'shake', 'fov', 'glitch', 'scare', 'subtitles', 'bigText', 'reducedMotion'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 export type GroupName = keyof typeof GROUPS;
 export const RANGE: Partial<Record<keyof Settings, [number, number, number]>> = {
@@ -116,6 +124,8 @@ export const RANGE: Partial<Record<keyof Settings, [number, number, number]>> = 
   music: [0, 1, 0.05],
   ambient: [0, 1, 0.05],
   voice: [0, 1, 0.05],
+  enemy: [0.2, 1, 0.05],
+  grainAmt: [0.2, 1.6, 0.1],
   scareVol: [0.2, 1, 0.1],
   sens: [0.2, 3, 0.1],
   padSens: [0.2, 3, 0.1],
