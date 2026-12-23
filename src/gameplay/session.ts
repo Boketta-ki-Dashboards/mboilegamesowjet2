@@ -3,7 +3,7 @@ import { clamp, damp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
-import { Militia, type PlayerView } from '../enemies/militia';
+import { BODY, Militia, type PlayerView } from '../enemies/militia';
 import { Player, stepNoise } from '../player/player';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
@@ -32,6 +32,8 @@ export const NO_INPUT: InputFrame = {
   light: false,
   stun: false,
 };
+/** Inszenierung des toedlichen Zugriffs. Genau eine je Tod. */
+export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
   kind: 'poster' | 'locker' | 'door' | 'battery';
@@ -55,13 +57,14 @@ export interface SessionEvents {
   step: { surface: Surface; sprint: boolean; crouch: boolean };
   enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
   enemy: { e: string; x: number; y: number; z: number };
-  look: { k: number };
+  /** Neuer Sichtkontakt mit der Miliz: first = zum ersten Mal, turn = beim Umdrehen, close = sehr nah, again = wieder entdeckt. */
+  look: { k: number; kind: 'first' | 'turn' | 'close' | 'again' };
   locker: { id: number; phase: 'enter' | 'in' | 'exit' };
   door: { id: number; open: boolean; by: 'player' | 'enemy' };
   doorLocked: object;
   battery: { id: number };
   fx: { fx: Fx; x: number; y: number; z: number };
-  capture: { kind: 'touch' | 'locker' };
+  capture: { kind: 'touch' | 'locker'; variant: CaptureVariant };
   gameover: object;
   complete: object;
 }
@@ -103,15 +106,21 @@ export class GameSession {
   canSee = false;
   captureT = 0;
   captureKind: 'touch' | 'locker' = 'touch';
+  captureVariant: CaptureVariant = 'front';
   stuns = 0;
   lampOut = 0;
   exitOpen = false;
+  /** Schrank, den die Miliz gerade durchsucht (leer). */ peek = { id: -1, t: 0 };
   private queue: { t: number; fx: Fx }[] = [];
   private fired = new Set<number>();
   private lampFx: LampFx[] = [];
   private dimmed = new Set<number>();
   private lookCd = 0;
-  private lookT = 0;
+  /** Sekunden ohne bzw. mit ununterbrochenem Sichtkontakt zur Miliz (Hysterese). */ private lookOff = 99;
+  private lookOn = 0;
+  private looks = 0;
+  private lookNear = false;
+  private turnRate = 0;
   private litCache = 1;
   private litT = 0;
   constructor(
@@ -139,6 +148,8 @@ export class GameSession {
         watch: b.watch,
         patrol: b.patrol,
         exit: b.exit,
+        lamps: b.lamps.filter((l) => l.kind === 'street'),
+        doors: b.doors.filter((q) => q.locked !== 'exit'),
         mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
         doorOpen: (i) => this.doorOn[i],
         doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen,
@@ -181,6 +192,9 @@ export class GameSession {
       hidden: this.hidden >= 0 && this.lockerPhase !== 'exit',
       lit: this.litCache,
       speed: p.speed,
+      vx: p.vx,
+      vz: p.vz,
+      zone: p.zone,
     };
   }
 
@@ -201,8 +215,9 @@ export class GameSession {
       b = this.level.b;
     this.light.update(dt);
     if (this.lampOut > 0) this.lampOut -= dt;
-    this.lookT += dt;
     this.lookCd = Math.max(0, this.lookCd - dt);
+    this.turnRate = damp(this.turnRate, Math.abs(i.lookX) / dt, 7, dt);
+    if (this.peek.t > 0) this.peek.t -= dt;
     // --- Spielerzustand: frei ODER im Schrank, nie beides
     if (this.hidden >= 0) this.lockerTick(dt, i);
     else {
@@ -226,7 +241,8 @@ export class GameSession {
     this.canSee = this.enemyVisible();
     this.enemy.update(dt, this.view(), this.canSee);
     if (this.state !== 'playing') return;
-    this.look();
+    this.separate();
+    this.look(dt);
     this.runFx();
     const E = this.enemy,
       d = E.dist(p),
@@ -395,6 +411,7 @@ export class GameSession {
       const t =
         (this.hidden === i &&
           ((this.lockerPhase === 'enter' && this.lockerT < 0.42) || (this.lockerPhase === 'exit' && this.lockerT > 0.0))) ||
+        (this.peek.id === i && this.peek.t > 0) ||
         (this.state === 'capture' && this.captureKind === 'locker' && this.enemy.lockerId === i)
           ? 1
           : 0;
@@ -548,16 +565,52 @@ export class GameSession {
     const c = this.level.b.col;
     return c.los(p.x, p.eye, p.z, E.x, E.y + 1.7, E.z) || c.los(p.x, p.eye, p.z, E.x, E.y + 1.1, E.z);
   }
-  private look(): void {
-    if (!this.canSee) return;
-    if (this.lookCd <= 0 && this.lookT > 9) {
-      this.lookCd = 9;
-      this.bus.emit('look', { k: clamp(1.2 - this.enemy.dist(this.player) / 40, 0.35, 1) });
+  /**
+   * Erkennt echte neue Sichtkontakte. Bis 0.9.0 war der Schreckton an 9 s ohne Sicht gebunden und blieb deshalb meist aus.
+   * Jetzt genuegen 1,1 s ohne Sicht; 0,07 s Bestaetigung und eine Sperre von 2,2 s verhindern Flattern an Kanten.
+   */
+  private look(dt: number): void {
+    if (!this.canSee) {
+      this.lookOn = 0;
+      this.lookOff += dt;
+      if (this.lookOff > 1.1) this.lookNear = false;
+      return;
     }
-    this.lookT = 0;
+    this.lookOn += dt;
+    const d = this.enemy.dist(this.player),
+      fresh = this.lookOff > 1.1,
+      near = d < 7 && !this.lookNear;
+    if (this.lookOn < 0.07 || (!fresh && !near)) return;
+    const turn = this.turnRate > 1.6;
+    this.lookOff = 0;
+    if (near) this.lookNear = true;
+    if (this.lookCd > (near ? 1.2 : 0)) return;
+    this.lookCd = 2.2;
+    const kind = this.looks++ === 0 ? 'first' : near ? 'close' : turn ? 'turn' : 'again';
+    this.bus.emit('look', { k: clamp(1.25 - d / 38 + (near ? 0.2 : 0), 0.35, 1.2), kind });
+  }
+  /** Zwei Koerper koennen nicht am selben Ort sein: der Spieler wird um die Figur herumgeschoben, nie hindurchgelassen. */
+  private separate(): void {
+    const E = this.enemy,
+      p = this.player;
+    if (!E.visible || this.hidden >= 0 || Math.abs(E.y - p.y) > 1.3) return;
+    const R = E.state === 'STUNNED' ? 0.5 : BODY + 0.3,
+      dx = p.x - E.x,
+      dz = p.z - E.z,
+      d = Math.hypot(dx, dz);
+    if (d >= R) return;
+    const nx = d > 1e-3 ? dx / d : Math.sin(E.yaw),
+      nz = d > 1e-3 ? dz / d : Math.cos(E.yaw),
+      c = this.level.b.col,
+      q = c.resolve(E.x + nx * R, E.z + nz * R, 0.3, p.y, p.height),
+      g = c.ground(q.x, q.z, p.y);
+    if (Math.abs(g.y - p.y) > 0.5 || Math.hypot(q.x - p.x, q.z - p.z) > R + 0.1) return;
+    p.x = q.x;
+    p.z = q.z;
+    p.y = g.y;
   }
   // ---------------------------------------------------------------- Ereignisse
-  private enemyEvent(e: string, q?: { kind?: 'touch' | 'locker' }): void {
+  private enemyEvent(e: string, q?: { kind?: 'touch' | 'locker'; id?: number }): void {
     const E = this.enemy;
     if (e === 'step') {
       this.bus.emit('enemyStep', { x: E.x, y: E.y, z: E.z, surface: this.level.b.col.ground(E.x, E.z, E.y).surface, run: E.speed > 2.8 });
@@ -568,13 +621,28 @@ export class GameSession {
       this.state = 'capture';
       this.captureT = 0;
       this.captureKind = q?.kind ?? 'touch';
+      this.captureVariant = this.variant();
       this.queue.length = 0;
       this.light.on = false;
       this.focus = null;
-      this.bus.emit('capture', { kind: this.captureKind });
+      this.bus.emit('capture', { kind: this.captureKind, variant: this.captureVariant });
       return;
     }
+    if (e === 'peek' && q?.id !== undefined) {
+      // Sitzt der Spieler unentdeckt darin, ruettelt er nur am Griff und geht weiter
+      if (q.id === this.hidden) e = 'rattle';
+      else this.peek = { id: q.id, t: 1.5 };
+    }
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
+  }
+  private variant(): CaptureVariant {
+    if (this.captureKind === 'locker') return 'locker';
+    const E = this.enemy,
+      p = this.player,
+      f = p.forward(),
+      k = ((E.x - p.x) * f[0] + (E.z - p.z) * f[2]) / (Math.max(0.01, E.dist(p)) * Math.max(0.01, Math.hypot(f[0], f[2])));
+    if (k < 0.1) return 'behind';
+    return p.zone > 0 && /подъезд/i.test(this.level.b.zones[p.zone].name) ? 'stairs' : 'front';
   }
   private runFx(): void {
     if (!this.queue.length) return;
