@@ -11,6 +11,7 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('Kapitel %i', (_n, entr
   it('besteht die Pruefung: Plakate an Waenden und erreichbar, Schraenke, Innenraeume, gesperrter Ausgang', () => {
     const r = validateLevel(L);
     expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
     expect(r.reach).toHaveLength(9);
     expect(r.interiors.length).toBeGreaterThanOrEqual(2);
     expect(r.stats.lockers).toBeGreaterThanOrEqual(6);

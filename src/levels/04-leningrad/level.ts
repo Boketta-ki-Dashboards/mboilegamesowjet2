@@ -640,7 +640,7 @@ export const level: LevelDef = {
       at(b, 24, -46),
       at(b, 48, -38),
       at(b, -46, -50),
-      at(b, 76, -20),
+      at(b, 76, -36),
       at(b, -76, -20),
       at(b, 60, 49),
     ];

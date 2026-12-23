@@ -302,6 +302,9 @@ export class Militia {
       const f = (-(x - p.x) * Math.sin(p.yaw) - (z - p.z) * Math.cos(p.yaw)) / d,
         los = w.col.los(x, y + 1.7, z, p.x, p.y + 1.5, p.z);
       if (los && f > 0.3) return;
+      // Nur Punkte, von denen aus die Figur auch weitergehen kann
+      const k = N.nearest(x, y, z, 1);
+      if (k < 0 || Math.abs(N.y[k] - y) > 0.6 || w.closed(k)) return;
       c.push({ x, y, z, s: bonus + (los === wantLos ? 3 : 0) + w.rng() * 1.5 - Math.abs(d - (min + max) / 2) / max });
     };
     for (const q of w.watch) test(q.x, q.y, q.z, 1.6);

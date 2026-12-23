@@ -10,11 +10,16 @@ declare global {
 /** Jede Seite meldet Konsolenfehler, Ausnahmen und fehlende Dateien; am Testende muss die Liste leer sein. */
 export const test = base.extend<{ problems: string[] }>({
   problems: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
       const p: string[] = [];
-      page.on('pageerror', (e) => p.push('Ausnahme: ' + e.message));
+      // WebKit meldet Downloads, die ein Neuladen der Seite abbricht, als Zugriffsfehler. Echte fehlende Dateien
+      // faengt weiterhin die Pruefung der Antwortcodes ab.
+      const aborted = (m: string): boolean => browserName === 'webkit' && /due to access control checks/.test(m);
+      page.on('pageerror', (e) => {
+        if (!aborted(e.message)) p.push('Ausnahme: ' + e.message);
+      });
       page.on('console', (m) => {
-        if (m.type() === 'error') p.push('Konsole: ' + m.text().slice(0, 300));
+        if (m.type() === 'error' && !aborted(m.text())) p.push('Konsole: ' + m.text().slice(0, 300));
       });
       page.on('response', (r) => {
         if (r.status() >= 400) p.push(`${r.status()} ${r.url()}`);

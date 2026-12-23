@@ -127,7 +127,7 @@ def chase(d):
     for i in range(n):
         q = int(i * b * SR); a = drum * (1 if i % 4 in (0, 3) else .55); m = min(len(a), len(y) - q); y[q:q + m] += a[:m, None] * .9; f = seq[(i // 4) % 8] * 2; s = cl((f, f * 1.0595, f * 2), .38, .005, .12); m = min(len(s), len(y) - q); y[q:q + m] += s[:m, None] * np.array([.34, .28]); h = int((i + .5) * b * SR); m = min(len(tk), max(0, len(y) - h)); y[h:h + m] += tk[:m, None] * np.array([.05, .11])
     pad = st2(lambda: filt(cl((329, 349, 493, 523), d, 1, 9e9) * slow(d, .6, .2, 1), 200, 2600)); return y + .22 * pad
-x = chase(12.8 + .5); n = int(12.8 * SR); p = int(PR * SR); y = norm(x[:n], .85); enc('mus_chase', np.concatenate([y[-p:], y, y[:p]]), '112k'); META['mus_chase'] = dict(loop=[PR, PR + 12.8])
+x = chase(12.8 + .5); n = int(12.8 * SR); p = int(PR * SR); y = norm(x[:n], .70); enc('mus_chase', np.concatenate([y[-p:], y, y[:p]]), '112k'); META['mus_chase'] = dict(loop=[PR, PR + 12.8])
 # --- «Вальс полярной ночи» (Komposition: Niklas Boketta, aus dem Originalspiel portiert)
 BEAT = .92; BAR = BEAT * 3; mf = lambda m: 440 * 2 ** ((m - 69) / 12)
 BASS = [45, 45, 50, 45, 41, 50, 40, 45, 45, 45, 50, 43]; FIFTH = [52, 52, 57, 52, 48, 57, 47, 52, 52, 52, 57, 50]

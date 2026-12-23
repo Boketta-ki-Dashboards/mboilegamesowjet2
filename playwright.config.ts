@@ -28,7 +28,17 @@ export default defineConfig({
     // Weitere Browser-Engines nur auf Anforderung: E2E_ENGINES=1 (eigener CI-Auftrag)
     ...(process.env.E2E_ENGINES
       ? [
-          { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 480, height: 300 }, locale: 'de-DE' } },
+          {
+            name: 'firefox',
+            use: {
+              ...devices['Desktop Firefox'],
+              viewport: { width: 480, height: 300 },
+              locale: 'de-DE',
+              // Ohne Bildschirm hat Firefox kein WebGL: im CI laeuft er sichtbar unter xvfb
+              headless: false,
+              launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+            },
+          },
           { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 480, height: 300 }, locale: 'de-DE' } },
         ]
       : []),
