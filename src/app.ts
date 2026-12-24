@@ -8,7 +8,7 @@ import { SaveStore } from './gameplay/save';
 import { Bot } from './gameplay/bot';
 import { LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
-import { Assets } from './render/assets';
+import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
 import { GameView, INTRO_TIME } from './render/gameview';
 import { Pipeline } from './render/pipeline';
@@ -98,7 +98,7 @@ export class App {
     setLang(this.settings.lang);
     this.audio = new AudioEngine(this.settings);
     this.input = new Input(canvas, this.settings);
-    this.still = h('div', { class: 'still', style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ch01.webp)` });
+    this.still = h('div', { class: 'still', style: `background-image:url(${BASE}ui/ch01.webp)` });
     ui.append(this.still);
     this.input.onNav = (n) => this.nav(n);
     this.input.onAction = (a) => {

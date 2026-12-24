@@ -80,10 +80,22 @@ export class NavGrid {
     else this.cells.set(K(ix, iz), [id]);
     return id;
   }
-  /** Begehbare Stufe: hinab bis 0,5 m; hinauf mit Reserve unter STEP_UP, weil der Schnee vor der Kante tiefer liegen kann. */
-  private step(y: number, n: number): boolean {
-    const d = this.y[n] - y;
-    return d < STEP_UP - 0.1 && d > -0.5;
+  /**
+   * Begehbare Stufe: hinab und sanft hinauf ohne weitere Pruefung. Steilere Verbindungen werden in kleinen Schritten so
+   * abgegangen, wie ein Koerper es taete: Treppen und Haenge gelingen, eine Podestkante aus tiefem Schnee nicht.
+   */
+  private step(i: number, n: number): boolean {
+    const d = this.y[n] - this.y[i];
+    if (d <= -0.5 || d >= 0.5) return false;
+    if (d < STEP_UP * 0.6) return true;
+    let y = this.y[i];
+    for (let k = 1; k <= 10; k++) {
+      const x = this.x[i] + ((this.x[n] - this.x[i]) * k) / 10,
+        z = this.z[i] + ((this.z[n] - this.z[i]) * k) / 10;
+      y = this.w.ground(x, z, y).y;
+      if (!this.w.clear(x, z, this.radius, y).ok) return false;
+    }
+    return Math.abs(y - this.y[n]) < 0.12;
   }
   private expand(i: number): void {
     const ix = Math.round(this.x[i] / this.cell),
@@ -92,14 +104,14 @@ export class NavGrid {
       o = i * 8;
     for (let k = 0; k < 4; k++) {
       const n = this.node(ix + DX[k], iz + DZ[k], y);
-      if (n >= 0 && this.step(y, n)) this.link[o + k] = n;
+      if (n >= 0 && this.step(i, n)) this.link[o + k] = n;
     }
     for (let k = 4; k < 8; k++) {
       const a = k - 4,
         b = (k - 3) % 4;
       if (this.link[o + a] < 0 || this.link[o + b] < 0) continue;
       const n = this.node(ix + DX[k], iz + DZ[k], y);
-      if (n >= 0 && this.step(y, n)) this.link[o + k] = n;
+      if (n >= 0 && this.step(i, n)) this.link[o + k] = n;
     }
   }
   nearest(x: number, y: number, z: number, max = 3): number {

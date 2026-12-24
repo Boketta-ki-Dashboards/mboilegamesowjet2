@@ -86,6 +86,10 @@ Jede Leveldatei beschreibt die Stadt einmal über den `WorldBuilder`. Daraus ent
 
 Beweisbilder: `node tools/evidence.mjs polar` stellt die Szenen zu 0.9.1 im laufenden Spiel nach.
 
+## Zwischenspeicher
+
+Skripte und Stile tragen eine Prüfsumme im Namen. Modelle, Texturen und Klänge liegen im Build unter `assets/a-<Prüfsumme>/`. Ändert sich eine Datei, ändert sich der Ordner, und kein Browser mischt alte Dateien mit neuem Code.
+
 ## Assets
 
 Alle Dateien unter `public/assets` sind optimierte Ergebnisse. Die Skripte dafür liegen nummeriert in `tools/asset-pipeline`. Zum Bauen und Spielen werden sie nicht gebraucht. Sie benötigen Blender 4.2 mit MPFB 2 und Python und wurden in der Cloud ausgeführt.

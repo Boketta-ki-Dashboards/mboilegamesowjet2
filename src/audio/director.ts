@@ -200,6 +200,11 @@ export class AudioDirector {
       }
     });
     b.on('horror', (e) => this.horror(e));
+    // Ein Bewohner ist im Haus verschwunden: man hoert nur noch die Tuer
+    b.on('civLeft', (e) => {
+      if (Math.hypot(e.x - P.x, e.z - P.z) < 34)
+        A.play('door_close_' + Math.floor(Math.random() * 3), { ...this.src(e.x, e.y + 1, e.z), gain: 1, ref: 4, limit: 1, id: 'civdoor' });
+    });
     b.on('capture', (e) => {
       A.stopLoops([], 0.08);
       A.hush(1, 0, 0.05);

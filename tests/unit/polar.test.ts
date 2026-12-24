@@ -309,6 +309,31 @@ describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
     expect(g, 'Geist').toBeGreaterThanOrEqual(0);
     expect(g, 'Geist').toBeLessThan(120);
   });
+  it('jede steile Verbindung des Wegenetzes laesst sich wirklich hinaufgehen', () => {
+    // Vorher plante das Netz Stufen, an denen Spieler und Miliz stehen blieben (Podest des Kulturhauses, Workuta)
+    const N = L.nav,
+      s = new GameSession(L, { quiet: true, seed: 1 }),
+      p = s.player,
+      steep: [number, number][] = [];
+    for (let i = 0; i < N.size; i++)
+      for (let k = 0; k < 4; k++) {
+        const m = N.link[i * 8 + k];
+        if (m >= 0 && N.y[m] - N.y[i] > 0.3 && N.door[i] < 0 && N.door[m] < 0) steep.push([i, m]);
+      }
+    const bad: string[] = [],
+      every = Math.max(1, Math.floor(steep.length / 60));
+    for (let q = 0; q < steep.length; q += every) {
+      const [i, m] = steep[q];
+      p.place(N.x[i], N.y[i], N.z[i], Math.atan2(-(N.x[m] - N.x[i]), -(N.z[m] - N.z[i])));
+      let ok = false;
+      for (let t = 0; t < 70 && !ok; t++) {
+        s.tick(DT, { ...NO_INPUT, mz: -1 });
+        ok = p.y > N.y[m] - 0.12;
+      }
+      if (!ok) bad.push(`${N.x[i]}, ${N.y[i].toFixed(2)}, ${N.z[i]} -> ${N.y[m].toFixed(2)}`);
+    }
+    expect(bad).toEqual([]);
+  });
   it('22: Bewohner blockieren weder Tueren noch Plakate und stecken in keiner Wand', () => {
     const s = new GameSession(L, { difficulty: 'easy', seed: 5 }),
       c = L.b.col;
