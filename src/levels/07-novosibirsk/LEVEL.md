@@ -10,11 +10,11 @@
 | Farben | Tiefes Nachtblau, weißer Schnee, Neonrot |
 | Wetter | klare Frostnacht |
 | Aufbau | Eine 24 m breite Magistrale teilt die Karte. Man quert sie offen oder durch die enge Unterführung. |
-| Besonderheit | Oben offen, unten eng. Zwei Wege über die Magistrale. |
+| Besonderheit | Die Menge. Geh mit den Pendlern, Lampe aus, nicht rennen: Dann übersieht er dich. Aber einer könnte dich verraten. |
 | Innenräume | Театр оперы и балета, Подземный переход, Библиотека, Дом 7, подъезд 2, Fernbuspassage, Дом 9, подъезд 1 |
 | Verstecke | 12 Schränke |
 | Ausgang | Zur Fernbuspassage im Südosten! |
-| Kürzester Weg über alle Plakate | 664 m |
+| Kürzester Weg über alle Plakate | 694 m |
 
 ## Plakate
 
@@ -28,7 +28,19 @@
 | 6 | Bushaltestelle an der Magistrale | außen |
 | 7 | Zweiter Wohnblock, erster Stock | innen |
 | 8 | Mauer des kleinen Parks | außen |
-| 9 | Fernbuspassage | innen |
+| 9 | Nordhaltestelle am Theaterplatz | außen |
+
+## Die Regel dieser Nacht
+
+**Die Menge.** Geh mit den Pendlern, Lampe aus, nicht rennen: Dann übersieht er dich. Aber einer könnte dich verraten.
+
+- **Mischas Rat:** „Wenn die Busse wechseln, geh mit. Allein nimmst du besser die Unterführung.“
+- **Zwei Wege hinaus:** А „Mit den Pendlern über den Platz“ (136 m ab Plakat 9), Б „Durch die Unterführung“ (216 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 41,8 s, Plakat 8: 12,5 s, Plakat 9: 27,8 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (5,8 s):** Er zeigt auf den offenen Einstieg. Lichter ziehen am Fenster vorbei.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 7`.
 
 ## Geschichte und Fiktion
 
@@ -48,6 +60,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 9 von 10 und auf „Standard“ in 9 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10, auf „Standard“ in 20 von 24 und auf „Albtraum“ in 6 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l07-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 7 karte.png`

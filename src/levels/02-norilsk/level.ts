@@ -441,11 +441,11 @@ export const level: LevelDef = {
     b.within(w.zone, () => {
       const g = w.f;
       for (const [x, z, q] of [
-        [-11, -4, 'cycA'],
-        [-11, 5, 'cycB'],
-        [0, 0, 'cycA'],
-        [11, -4, 'cycB'],
-        [11, 5, 'cycA'],
+        [-11, -4, ''],
+        [-11, 5, 'flick'],
+        [0, 0, ''],
+        [11, -4, 'flick'],
+        [11, 5, ''],
       ] as const)
         factoryLamp(b, g, x, 5.4, z, SODA, 18, q);
       for (const x of [-9, -3, 4, 10]) {
@@ -502,7 +502,7 @@ export const level: LevelDef = {
         const z = -14 + i * 7;
         b.box(g, 'metal', 0, 2.98, z, 0.3, 0.1, 0.3, { tint: [0.1, 0.1, 0.1] });
         b.box(g, 'glow', 0, 2.9, z, 0.18, 0.08, 0.18, { tint: SODA });
-        b.lamp(g, 0, 2.75, z, SODA, 6, 8, { group: i % 2 ? 'cycB' : 'cycA' });
+        b.lamp(g, 0, 2.75, z, SODA, 6, 8, { group: i % 2 ? 'flick' : '' });
       }
       for (const [y, r] of [
         [2.55, 0.22],
@@ -541,7 +541,7 @@ export const level: LevelDef = {
       gaps: [{ x0: -4.35, x1: -2.85, z0: 3.4, z1: 3.75, h: 2.15, door: 'steel' }],
     });
     b.sign(U.F, 'РАЗДЕВАЛКА', 'shop', 2, 2.9, 0.04, 2.8, 0.4);
-    b.lamp(U.F, -3.6, 2.7, 0.9, SODA, 8, 9, { group: 'cycB' });
+    b.lamp(U.F, -3.6, 2.7, 0.9, SODA, 8, 9, { group: 'flick' });
     b.within(U.zone, () => {
       const g = U.f;
       for (let i = 0; i < 4; i++) b.locker(g, -1.6 + i * 1.06, 0.12, -3.05, 0);
@@ -622,16 +622,16 @@ export const level: LevelDef = {
     lampRow(b, [-94, 38], [-40, 34], 3, 5, { group: '' });
     lampRow(b, [12, 0], [15, -88], 5, -5, { color: SODA });
     for (const [x, z, y, g] of [
-      [40, 8, 1, 'cycA'],
-      [52, -8, -1.5, 'cycB'],
-      [44, -24, 1.4, 'cycA'],
-      [53, -40, -1.4, 'cycB'],
-      [58, -62, -0.7, 'cycA'],
-      [76, -72, 0.4, 'cycB'],
-      [60, 18, 2.8, 'cycA'],
-      [84, 22, 2.8, 'cycB'],
-      [38, 46, 1.4, 'cycB'],
-      [30, -20, 0.4, 'cycB'],
+      [40, 8, 1, ''],
+      [52, -8, -1.5, 'flick'],
+      [44, -24, 1.4, ''],
+      [53, -40, -1.4, 'flick'],
+      [58, -62, -0.7, ''],
+      [76, -72, 0.4, 'flick'],
+      [60, 18, 2.8, ''],
+      [84, 22, 2.8, 'flick'],
+      [38, 46, 1.4, 'flick'],
+      [30, -20, 0.4, 'flick'],
     ] as const)
       lamps(b, [[x, z, y]], { kind: 0, color: SODA, group: g, int: 36, range: 21 });
     lamps(

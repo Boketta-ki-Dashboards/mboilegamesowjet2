@@ -10,11 +10,11 @@
 | Farben | Graugrün, Nebel, nasses Pflaster |
 | Wetter | Nebel |
 | Aufbau | Vier Ebenen (15, 10, 5, 0 m), eine Serpentine und fünf Treppen hinab zur Bucht. |
-| Besonderheit | Vier Ebenen. Pfeile an den Kartenmarken zeigen, ob das Ziel über oder unter dir liegt. |
+| Besonderheit | Höhen abschneiden. Er stellt sich unten an die Treppe. Sieh über die Brüstung, bevor du hinuntergehst. |
 | Innenräume | Oberer Hof, Aufgang 2, Служебный корпус, Treppenhof, Aufgang 1, Портовая контора |
 | Verstecke | 12 Schränke |
 | Ausgang | Hinunter zur Hafenausfahrt im Südwesten! |
-| Kürzester Weg über alle Plakate | 584 m |
+| Kürzester Weg über alle Plakate | 552 m |
 
 ## Plakate
 
@@ -28,7 +28,19 @@
 | 6 | Seitenwand der Lagerhalle | außen |
 | 7 | Treppenpodest mit Tafel | außen |
 | 8 | Serviceflur | innen |
-| 9 | Untere Hafenabfahrt | außen |
+| 9 | Tafel am Kai | außen |
+
+## Die Regel dieser Nacht
+
+**Höhen abschneiden.** Er stellt sich unten an die Treppe. Sieh über die Brüstung, bevor du hinuntergehst.
+
+- **Mischas Rat:** „Hinter Lager 7 führt ein Gang bis zum Tor. Über den Kai bist du schneller.“
+- **Zwei Wege hinaus:** А „Über den Kai: schnell, offen“ (50 m ab Plakat 9), Б „Hinter Lager 7: gedeckt“ (74 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 14,3 s, Plakat 8: 18,7 s, Plakat 9: 11,0 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (6 s):** Er nickt dir zu.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 9`.
 
 ## Geschichte und Fiktion
 
@@ -48,6 +60,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 8 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10, auf „Standard“ in 19 von 24 und auf „Albtraum“ in 3 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l09-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 9 karte.png`

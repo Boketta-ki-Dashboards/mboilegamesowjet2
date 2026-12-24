@@ -10,11 +10,11 @@
 | Farben | Graphit, Ofenorange, nasser Asphalt |
 | Wetter | Schneeregen |
 | Aufbau | Diagonale zwischen dem konstruktivistischen Arbeiterviertel (Nordwesten) und dem Werk (Südosten). |
-| Besonderheit | Metall trägt weit, Linoleum schweigt. Wähle, worauf du läufst. |
+| Besonderheit | Falscher Alarm. Die Werksglocke lockt ihn zu ihrem Eingang. Zweimal derselbe Trick, und er prüft erst die Abzweigung. |
 | Innenräume | Общежитие № 9, Хлебный магазин, Трамвайный павильон, Клуб завода, Литейный цех, Тепловой узел, Заводоуправление, Дом 6, подъезд 1 |
 | Verstecke | 12 Schränke |
 | Ausgang | Zum Werkstor im Osten! |
-| Kürzester Weg über alle Plakate | 704 m |
+| Kürzester Weg über alle Plakate | 752 m |
 
 ## Plakate
 
@@ -28,7 +28,19 @@
 | 6 | Straßenbahnwartehäuschen | außen |
 | 7 | Heizungsunterstand | außen |
 | 8 | Verwaltungsflur | innen |
-| 9 | Ausgangspforte | außen |
+| 9 | Tafel an der Straßenbahn | außen |
+
+## Die Regel dieser Nacht
+
+**Falscher Alarm.** Die Werksglocke lockt ihn zu ihrem Eingang. Zweimal derselbe Trick, und er prüft erst die Abzweigung.
+
+- **Mischas Rat:** „Lock ihn mit der Stempeluhr weg. Und lauf nicht über Metall.“
+- **Zwei Wege hinaus:** А „Werkstraße an der Bahn: schnell, laut“ (135 m ab Plakat 9), Б „Hinter der Verwaltung: leise“ (166 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 9,3 s, Plakat 8: 11,4 s, Plakat 9: 23,7 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (5,6 s):** Er schiebt das Tor zu.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 6`.
 
 ## Geschichte und Fiktion
 
@@ -48,6 +60,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 3 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 9 von 10, auf „Standard“ in 15 von 24 und auf „Albtraum“ in 2 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l06-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 6 karte.png`

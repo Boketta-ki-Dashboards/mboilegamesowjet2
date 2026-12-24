@@ -19,7 +19,7 @@ const away = (s: GameSession, sec: number): void => {
   s.enemy.grace = sec;
 };
 export const PROBES: Probe[] = [
-  { id: 'tor4', level: 2, posters: 8, at: { x: 58, z: -34, yaw: 0.35 }, seed: 5, setup: (s) => away(s, 14) },
+  { id: 'tor4', level: 2, posters: 8, at: { x: 58, z: -34, yaw: -0.8 }, seed: 5, setup: (s) => away(s, 20) },
   { id: 'licht', level: 5, posters: 8, at: { x: -16, z: -34, yaw: -0.15 }, seed: 3, setup: (s) => away(s, 12) },
   {
     id: 'pendler',

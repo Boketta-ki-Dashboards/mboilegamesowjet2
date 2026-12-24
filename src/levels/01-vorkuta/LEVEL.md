@@ -10,11 +10,11 @@
 | Farben | Kaltes Blau, warme Fenster, Rot nur als Zeichen |
 | Wetter | Schneefall |
 | Aufbau | Süden: Wohnhof mit Startblock. Mitte: Platz mit Obelisk. Norden: Kulturhaus der Bergleute. Nordwesten: Schachtgasse. Nordosten: Busterminal. |
-| Besonderheit | Folge der Karte [M]. Drei Plakate zuerst. |
+| Besonderheit | Spuren im Schnee. Rennst du durch frischen Schnee, bleiben tiefe Spuren. Langsame Schritte verwehen bald. Auf Asphalt findet er keine. |
 | Innenräume | Дом 12, подъезд 2, Дом 14, подъезд 1, Дворницкая, Milchladen, Дворец культуры, Busterminal |
 | Verstecke | 13 Schränke, einer davon hinter der Theke des Milchladens |
 | Ausgang | Zum Busterminal im Nordosten! |
-| Kürzester Weg über alle Plakate | 1008 m |
+| Kürzester Weg über alle Plakate | 959 m |
 
 ## Plakate
 
@@ -28,7 +28,19 @@
 | 6 | Rückseite der Werksanzeige | außen |
 | 7 | Durchgang unter der Wärmetrasse | außen |
 | 8 | Hausmeisterkammer, Rückwand | innen |
-| 9 | Wartehalle Busterminal | innen |
+| 9 | Fahrplantafel an der Auffahrt | außen |
+
+## Die Regel dieser Nacht
+
+**Spuren im Schnee.** Rennst du durch frischen Schnee, bleiben tiefe Spuren. Langsame Schritte verwehen bald. Auf Asphalt findet er keine.
+
+- **Mischas Rat:** „Zwischen den Bussen sieht er dich nicht. Über den Vorplatz bist du schneller.“
+- **Zwei Wege hinaus:** А „Vorplatz: kurz und hell“ (54 m ab Plakat 9), Б „Zwischen den Bussen: gedeckt“ (91 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 37,9 s, Plakat 8: 35,1 s, Plakat 9: 11,2 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (6 s):** Er winkt.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 1`.
 
 ## Geschichte und Fiktion
 
@@ -48,6 +60,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 8 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10, auf „Standard“ in 16 von 24 und auf „Albtraum“ in 4 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l01-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 1 karte.png`

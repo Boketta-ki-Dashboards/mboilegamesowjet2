@@ -60,9 +60,9 @@ export const level: LevelDef = {
   city: { de: 'Wladiwostok', en: 'Vladivostok', ru: 'Владивосток' },
   title: { de: 'Der Nebel über der Bucht', en: 'The Fog over the Bay', ru: 'Туман над бухтой' },
   mechanicText: {
-    de: 'Vier Ebenen. Pfeile an den Kartenmarken zeigen, ob das Ziel über oder unter dir liegt.',
-    en: 'Four levels. Arrows beside map marks show whether a target is above or below you.',
-    ru: 'Четыре уровня. Стрелки у отметок показывают, выше или ниже цель.',
+    de: 'Vier Ebenen. Von oben siehst du, an welcher Treppe er wartet.',
+    en: 'Four levels. From above you can see which stairs he is watching.',
+    ru: 'Четыре уровня. Сверху видно, у какой лестницы он ждёт.',
   },
   intro: {
     de: 'Der Nebel kam die Treppe herauf und wartete an jeder Stufe.',

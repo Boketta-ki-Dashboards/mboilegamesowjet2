@@ -10,7 +10,7 @@
 | Farben | Dunkelrot, Gold, Rauch |
 | Wetter | Schneefall |
 | Aufbau | Wohnhof, Boulevard, Denkmalplatz, Metro, Lichtspielhaus und Archiv. Nach dem neunten Plakat führt die Flucht durch die Rückseite des Archivs. |
-| Besonderheit | Einundachtzig hängen wieder. Neun fehlen. Das Archiv ist geöffnet. |
+| Besonderheit | Archiv und Wachplan. Das Telefon im Vorraum ruft ihn weg. Und im Büro hängt der Wachplan. |
 | Innenräume | Дом 5, подъезд 2, Вестибюль метро, Подземный переход, Государственный архив, Кинотеатр «Заря» |
 | Verstecke | 16 Schränke |
 | Ausgang | Hinter dem Aktenraum! Durch den Lichthof hinaus! |
@@ -30,6 +30,18 @@
 | 8 | Aktenraum | innen |
 | 9 | Die letzte Archivwand | innen |
 
+## Die Regel dieser Nacht
+
+**Archiv und Wachplan.** Das Telefon im Vorraum ruft ihn weg. Und im Büro hängt der Wachplan.
+
+- **Mischas Rat:** „Durch den Hof ist es kurz, aber da wandert das Licht. Die Registratur ist der Umweg.“
+- **Zwei Wege hinaus:** А „Durch den Hof: kurz, im Licht“ (74 m ab Plakat 9), Б „Durch die Registratur: Umweg“ (99 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 20,6 s, Plakat 8: 25,9 s, Plakat 9: 15,3 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (7 s):** Er nickt dir zu.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 10`.
+
 ## Geschichte und Fiktion
 
 **Belegt:**
@@ -47,6 +59,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 9 von 10 und auf „Standard“ in 8 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10, auf „Standard“ in 21 von 24 und auf „Albtraum“ in 1 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l10-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 10 karte.png`

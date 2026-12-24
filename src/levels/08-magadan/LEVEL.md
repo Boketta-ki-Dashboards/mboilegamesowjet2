@@ -10,11 +10,11 @@
 | Farben | Violettgrau, Bernsteinlicht, Tannengrün |
 | Wetter | Schneesturm |
 | Aufbau | Der Hang steigt von der Bucht im Westen auf 11 m im Osten. Eine gewundene Hauptstraße, Inseln aus Lampenlicht. |
-| Besonderheit | Von Laterne zu Laterne. Kündigt sich eine Böe an, flackert das Licht. |
+| Besonderheit | Lampenausfall. Wo der Schnee aufwirbelt, geht gleich das Licht aus. Dann sieht er schlecht, aber er horcht. |
 | Innenräume | Депо, Контора склада № 9, Дом культуры «Горняк», Hanghaus 11, Ausfahrtsstation |
 | Verstecke | 9 Schränke |
 | Ausgang | Zur Ausfahrtsstation oben im Nordosten! |
-| Kürzester Weg über alle Plakate | 826 m |
+| Kürzester Weg über alle Plakate | 772 m |
 
 ## Plakate
 
@@ -28,7 +28,19 @@
 | 6 | Windschutzzaun mit Tafel | außen |
 | 7 | Blockflur im Hanghaus | innen |
 | 8 | Kleines Lagerbüro | innen |
-| 9 | Ausfahrtsstation | innen |
+| 9 | Sturmtafel an der Kurve | außen |
+
+## Die Regel dieser Nacht
+
+**Lampenausfall.** Wo der Schnee aufwirbelt, geht gleich das Licht aus. Dann sieht er schlecht, aber er horcht.
+
+- **Mischas Rat:** „Folg dem Handlauf mit den roten Marken. Den findest du auch im Dunkeln.“
+- **Zwei Wege hinaus:** А „Die Straße hinauf: kurz, Laternen“ (57 m ab Plakat 9), Б „Am Handlauf: länger, dunkel“ (107 m ab Plakat 9).
+- **Freier Sprint vom letzten Fund bis ins Freie:** Plakat 7: 39,7 s, Plakat 8: 33,9 s, Plakat 9: 12,1 s.
+- **Varianten je Startwert:** 2, mit eigener Runde der Miliz und eigenen Zeugen.
+- **Schlussbild (6 s):** Er hebt die Laterne.
+
+Einstellungen: `night.ts`. Prüfung: `npx tsx tools/night-check.ts 8`.
 
 ## Geschichte und Fiktion
 
@@ -39,7 +51,7 @@
 
 **Nur stilistisch angelehnt:** Hangstadt an der Bucht, Goldbergbau als Thema.
 
-**Erfunden:** Die Laternenregel, Straßenverlauf und Denkmal.
+**Erfunden:** Die Lampengruppen im Wind, Straßenverlauf und Denkmal.
 
 Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
@@ -49,6 +61,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 9 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 9 von 10, auf „Standard“ in 21 von 24 und auf „Albtraum“ in 6 von 10 Läufen (Version 0.10.0). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l08-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 8 karte.png`

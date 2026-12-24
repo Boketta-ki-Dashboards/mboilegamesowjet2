@@ -44,9 +44,9 @@ export const level: LevelDef = {
   city: { de: 'Nowosibirsk', en: 'Novosibirsk', ru: 'Новосибирск' },
   title: { de: 'Die stille Magistrale', en: 'The Silent Avenue', ru: 'Тихая магистраль' },
   mechanicText: {
-    de: 'Oben offen, unten eng. Zwei Wege über die Magistrale.',
-    en: 'Open above, narrow below. Two ways across the avenue.',
-    ru: 'Сверху открыто, внизу тесно. Два пути через магистраль.',
+    de: 'Wechseln die Busse, kannst du in der Menge verschwinden.',
+    en: 'When the buses change you can vanish in the crowd.',
+    ru: 'Когда люди пересаживаются, можно затеряться в толпе.',
   },
   intro: {
     de: 'Der Vorhang war gefallen. Im Saal saß noch jemand.',

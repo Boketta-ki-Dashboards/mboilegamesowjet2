@@ -41,9 +41,9 @@ export const level: LevelDef = {
   city: { de: 'Wolgograd', en: 'Volgograd', ru: 'Волгоград' },
   title: { de: 'Das Denkmal im Dunst', en: 'The Monument in the Haze', ru: 'Монумент во мгле' },
   mechanicText: {
-    de: 'Offene Achsen machen dich sichtbar. Bleib bei Bäumen, Mauern und Höfen.',
-    en: 'Open avenues expose you. Keep to trees, walls and yards.',
-    ru: 'Открытые проспекты делают вас заметным. Держитесь деревьев, стен и дворов.',
+    de: 'Ein Licht wandert über den Platz. Warte, bis es vorbei ist.',
+    en: 'A light moves across the square. Wait until it has passed.',
+    ru: 'По площади ползёт луч. Подожди, пока он пройдёт.',
   },
   intro: {
     de: 'Eine einzige Laterne brannte auf dem Platz. Ich hatte sie nicht angezündet.',

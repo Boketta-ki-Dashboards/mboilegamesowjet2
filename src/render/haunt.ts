@@ -664,7 +664,7 @@ export class HauntView {
         if (!q) continue;
         q.id = c.id;
         q.walked = c.walked;
-        q.c.tint(c.tint, c.kind === 'clerk');
+        q.c.tint(c.tint, c.kind === 'clerk', q.name === 'worker');
         q.c.root.scale.setScalar(c.size);
         q.broom.visible = c.kind === 'janitor' && q.name === 'worker' && c.role === 'resident';
         q.bag.visible = c.bag && !q.broom.visible && q.name !== 'woman';

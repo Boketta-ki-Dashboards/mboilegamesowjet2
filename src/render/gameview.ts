@@ -8,6 +8,7 @@ import { Character, MilitiaView, PlayerBody } from './characters';
 import { LevelView } from './levelview';
 import { HauntView } from './haunt';
 import { RuleView } from './effects';
+import { trackLife } from '../gameplay/rules';
 import type { Pipeline } from './pipeline';
 import { radial } from './atlas';
 import { SAFE } from './glsl';
@@ -220,7 +221,7 @@ export class GameView {
     });
     s.bus.on('step', (e) => {
       this.left = !this.left;
-      if (e.surface === 'snow') this.level.footprint(s.player.x, s.player.y, s.player.z, s.player.yaw, this.left);
+      if (e.surface === 'snow') this.level.footprint(s.player.x, s.player.y, s.player.z, s.player.yaw, this.left, trackLife(s.player));
     });
     s.bus.on('enemyStep', (e) => {
       this.left = !this.left;

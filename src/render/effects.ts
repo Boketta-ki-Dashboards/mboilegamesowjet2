@@ -242,7 +242,7 @@ export class RuleView {
         v.k = damp(v.k, v.open, 5, dt);
         // Steht man im Kegel, waere jede Flaeche darin ein Schleier vor den Augen: dann traegt nur der Boden das Licht
         const axis = Math.hypot(q.x - p.x, q.z - p.z);
-        v.mat.uniforms.k.value = (0.35 + 0.65 * v.k) * 0.27 * (0.12 + 0.88 * smooth(q.r * 0.7, q.r * 1.9, axis));
+        v.mat.uniforms.k.value = (0.35 + 0.65 * v.k) * 0.19 * (0.12 + 0.88 * smooth(q.r * 0.7, q.r * 1.9, axis));
         v.dm.opacity = v.k * 0.26;
         v.disc.position.set(q.x, y + 0.05, q.z);
         v.disc.scale.setScalar(q.r * 1.12);

@@ -3,7 +3,7 @@ import { arena, arenaWith, buildArena, facePoster, have, lookAt, setEnemy } from
 import { DT, idle, press } from '../helpers/run';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
 import { compose, MOMENTS, type NightDef } from '../../src/gameplay/night';
-import { Archive, Crowd, Cutoff, Gusts, Horn, HORN, Prints, STEAM, Sweep, Valve } from '../../src/gameplay/rules';
+import { Archive, Crowd, Cutoff, Gusts, Horn, HORN, Prints, STEAM, Sweep, Valve, trackLife } from '../../src/gameplay/rules';
 import { GAZE, HIT_TIME, NOTICE_TIME } from '../../src/enemies/phantom';
 import { gain } from '../../src/gameplay/friend';
 import { ANSWER_TIME } from '../../src/gameplay/talk';
@@ -186,6 +186,10 @@ describe('Stadtregeln', () => {
     s.player.place(at[0], L.b.col.height(...at), at[1], -Math.PI / 2);
     run(s, 4, () => false, { mz: -1 });
     expect(R.tracks.length).toBeGreaterThan(5);
+    // Gegangen: flache Abdruecke. Gerannt: tiefe, die mehr als doppelt so lange lesbar bleiben
+    expect(R.tracks[0].life).toBe(20);
+    expect(trackLife({ sprinting: true, crouch: 0 })).toBe(48);
+    expect(trackLife({ sprinting: false, crouch: 1 })).toBeLessThan(20);
     const first = R.tracks[0],
       last = R.tracks[R.tracks.length - 1];
     // Der Spieler ist laengst weg, die Spur bleibt

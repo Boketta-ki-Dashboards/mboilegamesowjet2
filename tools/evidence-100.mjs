@@ -14,6 +14,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({
     viewport: { width, height },
+    deviceScaleFactor: Number(process.env.DPR ?? 1),
     locale: 'de-DE',
     hasTouch: !!process.env.TOUCH,
     isMobile: !!process.env.TOUCH,
@@ -40,6 +41,7 @@ await page.evaluate((t) => {
   window.__game.freeze(true);
   if (t) window.document.body.classList.add('tch');
 }, !!process.env.TOUCH);
+page.setDefaultTimeout(120000);
 let level = 0;
 for (const [name, sc] of Object.entries(SCENES)) {
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
@@ -51,9 +53,12 @@ for (const [name, sc] of Object.entries(SCENES)) {
     level = sc.level;
   }
   const r = await stage(page, sc);
+  // Ergebnis- und Schlussseiten liegen ueber dem Spiel: danach das Kapitel frisch starten
+  if (/^[lz]-/.test(name)) level = 0;
   if (r !== undefined && r !== null) console.log(name, JSON.stringify(r));
   await page.waitForTimeout(300);
-  await sharp(await page.screenshot())
+  await sharp(await page.screenshot({ timeout: 120000 }))
+    .resize({ width: Math.min(1920, width * Number(process.env.DPR ?? 1)) })
     .jpeg({ quality: 82, mozjpeg: true })
     .toFile(`${out}/${prefix}${name}.jpg`);
   console.log(name);

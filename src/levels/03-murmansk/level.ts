@@ -61,9 +61,9 @@ export const level: LevelDef = {
   city: { de: 'Murmansk', en: 'Murmansk', ru: 'Мурманск' },
   title: { de: 'Das Hafenlicht', en: 'The Harbour Light', ru: 'Портовый огонь' },
   mechanicText: {
-    de: 'Treppen und Rampen verbinden drei Ebenen. Wer oben steht, sieht mehr. Er auch.',
-    en: 'Stairs and ramps join three levels. Whoever stands above sees more. So does he.',
-    ru: 'Лестницы и спуски соединяют три уровня. Кто выше — видит больше. Он тоже.',
+    de: 'Vor dem Horn blinkt ein Hafenlicht. Solange es tönt, hört er dich kaum.',
+    en: 'A harbour light blinks before the horn. While it sounds he can barely hear you.',
+    ru: 'Перед гудком мигает портовый огонь. Пока гудит, он почти не слышит тебя.',
   },
   intro: {
     de: 'Der Leuchtturm antwortete. Es war nicht unsere Stimme.',

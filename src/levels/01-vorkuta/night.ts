@@ -4,9 +4,9 @@ import type { NightDef } from '../../gameplay/night';
 export const night: NightDef = {
   rule: 'prints',
   learn: {
-    de: 'Im frischen Schnee bleibt deine Spur eine Weile stehen. Auf Asphalt und geräumten Wegen verliert er sie.',
-    en: 'Fresh snow keeps your tracks for a while. On asphalt and cleared paths he loses them.',
-    ru: 'На свежем снегу следы какое-то время видны. На асфальте и расчищенных дорожках он их теряет.',
+    de: 'Rennst du durch frischen Schnee, bleiben tiefe Spuren. Langsame Schritte verwehen bald. Auf Asphalt findet er keine.',
+    en: 'Running through fresh snow leaves deep tracks. Slow steps soon blow away. On asphalt he finds none.',
+    ru: 'Бежишь по свежему снегу — остаются глубокие следы. Медленные шаги скоро заметёт. На асфальте следов нет.',
   },
   friend: { x: 67.2, z: -77.4, yaw: 0.5 },
   tip: {

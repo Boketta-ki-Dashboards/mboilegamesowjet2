@@ -35,9 +35,9 @@ export const level: LevelDef = {
   city: { de: 'Leningrad', en: 'Leningrad', ru: 'Ленинград' },
   title: { de: 'Das Echo der Fassaden', en: 'The Echo of the Façades', ru: 'Эхо фасадов' },
   mechanicText: {
-    de: 'In den Höfen hallt jeder Schritt. Höre, welche nicht deine sind.',
-    en: 'Every step echoes in the yards. Listen for the ones that are not yours.',
-    ru: 'Во дворах отдаётся каждый шаг. Слушайте, какие из них не ваши.',
+    de: 'Zwei Brücken, viele Höfe. Sieh hin, welche Brücke er nimmt.',
+    en: 'Two bridges, many courtyards. Watch which bridge he takes.',
+    ru: 'Два моста, много дворов. Смотри, какой мост он займёт.',
   },
   intro: {
     de: 'Ich wohnte hier einmal. Hof neun. Oder ich werde es noch.',

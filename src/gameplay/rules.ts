@@ -41,7 +41,10 @@ export interface RuleSign {
   v: number;
   good: boolean;
 }
-export const TRACK_LIFE = 48;
+/** Wie lange ein Abdruck lesbar bleibt: Rennen tritt tief ein, Gehen flach, geduckt kaum. */
+export const TRACK = { run: 48, walk: 20, crouch: 11 };
+export const trackLife = (p: { sprinting: boolean; crouch: number }): number =>
+  p.sprinting ? TRACK.run : p.crouch > 0.5 ? TRACK.crouch : TRACK.walk;
 export const HORN = { period: 38, warn: 3.2, dur: 6.5, noise: 0.22 };
 export const STEAM = { dur: 15, r: 6.2, cool: 26 };
 export const GUST = { period: 34, sign: 4.5, dur: 10 };
@@ -117,7 +120,7 @@ export class CityRule {
 
 /** 01 Workuta: Im frischen Schnee bleibt eine Spur. Findet er sie, folgt er dem letzten sichtbaren Abschnitt. */
 export class Prints extends CityRule {
-  tracks: { x: number; y: number; z: number; t: number }[] = [];
+  tracks: { x: number; y: number; z: number; t: number; life: number }[] = [];
   private at = -1;
   private scan = 0;
   private given = -1;
@@ -133,7 +136,7 @@ export class Prints extends CityRule {
   step(s: Surface): void {
     const p = this.h.player;
     if (s !== 'snow' || p.zone > 0 || !this.fresh(p.x, p.z)) return;
-    this.tracks.push({ x: p.x, y: p.y, z: p.z, t: this.h.time });
+    this.tracks.push({ x: p.x, y: p.y, z: p.z, t: this.h.time, life: trackLife(p) });
     if (this.tracks.length > 90) {
       this.tracks.shift();
       this.at--;
@@ -144,7 +147,7 @@ export class Prints extends CityRule {
     super.update(dt);
     const { enemy: E, level: L, time } = this.h,
       T = this.tracks;
-    while (T.length && time - T[0].t > TRACK_LIFE) {
+    while (T.length && time - T[0].t > T[0].life) {
       T.shift();
       this.at--;
       this.given--;
@@ -159,7 +162,7 @@ export class Prints extends CityRule {
     for (let i = T.length - 1; i > Math.max(this.given, -1); i--) {
       const q = T[i],
         d = Math.hypot(q.x - E.x, q.z - E.z);
-      if (d < 7.5 && Math.abs(q.y - E.y) < 2 && L.b.col.los(E.x, E.y + 1.7, E.z, q.x, q.y + 0.15, q.z)) {
+      if (time - q.t < q.life && d < 7.5 && Math.abs(q.y - E.y) < 2 && L.b.col.los(E.x, E.y + 1.7, E.z, q.x, q.y + 0.15, q.z)) {
         k = i;
         break;
       }
@@ -183,7 +186,9 @@ export class Prints extends CityRule {
     const p = this.h.player,
       T = this.tracks,
       l = T[T.length - 1];
-    return p.speed > 0.8 && l && this.h.time - l.t < 1.4 ? { key: 'rule.prints', v: 1, good: false } : null;
+    return p.speed > 0.8 && l && this.h.time - l.t < 1.4
+      ? { key: l.life > TRACK.walk ? 'rule.prints' : 'rule.printsSoft', v: l.life / TRACK.run, good: l.life <= TRACK.walk }
+      : null;
   }
 }
 

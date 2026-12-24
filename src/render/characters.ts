@@ -11,6 +11,8 @@ import { angDiff, damp, smooth } from '../engine/math';
 export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha';
 /** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
 const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
+/** Wattejacken der Arbeiter: Blaugrau, Schiefer, Rostbraun. Kein Oliv, sonst haelt man sie aus der Naehe fuer Miliz. */
+const QUILTED = [0x6a86c0, 0x8c93ac, 0xb08a6a];
 export class Character {
   readonly root = new THREE.Group();
   readonly rig: Rig;
@@ -79,8 +81,9 @@ export class Character {
     for (const [k, m] of Object.entries(this.mats)) f(m, k);
   }
   /** Mantel und Hose einfaerben; Verkaeuferinnen tragen Weiss. */
-  tint(k: number, white = false): void {
-    const c = this.mats.cloth.color.set(white ? 0xd6d2c8 : COATS[Math.floor(k * COATS.length) % COATS.length]);
+  tint(k: number, white = false, work = false): void {
+    const L = work ? QUILTED : COATS,
+      c = this.mats.cloth.color.set(white ? 0xd6d2c8 : L[Math.floor(k * L.length) % L.length]);
     c.multiplyScalar(white ? 4.2 : 3.4 + ((k * 7) % 1) * 1.2);
   }
   shadows(v: boolean): void {

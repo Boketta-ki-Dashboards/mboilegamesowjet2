@@ -32,7 +32,7 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 | Stadt | Regel | Was dir hilft | Was dich verrät |
 | --- | --- | --- | --- |
-| Workuta | Spuren im Schnee | geräumte Wege, eine falsche Fährte legen | frische Abdrücke, 48 Sekunden lang |
+| Workuta | Spuren im Schnee | langsam gehen, geräumte Wege nutzen, eine falsche Fährte legen | wer rennt, hinterlässt tiefe Abdrücke, 48 Sekunden lang |
 | Norilsk | Dampfventil | 15 Sekunden Dampf nehmen beiden die Sicht | das Zischen lockt ihn an |
 | Murmansk | Schiffshorn | solange es tönt, hört er deine Schritte kaum | er sieht dich weiterhin gut |
 | Leningrad | Brücken | sieh nach, welche er nimmt, und geh durch den Hof | er schneidet dir den Weg ab |

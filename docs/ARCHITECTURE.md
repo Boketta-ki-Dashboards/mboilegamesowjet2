@@ -59,7 +59,7 @@ Bis 0.9.1 spielte jede Stadt nach demselben Plakat dieselbe Folge ab. Jetzt besc
 
 | Regel | Klasse | Städte |
 | --- | --- | --- |
-| Spuren, 48 s lesbar | `Prints` | Workuta |
+| Spuren: rennend 48 s, gehend 20 s, geduckt 11 s lesbar | `Prints` | Workuta |
 | Dampf, 15 s, 6,2 m | `Valve` | Norilsk |
 | Horn, alle 38 s für 6,5 s | `Horn` | Murmansk |
 | Engpässe abschneiden | `Cutoff` | Leningrad, Wladiwostok |

@@ -44,9 +44,9 @@ export const level: LevelDef = {
   city: { de: 'Swerdlowsk', en: 'Sverdlovsk', ru: 'Свердловск' },
   title: { de: 'Die zweite Schicht', en: 'The Second Shift', ru: 'Вторая смена' },
   mechanicText: {
-    de: 'Metall trägt weit, Linoleum schweigt. Wähle, worauf du läufst.',
-    en: 'Metal carries far, linoleum stays silent. Choose what you walk on.',
-    ru: 'Металл слышно далеко, линолеум молчит. Выбирайте, по чему идёте.',
+    de: 'Metall trägt weit, Linoleum schweigt. Eine Glocke kann ihn weglocken.',
+    en: 'Metal carries far, linoleum is silent. A bell can lure him away.',
+    ru: 'Металл гремит, линолеум молчит. Звонок может увести его.',
   },
   intro: {
     de: 'Im Wohnheim war mein Bett gemacht. Neunmal.',
@@ -97,7 +97,7 @@ export const level: LevelDef = {
     ],
   },
   terrain: { half: 92, drift: 0.16, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
-  mods: { hearing: 1.05, sight: 0.9 },
+  mods: { hearing: 0.98, sight: 0.86 },
   night,
   build(b) {
     const D = (u: number, v: number): [number, number] => [(u - v) * 0.7071, (-u - v) * 0.7071]; // u entlang der Diagonale nach NO, v nach NW

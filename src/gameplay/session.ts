@@ -972,24 +972,11 @@ export class GameSession {
     for (const f of this.lampFx)
       if (t >= f.t0 && t < f.t1 && f.set.has(k))
         v = f.kind === 'out' ? 0 : Math.sin(t * 31 + l.phase * 7) + Math.sin(t * 17.3 + l.phase * 3) > -0.4 ? 1 : 0.12;
-    if (l.group === 'cycA' || l.group === 'cycB') v *= this.cycle(l.group === 'cycA');
     if (l.group === 'flick') {
       // Alte Leuchte: meist ruhig, dann ein paar Sekunden Zucken
       if (Math.sin(t * 0.83 + l.phase) + Math.sin(t * 0.37 + 2) > 1.05) v *= Math.sin(t * 41) + Math.sin(t * 23) > -0.2 ? 1 : 0.18;
     }
     return this.rule.lamp(k, l.group, v);
-  }
-  /** Norilsk: deterministischer Lichtwechsel, 22 s je Phase, 3 s vorher akustisch angekuendigt. */
-  static readonly CYCLE = 22;
-  cycle(a: boolean): number {
-    const P = GameSession.CYCLE,
-      u = this.time % (2 * P),
-      on = u < P === a,
-      e = u % P;
-    return on ? clamp(e / 0.8, 0.08, 1) : clamp(1 - e / 0.8, 0.08, 1);
-  }
-  cycleWarning(): boolean {
-    return this.time % GameSession.CYCLE > GameSession.CYCLE - 3;
   }
   // ---------------------------------------------------------------- Wahrnehmung des Spielers
   private enemyVisible(): boolean {
