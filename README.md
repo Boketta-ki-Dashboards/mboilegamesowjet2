@@ -6,9 +6,9 @@ Ein sowjetisches 3D-Horrorspiel für den Browser. Spielkonzept: Niklas Boketta.
 
 ![Verfolgung im Wohnhof von Workuta](docs/evidence/l01-08-verfolgung.jpg)
 
-Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten beobachtet dich jemand. Ab dem dritten jagt er dich.
+Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten macht jemand seine Runde. Ab dem dritten jagt er dich. Und jede Stadt hat eine eigene Regel, die dir hilft und dich verrät.
 
-**Stand: Version 0.9.1 – The Polar Night Update.** Alle zehn Kapitel sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
+**Stand: Version 0.10.0 – Zehn Städte, zehn Nächte.** Alle zehn Kapitel sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
 
 ## Spielen
 
@@ -39,7 +39,10 @@ npm run dev
 | `npm run test:e2e` | Browser-Tests gegen den Build |
 | `npx tsx tools/level-map.ts 4 karte.png` | Level prüfen und Übersichtskarte zeichnen |
 | `npx tsx tools/bot-run.ts 4 10 normal` | Testspieler zehnmal durch Kapitel 4 schicken |
-| `node tools/evidence.mjs vorkuta` | Beweisbilder aufnehmen (braucht `npm run preview`) |
+| `npx tsx tools/night-check.ts` | Fluchtwege, Geräte und Mischas Platz in allen Städten prüfen |
+| `npx tsx tools/style-runs.ts 5` | Riskante und vorsichtige Spielweise vergleichen |
+| `node tools/voice/export.mjs` | Trockenlauf für Sprachaufnahmen: Zeilen und Zeichen zählen |
+| `node tools/evidence-100.mjs bilder v- c-wolgograd` | Beweisbilder aufnehmen (braucht `npm run preview`) |
 
 ## Dokumentation
 
@@ -47,6 +50,7 @@ npm run dev
 - [Architektur](docs/ARCHITECTURE.md)
 - [Audit des Originalspiels](docs/LEGACY_AUDIT.md)
 - [Asset-Register mit Lizenzen](docs/ASSET_LICENSES.md)
+- [Stimmen: Stand und Export](docs/STIMMEN.md)
 - [Fehlende Originaldateien](docs/MISSING_ASSETS.md)
 - Steckbrief je Stadt: `src/levels/<stadt>/LEVEL.md`
 - [Bilder aus dem Spiel](docs/evidence)

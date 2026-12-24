@@ -19,6 +19,25 @@ export const SCENES = {
     level: 6,
     run: `posters(3); const q = b.signs.find((o) => o.style === 'banner'); put(q.m[12] + q.m[8] * 11, q.m[14] + q.m[10] * 11); look(q.m[12], q.m[13] - 1.5, q.m[14]); draw(16);`,
   },
+  'k-geist-bemerkt': {
+    level: 1,
+    run: `posters(4); put(-30, 34, 0.4); ghost(8.5, -0.3, 'NOTICE', 0.9); draw(16); return s.ghost.state;`,
+  },
+  'k-geist-ansturm': { level: 1, run: `ghost(2.6, 0, 'RUSH', 0.5); draw(5); return s.ghost.state;` },
+  'k-geist-danach': {
+    level: 1,
+    run: `ghost(1.6, 0, 'RUSH', 0.6); sim(100); A.hud.toggleMap(true); show(1); return [s.daze, s.ghost.state];`,
+  },
+  'l-schein': {
+    level: 2,
+    run: `ending(0.99); A.outroT = 99; await new Promise((r) => setTimeout(r, 60)); A.showResult(); return A.state;`,
+  },
+  'l-epilog': { level: 10, run: `ending(0.99); A.showResult(); return A.state;` },
+  'm-regal-innen': {
+    level: 2,
+    fresh: true,
+    run: `posters(2); const q = b.props.find((o) => o.name === 'steel_frame_shelves_01'); put(q.m[12] + q.m[8] * 2.6, q.m[14] + q.m[10] * 2.6, 0, 0, q.m[13] + 0.6); look(q.m[12], q.m[13] + 1, q.m[14]); draw(16); return [q.m[12], q.m[13], q.m[14], P.zone];`,
+  },
   // Neue Mechaniken, ueber die wirkliche Simulation ausgeloest
   'd-mischa-angebot': {
     level: 1,
@@ -145,6 +164,13 @@ export const stage = (p, sc) =>
         put(q.x + Math.sin(w) * d, q.z + Math.cos(w) * d);
         look(q.x, P.y + h, q.z);
       };
+      const ghost = (d, a, state, t) => {
+        const w = P.yaw + a,
+          G = s.ghost;
+        Object.assign(G, { x: P.x - Math.sin(w) * d, z: P.z - Math.cos(w) * d, state, t, lift: 1 });
+        G.y = c.ground(G.x, G.z, P.y + 0.8).y;
+        G.yaw = Math.atan2(P.x - G.x, P.z - G.z);
+      };
       const meet = (d) => {
         const F = s.friend;
         put(F.x + Math.sin(F.yaw) * d, F.z + Math.cos(F.yaw) * d, 0, 0, F.y + 0.4);
@@ -160,6 +186,7 @@ export const stage = (p, sc) =>
         window.__game.outro(u);
       };
       const H = {
+        ghost,
         lenin,
         ending,
         sim,
@@ -181,7 +208,7 @@ export const stage = (p, sc) =>
         stairs,
         document: window.document,
       };
-      return new Function(...Object.keys(H), src)(...Object.values(H));
+      return new (Object.getPrototypeOf(async function () {}).constructor)(...Object.keys(H), src)(...Object.values(H));
     },
     [sc.run, !!sc.folk],
   );

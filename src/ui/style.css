@@ -931,7 +931,7 @@ input[type='range'].f::-moz-range-thumb {
   transition:
     opacity 0.7s ease,
     visibility 0s 0.7s;
-  background: linear-gradient(rgba(8, 2, 3, 0.72), rgba(8, 2, 3, 0.4) 62%, transparent);
+  background: linear-gradient(rgba(8, 2, 3, 0.8), rgba(8, 2, 3, 0.62) 66%, transparent);
 }
 .quote.on {
   opacity: 1;
@@ -982,7 +982,7 @@ input[type='range'].f::-moz-range-thumb {
 .quote .by {
   margin-top: 0.7rem;
   font-size: 0.95rem;
-  color: #bd5046;
+  color: #d8776a;
 }
 /* Stadtregel: leise Anzeige am linken Rand, auch ohne Ton verstaendlich */
 .sign {
@@ -1019,19 +1019,36 @@ input[type='range'].f::-moz-range-thumb {
   left: auto;
   right: max(2.2vw, env(safe-area-inset-right));
 }
+/* Gespraech: Antworten ueber dem Satz, beide in einer Spalte, damit sich nie etwas ueberlagert */
+.dlg {
+  position: absolute;
+  left: 50%;
+  bottom: 19vh;
+  transform: translateX(-50%);
+  width: min(52rem, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+.talk {
+  display: none;
+}
 /* Halbdunkler Grund: Der Satz bleibt auch vor einer hell angestrahlten Figur lesbar */
 .voice {
   background: radial-gradient(ellipse at center, rgba(5, 6, 8, 0.72) 30%, rgba(5, 6, 8, 0) 72%);
   padding: 0.5rem 3.2rem;
-  position: absolute;
-  left: 50%;
-  bottom: 21vh;
-  transform: translateX(-50%);
-  max-width: min(46rem, 80vw);
   text-align: center;
   font-family: var(--s);
   opacity: 0;
   transition: opacity 0.2s;
+}
+.hud.mapon .quote {
+  left: min(74vh, 45vw);
+}
+.hud.mapon .dlg {
+  left: 73%;
+  width: 50vw;
 }
 .voice.on {
   opacity: 1;
@@ -1051,19 +1068,8 @@ input[type='range'].f::-moz-range-thumb {
   font-size: 1.08rem;
   color: #c2b99f;
 }
-.talk {
-  position: absolute;
-  left: 50%;
-  bottom: 31vh;
-  transform: translateX(-50%);
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s;
-  pointer-events: none;
-}
 .talk.on {
-  visibility: visible;
-  opacity: 1;
+  display: block;
   pointer-events: auto;
 }
 .talk .bar {
@@ -1302,9 +1308,6 @@ input[type='range'].f::-moz-range-thumb {
     right: 1rem;
     font-size: 1.05rem;
   }
-  .talk {
-    bottom: 40vh;
-  }
 }
 /* Ende/Pause */
 .end {
@@ -1505,6 +1508,25 @@ body.tch .map {
 body.tch .hud.mapon .bl {
   left: max(2.2vw, env(safe-area-inset-left));
 }
+/* Auf dem Handy liegt die Karte in der Mitte: Gespraech darueber mit deckendem Grund, Zitat schmal rechts daneben */
+body.tch .hud.mapon .dlg {
+  left: 50%;
+  width: 62vw;
+  bottom: 6vh;
+}
+body.tch .hud.mapon .voice.on {
+  background: rgba(5, 6, 8, 0.88);
+}
+body.tch .hud.mapon .quote {
+  left: 70vw;
+  height: 62vh;
+}
+body.tch .hud.mapon .quote > div {
+  max-width: 27vw;
+}
+body.tch .hud.mapon .quote .q {
+  font-size: 1.35rem;
+}
 body.tch .hud.mapon .cap,
 body.tch .hud.mapon .cue {
   left: 12vw;
@@ -1556,6 +1578,19 @@ body.tch .hud.mapon .cue {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+}
+.chaps span {
+  white-space: nowrap;
+}
+.end .fin2 {
+  display: flex;
+  gap: 5vw;
+  align-items: flex-end;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .end .fin2 {
+    display: block;
+  }
 }
 .chaps {
   display: grid;

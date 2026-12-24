@@ -26,7 +26,7 @@ test('Vorkuta komplett: geoeffnete Karte wechselt bei 3 und 6, Ausgang bei 9, Ab
   s = await step(page, 1);
   expect(posters(s.map)).toEqual([]);
   expect(s.map).toContain('exit');
-  s = await botUntil(page, (q) => q.state === 'OUTRO');
+  await botUntil(page, (q) => q.state === 'OUTRO');
   s = await skipOutro(page);
   expect(s.state).toBe('CHAPTER_COMPLETE');
   await expect(page.locator('.slip')).toContainText('9/9');

@@ -7,11 +7,17 @@ import sharp from 'sharp';
 import { SCENES, stage } from './scenes-100.mjs';
 const [out = 'docs/evidence', prefix = 'v100-', ...only] = process.argv.slice(2),
   URL_ = process.env.GAME_URL ?? 'http://localhost:4173/';
+const [width, height] = (process.env.SIZE ?? '1280x800').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' }),
+const page = await browser.newPage({
+    viewport: { width, height },
+    locale: 'de-DE',
+    hasTouch: !!process.env.TOUCH,
+    isMobile: !!process.env.TOUCH,
+  }),
   problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
 await page.addInitScript(
@@ -30,7 +36,10 @@ await page.addInitScript(
 );
 await page.goto(`${URL_}?test=1&seed=2`);
 await page.waitForFunction(() => window.__game?.app);
-await page.evaluate(() => window.__game.freeze(true));
+await page.evaluate((t) => {
+  window.__game.freeze(true);
+  if (t) window.document.body.classList.add('tch');
+}, !!process.env.TOUCH);
 let level = 0;
 for (const [name, sc] of Object.entries(SCENES)) {
   if (only.length && !only.some((o) => name.startsWith(o))) continue;

@@ -19,7 +19,7 @@ LOOPS = json.load(open(R + 'audio.json'))['loops']
 for f in sorted(glob.glob(R + '*.mp3')):
     n = f.split('/')[-1][:-4]; check(n, load(f), 'loop' in LOOPS.get(n, {}))
 L = []
-for S in ('sfx', 'sfx2'):
+for S in ('sfx', 'sfx2', 'sfx3'):
     J = json.load(open(R + S + '.json')); z = load(R + S + '.flac')
     for k, (a, d) in J.items():
         x = z[int(a * SR):int((a + d) * SR)]; pk = np.abs(x).max(); L.append((k, db(pk)))

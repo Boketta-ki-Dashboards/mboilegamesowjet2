@@ -47,6 +47,7 @@ export class GameView {
   private beam: THREE.Mesh;
   private beamM: THREE.ShaderMaterial;
   private lampI = 0;
+  private edge = 0;
   private flashV = 0;
   private capYaw = 0;
   private capPitch = 0;
@@ -333,6 +334,10 @@ export class GameView {
     // Geist: die Stadt entfaerbt sich. Nach dem Schreck bleibt die Bildmitte klar, nur die Raender verschwimmen kurz
     T.sat *= 1 - 0.7 * stare;
     T.danger = Math.max(T.danger, stare * 0.45);
+    // Bemerkt er den Blick, reisst das Bild leicht an der Seite, auf der er steht
+    const ed = G.state === 'NOTICE' ? stare * st.glitch * (st.calm ? 0.4 : 1) : 0;
+    this.edge = damp(this.edge, ed, 5, dt);
+    T.edge = this.edge * (angDiff(p.yaw, Math.atan2(-(G.x - p.x), -(G.z - p.z))) > 0 ? -1 : 1);
     const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
     T.blur = dz ? 0.8 * smooth(0, 3.4, dz) : 0;
     if (s.state === 'capture') {

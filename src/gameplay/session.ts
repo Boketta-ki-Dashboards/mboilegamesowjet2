@@ -668,7 +668,7 @@ export class GameSession {
     if (this.tips && this.time >= this.tips.t) {
       const q = this.tips;
       this.tips = null;
-      if (E.tell(q.src, q.x, q.y, q.z)) this.bus.emit('enemy', { e: 'told', x: E.x, y: E.y, z: E.z });
+      E.tell(q.src, q.x, q.y, q.z);
     }
     if (E.state === 'CHASE') this.close = Math.min(this.close, E.dist(this.player));
     else if (E.state === 'PATROL' && this.close < 7) {

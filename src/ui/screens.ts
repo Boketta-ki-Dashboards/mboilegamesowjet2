@@ -773,11 +773,15 @@ export class Screens {
       { class: 'scr end', onclick: () => {} },
       h(
         'div',
-        { class: 'c' },
-        h('h2', {}, t('fin.title')),
-        h('p', { class: 'txt', style: 'white-space:pre-line;margin:1.6rem 0 2.2rem;font-size:1.3rem' }, t('fin.text')),
-        this.summary(),
-        h('p', { class: 'k', style: 'margin-bottom:1.6rem' }, t('fin.total')),
+        { class: 'c', style: 'max-width:88vw' },
+        h('h2', { style: 'font-size:min(6rem,16vh)' }, t('fin.title')),
+        h(
+          'div',
+          { class: 'fin2' },
+          h('p', { class: 'txt', style: 'white-space:pre-line;margin:1rem 0 1.6rem;font-size:1.25rem;max-width:36rem' }, t('fin.text')),
+          this.summary(),
+        ),
+        h('p', { class: 'k', style: 'margin-bottom:1.2rem' }, t('fin.total')),
         btn(t('menu.credits'), done, 'btn main'),
       ),
     );
