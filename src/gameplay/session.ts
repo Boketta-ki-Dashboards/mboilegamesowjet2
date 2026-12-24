@@ -245,6 +245,7 @@ export class GameSession {
         if (this.enemy.dist(c) < 75) this.enemy.tell('witness', to.x, to.y, to.z, ask);
       }
     };
+    this.civ.onlookers = o.quiet ? 0 : def.night.rule === 'crowd' ? 4 : 2;
     this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
     this.rule = makeRule(
       {
@@ -301,6 +302,7 @@ export class GameSession {
     }
     if (this.stage > 0) this.enemy.setStage(this.stage, STAGES[this.stage]);
     if (this.stage >= 3) this.dir.arm(12);
+    this.places();
   }
   /** Erfolgreiche Blendungen dieses Versuchs. */
   get stuns(): number {
@@ -594,7 +596,14 @@ export class GameSession {
       );
     this.report(!!seen && seen.trait === 'report');
     this.bus.emit('stage', { n: this.stage });
+    this.places();
     this.bus.emit('mapUpdated', { active: this.active });
+  }
+  private places(): void {
+    this.civ.places = this.active.map((id) => {
+      const q = this.spot(id);
+      return { x: q.x + q.nx * 4, y: q.y - 1.5, z: q.z + q.nz * 4 };
+    });
   }
   // ---------------------------------------------------------------- Hinweise und Spielweise
   /** Zuletzt laute bzw. beleuchtete Stelle und die Spielweise in Sekunden. */

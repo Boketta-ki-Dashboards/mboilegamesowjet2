@@ -98,7 +98,7 @@ export const level: LevelDef = {
     ],
   },
   terrain: { half: 92, drift: 0.16, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
-  mods: { hearing: 1.3, sight: 0.95 },
+  mods: { hearing: 1.05, sight: 0.9 },
   night,
   build(b) {
     const D = (u: number, v: number): [number, number] => [(u - v) * 0.7071, (-u - v) * 0.7071]; // u entlang der Diagonale nach NO, v nach NW

@@ -67,6 +67,37 @@ export class Civilians {
   onLeave: (c: Civilian) => void = () => {};
   /** Zeuge ruft (Meldung an den Beamten), warnt oder spricht: Kennung der Sprachzeile. */
   onSay: (c: Civilian, line: string, seen?: Sighting) => void = () => {};
+  /** Umgebung der noch haengenden Plakate (setzt die Sitzung). */ places: P3[] = [];
+  /** So viele moegliche Zeugen stehen in dieser Nacht noch in Sichtweite eines Plakats. */ onlookers = 0;
+  private lookT = 5;
+  /**
+   * Jemand steht rauchend oder wartend dort, wo man ein Plakat sehen kann. Er ist schon da, bevor der Spieler ankommt,
+   * und von dort zu erkennen: man kann warten, einen anderen Moment waehlen oder es darauf ankommen lassen.
+   */
+  private onlooker(p: P3, E: Militia, seen: (x: number, y: number, z: number) => boolean): void {
+    const N = this.L.nav,
+      col = this.L.b.col,
+      q = this.places.find(
+        (k) => Math.hypot(k.x - p.x, k.z - p.z) < 34 && Math.hypot(k.x - p.x, k.z - p.z) > 11 && Math.abs(k.y - p.y) < 6,
+      );
+    if (!q || (E.visible && E.dist(q) < 18)) return;
+    if (this.list.some((c) => c.role === 'resident' && Math.hypot(c.x - q.x, c.z - q.z) < 17)) return;
+    const k = this.node(
+      q,
+      7,
+      14,
+      (n) =>
+        !seen(N.x[n], N.y[n], N.z[n]) &&
+        Math.hypot(N.x[n] - p.x, N.z[n] - p.z) > 10 &&
+        col.los(N.x[n], N.y[n] + 1.55, N.z[n], q.x, q.y + 1.4, q.z),
+    );
+    if (k < 0) return;
+    const c = this.spawn(k);
+    c.yaw = Math.atan2(q.x - c.x, q.z - c.z) + (this.r() - 0.5) * 0.9;
+    c.pose = this.r() < 0.5 ? 'smoke' : 'watch';
+    c.t = 45 + this.r() * 20;
+    this.onlookers--;
+  }
   private seen = new Map<number, Sighting>();
   private folk = 0;
   constructor(
@@ -292,12 +323,24 @@ export class Civilians {
         const c = stay.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))[0];
         this.goHome(c, p);
       } else if (this.list.filter((c) => c.role === 'resident').length < want) {
-        const k = this.node(p, 20, 46, (n) => !seen(N.x[n], N.y[n], N.z[n]) && (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 12));
+        // Oft lebt jemand dort, wo noch ein Plakat haengt: so gibt es manchmal wirklich einen Zeugen
+        const near = this.places.length && this.r() < 0.6 ? this.places[Math.floor(this.r() * this.places.length)] : null,
+          ok = (n: number): boolean =>
+            !seen(N.x[n], N.y[n], N.z[n]) &&
+            Math.hypot(N.x[n] - p.x, N.z[n] - p.z) > 14 &&
+            (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 12);
+        let k = near ? this.node(near, 5, 15, ok) : -1;
+        if (k < 0) k = this.node(p, 20, 46, ok);
         if (k >= 0) this.spawn(k);
       }
       // Weit zurueckgelassene Bewohner ruecken unbemerkt nach
       for (const c of this.list) if (c.role === 'resident' && Math.hypot(c.x - p.x, c.z - p.z) > 62 && !seen(c.x, c.y, c.z)) c.t = -999;
       this.list = this.list.filter((c) => c.t !== -999);
+    }
+    this.lookT -= dt;
+    if (this.lookT <= 0) {
+      this.lookT = 1.2;
+      if (this.onlookers > 0 && stage < 8) this.onlooker(p, E, seen);
     }
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {

@@ -229,32 +229,31 @@ describe('Stadtregeln', () => {
     expect(s.enemy.sees(s.view())).toBe(true);
   });
   it('03 Horn: waehrend des Signals tragen Schritte kaum, die Sicht bleibt', () => {
-    const s = empty(arenaWith({ collected: have(5) }, { rule: 'horn', horn: [0, -20] })),
-      R = s.rule as Horn,
-      heard = (): boolean => {
-        setEnemy(s, 0, 9, 'PATROL', 0);
-        s.enemy.hint = null;
-        s.enemy.cool = 0;
-        s.player.place(0, 0, 0, 0);
-        s.player.stamina = 1;
-        let h = false;
-        for (let i = 0; i < 90 && !h; i++) {
-          s.tick(DT, { ...NO_INPUT, mz: -1, sprint: true });
-          h = s.enemy.hint !== null;
-        }
-        return h;
-      };
-    run(s, HORN.period, () => R.phase() === 'quiet');
-    expect(heard()).toBe(true);
-    // Bis zum naechsten Signal soll er den Wartenden nicht holen
-    s.enemy.state = 'DORMANT';
-    s.enemy.setStage = () => undefined;
-    s.enemy.standDown();
-    run(s, HORN.period, () => R.phase() === 'signal');
-    expect(s.rule.sign()).toMatchObject({ key: 'rule.hornSoon' });
-    run(s, HORN.period, () => R.phase() === 'horn');
+    /** Neue Sitzung bis zur gewuenschten Phase; der Beamte wird erst danach hinter den Spieler gestellt. */
+    const at = (f: 'quiet' | 'signal' | 'horn'): GameSession => {
+      const s = empty(arenaWith({ collected: have(5) }, { rule: 'horn', horn: [0, -20] })),
+        R = s.rule as Horn,
+        up = s.enemy.update.bind(s.enemy);
+      s.enemy.update = () => undefined;
+      run(s, HORN.period * 1.1, () => R.phase() === f);
+      expect(R.phase()).toBe(f);
+      s.enemy.update = up;
+      return s;
+    };
+    const heard = (s: GameSession): boolean => {
+      setEnemy(s, 0, 9, 'PATROL', 0);
+      s.enemy.hint = null;
+      s.player.place(0, 0, 0, 0);
+      let h = false;
+      s.bus.on('enemy', (e) => (h ||= e.e === 'told'));
+      run(s, 1.5, () => h, { mz: -1, sprint: true });
+      return h;
+    };
+    expect(heard(at('quiet'))).toBe(true);
+    expect(at('signal').rule.sign()).toMatchObject({ key: 'rule.hornSoon' });
+    const s = at('horn');
     expect(s.rule.sign()).toMatchObject({ key: 'rule.horn', good: true });
-    expect(heard()).toBe(false);
+    expect(heard(s)).toBe(false);
     setEnemy(s, 0, -10, 'PATROL', 0);
     s.player.place(0, 0, 0, 0);
     expect(s.enemy.sees(s.view())).toBe(true);
@@ -278,11 +277,10 @@ describe('Stadtregeln', () => {
     Object.assign(s.enemy, { lx: 6, lz: -4, lvx: 2.6, lvz: 0, sinceSeen: 6 });
     s.player.place(-28, 0, -26, 0);
     const d0 = Math.hypot(16 - s.enemy.x, -6 - s.enemy.z);
-    let t = 0;
-    t += run(s, 20, () => ev.includes('cut'));
+    run(s, 20, () => ev.includes('cut'));
     expect(ev).toContain('cut');
     expect(s.rule).toBeInstanceOf(Cutoff);
-    t = run(s, 25, () => Math.hypot(s.enemy.x - 16, s.enemy.z + 6) < 1.2);
+    const t = run(s, 25, () => Math.hypot(s.enemy.x - 16, s.enemy.z + 6) < 1.2);
     expect(Math.hypot(s.enemy.x - 16, s.enemy.z + 6)).toBeLessThan(1.2);
     expect(t).toBeGreaterThan(d0 / 8);
   });

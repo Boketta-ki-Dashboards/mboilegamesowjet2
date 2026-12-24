@@ -76,16 +76,20 @@ export class CityRule {
   update(dt: number): void {
     for (let i = 0; i < this.cool.length; i++) this.cool[i] = Math.max(0, this.cool[i] - dt);
   }
-  step(_s: Surface, _sprint: boolean): void {}
+  step(s: Surface, sprint: boolean): void {
+    void [s, sprint];
+  }
   /** Faktor auf die Lautstaerke eigener Schritte. */
   noise(): number {
     return 1;
   }
   /** Faktor auf die Sichtweite des Beamten, bezogen auf den Spieler. */
-  sight(_d: number): number {
+  sight(d: number): number {
+    void d;
     return 1;
   }
-  veil(_ax: number, _ay: number, _az: number, _bx: number, _by: number, _bz: number): boolean {
+  veil(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+    void [ax, ay, az, bx, by, bz];
     return false;
   }
   lamp(_k: number, group: string, v: number): number {

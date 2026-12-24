@@ -16,10 +16,18 @@ export class Bot {
   sprint = false;
   constructor(readonly s: GameSession) {}
   private route(x: number, y: number, z: number): void {
-    const p = this.s.player;
-    this.path = this.s.level.nav.path(p.x, p.y, p.z, x, y, z, 400000) ?? [];
+    const p = this.s.player,
+      N = this.s.level.nav,
+      q = this.foe,
+      // Wie ein Mensch: wo er den Beamten gerade gesehen hat, geht er nicht entlang, wenn es einen anderen Weg gibt
+      wary = this.fight && q && this.s.time - q.t < 9;
+    this.path =
+      N.path(p.x, p.y, p.z, x, y, z, 400000, wary ? (n) => (Math.hypot(N.x[n] - q.x, N.z[n] - q.z) < 10 ? 7 : 1) : undefined) ?? [];
     this.i = 1;
   }
+  /** Zuletzt gesehener Ort des Beamten, nur aus eigener Anschauung. */
+  private foe: { x: number; z: number; t: number } | null = null;
+  private wary = 0;
   private turn(f: InputFrame, x: number, y: number, z: number, k = 0.3): number {
     const p = this.s.player,
       yaw = Math.atan2(-(x - p.x), -(z - p.z)),
@@ -36,6 +44,7 @@ export class Bot {
       N = s.level.nav,
       b = s.level.b;
     if (this.press > 0) this.press--;
+    if (s.canSee) this.foe = { x: s.enemy.x, z: s.enemy.z, t: s.time };
     if (
       this.fight &&
       s.enemy.visible &&
@@ -77,6 +86,16 @@ export class Bot {
       this.re = 0;
     }
     this.re++;
+    // Steht er sichtbar auf dem geplanten Weg, wird neu geplant
+    this.wary--;
+    if (this.fight && s.canSee && this.wary <= 0 && this.i < this.path.length) {
+      const near = this.path.slice(this.i, this.i + 12).some((q) => Math.hypot(q.x - s.enemy.x, q.z - s.enemy.z) < 7);
+      if (near) {
+        const e = this.path[this.path.length - 1];
+        this.wary = 100;
+        this.route(e.x, e.y, e.z);
+      }
+    }
     if (this.re > 900) {
       this.re = 0;
       if (this.i < this.path.length) {

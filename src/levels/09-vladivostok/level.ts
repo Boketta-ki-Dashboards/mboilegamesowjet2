@@ -111,7 +111,7 @@ export const level: LevelDef = {
   civil: 0.8,
   dress: { news: 1, mail: 2, speakers: 2, laundry: 1, props: [['old_military_crate', 2, [1.0, 0.6, 0.6]]] },
   terrain: { half: 92, base, drift: 0.12, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'wet' },
-  mods: { hearing: 1.1 },
+  mods: { hearing: 1, sight: 0.92 },
   night,
   build(b) {
     b.path('road', 7, [-96, -58], [-20, -56], [66, -68]);
