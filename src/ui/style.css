@@ -927,7 +927,7 @@ input[type='range'].f::-moz-range-thumb {
   transition:
     opacity 1.5s ease,
     visibility 0s 1.5s;
-  background: radial-gradient(ellipse at 50% 46%, rgba(44, 6, 6, 0.72), rgba(8, 3, 4, 0.9) 58%, rgba(3, 2, 3, 0.95));
+  background: radial-gradient(ellipse at 50% 46%, rgba(46, 6, 6, 0.6), rgba(14, 3, 4, 0.66) 55%, rgba(4, 2, 3, 0.82));
 }
 .quote.on {
   opacity: 1;

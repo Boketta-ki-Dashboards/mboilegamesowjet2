@@ -1,9 +1,10 @@
 // Nimmt Beweisbilder im echten Spiel auf (Produktions-Build ueber `npm run preview`).
-// Aufruf: node tools/evidence.mjs <gruppe> [ausgabeordner]   Gruppen: ui, vorkuta, map, 2..10, formats
+// Aufruf: node tools/evidence.mjs <gruppe> [ausgabeordner]   Gruppen: ui, vorkuta, map, 2..10, formats, polar
 // Szenen werden ueber den Testzugang gestellt (Position, Blick, Zustand des Verfolgers); gezeichnet wird immer vom Spiel selbst.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
+import { POLAR, polar } from './evidence-polar.mjs';
 const group = process.argv[2] ?? 'ui',
   out = process.argv[3] ?? 'docs/evidence',
   URL_ = process.env.GAME_URL ?? 'http://localhost:4173/';
@@ -94,6 +95,19 @@ const scene = (p, o) =>
     v.render();
   }, o);
 const G = {
+  /** 0.9.1; optional nur bestimmte Nummern: `polar docs/evidence 01 02` */
+  async polar() {
+    const only = process.argv.slice(4),
+      p = await open({ quality: 'high' });
+    await load(p, 1);
+    for (const k of Object.keys(POLAR)) {
+      if (only.length && !only.some((o) => k.startsWith(o))) continue;
+      const r = await polar(p, k);
+      if (r) console.log(JSON.stringify(r));
+      await p.waitForTimeout(400);
+      await shot(p, '091-' + k);
+    }
+  },
   async ui() {
     const p = await open({ quality: 'medium', test: false });
     await p.waitForSelector('.splash');

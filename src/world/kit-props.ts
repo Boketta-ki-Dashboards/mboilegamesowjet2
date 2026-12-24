@@ -239,8 +239,8 @@ export function monument(
   if (o.light !== false && p !== 2) {
     // Scheinwerfer am Mast, wie an grossen Plaetzen ueblich: Gesicht und Haende bleiben auch nachts lesbar
     const y = top + 1.5;
-    b.cyl(f, 'mpaint', -3.3, 0, 3.7, 0.07, 0.045, y, 8, [0.34, 0.36, 0.36]);
-    b.box(f, 'mpaint', -3.22, y + 0.1, 3.62, 0.42, 0.3, 0.26, { tint: [0.3, 0.33, 0.33], ry: 2.4 });
+    b.cyl(f, 'metal', -3.3, 0, 3.7, 0.07, 0.045, y, 8, [0.3, 0.32, 0.33]);
+    b.box(f, 'metal', -3.22, y + 0.1, 3.62, 0.42, 0.3, 0.26, { tint: [0.3, 0.33, 0.33], ry: 2.4 });
     b.box(f, 'glow', -3.1, y + 0.1, 3.49, 0.32, 0.22, 0.03, { tint: WHITEL, ry: 2.4 });
     b.solid(f, -3.3, 3.7, 0.24, 0.24, 0, y, { see: true });
     b.lamp(f, -2.95, y + 0.1, 3.3, WHITEL, 30, 11, { kind: 'accent' });

@@ -323,7 +323,8 @@ export class LevelView {
             x = geo.getAttribute('position').getX(i),
             run = 0.5 + 0.5 * Math.sin(x * 46 + Math.sin(y * 9) * 1.7),
             k = clamp((v - 0.5) * 2.1 - run * 0.22, 0, 1),
-            e = 0.45 + 0.55 * v;
+            // Die Metalltextur ist dunkel; der Faktor hebt die Bronze auf ein nachts lesbares Mass
+            e = (0.3 + 0.7 * v) * 2.3;
           a[i * 3] = (0.2 + 0.52 * k) * e;
           a[i * 3 + 1] = (0.33 + 0.21 * k) * e;
           a[i * 3 + 2] = (0.27 + 0.06 * k) * e;

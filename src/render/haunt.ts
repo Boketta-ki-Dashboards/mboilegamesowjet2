@@ -80,7 +80,9 @@ function shade(c: Character, S: Shared, base: number, eye: number): { value: num
     m.depthWrite = true;
     m.color.setScalar(kind === 'cloth' ? base : kind === 'skin' ? 0.52 : 1);
     if (kind === 'skin') m.color.setRGB(0.15, 0.172, 0.185);
+    if (kind === 'teeth') m.color.setScalar(0.02);
     if (kind === 'eye') {
+      m.color.setScalar(0.45);
       m.emissive.setRGB(0.55, 0.68, 0.72);
       m.emissiveIntensity = eye;
       m.roughness = 0.15;

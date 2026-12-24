@@ -174,8 +174,8 @@ export function milkShop(b: WorldBuilder, x: number, z: number, yaw: number): { 
     b.box(f, 'marble', -0.1, y0 + 0.97, -0.03, 3.0, 0.06, 0.62, { tint: [0.86, 0.86, 0.84] });
     for (let i = 0; i < 7; i++) b.box(f, 'enamel', -1.4 + i * 0.44, y0 + 0.47, 0.205, 0.03, 0.8, 0.012, { tint: [0.36, 0.46, 0.5] });
     b.solid(f, -0.1, -0.05, 2.96, 0.56, 0, 1.12, { see: true });
-    b.prop('CashRegister_01', f, -1.05, y0 + 1.0, -0.08, Math.PI, { s: 1 });
-    b.box(f, 'enamel', -0.3, y0 + 1.1, -0.05, 0.26, 0.2, 0.24, { tint: [0.5, 0.56, 0.5] });
+    b.prop('CashRegister_01', f, -1.05, y0 + 1.0, -0.08, Math.PI, { tint: [0.42, 0.41, 0.38] });
+    b.box(f, 'enamel', -0.3, y0 + 1.1, -0.05, 0.26, 0.2, 0.24, { tint: [0.2, 0.25, 0.22] });
     b.lathe(
       f.sub(-0.3, y0 + 1.34, -0.05, 0),
       'enamel',
@@ -188,10 +188,10 @@ export function milkShop(b: WorldBuilder, x: number, z: number, yaw: number): { 
         [0.001, 0.12],
       ],
       14,
-      [0.8, 0.8, 0.76],
+      [0.34, 0.34, 0.32],
     );
     b.box(f, 'chrome', -0.62, y0 + 1.04, -0.05, 0.26, 0.02, 0.24, { tint: [0.6, 0.62, 0.62] });
-    b.box(f, 'enamel', 0.78, y0 + 1.06, -0.05, 0.95, 0.12, 0.5, { tint: [0.72, 0.76, 0.76] });
+    b.box(f, 'enamel', 0.78, y0 + 1.06, -0.05, 0.95, 0.12, 0.5, { tint: [0.4, 0.44, 0.45] });
     b.box(f, 'glass', 0.78, y0 + 1.3, -0.05, 0.95, 0.38, 0.5, { tint: [0.7, 0.8, 0.84] });
     b.box(f, 'chrome', 0.78, y0 + 1.5, -0.05, 0.99, 0.025, 0.54, { tint: [0.6, 0.62, 0.62] });
     for (let i = 0; i < 7; i++)
@@ -249,11 +249,20 @@ export function milkShop(b: WorldBuilder, x: number, z: number, yaw: number): { 
 /** Blauer Briefkasten «ПОЧТА» am Pfosten. */
 export function mailbox(b: WorldBuilder, f: Frame): void {
   b.box(f, 'metal', 0, 0.55, 0, 0.06, 1.1, 0.06, { tint: [0.2, 0.22, 0.24] });
-  b.box(f, 'enamel', 0, 1.25, 0, 0.42, 0.5, 0.26, { tint: [0.1, 0.22, 0.46] });
-  b.box(f, 'enamel', 0, 1.53, 0.02, 0.46, 0.07, 0.32, { tint: [0.1, 0.22, 0.46], rx: 0.12 });
-  b.box(f, 'flat', 0, 1.42, 0.135, 0.26, 0.025, 0.01, { tint: [0.02, 0.02, 0.02] });
-  b.box(f, 'enamel', 0, 1.22, 0.133, 0.3, 0.2, 0.008, { tint: [0.8, 0.78, 0.7] });
-  b.sign(f, 'ПОЧТА', 'street', 0, 1.23, 0.14, 0.3, 0.12);
+  const c: RGB = [0.035, 0.085, 0.2];
+  b.box(f, 'enamel', 0, 1.22, 0, 0.4, 0.44, 0.24, { tint: c });
+  // Gewoelbter Deckel mit Regenkante, Rueckwand mit Halterung
+  for (const [y, w, d] of [
+    [1.455, 0.4, 0.24],
+    [1.485, 0.36, 0.21],
+    [1.51, 0.28, 0.16],
+  ])
+    b.box(f, 'enamel', 0, y, 0, w, 0.03, d, { tint: c });
+  b.box(f, 'enamel', 0, 1.44, 0.02, 0.44, 0.02, 0.3, { tint: [0.05, 0.11, 0.25] });
+  for (const y of [1.08, 1.34]) b.box(f, 'metal', 0, y, -0.13, 0.46, 0.04, 0.02, { tint: [0.14, 0.15, 0.17] });
+  b.box(f, 'flat', 0, 1.39, 0.124, 0.26, 0.022, 0.01, { tint: [0.01, 0.01, 0.01] });
+  b.box(f, 'enamel', 0, 1.13, 0.123, 0.2, 0.11, 0.008, { tint: [0.45, 0.44, 0.4] });
+  b.sign(f, 'ПОЧТА', 'street', 0, 1.27, 0.128, 0.3, 0.1);
   b.solid(f, 0, 0, 0.44, 0.3, 0, 1.6, { see: true });
 }
 /** Teppichstange und Waescheleine: gefrorene Laken bewegen sich kaum. */
@@ -306,7 +315,7 @@ export function tracks(b: WorldBuilder, pts: [number, number][], kind: 'tyre' | 
       const u = (j / n) * L,
         v = kind === 'tyre' ? ((j + 1) / n) * L : u + 0.27;
       for (const s of kind === 'tyre' ? [-0.72, 0.72] : [k++ % 2 ? 0.1 : -0.1]) {
-        const w = kind === 'tyre' ? 0.11 : 0.055,
+        const w = kind === 'tyre' ? 0.05 + r() * 0.05 : 0.055,
           o = s + Math.sin(u * 0.21 + i) * 0.25 * (kind === 'tyre' ? 1 : 0.6) + (kind === 'feet' ? (r() - 0.5) * 0.05 : 0),
           o2 = s + Math.sin(v * 0.21 + i) * 0.25 * (kind === 'tyre' ? 1 : 0.6),
           P = (t: number, q: number): [number, number, number] => {
@@ -314,9 +323,9 @@ export function tracks(b: WorldBuilder, pts: [number, number][], kind: 'tyre' | 
               z = az + dz * t + dx * q;
             return [x, H(x, z) + 0.014, z];
           },
-          c: RGB = kind === 'tyre' ? [0.2 + r() * 0.07, 0.23 + r() * 0.07, 0.29 + r() * 0.07] : [0.34, 0.39, 0.48];
+          c: RGB = kind === 'tyre' ? [0.07 + r() * 0.05, 0.08 + r() * 0.05, 0.105 + r() * 0.05] : [0.34, 0.39, 0.48];
         // Festgefahrener Schnee ist nie durchgehend
-        if (kind === 'tyre' && r() < 0.34) continue;
+        if (kind === 'tyre' && r() < 0.42) continue;
         b.quad(f0, 'snow', P(u, o + w), P(v, o2 + w), P(v, o2 - w), P(u, o - w), { tint: c });
       }
     }

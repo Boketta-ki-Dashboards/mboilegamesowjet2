@@ -187,7 +187,8 @@ export function makeTorch(): { g: THREE.Group; lens: THREE.MeshBasicMaterial } {
 
 const V1 = new THREE.Vector3(),
   V2 = new THREE.Vector3(),
-  V3 = new THREE.Vector3();
+  V3 = new THREE.Vector3(),
+  P0 = new THREE.Vector3();
 /** Miliz: ordnet jedem KI-Zustand eine Pose zu; Phase folgt der tatsaechlich gelaufenen Strecke. */
 export class MilitiaView {
   readonly knife = makeKnife();
@@ -358,21 +359,27 @@ export class MilitiaView {
     r.apply(dt, 30);
   }
   /** Griff von hinten: die Hand kommt ueber die Schulter ins Bild, bevor man herumgerissen wird. */
-  grab(dt: number, k: number, cam: THREE.Vector3, fwd: THREE.Vector3): void {
+  grab(dt: number, k: number, cam: THREE.Camera): void {
     const c = this.c,
       r = c.rig;
     c.root.visible = true;
-    V1.set(fwd.x, 0, fwd.z).normalize();
-    c.root.position.set(cam.x - V1.x * 0.5, cam.y - 1.72, cam.z - V1.z * 0.5);
+    V1.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
+    c.root.position.set(cam.position.x - V1.x * 0.3, cam.position.y - 1.7, cam.position.z - V1.z * 0.3);
     c.root.rotation.y = Math.atan2(V1.x, V1.z);
+    c.root.updateMatrixWorld(true);
     locomotion(r, 0.4, 0, { arms: false });
-    r.rot('spine_01', 0.12, 0);
-    r.aim('upperarm_l', 0.12, 0.02, 1);
-    r.aim('lowerarm_l', -0.16 - 0.1 * k, -0.02 - 0.1 * k, 1);
-    r.aim('hand_l', -0.3, -0.5 * k, 0.9);
-    r.fingers('l', 0.35 + 0.5 * k, 0.8);
+    r.rot('spine_01', 0.1, 0);
+    r.current('upperarm_l', V2);
+    // Zielpunkt im Bildraum: links unten, greift nach der Schulter und zieht dann zurueck
+    V3.set(-0.23, -0.2 + 0.05 * k, -0.36 + 0.06 * k)
+      .applyQuaternion(cam.quaternion)
+      .add(cam.position);
+    c.root.worldToLocal(V3);
+    r.ik('upperarm_l', 'lowerarm_l', V2, V3, P0.set(0.7, 0.5, -0.1));
+    r.aim('hand_l', -0.55, -0.35 - 0.3 * k, 0.75);
+    r.fingers('l', 0.3 + 0.65 * k, 0.8);
     r.aim('upperarm_r', -0.2, -0.9, 0.3);
-    r.apply(dt, 34);
+    r.apply(dt, 60);
   }
 }
 /** Spielerkoerper: gleiches Modell fuer Intro und Ego-Sicht. In der Ego-Sicht ist nur der Kopf verborgen. */

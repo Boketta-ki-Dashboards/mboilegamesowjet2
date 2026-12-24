@@ -69,7 +69,7 @@ def ghost():
             for k in range(nu): a, b = i * nu + k, i * nu + (k + 1) % nu; F += [(a, b, a + nu), (b, b + nu, a + nu)]
         V = A(V); F = A(F); P = V * .0125 + c + [0, .004, 0]; m = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); fl = np.einsum('ij,ij->i', m, V[F].mean(1)) < 0; F[fl] = F[fl][:, ::-1]; w = np.zeros((len(V), len(N))); w[:, N.index('head')] = 1
         o.parts['eye_' + s] = dict(mat='eye', v=P, t=F, n=V, uv=np.zeros((len(V), 2)), c=np.tile([.75, .8, .82], (len(V), 1)), w=w)
-    mc = d['co'][d['g_helper_tongue']]; mo = (mc.min(0) + mc.max(0)) / 2 + [0, .004, .004]; o.add('tongue', 'skin', polyz(lambda p: ell(p, mo, (.030, .030, .034)), mo - .05, mo + .05, .007, 260), (0, 0, 0), bone='head')
+    mc = d['co'][d['g_helper_tongue']]; mo = (mc.min(0) + mc.max(0)) / 2 + [0, .004, .004]; o.add('tongue', 'teeth', polyz(lambda p: ell(p, mo, (.030, .030, .034)), mo - .05, mo + .05, .007, 260), (0, 0, 0), bone='head')
     o.save('ghost')
 
 # ---------------------------------------------------------------- BEWOHNER: vier Typen, wenige Dreiecke

@@ -314,7 +314,7 @@ export class GameView {
     T.danger = Math.max(T.danger, stare * 0.45);
     const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
     T.blur = dz ? smooth(6.2, 5.4, dz) * smooth(0, 1.6, dz) : 0;
-    if (dz) T.fade = 0.86 * smooth(6.05, 5.5, dz) * smooth(0.1, 1.9, dz);
+    if (dz) T.fade = 0.55 * smooth(6.05, 5.5, dz) * smooth(0.1, 1.9, dz);
     if (s.state === 'capture') {
       // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
       T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
@@ -480,13 +480,21 @@ export class GameView {
     cam.quaternion.setFromEuler(E);
     this.body.c.root.visible = false;
     F.set(0, 0, -1).applyQuaternion(cam.quaternion);
-    if (back && k < 0.35) this.enemy.grab(dt, smooth(0, 0.09, u), cam.position, F);
+    if (back && k < 0.35) this.enemy.grab(dt, smooth(0, 0.09, u), cam);
     else if (u < 0.05 && !hid && !back) this.enemy.update(dt, E2, this.t);
     else this.enemy.capture(dt, clamp((u - t0 - 0.04) / (0.9 - t0), 0, 1) * (0.55 + 0.45 * sc), cam.position, F, j * 40, E2.p.knife, how);
     cam.updateMatrixWorld();
     // Im Treppenhaus streift das Licht nur Teile des Gesichts
     const sweep = stairs ? 0.35 + 0.65 * Math.max(0, Math.sin(this.t * 9)) : 1;
-    this.faceLight(cam, 5.5 * smooth(t0 + 0.04, t0 + 0.12, u) * sweep * (0.5 + 0.5 * sc) * (this.set.calm ? 0.7 : 1), 0xdfe8ff);
+    this.faceLight(
+      cam,
+      5.5 *
+        (back && k < 0.35 ? 0.4 * smooth(0, 0.05, u) : smooth(t0 + 0.04, t0 + 0.12, u)) *
+        sweep *
+        (0.5 + 0.5 * sc) *
+        (this.set.calm ? 0.7 : 1),
+      0xdfe8ff,
+    );
     this.glitch = Math.max(this.glitch, 0.55 * this.set.glitch * (1 - u));
   }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
