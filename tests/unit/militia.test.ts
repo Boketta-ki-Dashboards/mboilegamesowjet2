@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DIFF, STAGES } from '../../src/gameplay/difficulty';
-import { SCRIPT } from '../../src/gameplay/stages';
+import { compose } from '../../src/gameplay/night';
+import { rng } from '../../src/engine/math';
+import { LEVELS } from '../../src/levels';
 import { arena, have, setEnemy } from '../helpers/arena';
 import { DT, idle } from '../helpers/run';
 
@@ -114,10 +116,19 @@ describe('Verfolgergestalt', () => {
 });
 
 describe('Eskalation', () => {
-  it('neun Stufen mit je eigenem, einmaligem Ereignis; der Ausgang gehoert nur zu Stufe 9', () => {
-    expect(SCRIPT.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    for (const q of SCRIPT) expect(q.fx.length).toBeGreaterThan(0);
-    expect(SCRIPT.filter((q) => q.fx.some((f) => f.type === 'exit')).map((q) => q.n)).toEqual([9]);
+  it('neun Stufen mit Ereignissen in jeder Stadt; der Ausgang gehoert nur zu Stufe 9', async () => {
+    for (const l of LEVELS) {
+      const def = await l.load();
+      for (const seed of [1, 2, 3]) {
+        const S = compose(def.night, rng(seed));
+        expect(S).toHaveLength(9);
+        for (const q of S) expect(q.length).toBeGreaterThan(0);
+        expect(S.map((q) => q.some((f) => f.type === 'exit'))).toEqual([...Array(8).fill(false), true]);
+        // Der Geist kann ab dem dritten Fund erscheinen, die Fluchtwege werden beim sechsten sichtbar
+        expect(S[2].some((f) => f.type === 'phantom')).toBe(true);
+        expect(S[5].some((f) => f.type === 'routes')).toBe(true);
+      }
+    }
   });
   it('Jagdtempo und Sicht nehmen ab Stufe 3 stetig zu', () => {
     for (let i = 4; i <= 9; i++) {

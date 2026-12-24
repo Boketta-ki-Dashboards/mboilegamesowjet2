@@ -217,6 +217,7 @@ export class CollisionWorld {
       len = Math.hypot(dx, dz),
       n = Math.max(1, Math.ceil(len / (CELL * 0.5)));
     const seen = new Set<Box>(),
+      decks = new Set<Floor>(),
       under = ay < this.height(ax, az) - 0.5 || by < this.height(bx, bz) - 0.5;
     for (let i = 0; i <= n; i++) {
       const t = i / n,
@@ -228,11 +229,34 @@ export class CollisionWorld {
         seen.add(b);
         if (segBox(b, ax, ay, az, dx, dy, dz)) return false;
       }
+      // Geschossdecken, Podeste und Treppenlaeufe: niemand sieht oder greift durch einen Boden
+      if (Math.abs(dy) > 0.02)
+        for (const f of this.near(this.fh, px, pz) as readonly Floor[]) {
+          if (decks.has(f)) continue;
+          decks.add(f);
+          if (segFloor(f, ax, ay, az, dx, dy, dz)) return false;
+        }
     }
     return true;
   }
 }
 const EMPTY: readonly never[] = [];
+/** Durchstoesst die Strecke die begehbare Flaeche (auch schraeg)? Beruehren an den Endpunkten zaehlt nicht. */
+function segFloor(f: Floor, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): boolean {
+  const ox = ax - f.x,
+    oz = az - f.z,
+    lz = ox * f.s + oz * f.c,
+    vz = dx * f.s + dz * f.c,
+    k = (f.h1 - f.h0) / (2 * f.hz),
+    // Abstand zur Flaeche am Anfang und seine Aenderung entlang der Strecke
+    g0 = ay - (f.h0 + k * (lz + f.hz)),
+    g1 = dy - k * vz;
+  if (Math.abs(g1) < 1e-9) return false;
+  const t = -g0 / g1;
+  if (t <= 0.004 || t >= 0.996) return false;
+  const lx = ox * f.c - oz * f.s + (dx * f.c - dz * f.s) * t;
+  return Math.abs(lx) <= f.hx - 0.02 && Math.abs(lz + vz * t) <= f.hz - 0.02;
+}
 function segBox(b: Box, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): boolean {
   const ox = ax - b.x,
     oz = az - b.z,

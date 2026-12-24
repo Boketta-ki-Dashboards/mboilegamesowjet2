@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { valve } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   bench,
@@ -38,13 +40,13 @@ export const level: LevelDef = {
   slug: '02-norilsk',
   seed: 19760202,
   date: '3. I. 1977 · 23:12',
-  mechanic: 'lightcycle',
+  mechanic: 'valve',
   city: { de: 'Norilsk', en: 'Norilsk', ru: 'Норильск' },
   title: { de: 'Die Schornsteine', en: 'The Chimneys', ru: 'Трубы' },
   mechanicText: {
-    de: 'Die Werkshupe kündigt den Lichtwechsel an. Lies den Rhythmus.',
-    en: 'The works horn announces the change of lights. Read the rhythm.',
-    ru: 'Заводской гудок предупреждает о смене света. Следите за ритмом.',
+    de: 'Dampf verdeckt euch beide. Sein Zischen ruft ihn herbei.',
+    en: 'Steam hides you both. Its hiss calls him over.',
+    ru: 'Пар скрывает вас обоих. Шипение его зовёт.',
   },
   intro: {
     de: 'Der Zug hielt, obwohl hier nie ein Gleis lag.',
@@ -101,6 +103,7 @@ export const level: LevelDef = {
   },
   terrain: { half: 95, drift: 0.4, berm: 0.36, ground: 'snow', pathSurf: 'concrete', roadSurf: 'snow' },
   mods: { hearing: 1.1 },
+  night,
   build(b) {
     b.path('road', 7, [-99, 38], [-40, 34], [-6, 22], [10, 6], [14, -60], [18, -99]);
     b.path('road', 6, [30, 10], [44, 2], [48, -46], [66, -74]);
@@ -547,7 +550,7 @@ export const level: LevelDef = {
       b.prop('painted_wooden_bench', g, 1.6, 0.12, 0.6, 0, { s: 1.2, box: [1.7, 0.6, 0.6] });
       coats(b, g, 2.6, 0.12, 3.4, Math.PI, 8);
     });
-    hall(b, 74, -52, -Math.PI / 2, {
+    const Z2 = hall(b, 74, -52, -Math.PI / 2, {
       w: 24,
       d: 14,
       h: 11,
@@ -606,8 +609,14 @@ export const level: LevelDef = {
       'concrete',
       2.8,
     );
-    const pb = board(b, 62.4, -80.8, 0.5, 'ОБЪЯВЛЕНИЯ', 2.4);
-    b.poster(9, pb, 0, 1.5, 0.01, 0, 'Tafel am Ausgangsportal');
+    // Die Tafel am Tor bleibt Wegweiser; das letzte Plakat haengt an der Wand von Halle 2
+    const pb = board(b, 63.4, -81.4, 0.5, 'ОБЪЯВЛЕНИЯ', 2.4);
+    b.sign(pb, 'ВОРОТА 4 →', 'arrow', 0, 1.5, 0.03, 1.7, 0.5);
+    b.poster(9, Z2.F, 9.4, 1.6, 0.03, 0, 'Wand von Halle 2');
+    b.lamp(Z2.F, 9.4, 2.9, 1.1, SODA, 9, 9);
+    valve(b, 56.2, -61.4, 1.2, [62.4, -68]);
+    valve(b, -50.4, 26.4, 2.6, [-45.4, 22]);
+    valve(b, 44.6, -20.4, -1.2, [47.6, -26]);
     void E;
     b.label('ВОРОТА 4', 68, -80, 11);
     lampRow(b, [-94, 38], [-40, 34], 3, 5, { group: '' });

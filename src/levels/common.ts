@@ -194,7 +194,7 @@ export function coats(b: WorldBuilder, f: Frame, x: number, y: number, z: number
     }
   }
 }
-/** Abfahrtshalle/Ausgangsgebaeude: Warteraum mit P9, hinterer Ausgang gesperrt bis 9/9. */
+/** Abfahrtshalle/Ausgangsgebaeude mit zwei Eingaengen, hinterer Ausgang gesperrt bis 9/9. */
 export function terminal(
   b: WorldBuilder,
   x: number,
@@ -232,7 +232,7 @@ export function terminal(
       { x: -w * 0.3, y: 0.95, w: w * 0.24, h: 2.1, k: 'shop', lit: true },
       { x: 0, y: 0.08, w: 1.7, h: 2.22, k: 'hole' },
       { x: w * 0.2, y: 0.95, w: w * 0.13, h: 2.1, k: 'shop', lit: true },
-      // Zweiter Eingang: Das letzte Plakat haengt nie in einer Sackgasse.
+      // Zweiter Eingang fuer den gedeckten Fluchtweg
       { x: w * 0.36, y: 0.08, w: 1.46, h: 2.22, k: 'hole' },
     ],
     back: [
@@ -252,7 +252,8 @@ export function terminal(
   const f = T.f;
   b.within(T.zone, () => {
     b.door(f, 0, 0.12, -d / 2 + 0.15, 0, 2.2, 2.38, 'grate', { double: true, locked: 'exit' });
-    b.poster(9, f, W, 1.65, D * 0.1, -Math.PI / 2, o.poster ?? o.name);
+    if (o.poster) b.poster(9, f, W, 1.65, D * 0.1, -Math.PI / 2, o.poster);
+    else notice(b, f, W, 1.7, D * 0.1, -Math.PI / 2, 1.5, 1.05, 'СХЕМА');
     for (const q of [-1, 1]) {
       const g = f.sub(q * W * 0.55, 0.12, -D * 0.1);
       b.prop('painted_wooden_bench', g, 0, 0, 0, 0, { s: 1.2, box: [1.6, 0.6, 0.9] });

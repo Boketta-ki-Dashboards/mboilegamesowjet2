@@ -33,7 +33,10 @@ describe('Miliz', () => {
       }
       return d;
     };
-    expect(roam(2)).toBeGreaterThan(roam(1) + 10);
+    // Seit 0.10.0 geht er schon nach dem ersten Fund wirklich seine Runde, statt zu verschwinden und neu zu erscheinen
+    expect(roam(1)).toBeGreaterThan(20);
+    expect(roam(2)).toBeGreaterThan(60);
+    expect(STAGES[2].walk).toBeGreaterThan(STAGES[1].walk);
     expect(STAGES[2].react).toBeLessThanOrEqual(STAGES[1].react);
   });
   it('06: direkter Sichtkontakt ab dem dritten Plakat fuehrt binnen gut einer Sekunde zur Verfolgung', () => {
@@ -183,7 +186,9 @@ describe('Geist', () => {
     lookAt(s, 0, 2, -9);
     run(s, 6, () => s.ghost.state === 'HIT');
     expect(s.ghost.state).toBe('HIT');
-    expect(s.lampOut).toBeGreaterThan(4);
+    // Nur ein kurzer Aussetzer, keine lange Dunkelheit
+    expect(s.lampOut).toBeGreaterThan(0.5);
+    expect(s.lampOut).toBeLessThan(2);
     run(s, HIT_TIME + 0.4);
     expect(q).toHaveLength(1);
     expect(QUOTES[q[0]].ru).toMatch(/[а-яё]/i);
@@ -340,7 +345,7 @@ describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
     let most = 0;
     for (let i = 0; i < 60 * 45; i++) {
       s.tick(DT, NO_INPUT);
-      most = Math.max(most, s.civ.list.length);
+      most = Math.max(most, s.civ.list.filter((q) => q.role === 'resident').length);
       if (i % 15) continue;
       for (const q of s.civ.list) {
         expect(c.clear(q.x, q.z, 0.18, q.y).ok, `in Wand ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBe(true);

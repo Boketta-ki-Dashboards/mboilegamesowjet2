@@ -1,0 +1,91 @@
+import type { NightDef } from '../../gameplay/night';
+
+/** Swerdlowsk: Der falsche Alarm. Glocke und Stempeluhr rufen ihn weg; beim zweiten Mal traut er der Sache nicht. */
+export const night: NightDef = {
+  rule: 'alarm',
+  learn: {
+    de: 'Die Werksglocke lockt ihn zu ihrem Eingang. Zweimal derselbe Trick, und er prüft erst die Abzweigung.',
+    en: 'The works bell draws him to its entrance. Use the same trick twice and he checks the junction first.',
+    ru: 'Заводской звонок уводит его ко входу. Второй раз он сперва проверит развилку.',
+  },
+  friend: { x: 78.4, z: 8.2, yaw: -1.2 },
+  tip: {
+    de: 'Lock ihn mit der Stempeluhr weg. Und lauf nicht über Metall.',
+    en: 'Lure him off with the time clock. And don’t run on metal.',
+    ru: 'Отвлеки его табельными часами. И не бегай по металлу.',
+  },
+  routes: [
+    {
+      name: { de: 'Werkstraße an der Bahn: schnell, laut', en: 'Works road by the tram: fast, loud', ru: 'Вдоль трамвая: быстро, шумно' },
+      via: [
+        [30, 34],
+        [56, 24],
+        [76, 15],
+      ],
+    },
+    {
+      name: { de: 'Hinter der Verwaltung: leise', en: 'Behind the offices: quiet', ru: 'За управлением: тихо' },
+      via: [
+        [62, -44],
+        [81, -44],
+        [81, -20],
+        [80, 4],
+      ],
+    },
+  ],
+  variants: [
+    {
+      id: 'a',
+      first: [
+        [-52, 30],
+        [-34, 16],
+      ],
+      beat: [
+        [40, 40],
+        [62, 22],
+        [34, 62],
+        [68, -4],
+        [-4, 10],
+        [-46, 18],
+      ],
+      folk: ['warn', 'quiet', 'report'],
+      phase: 0,
+    },
+    {
+      id: 'b',
+      first: [
+        [-20, 6],
+        [-30, -8],
+      ],
+      beat: [
+        [60, 46],
+        [30, 34],
+        [-20, -8],
+        [50, 14],
+        [-40, 40],
+        [12, 52],
+      ],
+      folk: ['quiet', 'report', 'quiet'],
+      phase: 15,
+    },
+  ],
+  moments: ['clank', 'plant', 'stutter', 'lamp', 'steps', 'bell', 'sector', 'radio'],
+  haunts: [
+    { x: -17.2, z: 4.6, yaw: 0.9, pose: 'watch' },
+    { x: 20, z: 55.6, yaw: 0, pose: 'smoke' },
+    { x: 61.4, z: -20, yaw: -1.5, pose: 'wait' },
+  ],
+  ending: {
+    cam: [
+      [90.6, 1.7, 9.6],
+      [90.8, 2.1, 11.6],
+    ],
+    look: [
+      [84, 1.6, 14],
+      [70, 4, 20],
+    ],
+    dur: 5.6,
+    friend: 'gate',
+    at: { x: 85.6, z: 16, yaw: -1.9 },
+  },
+};

@@ -1,4 +1,5 @@
 import type { LevelDef } from '../types';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -40,7 +41,7 @@ export const level: LevelDef = {
   slug: '07-novosibirsk',
   seed: 19760707,
   date: '1. V. 1977 · 23:12',
-  mechanic: 'magistrale',
+  mechanic: 'crowd',
   city: { de: 'Nowosibirsk', en: 'Novosibirsk', ru: 'Новосибирск' },
   title: { de: 'Die stille Magistrale', en: 'The Silent Avenue', ru: 'Тихая магистраль' },
   mechanicText: {
@@ -95,6 +96,7 @@ export const level: LevelDef = {
   dress: { news: 1, mail: 3, speakers: 2, laundry: 1, props: [['covered_car', 1, [4.4, 1.9, 1.4]]] },
   terrain: { half: 100, drift: 0.42, berm: 0.4, ground: 'snow', pathSurf: 'concrete', roadSurf: 'asphalt' },
   mods: { sight: 1.1 },
+  night,
   build(b) {
     b.path('road', 24, [-104, 0], [104, 0]);
     b.path('road', 7, [-60, -10], [-62, -52], [-104, -56]);
@@ -465,10 +467,14 @@ export const level: LevelDef = {
       tint: [0.9, 0.94, 1],
       title: 'АВТОВОКЗАЛ',
       name: 'Fernbuspassage',
-      poster: 'Fernbuspassage',
       dado: DADO.blue,
     });
     b.label('АВТОВОКЗАЛ', 80, 66, 12);
+    // Letztes Plakat an der Nordhaltestelle: davor liegt die Magistrale
+    busStop(b, 17, -19.4, 0, 'ТЕАТР', { modern: true });
+    const nb = board(b, 9.6, -19.8, 0, 'РЕЙСЫ', 2);
+    b.poster(9, nb, 0, 1.5, 0.01, 0, 'Nordhaltestelle am Theaterplatz');
+    bus(b, 22, -8.6, Math.PI, [0.3, 0.42, 0.58]);
     fence(
       b,
       [

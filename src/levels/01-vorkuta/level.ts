@@ -1,4 +1,5 @@
 import type { LevelDef } from '../types';
+import { night } from './night';
 import { at } from '../types';
 import {
   board,
@@ -100,6 +101,7 @@ export const level: LevelDef = {
     ],
   },
   terrain: { half: 100, drift: 0.55, berm: 0.42, ground: 'snow', pathSurf: 'concrete', roadSurf: 'snow' },
+  night,
   build(b) {
     // ---------- Wege zuerst (Hoehen und Boden leiten sich daraus ab)
     b.path('road', 7, [-104, -4], [-52, -2], [-8, 4], [34, 8], [104, 12]);
@@ -473,11 +475,18 @@ export const level: LevelDef = {
       tint: [0.8, 0.82, 0.84],
       title: 'АВТОВОКЗАЛ',
       name: 'Busterminal',
-      poster: 'Wartehalle Busterminal',
       dado: DADO.blue,
     });
     b.label('АВТОВОКЗАЛ', 74, -84, 12);
-    bus(b, 86, -76, 0.04, [0.6, 0.42, 0.2]);
+    // Zwei Reihen abgestellter Busse bilden eine Gasse zum Seiteneingang
+    bus(b, 86, -75.4, 0.02, [0.6, 0.42, 0.2]);
+    bus(b, 78, -61.4, 0.03, [0.34, 0.44, 0.5]);
+    bus(b, 89.6, -61.8, -0.02, [0.62, 0.3, 0.18]);
+    bus(b, 73.4, -66.6, 0.02, [0.5, 0.52, 0.46]);
+    busStop(b, 61.2, -75.6, 0, 'ПОСАДКА', { modern: true });
+    // Letztes Plakat an der Fahrplantafel der Auffahrt, einen Strassenzug vor dem Terminal
+    const rb = board(b, 45.4, -54.6, 0.9, 'РЕЙСЫ', 2.4);
+    b.poster(9, rb, 0, 1.5, 0.01, 0, 'Fahrplantafel an der Auffahrt');
     bus(b, t.B.px(8, 5.5), t.B.pz(8, 5.5), 0.02, [0.62, 0.24, 0.16]);
     fence(
       b,
@@ -506,7 +515,7 @@ export const level: LevelDef = {
       'concrete',
       2.4,
     );
-    b.locker(b.frame(60, -80, 0.4), 0, 0, 0);
+    b.locker(b.frame(57.6, -81.2, 0.4), 0, 0, 0);
     lampRow(b, [52, -66], [98, -78], 4, 5, { int: 24 });
     // ---------- Beleuchtung, Rand, Silhouetten
     lampRow(b, [-96, -4], [-14, 3], 5, -5.2, {}, [3]);

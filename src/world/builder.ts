@@ -96,6 +96,19 @@ export interface DoorDef {
   locked: 'exit' | false;
   zone: number;
 }
+/** Bedienbares Geraet einer Stadtregel. */
+export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan';
+export interface DeviceDef {
+  id: number;
+  kind: DeviceKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  zone: number;
+  /** Wo es wirkt: Dampfaustritt oder Ort, den die Miliz pruefen soll */ at: Node3;
+  /** Abzweigung, die beim zweiten gleichen Versuch zuerst geprueft wird */ fork: Node3 | null;
+}
 export interface MapPoly {
   kind: 'building' | 'culture' | 'road' | 'path' | 'plaza' | 'water' | 'stairs' | 'fence' | 'room' | 'park' | 'rail';
   pts: [number, number][];
@@ -207,6 +220,7 @@ export class WorldBuilder {
   /** Klang- und Ereignisquellen: Telefonzelle, Radio, Lautsprecher, Schaukel, Dampf, Werk. */
   spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
     [];
+  devices: DeviceDef[] = [];
   zone = 0;
   mask!: GroundMask;
   hgrid!: { n: number; cell: number; x0: number; data: Float32Array };
@@ -666,6 +680,24 @@ export class WorldBuilder {
       box,
       locked: o.locked ?? false,
       zone: this.zone,
+    });
+    return id;
+  }
+  /** Bedienpunkt (Handrad, Klingel, Hoerer) in Rahmenkoordinaten; `at` und `fork` in Weltkoordinaten. */
+  device(kind: DeviceKind, f: Frame, x: number, y: number, z: number, ry: number, at?: [number, number], fork?: [number, number]): number {
+    const g = f.sub(x, y, z, ry),
+      id = this.devices.length,
+      n = (p: [number, number]): Node3 => ({ x: p[0], y: this.baseH(p[0], p[1]) + 0.3, z: p[1] });
+    this.devices.push({
+      id,
+      kind,
+      x: g.x,
+      y: g.y,
+      z: g.z,
+      yaw: g.yaw,
+      zone: this.zone,
+      at: at ? n(at) : { x: g.x + g.s * 0.9, y: f.y + 0.3, z: g.z + g.c * 0.9 },
+      fork: fork ? n(fork) : null,
     });
     return id;
   }

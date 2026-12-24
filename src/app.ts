@@ -4,7 +4,7 @@ import { AudioDirector } from './audio/director';
 import { Input, type Device, type Nav } from './engine/input';
 import type { Settings } from './engine/settings';
 import { GameSession, type InputFrame, NO_INPUT } from './gameplay/session';
-import { SaveStore } from './gameplay/save';
+import { SaveStore, type Checkpoint } from './gameplay/save';
 import { Bot } from './gameplay/bot';
 import { LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
@@ -512,12 +512,16 @@ export class App {
       );
     }
   }
-  private newSession(cp: { collected: string[]; batteries: number[]; time: number } | null): void {
+  private newSession(cp: Checkpoint | null): void {
     const s = new GameSession(this.built!, {
       difficulty: this.settings.difficulty,
-      seed: this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff,
+      // Ein geladener Stand behaelt seinen Startwert, ein neuer Versuch bekommt einen neuen
+      seed: cp?.seed ?? (this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff),
       collected: cp?.collected,
       batteries: cp?.batteries,
+      energy: cp?.energy,
+      helped: cp?.helped,
+      tally: cp?.tally,
     });
     if (cp) s.time = cp.time;
     this.session = s;

@@ -1,0 +1,91 @@
+import type { NightDef } from '../../gameplay/night';
+
+/** Norilsk: Das Ventil. Dampf nimmt beiden die Sicht, sein Zischen ruft den Beamten zur Quelle. */
+export const night: NightDef = {
+  rule: 'valve',
+  learn: {
+    de: 'Das Ventil macht Dampf. Darin sieht dich niemand, aber das Zischen lockt ihn an.',
+    en: 'The valve makes steam. Nobody sees you inside it, but the hiss draws him in.',
+    ru: 'Вентиль даёт пар. В нём тебя не видно, но шипение его привлечёт.',
+  },
+  friend: { x: 62.6, z: -78.6, yaw: 0.7 },
+  tip: {
+    de: 'Dreh das Ventil auf und geh hindurch. Oder nimm den Wartungsgang hinter Halle 2.',
+    en: 'Open the valve and walk through. Or take the service lane behind hall 2.',
+    ru: 'Открой вентиль и иди сквозь пар. Или по проходу за вторым цехом.',
+  },
+  routes: [
+    {
+      name: { de: 'Werkstraße: kurz, offen', en: 'Works road: short, open', ru: 'Заводская улица: коротко, открыто' },
+      via: [
+        [60, -56],
+        [64, -72],
+        [67.5, -80],
+      ],
+    },
+    {
+      name: { de: 'Wartungsgang: lang, gedeckt', en: 'Service lane: long, covered', ru: 'Проход: длинно, скрытно' },
+      via: [
+        [72, -37],
+        [87, -42],
+        [87, -66],
+        [76, -78],
+      ],
+    },
+  ],
+  variants: [
+    {
+      id: 'a',
+      first: [
+        [-36, 30],
+        [-28, 36],
+      ],
+      beat: [
+        [-46, 8],
+        [-20, -28],
+        [12, -20],
+        [46, 0],
+        [48, -40],
+        [60, -62],
+      ],
+      folk: ['quiet', 'warn', 'report'],
+      phase: 0,
+    },
+    {
+      id: 'b',
+      first: [
+        [-14, 4],
+        [-20, 14],
+      ],
+      beat: [
+        [-10, 28],
+        [-50, -14],
+        [54, 22],
+        [34, -62],
+        [84, -30],
+        [48, -20],
+      ],
+      folk: ['report', 'quiet'],
+      phase: 9,
+    },
+  ],
+  moments: ['plant', 'clank', 'stutter', 'sirenFar', 'dim', 'radio', 'gramophone', 'lamp'],
+  haunts: [
+    { x: -2, z: 31.8, yaw: 3, pose: 'watch' },
+    { x: -61.4, z: 53.6, yaw: 0.1, pose: 'smoke' },
+    { x: 33.6, z: 7.6, yaw: 1.4, pose: 'wait' },
+  ],
+  ending: {
+    cam: [
+      [63.6, 1.7, -91.4],
+      [66.2, 1.9, -92.6],
+    ],
+    look: [
+      [68, 1.5, -85],
+      [68.4, 2.2, -78],
+    ],
+    dur: 6,
+    friend: 'gate',
+    at: { x: 70, z: -85.6, yaw: -0.5 },
+  },
+};

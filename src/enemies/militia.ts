@@ -40,6 +40,15 @@ export interface PlayerView {
   vz: number;
   zone: number;
 }
+/** Woher er weiss, wo er suchen soll. Er kennt nur Orte, die er selbst bemerkt hat oder die ihm jemand gemeldet hat. */
+export type HintSrc = 'sight' | 'sound' | 'light' | 'prints' | 'witness' | 'alarm' | 'radio';
+export interface Hint {
+  x: number;
+  y: number;
+  z: number;
+  /** Alter in Sekunden */ age: number;
+  src: HintSrc;
+}
 export interface MWorld {
   col: CollisionWorld;
   nav: NavGrid;
@@ -55,6 +64,10 @@ export interface MWorld {
   openDoor(id: number): void;
   doorLocked(id: number): boolean;
   /** Netzknoten liegt hinter dem noch gesperrten Ausgang. */ closed(node: number): boolean;
+  /** Dampf oder Schneefahne zwischen zwei Punkten nimmt beiden Seiten die Sicht. */
+  veil?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  /** Runde ohne Hinweis: noch haengende Plakate und Posten der heutigen Nacht. */ beat?(): Node3[];
+  /** Orte, an denen er in dieser Nacht zum ersten Mal zu sehen sein soll. */ first?: { x: number; z: number }[];
   emit(
     e:
       | 'alert'
@@ -70,7 +83,12 @@ export interface MWorld {
       | 'peek'
       | 'quiet'
       | 'knife'
-      | 'winded',
+      | 'winded'
+      | 'told'
+      | 'doubt'
+      | 'listen'
+      | 'cut'
+      | 'arrive',
     d?: { kind?: 'touch' | 'locker'; id?: number },
   ): void;
 }
@@ -107,6 +125,13 @@ export class Militia {
   /** Luft 1..0; bei 0 ist er kurz ausser Atem. */ breath = 1;
   winded = false;
   /** Nach dem Blenden sieht er noch einige Sekunden schlecht. */ dazzle = 0;
+  /** Juengster Hinweis; bleibt nach dem Verlust des Sichtkontakts stehen und altert. */ hint: Hint | null = null;
+  /** Er steht still und lauscht: hoert dann deutlich besser. */ ear = 0;
+  /** Was ihn gerade fuehrt, solange er einem Hinweis nachgeht. */ lead: HintSrc | null = null;
+  private legs: Node3[] = [];
+  private pause = 0;
+  private campT = 0;
+  private lastZone = 0;
   private touchT = 0;
   private misses = 0;
   private lvx = 0;
@@ -152,6 +177,19 @@ export class Militia {
     return Math.hypot(p.x - this.x, p.z - this.z);
   }
 
+  /** Zone, in der er den Spieler zuletzt gesehen hat (0 = draussen). */
+  get hintZone(): number {
+    return this.lastZone;
+  }
+  /** Kapitel geschafft: er bleibt stehen und ist keine Gefahr mehr. */
+  standDown(): void {
+    if (this.state === 'CAPTURE') return;
+    this.state = 'DORMANT';
+    this.dormantT = 1e9;
+    this.path = [];
+    this.speed = 0;
+  }
+
   /** Neue Eskalationsstufe. Stufe 1 weckt die Figur; hoehere Stufen aendern nur Parameter, nie laufende Jagden. */
   setStage(n: number, p: StageParams): void {
     this.stage = n;
@@ -180,6 +218,7 @@ export class Militia {
     if (d > range || Math.abs(p.y - this.y) > 7) return false;
     if (d > 1.6 && (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d < VIEW_COS - (this.state === 'CHASE' ? 0.45 : 0)) return false;
     const e = this.y + 1.72;
+    if (d > 1.3 && this.w.veil?.(this.x, e, this.z, p.x, p.y + p.height * 0.8, p.z)) return false;
     return (
       this.w.col.los(this.x, e, this.z, p.x, p.y + p.height * 0.93, p.z) ||
       this.w.col.los(this.x, e, this.z, p.x, p.y + p.height * 0.62, p.z)
@@ -189,28 +228,72 @@ export class Militia {
     const k = this.dazzle > 0 ? 0.42 : 1;
     return k * this.p.sight * this.d.sight * this.w.mods.sight * (p.lightOn ? 1.25 : 0.92) * (p.crouch > 0.4 ? 0.7 : 1) * p.lit;
   }
-  /** Geraeusch an Position; loest ab Stufe 2 Neugier aus. */
+  /** Geraeusch an Position: er merkt sich den Ort und geht nachsehen. */
   hear(x: number, y: number, z: number, r: number, p: PlayerView): void {
-    if (this.stage < 2 || p.hidden || this.grace > 0) return;
-    const R = r * this.p.hearing * this.w.mods.hearing * (this.cool > 0 ? 0.7 : 1),
+    if (this.stage < 1 || p.hidden || this.grace > 0 || !this.visible) return;
+    const R = r * this.p.hearing * this.w.mods.hearing * (this.cool > 0 ? 0.7 : 1) * (this.ear > 0 ? 1.55 : 1),
       d = Math.hypot(x - this.x, z - this.z);
     if (d > R) return;
     if (d > R * 0.55 && !this.w.col.los(this.x, this.y + 1.7, this.z, x, y + 1, z)) return;
-    if (this.state === 'PATROL' || this.state === 'WATCH' || this.state === 'AMBUSH' || (this.state === 'FOLLOW' && d < 9)) {
-      this.lx = x;
-      this.ly = y;
-      this.lz = z;
-      this.set('FOLLOW');
-      this.go(x, y, z);
-    } else if (this.state === 'SEARCH') {
-      this.lx = x;
-      this.ly = y;
-      this.lz = z;
+    if (this.state === 'FOLLOW' && d >= 9 && this.lead !== 'sound') return;
+    this.tell('sound', x, y, z);
+  }
+  /**
+   * Ein Hinweis erreicht ihn: selbst gehoert, Spur, Zeuge, Klingel oder Funk. Er geht zu Fuss hin; `via` wird vorher geprueft.
+   * Wer gerade gesehen wird, lenkt ihn damit nicht ab.
+   */
+  tell(src: HintSrc, x: number, y: number, z: number, via?: Node3 | null): boolean {
+    const S = this.state;
+    if (S === 'CAPTURE' || S === 'LOCKER_INVESTIGATE' || S === 'ALERT' || (S === 'CHASE' && this.sinceSeen < 2.2)) return false;
+    // Eine laufende eigene Beobachtung wiegt schwerer als ein aelterer Bericht
+    if (this.hint && this.hint.src === 'sight' && this.hint.age < 3 && src === 'radio') return false;
+    this.hint = { x, y, z, age: 0, src };
+    this.lx = x;
+    this.ly = y;
+    this.lz = z;
+    if (S === 'DORMANT' || S === 'STUNNED' || S === 'DISTANT_OBSERVE' || S === 'RETREAT') return true;
+    if (S === 'WATCH' && src !== 'witness' && src !== 'alarm') return true;
+    if (S === 'SEARCH' && src === 'sound') {
       this.points.unshift({ x, y, z, locker: -1 });
       this.path = [];
       this.wait = 0;
+      return true;
     }
+    this.legs = via ? [via, { x, y, z }] : [{ x, y, z }];
+    this.lead = src;
+    this.pause = src === 'alarm' || src === 'witness' ? 0.9 : src === 'prints' ? 0.35 : 0.2;
+    this.set('FOLLOW');
+    this.path = [];
+    this.w.emit('told');
+    return true;
   }
+  /** Er bleibt stehen und horcht. */
+  listen(sec: number): void {
+    if (this.state !== 'PATROL' && this.state !== 'SEARCH') return;
+    this.ear = sec;
+    this.wait = Math.max(this.wait, sec);
+    this.w.emit('listen');
+  }
+  /**
+   * Abschneiden: aus der zuletzt beobachteten Laufrichtung schliesst er auf den naechsten Engpass und laeuft wirklich dorthin.
+   * Wer nach dem Abbiegen anders weiterlaeuft, spielt diese Annahme aus.
+   */
+  cutoff(P: Node3[], sec = 6): boolean {
+    if (!P.length || this.sinceSeen > 9 || (this.state !== 'SEARCH' && this.state !== 'PATROL')) return false;
+    const qx = this.lx + this.lvx * sec,
+      qz = this.lz + this.lvz * sec,
+      q = [...P].sort((a, b) => Math.hypot(a.x - qx, a.z - qz) - Math.hypot(b.x - qx, b.z - qz))[0];
+    if (Math.hypot(q.x - this.x, q.z - this.z) < 3) return false;
+    this.go(q.x, q.y, q.z);
+    if (this.path.length < 2) return false;
+    this.set('AMBUSH');
+    this.guard = Math.atan2(this.lx - q.x, this.lz - q.z);
+    this.wait = 0;
+    this.haste = 2.1;
+    this.w.emit('cut');
+    return true;
+  }
+  private haste = 1.5;
   stun(): void {
     if (this.state === 'CAPTURE') return;
     this.set('STUNNED');
@@ -385,24 +468,45 @@ export class Militia {
     this.faceP(p, 999, 1);
     return true;
   }
-  private wander(p: PlayerView, r0: number, r1: number): void {
+  /** Streift im Ring um einen bekannten Ort (letzter Hinweis oder eigener Standort). */
+  private wander(q: { x: number; y: number; z: number }, r0: number, r1: number): void {
     const N = this.w.nav;
     let best: { x: number; y: number; z: number } | null = null;
-    if (this.w.rng() < 0.35 && this.w.patrol.length) {
-      const q = this.w.patrol[Math.floor(this.w.rng() * this.w.patrol.length)];
-      const d = Math.hypot(q.x - p.x, q.z - p.z);
-      if (d > r0 && d < r1 * 1.8) best = q;
-    }
-    for (let i = 0; i < 60 && !best; i++) {
+    for (let i = 0; i < 70 && !best; i++) {
       const k = Math.floor(this.w.rng() * N.size),
-        d = Math.hypot(N.x[k] - p.x, N.z[k] - p.z);
-      if (d >= r0 && d <= r1 && N.tight[k] < 1.2 && !this.w.closed(k) && Math.abs(N.y[k] - p.y) < 6)
+        d = Math.hypot(N.x[k] - q.x, N.z[k] - q.z);
+      if (d >= r0 && d <= r1 && N.tight[k] < 1.2 && !this.w.closed(k) && Math.abs(N.y[k] - q.y) < 6)
         best = { x: N.x[k], y: N.y[k], z: N.z[k] };
     }
-    if (!best) best = { x: p.x, y: p.y, z: p.z };
+    if (!best) best = { x: q.x, y: q.y, z: q.z };
     this.go(best.x, best.y, best.z);
     if (!this.path.length) this.wait = 0.5;
   }
+  /** Naechster Punkt seiner Runde: noch haengende Plakate und Posten dieser Nacht, nie zweimal derselbe. */
+  private round(far = 0): boolean {
+    const B = this.w.beat?.() ?? this.w.patrol;
+    if (!B.length) return false;
+    let best: Node3 | null = null,
+      bs = -1e9;
+    for (const q of B) {
+      const d = Math.hypot(q.x - this.x, q.z - this.z),
+        h = this.hint ? Math.hypot(q.x - this.hint.x, q.z - this.hint.z) : 0;
+      if (d < 5 || h < far) continue;
+      const s = this.w.rng() * 34 - d * 0.42 - (Math.hypot(q.x - this.lastBeat.x, q.z - this.lastBeat.z) < 4 ? 60 : 0);
+      if (s > bs) {
+        bs = s;
+        best = q;
+      }
+    }
+    if (!best) return false;
+    this.lastBeat = best;
+    const a = this.w.rng() * 6.283,
+      k = this.w.nav.nearest(best.x + Math.sin(a) * 2.4, best.y, best.z + Math.cos(a) * 2.4, 3);
+    if (k < 0 || this.w.closed(k)) return false;
+    this.go(this.w.nav.x[k], this.w.nav.y[k], this.w.nav.z[k]);
+    return this.path.length > 1;
+  }
+  private lastBeat: { x: number; z: number } = { x: 1e9, z: 1e9 };
   private beginSearch(wide = true): void {
     this.points = [{ x: this.lx, y: this.ly, z: this.lz, locker: -1 }];
     const N = this.w.nav;
@@ -537,7 +641,9 @@ export class Militia {
       if (f < 0.35 || Math.hypot(N.x[b] - w.exit.x, N.z[b] - w.exit.z) < 18) continue;
       const [sx, sz] = i % 2 ? [ax, az] : [p.x, p.z];
       if (!w.col.los(sx, e, sz, N.x[b], N.y[b] + 1.2, N.z[b])) continue;
-      const lamp = w.lamps.some((l) => Math.hypot(l.x - N.x[b], l.z - N.z[b]) < 5) ? 1.5 : 0;
+      const lamp =
+        (w.lamps.some((l) => Math.hypot(l.x - N.x[b], l.z - N.z[b]) < 5) ? 1.5 : 0) +
+        (w.first?.some((l) => Math.hypot(l.x - N.x[b], l.z - N.z[b]) < 8) ? 2.2 : 0);
       for (let k = 0; k < 10; k++) {
         const g = w.rng() * 6.283,
           q = 1.8 + w.rng() * 5,
@@ -563,22 +669,23 @@ export class Militia {
     this.yaw = Math.atan2(this.enterTo.x - this.x, this.enterTo.z - this.z);
     return true;
   }
-  /** Abfangpunkt voraus auf dem Laufweg des Spielers, den dieser gerade nicht sehen kann. */
-  private flank(p: PlayerView): boolean {
+  /** Abfangpunkt voraus in der zuletzt beobachteten Laufrichtung, von dort nicht einsehbar. */
+  private flank(): boolean {
     const N = this.w.nav,
-      v = Math.hypot(p.vx, p.vz),
-      hx = v > 0.5 ? p.vx / v : -Math.sin(p.yaw),
-      hz = v > 0.5 ? p.vz / v : -Math.cos(p.yaw);
+      v = Math.hypot(this.lvx, this.lvz);
+    if (v < 0.5 || this.sinceSeen > 25) return false;
+    const hx = this.lvx / v,
+      hz = this.lvz / v;
     let best = -1,
       bs = -1e9;
     for (let i = 0; i < 50; i++) {
       const k = Math.floor(this.w.rng() * N.size),
-        dx = N.x[k] - p.x,
-        dz = N.z[k] - p.z,
+        dx = N.x[k] - this.lx,
+        dz = N.z[k] - this.lz,
         d = Math.hypot(dx, dz);
-      if (d < 11 || d > 26 || N.tight[k] > 1.2 || this.w.closed(k) || Math.abs(N.y[k] - p.y) > 5) continue;
+      if (d < 11 || d > 26 || N.tight[k] > 1.2 || this.w.closed(k) || Math.abs(N.y[k] - this.ly) > 5) continue;
       const f = (dx * hx + dz * hz) / d;
-      if (f < 0.55 || this.w.col.los(p.x, p.y + 1.5, p.z, N.x[k], N.y[k] + 1.6, N.z[k])) continue;
+      if (f < 0.55 || this.w.col.los(this.lx, this.ly + 1.5, this.lz, N.x[k], N.y[k] + 1.6, N.z[k])) continue;
       const s = f * 6 - Math.hypot(N.x[k] - this.x, N.z[k] - this.z) * 0.12 + this.w.rng();
       if (s > bs) {
         bs = s;
@@ -590,8 +697,8 @@ export class Militia {
     return this.path.length > 1;
   }
   /** Lauert vor der Tuer des Gebaeudes, in dem er den Spieler zuletzt verloren hat. */
-  private ambush(p: PlayerView): boolean {
-    if (!p.zone || this.sinceSeen > 50) return false;
+  private ambush(): boolean {
+    if (!this.lastZone || this.sinceSeen > 50) return false;
     const D = this.w.doors.filter((q) => Math.hypot(q.x - this.lx, q.z - this.lz) < 14);
     if (!D.length) return false;
     const q = D[Math.floor(this.w.rng() * D.length)];
@@ -605,20 +712,29 @@ export class Militia {
       this.set('AMBUSH');
       this.guard = Math.atan2(q.x - x, q.z - z);
       this.wait = 0;
+      this.haste = 1.5;
       return true;
     }
     return false;
   }
   private guard = 0;
-  /** Naechstes Ziel einer Patrouille: lauern, abschneiden oder streifen. */
-  private roam(p: PlayerView): void {
+  /**
+   * Naechstes Ziel einer Patrouille. Ein frischer Hinweis zieht ihn an, ein alter wird zu einem groesseren Suchring,
+   * ohne Hinweis geht er seine Runde. Die wirkliche Position des Spielers geht hier nie ein.
+   */
+  private roam(): void {
+    const H = this.hint;
     if (this.cool > 0) {
-      this.wander(p, 20, 42);
+      if (!this.round(26)) this.wander(this.lx || this.lz ? { x: this.lx, y: this.ly, z: this.lz } : this, 20, 42);
       return;
     }
-    if (this.stage >= 6 && this.w.rng() < 0.45 && this.ambush(p)) return;
-    if (this.stage >= 2 && this.w.rng() < 0.42 && this.flank(p)) return;
-    this.wander(p, Math.min(6, this.p.follow * 0.4), this.p.follow * 1.35);
+    if (this.stage >= 6 && this.w.rng() < 0.45 && this.ambush()) return;
+    if (this.stage >= 2 && this.w.rng() < 0.42 && this.flank()) return;
+    if (H && H.age < 26 + this.stage * 3 && this.w.rng() < 0.72) {
+      this.wander(H, 3, Math.min(24, 8 + H.age * 0.55));
+      return;
+    }
+    if (!this.round()) this.wander(this, 8, 26);
   }
 
   update(dt: number, p: PlayerView, playerSees: boolean): void {
@@ -629,6 +745,8 @@ export class Militia {
     this.t += dt;
     this.cool = Math.max(0, this.cool - dt);
     this.grace = Math.max(0, this.grace - dt);
+    this.ear = Math.max(0, this.ear - dt);
+    if (this.hint) this.hint.age += dt;
     if (this.state !== 'STUNNED') this.dazzle = Math.max(0, this.dazzle - dt);
     if (this.stage < 1) return;
     const sees = this.visible && this.state !== 'STUNNED' && this.grace <= 0 && this.sees(p);
@@ -639,6 +757,9 @@ export class Militia {
       this.lz = p.z;
       this.lvx = p.vx;
       this.lvz = p.vz;
+      this.lastZone = p.zone;
+      if (this.hint) Object.assign(this.hint, { x: p.x, y: p.y, z: p.z, age: 0, src: 'sight' });
+      else this.hint = { x: p.x, y: p.y, z: p.z, age: 0, src: 'sight' };
     } else this.sinceSeen += dt;
     if (playerSees) {
       this.seenByPlayer += dt;
@@ -646,7 +767,9 @@ export class Militia {
       if (this.seenByPlayer > 0.5) this.sighted = true;
     } else this.unseen += dt;
     const d = this.dist(p),
-      look = angDiff(this.yaw, Math.atan2(p.x - this.x, p.z - this.z)),
+      // Wohin er blickt: zum Spieler nur, solange einer den anderen sieht, sonst zum letzten Hinweis
+      at = sees || playerSees ? p : { x: this.lx, z: this.lz },
+      look = angDiff(this.yaw, Math.atan2(at.x - this.x, at.z - this.z)),
       ahead = this.path[Math.min(this.pi + 1, this.path.length - 1)];
     // Kopf fuehrt den Koerper: erst Blick, dann Drehung
     const turn = ahead && this.speed > 0.4 ? clamp(angDiff(this.yaw, Math.atan2(ahead.x - this.x, ahead.z - this.z)) * 1.2, -1, 1) : 0;
@@ -654,13 +777,31 @@ export class Militia {
       this.headYaw,
       (sees || this.state === 'DISTANT_OBSERVE' || this.state === 'WATCH' || this.state === 'RETREAT') && Math.abs(look) < 1.5
         ? clamp(look, -1.1, 1.1)
-        : this.state === 'SEARCH' || this.state === 'PATROL' || this.state === 'AMBUSH'
-          ? clamp(turn + Math.sin(this.t * 1.1) * 0.5, -1.1, 1.1)
-          : turn,
+        : this.ear > 0
+          ? Math.sin(this.t * 0.45) * 0.35
+          : this.state === 'SEARCH' || this.state === 'PATROL' || this.state === 'AMBUSH'
+            ? clamp(turn + Math.sin(this.t * 1.1) * 0.5, -1.1, 1.1)
+            : turn,
       5,
       dt,
     );
     if (this.urgent(dt, p, sees)) return;
+    // Er bewacht den Ausgang nicht: nach kurzem Aufenthalt zieht er weiter und meidet die Stelle eine Weile
+    if (this.state === 'PATROL' || this.state === 'SEARCH' || this.state === 'AMBUSH') {
+      const near = Math.hypot(this.w.exit.x - this.x, this.w.exit.z - this.z) < 15;
+      this.campT = near ? this.campT + dt : Math.max(0, this.campT - dt * 0.5);
+      if (this.campT > 7 && !sees) {
+        this.campT = 0;
+        this.hint = null;
+        this.set('PATROL');
+        this.wait = 0;
+        const far = (this.w.beat?.() ?? this.w.patrol)
+          .filter((q) => Math.hypot(q.x - this.w.exit.x, q.z - this.w.exit.z) > 28)
+          .sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
+        if (far) this.go(far.x, far.y, far.z);
+        else this.wander(this, 26, 44);
+      }
+    }
     switch (this.state) {
       case 'DORMANT': {
         this.dormantT -= dt;
@@ -688,7 +829,7 @@ export class Militia {
         }
         if (this.enterTo) this.unseen = 0;
         this.enterTo = null;
-        this.faceP(p, 3, dt);
+        this.faceP(at, 3, dt);
         // Kommt der Spieler naeher, weicht er nicht: er wartet und geht dann selbst einen Schritt entgegen
         if (d < 12 && sees && this.t > 3) {
           if (this.repath <= 0) {
@@ -702,7 +843,8 @@ export class Militia {
         }
         this.speed = damp(this.speed, 0, 8, dt);
         if (this.seenByPlayer > 3.2) this.retreat(p);
-        else if (this.unseen > (this.sighted ? 12 : 6)) this.vanish(this.sighted ? 6 : 0.4, this.sighted ? 6 : 0.4);
+        else if (!this.sighted && this.unseen > 6) this.vanish(0.4, 0.4);
+        else if (this.sighted && this.unseen > 9) this.leave(3);
         break;
       }
       case 'WATCH': {
@@ -713,7 +855,7 @@ export class Militia {
           }
           this.enterTo = null;
         }
-        this.faceP(p, 4, dt);
+        this.faceP(at, 4, dt);
         if (sees && d < 24) {
           // Er kommt naeher, langsam und ohne den Blick zu wenden; haelt der Blickkontakt an, bricht er los
           if (this.notice(p, dt * (d < 14 ? 0.42 : 0.16), true)) break;
@@ -731,7 +873,7 @@ export class Militia {
             if (!this.sighted) this.vanish(0.3, 0.3);
             else {
               this.set('PATROL');
-              this.roam(p);
+              this.roam();
             }
           }
         }
@@ -741,21 +883,21 @@ export class Militia {
         // Nur Stufe 1 und nach der ersten kurzen Jagd: er ueberquert langsam die Strasse und verschwindet hinter einem Haus
         this.walk(this.p.walk * (this.stage === 1 ? 1 : 1.4), dt);
         if (!playerSees && this.t > 2 && !this.w.col.los(this.x, this.y + 1.7, this.z, p.x, p.y + 1.5, p.z))
-          this.vanish(this.stage === 1 ? 7 : 3, 5);
-        else if (this.unseen > 4 && this.t > 6) this.vanish(4, 4);
+          this.leave(this.stage === 1 ? 6 : 3);
+        else if (this.unseen > 4 && this.t > 6) this.leave(3);
         else if (this.arrived()) this.retreat(p);
         break;
       }
       case 'AMBUSH': {
         if (this.notice(p, dt * 1.3, sees)) break;
-        if (!this.arrived(0.6) && this.t < 22) {
-          this.walk(this.p.walk * 1.5, dt);
+        if (!this.arrived(0.6) && this.t < 26) {
+          this.walk(this.p.walk * this.haste, dt);
           break;
         }
         this.face(this.guard, 5, dt);
         this.speed = damp(this.speed, 0, 9, dt);
         this.wait += dt;
-        if (this.wait > 7 + this.stage * 0.5 || (!p.zone && this.wait > 2.5)) {
+        if (this.wait > 7 + this.stage * 0.5 || (this.haste < 2 && !this.lastZone && this.wait > 2.5)) {
           this.set('PATROL');
           this.wait = 0.4;
         }
@@ -771,14 +913,17 @@ export class Militia {
         if (this.wait > 0) {
           this.wait -= dt;
           this.speed = damp(this.speed, 0, 8, dt);
-          if (this.wait <= 0) this.roam(p);
+          if (this.wait <= 0) this.roam();
           break;
         }
-        this.walk(this.p.walk * (this.stage < 3 || d > 24 ? 1.3 : 1), dt);
-        if (this.arrived()) this.wait = 0.6 + this.w.rng() * 1.9;
-        if (this.unseen > 14 && d > 42 && this.cool <= 0 && this.place(p, 22, 36, false)) {
-          this.unseen = 6;
-          this.wander(p, 5, this.p.follow);
+        this.walk(this.p.walk * (this.stage < 3 || (this.hint && this.hint.age < 30) ? 1.3 : 1.12), dt);
+        if (this.arrived()) {
+          this.wait = 0.6 + this.w.rng() * 1.9;
+          if (this.w.rng() < 0.3) {
+            this.ear = this.wait + 1.2;
+            this.wait = this.ear;
+            this.w.emit('listen');
+          }
         }
         break;
       }
@@ -789,12 +934,31 @@ export class Militia {
           this.repath = 0;
           break;
         }
-        this.walk(this.p.walk * 1.45, dt);
-        if (this.arrived(1.2)) {
+        if (this.pause > 0) {
+          // Sichtbare Reaktion: er haelt inne und dreht sich zum Hinweis, bevor er losgeht
+          this.pause -= dt;
+          this.speed = damp(this.speed, 0, 9, dt);
+          const g = this.legs[0];
+          if (g) this.faceP(g, 5, dt);
+          if (this.pause <= 0 && g) this.go(g.x, g.y, g.z);
+          break;
+        }
+        this.walk(this.p.walk * (this.lead === 'sound' ? 1.45 : 1.7), dt);
+        if (this.arrived(1.2) || this.t > 60) {
+          this.legs.shift();
+          if (this.legs.length) {
+            // Erst die Abzweigung: er sieht sich um, dann geht er weiter
+            this.pause = 2.6;
+            this.ear = 2.6;
+            this.w.emit('doubt');
+            break;
+          }
+          this.w.emit('arrive');
+          this.lead = null;
           if (this.stage >= 3) this.beginSearch(false);
           else {
             this.set('PATROL');
-            this.wait = 1.2;
+            this.wait = 2.2;
           }
         }
         break;
@@ -821,8 +985,16 @@ export class Militia {
           if (!p.hidden && this.sees(p)) {
             this.sinceSeen = 0;
             this.startChase();
-          } else if (this.stage >= 3) this.beginSearch();
-          else this.retreat(p);
+          } else if (this.stage >= 3) {
+            // Er prueft zuerst die Richtung, in die er ihn zuletzt laufen sah
+            const k = this.w.nav.nearest(this.lx + this.lvx * 1.6, this.ly, this.lz + this.lvz * 1.6, 2);
+            if (k >= 0 && !this.w.closed(k)) {
+              this.lx = this.w.nav.x[k];
+              this.ly = this.w.nav.y[k];
+              this.lz = this.w.nav.z[k];
+            }
+            this.beginSearch();
+          } else this.retreat(p);
         }
         break;
       case 'LOCKER_INVESTIGATE': {
@@ -915,7 +1087,7 @@ export class Militia {
       // Atempause: er streift weiter weg, reagiert aber auf jede Begegnung
       this.cool = this.stage >= 8 ? 9 : this.stage >= 6 ? 12 : 15;
       this.set('PATROL');
-      this.roam(p);
+      this.roam();
       return;
     }
     if (this.wait > 0) {
@@ -929,6 +1101,7 @@ export class Militia {
         const q = this.points[0];
         this.points.shift();
         this.path = [];
+        if (this.w.rng() < 0.35) this.ear = 1.6;
         this.wait = q && q.locker >= 0 ? 2.2 : 0.8 + this.w.rng() * 1.1;
         if (q && q.locker >= 0) this.w.emit('peek', { id: q.locker });
         return;
@@ -973,15 +1146,13 @@ export class Militia {
     this.path = [];
     this.w.emit('vanish');
   }
-  /** Regie: kontrollierter Auftritt ausser Sicht (z. B. Stufe 4: Schatten in der Gasse). */
-  relocateNear(p: PlayerView, min: number, max: number): boolean {
-    if (this.state !== 'PATROL' && this.state !== 'DORMANT' && this.state !== 'WATCH' && this.state !== 'RETREAT') return false;
-    if (this.visible && this.unseen < 1.5) return false;
-    if (!this.place(p, min, max, false)) return false;
-    this.unseen = 2;
+  /** Geht um die Ecke und nimmt nach einer Pause seine Runde wieder auf. Er bleibt dabei immer an einem wirklichen Ort. */
+  private leave(t: number): void {
+    this.enterTo = null;
     this.set('PATROL');
-    this.go(p.x, p.y, p.z);
-    this.path = this.path.slice(0, Math.max(2, this.path.length - 2));
-    return true;
+    this.path = [];
+    this.wait = t + this.w.rng() * 4;
+    this.seenByPlayer = 0;
+    this.w.emit('vanish');
   }
 }

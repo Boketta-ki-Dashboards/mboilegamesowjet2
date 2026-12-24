@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { timeClock, worksBell } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -39,7 +41,7 @@ export const level: LevelDef = {
   slug: '06-sverdlovsk',
   seed: 19760606,
   date: '4. IV. 1977 · 23:12',
-  mechanic: 'surfaces',
+  mechanic: 'alarm',
   city: { de: 'Swerdlowsk', en: 'Sverdlovsk', ru: 'Свердловск' },
   title: { de: 'Die zweite Schicht', en: 'The Second Shift', ru: 'Вторая смена' },
   mechanicText: {
@@ -97,6 +99,7 @@ export const level: LevelDef = {
   },
   terrain: { half: 92, drift: 0.16, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
   mods: { hearing: 1.3, sight: 0.95 },
+  night,
   build(b) {
     const D = (u: number, v: number): [number, number] => [(u - v) * 0.7071, (-u - v) * 0.7071]; // u entlang der Diagonale nach NO, v nach NW
     b.path('road', 11, D(-122, 0), D(122, 0));
@@ -476,7 +479,7 @@ export const level: LevelDef = {
       rooms: [{ x0: -3.2, x1: 3.2, z0: -2, z1: 2, h: 2.6, floor: 'metal', dado: DADO.ochre }],
       gaps: [{ x0: 0.2, x1: 1.8, z0: 2, z1: 2.3, h: 2.15, door: 'steel' }],
     });
-    b.poster(7, Hz.L, 0.2, 1.55, 0.02, 0, 'Heizungsunterstand');
+    b.poster(7, Hz.B, 0.2, 1.55, 0.02, 0, 'Heizungsunterstand');
     b.lamp(Hz.F, 1, 2.5, 0.9, SODA, 9, 10);
     b.within(Hz.zone, () => {
       const g = Hz.f;
@@ -572,8 +575,15 @@ export const level: LevelDef = {
       'concrete',
       2.8,
     );
+    // Die Tafel am Tor bleibt Wegweiser; das letzte Plakat haengt auf der Strassenbahnseite des Zauns
     const eb = board(b, 80.6, 20.8, -Math.PI / 2 - 0.4, 'ПРИКАЗЫ', 2.2);
-    b.poster(9, eb, 0, 1.5, 0.01, 0, 'Ausgangspforte');
+    b.sign(eb, 'ВОРОТА 1 →', 'arrow', 0, 1.5, 0.03, 1.6, 0.46);
+    const lb = board(b, ...D(26, 11.6), S + Math.PI, 'РАБОЧИЙ', 2.2);
+    b.poster(9, lb, 0, 1.5, 0.01, 0, 'Tafel an der Straßenbahn');
+    // Glocke am Eingang der Giesserei, Stempeluhr an der Verwaltung, zweite Glocke am Klub
+    worksBell(b, H.R.sub(-5.4, 0, 0.02), [H.R.px(-5.4, 2), H.R.pz(-5.4, 2)], [34, 40]);
+    timeClock(b, Ad.F.sub(3.2, 0, 0.03), [Ad.F.px(1, 2.4), Ad.F.pz(1, 2.4)], [62, 16]);
+    worksBell(b, DK.F.sub(-6.4, 0, 0.03), [DK.F.px(-6.4, 2.4), DK.F.pz(-6.4, 2.4)], [D(-4, 14)[0], D(-4, 14)[1]]);
     b.label('ВОРОТА 1', 78, 10, 10);
     fence(
       b,

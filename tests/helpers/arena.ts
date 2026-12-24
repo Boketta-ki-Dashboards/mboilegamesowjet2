@@ -3,15 +3,48 @@ import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, type SessionOpts } from '../../src/gameplay/session';
 import { posterId } from '../../src/gameplay/progress';
 import type { MState } from '../../src/enemies/militia';
+import type { NightDef } from '../../src/gameplay/night';
+import type { WorldBuilder } from '../../src/world/builder';
 
 /**
  * Kleine, flache Testwelt mit bekannten Massen, damit Regeln unabhaengig vom Leveldesign geprueft werden:
  * Plakatwand bei z=-20 (P1..P9 von x=-16 bis 16), Schrank 0 bei (12, 10), Schrank 1 bei (-12, 10),
  * freistehende Tuer 0 bei (0, 12), gesperrter Ausgang (Tuer 1) mit Hof bei z=+24..29.
  */
-export function buildArena(): BuiltLevel {
+export function buildArena(night: Partial<NightDef> = {}, extra: (b: WorldBuilder) => void = () => {}): BuiltLevel {
   return buildLevel({
     ...l01,
+    night: {
+      ...l01.night,
+      friend: { x: -26, z: 20, yaw: 1.5 },
+      variants: [
+        {
+          id: 'a',
+          first: [[-15, 0]],
+          beat: [
+            [-15, 0],
+            [15, 0],
+            [0, -12],
+          ],
+          folk: ['report'],
+          phase: 0,
+        },
+        {
+          id: 'b',
+          first: [[15, 0]],
+          beat: [
+            [15, 4],
+            [-15, 4],
+            [0, 8],
+          ],
+          folk: ['quiet'],
+          phase: 9,
+        },
+      ],
+      haunts: [],
+      foreign: undefined,
+      ...night,
+    },
     seed: 7,
     mods: undefined,
     terrain: { half: 30, drift: 0, berm: 0, ground: 'concrete', pathSurf: 'concrete', roadSurf: 'concrete' },
@@ -35,9 +68,13 @@ export function buildArena(): BuiltLevel {
       b.patrol.push({ x: -15, y: 0, z: 0 }, { x: 15, y: 0, z: 0 });
       b.spawn = { x: 0, y: 0, z: 0, yaw: 0 };
       b.exit = { x: 0, y: 0, z: 27, r: 1.6 };
+      extra(b);
     },
   });
 }
+/** Sitzung in einer Testwelt mit anderer Stadtregel oder zusaetzlichen Bauten. */
+export const arenaWith = (o: SessionOpts, night: Partial<NightDef>, extra?: (b: WorldBuilder) => void): GameSession =>
+  new GameSession(buildArena(night, extra), { seed: 1, ...o });
 let cached: BuiltLevel | null = null;
 /** Neue Sitzung auf derselben gebauten Welt, wie beim Neustart im Spiel. */
 export function arena(o: SessionOpts = {}): GameSession {

@@ -15,6 +15,11 @@ export interface Checkpoint {
   batteries: number[];
   time: number;
   difficulty: Difficulty;
+  /** Seit 0.10.0; aeltere Kontrollpunkte erhalten sichere Standardwerte */
+  seed: number | null;
+  energy: number;
+  /** Mischas Hilfe in diesem Versuch schon angenommen */ helped: boolean;
+  tally: { stuns: number; escapes: number; talks: number };
 }
 export interface SaveData {
   schemaVersion: number;
@@ -55,6 +60,10 @@ const lvls = (v: unknown): number[] =>
   Array.isArray(v)
     ? [...new Set(v.filter((q): q is number => Number.isInteger(q) && q >= 1 && q <= LEVELS_TOTAL))].sort((a, b) => a - b)
     : [];
+const tally = (v: unknown): Checkpoint['tally'] => {
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  return { stuns: num(o.stuns, 0, 1e4, 0), escapes: num(o.escapes, 0, 1e4, 0), talks: num(o.talks, 0, 1e4, 0) };
+};
 /** Validiert und migriert beliebige gespeicherte Daten (v1: unlockedLevelIds "l01".., v2: ohne checkpoint). */
 export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 'new' | 'corrupt' | 'migrated' } {
   if (!raw) return { data: freshSave(), status: 'new' };
@@ -112,6 +121,10 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
           batteries: Array.isArray(c.batteries) ? c.batteries.filter((q): q is number => Number.isInteger(q)) : [],
           time: num(c.time, 0, 1e6, 0),
           difficulty: c.difficulty === 'easy' ? 'easy' : 'normal',
+          seed: typeof c.seed === 'number' && isFinite(c.seed) ? Math.floor(c.seed) : null,
+          energy: num(c.energy, 0, 100, 100),
+          helped: c.helped === true,
+          tally: tally(c.tally),
         };
     }
   }
@@ -181,6 +194,14 @@ export class SaveStore {
     s.deaths++;
     this.data.stats[n] = s;
     this.data.playTime += time;
+    this.write();
+  }
+  /** Mischas Hilfe sofort festhalten: auch wer danach neu laedt, bekommt sie in diesem Versuch nicht zweimal. */
+  helped(level: number, energy: number): void {
+    const c = this.data.checkpoint;
+    if (!c || c.level !== level) return;
+    c.helped = true;
+    c.energy = Math.max(c.energy, energy);
     this.write();
   }
   checkpoint(c: Checkpoint | null): void {

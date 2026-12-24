@@ -1,0 +1,865 @@
+import { describe, expect, it } from 'vitest';
+import { arena, arenaWith, buildArena, facePoster, have, lookAt, setEnemy } from '../helpers/arena';
+import { DT, idle, press } from '../helpers/run';
+import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
+import { compose, MOMENTS, type NightDef } from '../../src/gameplay/night';
+import { Archive, Crowd, Cutoff, Gusts, Horn, HORN, Prints, STEAM, Sweep, Valve } from '../../src/gameplay/rules';
+import { GAZE, HIT_TIME, NOTICE_TIME } from '../../src/enemies/phantom';
+import { gain } from '../../src/gameplay/friend';
+import { ANSWER_TIME } from '../../src/gameplay/talk';
+import { parseSave, SaveStore, freshSave } from '../../src/gameplay/save';
+import { LINES, line } from '../../src/story/lines';
+import { rng } from '../../src/engine/math';
+import { LEVELS } from '../../src/levels';
+import { valve, worksBell } from '../../src/world/kit-devices';
+import type { Civilian } from '../../src/gameplay/civilians';
+
+const run = (s: GameSession, t: number, until: () => boolean = () => false, f: Partial<InputFrame> = {}): number => {
+  let u = 0;
+  while (u < t && !until()) {
+    s.tick(DT, { ...NO_INPUT, ...f });
+    u += DT;
+  }
+  return u;
+};
+const civ = (s: GameSession, o: Partial<Civilian>): Civilian => {
+  const c: Civilian = {
+    id: 500 + s.civ.list.length,
+    kind: 'man',
+    x: 0,
+    y: 0,
+    z: -8,
+    yaw: 0,
+    speed: 0,
+    walked: 0,
+    pose: 'stand',
+    head: 0,
+    size: 1,
+    tint: 0,
+    pace: 1.2,
+    flee: false,
+    leaving: false,
+    t: 99,
+    path: [],
+    i: 0,
+    freeze: 0,
+    glance: 9,
+    role: 'resident',
+    trait: 'quiet',
+    act: 'none',
+    actT: 0,
+    bag: false,
+    lean: 0,
+    delay: 0,
+    ...o,
+  };
+  s.civ.list.push(c);
+  return c;
+};
+/** Ohne Zufallsbesuch: Bewohner stehen nur dort, wo der Test sie hinstellt. */
+const empty = (s: GameSession): GameSession => {
+  s.tick(DT, NO_INPUT);
+  s.civ.list = [];
+  s.civ.target = () => 0;
+  s.clock.left = 0;
+  return s;
+};
+
+describe('Startwert und Vielfalt', () => {
+  it('derselbe Startwert ergibt dieselbe Nacht, andere Startwerte andere Varianten', () => {
+    const ids = new Set<string>();
+    for (let seed = 1; seed < 30; seed++) {
+      const a = arena({ seed }),
+        b = arena({ seed });
+      expect(a.variant.id).toBe(b.variant.id);
+      ids.add(a.variant.id);
+    }
+    expect([...ids].sort()).toEqual(['a', 'b']);
+  });
+  it('jede Stadt hat eine eigene Hauptregel, zwei Varianten, zwei Wege und einen eigenen Ereignisvorrat', async () => {
+    const N: NightDef[] = [];
+    for (const l of LEVELS) N.push((await l.load()).night);
+    expect(new Set(N.map((n) => n.rule)).size).toBe(10);
+    expect(new Set(N.map((n) => n.moments.slice().sort().join())).size).toBe(10);
+    for (const n of N) {
+      expect(n.variants.length).toBeGreaterThanOrEqual(2);
+      expect(n.routes).toHaveLength(2);
+      expect(n.moments.every((m) => m in MOMENTS)).toBe(true);
+      expect(n.ending.dur).toBeGreaterThanOrEqual(4);
+      expect(n.ending.dur).toBeLessThanOrEqual(7);
+    }
+    // Die alte starre Folge ist aufgebrochen: gleiche Stufe, gleiche Nacht, aber je Stadt andere Ereignisse
+    const stage4 = N.map((n) => JSON.stringify(compose(n, rng(77))[3]));
+    expect(new Set(stage4).size).toBeGreaterThanOrEqual(8);
+    expect(JSON.stringify(compose(N[0], rng(1)))).not.toBe(JSON.stringify(compose(N[0], rng(2))));
+  });
+});
+
+describe('Miliz: Hinweise statt Hellsehen', () => {
+  it('geht zur gemeldeten Stelle und nicht zum wirklichen Standort', () => {
+    const s = empty(arena({ collected: have(4) }));
+    s.player.place(14, 0, 18, 0);
+    setEnemy(s, 0, -14, 'PATROL', Math.PI);
+    expect(s.enemy.tell('radio', -14, 0, -6)).toBe(true);
+    let near = 99;
+    run(s, 12, () => {
+      near = Math.min(near, Math.hypot(s.enemy.x + 14, s.enemy.z + 6));
+      return near < 1.4;
+    });
+    expect(near).toBeLessThan(1.4);
+    expect(s.enemy.hint).toMatchObject({ src: 'radio' });
+    expect(s.enemy.hint!.age).toBeGreaterThan(2);
+  });
+  it('merkt sich Ort, Quelle und Alter; eine eigene Sichtung ersetzt den aelteren Bericht', () => {
+    const s = empty(arena({ collected: have(4) }));
+    setEnemy(s, 0, -9, 'PATROL');
+    s.enemy.tell('radio', 10, 0, 10);
+    s.player.place(0, 0, 0, 0);
+    run(s, 1);
+    expect(s.enemy.hint).toMatchObject({ src: 'sight' });
+    expect(Math.hypot(s.enemy.hint!.x, s.enemy.hint!.z)).toBeLessThan(1);
+  });
+  it('bewegt sich immer zu Fuss: kein Sprung groesser als sein Tempo, in zwei Minuten Spiel', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = arena({ collected: have(5), seed });
+      run(s, 20, () => s.enemy.visible);
+      let x = s.enemy.x,
+        z = s.enemy.z,
+        max = 0;
+      for (let t = 0; t < 120 && s.state === 'playing'; t += DT) {
+        s.tick(DT, { ...NO_INPUT, mz: -1, lookX: Math.sin(t) * 0.03, sprint: t % 9 < 3 });
+        max = Math.max(max, Math.hypot(s.enemy.x - x, s.enemy.z - z));
+        x = s.enemy.x;
+        z = s.enemy.z;
+      }
+      // Hoechstens der Taumelschritt einer Blendung oder das Zurechtruecken auf das Wegenetz
+      expect(max).toBeLessThan(0.95);
+    }
+  });
+  it('sieht und greift nicht durch eine Geschossdecke', () => {
+    const s = empty(
+      arenaWith({ collected: have(6) }, {}, (b) => {
+        const f = b.frame(-10, -4, 0, 0);
+        b.walk(f, 0, 0, 10, 10, 1, 1, 'concrete');
+        b.walk(f, 0, 0, 10, 10, 3.2, 3.2, 'concrete');
+      }),
+    );
+    s.player.place(-10, 3.2, -4, 0);
+    setEnemy(s, -10, -1.5, 'PATROL');
+    s.enemy.y = 1;
+    expect(s.enemy.sees(s.view())).toBe(false);
+    setEnemy(s, -10, -3.6, 'CHASE');
+    s.enemy.y = 1;
+    run(s, 0.5);
+    expect(s.state).toBe('playing');
+  });
+  it('bewacht den Ausgang nicht: nach kurzem Aufenthalt zieht er weiter', () => {
+    const s = empty(arena({ collected: have(9) }));
+    s.player.place(-28, 0, -28, 0);
+    setEnemy(s, 0, 20, 'PATROL', Math.PI);
+    let stay = 0;
+    for (let t = 0; t < 60; t += DT) {
+      s.tick(DT, NO_INPUT);
+      if (Math.hypot(s.enemy.x, s.enemy.z - 27) < 15) stay += DT;
+    }
+    expect(stay).toBeLessThan(32);
+  });
+});
+
+describe('Stadtregeln', () => {
+  it('01 Spur: im Neuschnee bleiben Abdruecke, er findet sie und verliert sie auf festem Boden', async () => {
+    const def = await LEVELS[0].load(),
+      { buildLevel } = await import('../../src/levels/types'),
+      L = buildLevel(def),
+      s = empty(new GameSession(L, { collected: have(4), seed: 3 })),
+      R = s.rule as Prints,
+      ev: string[] = [];
+    s.bus.on('rule', (e) => ev.push(e.k));
+    // Eine freie Schneeflaeche ohne Wege suchen
+    let at: [number, number] = [0, 0];
+    for (let x = -60; x < 60 && !at[0]; x += 3)
+      for (let z = -60; z < 80; z += 3)
+        if ([0, 3, 6, 9, 12].every((d) => R.fresh(x + d, z) && L.b.col.clear(x + d, z, 0.5, L.b.col.height(x + d, z)).ok)) {
+          at = [x, z];
+          break;
+        }
+    s.player.place(at[0], L.b.col.height(...at), at[1], -Math.PI / 2);
+    run(s, 4, () => false, { mz: -1 });
+    expect(R.tracks.length).toBeGreaterThan(5);
+    const first = R.tracks[0],
+      last = R.tracks[R.tracks.length - 1];
+    // Der Spieler ist laengst weg, die Spur bleibt
+    s.player.place(at[0] + 60, L.b.col.height(at[0] + 60, at[1]), at[1] + 30, 0);
+    setEnemy(s, first.x - 2, first.z, 'PATROL', Math.PI / 2);
+    s.enemy.y = first.y;
+    s.enemy.hint = null;
+    let near = 99;
+    run(s, 14, () => {
+      near = Math.min(near, Math.hypot(s.enemy.x - last.x, s.enemy.z - last.z));
+      return near < 2;
+    });
+    expect(ev).toContain('trail');
+    expect(near).toBeLessThan(2);
+    // Nach Ablauf der Zeit ist sie zugeweht
+    run(s, 50);
+    expect(R.tracks).toHaveLength(0);
+  });
+  it('02 Ventil: Dampf verdeckt beide, ruft den Beamten und braucht danach eine Pause', () => {
+    const s = empty(arenaWith({ collected: have(4) }, { rule: 'valve' }, (b) => valve(b, 0, 2, Math.PI, [0, -4]))),
+      R = s.rule as Valve;
+    setEnemy(s, 0, -14, 'PATROL', Math.PI);
+    s.player.place(0, 0, 0.9, Math.PI);
+    lookAt(s, 0, 1.2, 1.74);
+    s.tick(DT, NO_INPUT);
+    expect(s.focus).toMatchObject({ kind: 'device', ok: true, key: 'prompt.valve' });
+    press(s, 'interact');
+    expect(R.clouds).toHaveLength(1);
+    expect(s.enemy.hint).toMatchObject({ src: 'alarm' });
+    run(s, 2);
+    setEnemy(s, 0, -13, 'PATROL', 0);
+    expect(s.enemy.sees(s.view())).toBe(false);
+    s.tick(DT, NO_INPUT);
+    expect(s.canSee).toBe(false);
+    // Nicht sofort noch einmal
+    press(s, 'interact');
+    expect(R.clouds).toHaveLength(1);
+    run(s, STEAM.dur + 1);
+    expect(R.clouds).toHaveLength(0);
+    setEnemy(s, 0, -13, 'PATROL', 0);
+    expect(s.enemy.sees(s.view())).toBe(true);
+  });
+  it('03 Horn: waehrend des Signals tragen Schritte kaum, die Sicht bleibt', () => {
+    const s = empty(arenaWith({ collected: have(5) }, { rule: 'horn', horn: [0, -20] })),
+      R = s.rule as Horn,
+      heard = (): boolean => {
+        setEnemy(s, 0, 9, 'PATROL', 0);
+        s.enemy.hint = null;
+        s.enemy.cool = 0;
+        s.player.place(0, 0, 0, 0);
+        s.player.stamina = 1;
+        let h = false;
+        for (let i = 0; i < 90 && !h; i++) {
+          s.tick(DT, { ...NO_INPUT, mz: -1, sprint: true });
+          h = s.enemy.hint !== null;
+        }
+        return h;
+      };
+    run(s, HORN.period, () => R.phase() === 'quiet');
+    expect(heard()).toBe(true);
+    // Bis zum naechsten Signal soll er den Wartenden nicht holen
+    s.enemy.state = 'DORMANT';
+    s.enemy.setStage = () => undefined;
+    s.enemy.standDown();
+    run(s, HORN.period, () => R.phase() === 'signal');
+    expect(s.rule.sign()).toMatchObject({ key: 'rule.hornSoon' });
+    run(s, HORN.period, () => R.phase() === 'horn');
+    expect(s.rule.sign()).toMatchObject({ key: 'rule.horn', good: true });
+    expect(heard()).toBe(false);
+    setEnemy(s, 0, -10, 'PATROL', 0);
+    s.player.place(0, 0, 0, 0);
+    expect(s.enemy.sees(s.view())).toBe(true);
+  });
+  it('04/09 Abschneiden: er laeuft zum Engpass in Laufrichtung und bezahlt die Wegzeit', () => {
+    const s = empty(
+        arenaWith(
+          { collected: have(5) },
+          {
+            rule: 'bridges',
+            cuts: [
+              { x: -16, z: -6 },
+              { x: 16, z: -6 },
+            ],
+          },
+        ),
+      ),
+      ev: string[] = [];
+    s.bus.on('enemy', (e) => ev.push(e.e));
+    setEnemy(s, 0, 8, 'CHASE', Math.PI);
+    Object.assign(s.enemy, { lx: 6, lz: -4, lvx: 2.6, lvz: 0, sinceSeen: 6 });
+    s.player.place(-28, 0, -26, 0);
+    const d0 = Math.hypot(16 - s.enemy.x, -6 - s.enemy.z);
+    let t = 0;
+    t += run(s, 20, () => ev.includes('cut'));
+    expect(ev).toContain('cut');
+    expect(s.rule).toBeInstanceOf(Cutoff);
+    t = run(s, 25, () => Math.hypot(s.enemy.x - 16, s.enemy.z + 6) < 1.2);
+    expect(Math.hypot(s.enemy.x - 16, s.enemy.z + 6)).toBeLessThan(1.2);
+    expect(t).toBeGreaterThan(d0 / 8);
+  });
+  it('05 Licht: im Kegel wird man frueher erkannt, aber nur mit freier Sicht', () => {
+    const night: Partial<NightDef> = {
+        rule: 'sweep',
+        beams: [
+          {
+            src: [0, 14, 20],
+            pts: [
+              [0, 0],
+              [0.1, 0],
+            ],
+            period: 20,
+            r: 5,
+          },
+        ],
+      },
+      s = empty(arenaWith({ collected: have(5) }, night)),
+      R = s.rule as Sweep;
+    s.player.place(0, 0, 0, 0);
+    run(s, 0.4);
+    const lit = s.enemy.sightRange(s.view());
+    expect(R.sign()).toMatchObject({ key: 'rule.beam' });
+    s.player.place(12, 0, 0, 0);
+    run(s, 0.4);
+    expect(lit).toBeGreaterThan(s.enemy.sightRange(s.view()) * 1.8);
+    // Hinter der Plakatwand erreicht das Licht niemanden
+    expect(R.inside(0, 0, -20.6)).toBe(false);
+  });
+  it('06 Falscher Alarm: er glaubt ihn einmal, beim zweiten Mal prueft er erst die Abzweigung', () => {
+    const s = empty(arenaWith({ collected: have(4) }, { rule: 'alarm' }, (b) => worksBell(b, b.frame(0, 2, Math.PI), [-14, -8], [14, -8]))),
+      ev: string[] = [];
+    s.bus.on('rule', (e) => ev.push(e.k));
+    s.bus.on('enemy', (e) => ev.push(e.e));
+    const ring = (): void => {
+      s.player.place(0, 0, 0.8, Math.PI);
+      lookAt(s, 0, 1.34, 1.88);
+      s.tick(DT, NO_INPUT);
+      expect(s.focus).toMatchObject({ kind: 'device', key: 'prompt.bell' });
+      press(s, 'interact');
+      s.player.place(-28, 0, 20, 0);
+    };
+    const goes = (x: number): number => {
+      let m = 99;
+      run(s, 14, () => {
+        m = Math.min(m, Math.hypot(s.enemy.x - x, s.enemy.z + 8));
+        return m < 1.6;
+      });
+      return m;
+    };
+    setEnemy(s, 0, -16, 'PATROL', Math.PI);
+    ring();
+    expect(ev).toContain('believed');
+    expect(goes(-14)).toBeLessThan(1.6);
+    run(s, 26);
+    setEnemy(s, 0, -16, 'PATROL', Math.PI);
+    ring();
+    expect(ev).toContain('doubted');
+    expect(goes(14)).toBeLessThan(1.6);
+    expect(ev).not.toContain('doubt');
+    run(s, 1.5, () => ev.includes('doubt'));
+    expect(ev).toContain('doubt');
+  });
+  it('07 Menge: gehend und ohne Lampe uebersieht er einen aus der Ferne, rennend nicht', () => {
+    const s = empty(arenaWith({ collected: have(4) }, { rule: 'crowd', crowd: [{ from: [-12, 0], to: [12, 0] }] })),
+      R = s.rule as Crowd;
+    s.player.place(0, 0, 0, 0);
+    for (const x of [-1.2, 1.2]) civ(s, { x, z: 0.8, role: 'crowd', freeze: 99 });
+    setEnemy(s, 0, -14, 'WATCH');
+    s.tick(DT, NO_INPUT);
+    expect(R.sign()).toMatchObject({ key: 'rule.crowd', good: true });
+    expect(s.enemy.sees(s.view())).toBe(false);
+    s.light.on = true;
+    s.tick(DT, NO_INPUT);
+    expect(R.sign()).toBeNull();
+    expect(s.enemy.sees(s.view())).toBe(true);
+    // Der Buswechsel bringt mehrere Pendler, die wirklich gehen
+    s.civ.list = [];
+    s.light.on = false;
+    s.enemy.state = 'DORMANT';
+    s.enemy.setStage = () => undefined;
+    expect(s.civ.shift([-12, 0], [12, 0], 6)).toBe(true);
+    const x0 = s.civ.list.map((c) => c.x);
+    run(s, 6);
+    expect(s.civ.list.filter((c, i) => c.x > x0[i] + 2).length).toBeGreaterThanOrEqual(3);
+  });
+  it('08 Boeen: eine angekuendigte Gruppe faellt aus, im Dunkeln sinkt seine Sichtweite', () => {
+    const s = empty(
+        arenaWith({ collected: have(4) }, { rule: 'gusts' }, (b) => {
+          for (const g of [0, 1, 2]) b.lamp(b.frame(g * 20 - 20, 0), 0, 5, 0, [1, 1, 1], 30, 9, { group: 'gust' + g });
+        }),
+      ),
+      R = s.rule as Gusts,
+      ev: { k: string; g: number }[] = [];
+    s.enemy.standDown();
+    s.bus.on('rule', (e) => (e.k === 'gust' || e.k === 'gustSign') && ev.push({ k: e.k, g: e.group }));
+    run(s, 80, () => R.phase().f === 'dark' && ev.length >= 2);
+    const sign = ev.find((e) => e.k === 'gustSign')!,
+      dark = ev.find((e) => e.k === 'gust')!;
+    expect(dark.g).toBe(sign.g);
+    const g = R.phase().g;
+    expect(s.lampLevel(g)).toBe(0);
+    expect(s.lampLevel((g + 1) % 3)).toBeGreaterThan(0.5);
+    s.light.on = false;
+    s.player.place(g * 20 - 20, 0, 0, 0);
+    run(s, 0.6);
+    expect(R.sight()).toBeLessThan(0.7);
+    s.player.place(((g + 1) % 3) * 20 - 20, 0, 0, 0);
+    run(s, 0.6);
+    expect(R.sight()).toBe(1);
+  });
+  it('10 Archiv: der Wachplan nennt den Weg, der in dieser Nacht laenger unbeobachtet bleibt', async () => {
+    const def = await LEVELS[9].load(),
+      { buildLevel } = await import('../../src/levels/types'),
+      L = buildLevel(def),
+      seen = new Set<number>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7]) {
+      const s = new GameSession(L, { seed, quiet: true }),
+        plan = L.b.devices.find((d) => d.kind === 'plan')!;
+      let r = -1;
+      s.bus.on('rule', (e) => e.k === 'plan' && (r = e.route));
+      expect(s.rule.use(plan)).toBe(true);
+      expect(r).toBe((s.rule as Archive).quiet);
+      seen.add(r);
+    }
+    expect(seen.size).toBe(2);
+  });
+});
+
+describe('Geist: Blick, Abwenden, Treffer', () => {
+  /** Geist 9 m vor dem Spieler; yaw/pitch in Grad relativ zum Geist. */
+  const face = (yaw: number, pitch = 0, z = -9): GameSession => {
+    const s = empty(arena({ collected: have(5) }));
+    s.enemy.state = 'DORMANT';
+    s.enemy.setStage = () => undefined;
+    s.enemy.update = () => undefined;
+    s.player.place(0, 0, 0, (yaw * Math.PI) / 180);
+    s.player.pitch = (pitch * Math.PI) / 180;
+    Object.assign(s.ghost, { state: 'STAND', x: 0, y: 0, z, t: 2, gaze: 0, perceived: 0, life: 60 });
+    return s;
+  };
+  const notice = (s: GameSession, max = 4): number => run(s, max, () => s.ghost.state === 'NOTICE');
+  it('fast geradeaus loest der Kontakt in 0,35 bis 0,55 s aus', () => {
+    for (const a of [0, 8, 17]) {
+      const t = notice(face(a));
+      expect(t).toBeGreaterThan(0.33);
+      expect(t).toBeLessThan(0.58);
+    }
+  });
+  it('am Rand bis 45 Grad langsamer, in 0,9 bis 1,3 s; dahinter gar nicht', () => {
+    for (const a of [22, 34, 43]) {
+      const t = notice(face(a));
+      expect(t).toBeGreaterThan(0.88);
+      expect(t).toBeLessThan(1.35);
+    }
+    expect(notice(face(58), 6)).toBeGreaterThan(5.9);
+  });
+  it('Herunterschauen um 20 bis 35 Grad schwaecht den Kontakt kaum', () => {
+    const t0 = notice(face(0));
+    for (const p of [-20, -28, -35]) expect(notice(face(0, p)) - t0).toBeLessThan(0.12);
+  });
+  it('unsichtbar hinter der Kamera oder ausserhalb eines schmalen Bildes loest er nie aus', () => {
+    expect(notice(face(180), 6)).toBeGreaterThan(5.9);
+    const s = face(38);
+    s.fov.w = 0.45;
+    expect(notice(s, 6)).toBeGreaterThan(5.9);
+  });
+  it('hinter einer geschlossenen Tuer sieht man ihn nicht', () => {
+    const s = face(180, 0, 16);
+    // Tuer 0 liegt bei z = 12, seitlich schliessen Waende an
+    expect(notice(s, 3)).toBeGreaterThan(2.9);
+    expect(s.ghost.state).toBe('STAND');
+  });
+  it('aufgebauter Kontakt haelt, auch wenn man auf den Boden sieht', () => {
+    const s = face(0);
+    notice(s);
+    s.player.pitch = -1.3;
+    run(s, NOTICE_TIME + 0.1, () => s.ghost.state === 'RUSH');
+    expect(s.ghost.state).toBe('RUSH');
+  });
+  it('70 Grad abwenden oder 0,4 s Deckung verhindert den Ansturm; kurzes Zucken reicht nicht', () => {
+    const s = face(0);
+    notice(s);
+    s.player.yaw = GAZE.turn + 0.05;
+    run(s, 0.25);
+    s.player.yaw = 0;
+    run(s, 0.2);
+    expect(s.ghost.state).toBe('NOTICE');
+    s.player.yaw = GAZE.turn + 0.05;
+    expect(run(s, 1, () => s.ghost.state === 'FADE')).toBeLessThan(0.5);
+    const c = face(0);
+    notice(c);
+    c.player.place(0, 0, -21.5, Math.PI);
+    expect(run(c, 1, () => c.ghost.state === 'FADE')).toBeLessThan(0.5);
+  });
+  it('an der Grenze bleiben die Zustaende ruhig (Hysterese)', () => {
+    const s = face(0);
+    notice(s);
+    let flips = 0,
+      was = s.ghost.state;
+    for (let i = 0; i < 90; i++) {
+      s.player.yaw = 1.14 + Math.sin(i * 1.7) * 0.07;
+      s.tick(DT, NO_INPUT);
+      if (s.ghost.state !== was) flips++;
+      was = s.ghost.state;
+    }
+    expect(flips).toBeLessThanOrEqual(1);
+  });
+  it('im Ansturm haelt ihn eine feste Wand auf', () => {
+    const s = face(0);
+    s.ghost.state = 'RUSH';
+    s.ghost.t = 0;
+    s.player.place(0, 0, -21.6, Math.PI);
+    s.ghost.z = -16;
+    run(s, 1.5);
+    expect(s.ghost.state).not.toBe('HIT');
+    expect(s.ghost.z).toBeGreaterThan(-19.9);
+  });
+  it('nach dem Treffer gehoert die Kamera nach 0,45 s wieder dem Spieler, Sprint sofort', () => {
+    const s = face(0);
+    run(s, 8, () => s.ghost.state === 'HIT');
+    expect(s.ghost.state).toBe('HIT');
+    run(s, HIT_TIME + DT);
+    expect(s.ghost.active).toBe(false);
+    const x = s.player.x,
+      z = s.player.z,
+      y = s.player.yaw;
+    s.tick(DT, { ...NO_INPUT, mz: -1, sprint: true, lookX: 0.1 });
+    expect(s.player.sprinting).toBe(true);
+    expect(Math.abs(s.player.yaw - y)).toBeCloseTo(0.1, 2);
+    run(s, 0.8, () => false, { mz: -1, sprint: true });
+    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(2.6);
+    // Bild und Atem klingen in wenigen Sekunden ab, die Lampe kommt gleich wieder
+    run(s, 5);
+    expect([s.daze, s.lampOut <= 0]).toEqual([0, true]);
+  });
+  it('ein Treffer nahe der Miliz endet nicht in einer Kette aus Schreck und Festnahme', () => {
+    const s = empty(arena({ collected: have(6) }));
+    s.player.place(0, 0, 0, 0);
+    Object.assign(s.ghost, { state: 'RUSH', x: 0, y: 0, z: -4, t: 0.5 });
+    setEnemy(s, 0, 5, 'CHASE', Math.PI);
+    run(s, 2, () => s.ghost.state === 'HIT' || !s.ghost.active);
+    let ghosts = 0;
+    s.bus.on('ghost', (e) => e.e === 'appear' && ghosts++);
+    run(s, 8);
+    expect(s.state).toBe('playing');
+    expect(ghosts).toBe(0);
+  });
+  it('bleibt er ungesehen, wird der Grund festgehalten und ein sichtbarer Platz gewaehlt', () => {
+    const s = empty(arena({ collected: have(5) }));
+    s.enemy.update = () => undefined;
+    s.enemy.state = 'DORMANT';
+    s.player.place(0, 0, 0, 0);
+    s.ghost.misses = 2;
+    const e = { x: 0, y: 0, z: 0, ey: 1.64, yaw: 0, pitch: 0, zone: 0, vx: 0, vz: 0, hw: 0.9, hh: 0.62 };
+    expect(s.ghost.appear(e)).toBe(true);
+    expect(s.ghost.onScreen(e)).toBe(true);
+    const h = face(180);
+    run(h, 9);
+    expect(h.ghost.notes.map((n) => n.why)).toContain('nie im Bild');
+  });
+});
+
+describe('Passant und Zeuge', () => {
+  const talk = (): GameSession => {
+    const s = empty(arena({ collected: have(1), seed: 4 }));
+    s.enemy.update = () => undefined;
+    s.enemy.state = 'DORMANT';
+    s.player.place(0, 0, 0, 0);
+    const c = civ(s, {
+      z: -9,
+      role: 'commuter',
+      path: [
+        { x: 0, y: 0, z: -9 },
+        { x: 0, y: 0, z: 0 },
+      ],
+      i: 1,
+      pose: 'walk',
+    });
+    s.runner = c;
+    s.clock.left = 2;
+    return s;
+  };
+  it('ein Laeufer haelt auf etwa zwei Metern seitlich an und fragt; der Spieler behaelt Blick und Bewegung', () => {
+    const s = talk(),
+      ev: string[] = [];
+    s.bus.on('line', (e) => ev.push(e.id));
+    run(s, 8, () => !!s.talk);
+    expect(s.talk).toMatchObject({ who: 'commuter', a: 'A', b: 'B', dur: ANSWER_TIME });
+    expect(ev[0]).toMatch(/^PENDLER_0[13]$/);
+    const c = s.civ.list[0],
+      d = Math.hypot(c.x, c.z);
+    expect(d).toBeGreaterThan(1.2);
+    expect(d).toBeLessThan(2.7);
+    const yaw = s.player.yaw;
+    s.tick(DT, { ...NO_INPUT, lookX: 0.2, mz: -1 });
+    expect(s.player.yaw).not.toBe(yaw);
+  });
+  it('Annehmen, Ablehnen, Zeitablauf und Weggehen beenden das Gespraech jeweils genau einmal', () => {
+    const end = (f: (s: GameSession) => void): [string[], string[]] => {
+      const s = talk(),
+        how: string[] = [],
+        said: string[] = [];
+      s.bus.on('talk', (e) => how.push(e.how));
+      run(s, 8, () => !!s.talk);
+      s.bus.on('line', (e) => said.push(e.id));
+      run(s, 0.4);
+      f(s);
+      run(s, 5);
+      expect(s.talk).toBeNull();
+      return [how, said];
+    };
+    expect(end((s) => s.tick(DT, { ...NO_INPUT, answer: 1 }))).toEqual([['open', 'a'], ['PENDLER_02']]);
+    expect(end((s) => s.tick(DT, { ...NO_INPUT, answer: 2 }))).toEqual([['open', 'b'], ['PENDLER_02']]);
+    expect(end(() => undefined)).toEqual([['open', 'time'], ['PENDLER_04']]);
+    expect(end((s) => s.player.place(0, 0, 16, 0))[0]).toEqual(['open', 'left']);
+  });
+  it('E antwortet waehrend der Ansprache und oeffnet nicht die Taschen', () => {
+    const s = talk();
+    let inv = 0;
+    s.bus.on('inventory', () => inv++);
+    run(s, 8, () => !!s.talk);
+    s.player.pitch = 0.9;
+    press(s, 'interact');
+    expect(inv).toBe(0);
+    run(s, 0.5);
+    press(s, 'interact');
+    expect(s.talk).toBeNull();
+    expect(inv).toBe(0);
+  });
+  it('bei unmittelbarer Gefahr loest sich das Gespraech sofort auf', () => {
+    const s = talk(),
+      how: string[] = [];
+    s.bus.on('talk', (e) => how.push(e.how));
+    run(s, 8, () => !!s.talk);
+    setEnemy(s, 0, 8, 'CHASE', Math.PI);
+    s.tick(DT, NO_INPUT);
+    expect(how).toEqual(['open', 'danger']);
+    expect(s.talk).toBeNull();
+  });
+  const wit = (o: Partial<Civilian>, extra: (s: GameSession) => void = () => {}): { s: GameSession; ev: string[] } => {
+    const s = empty(arena({ collected: have(3) })),
+      ev: string[] = [];
+    s.enemy.setStage = () => undefined;
+    civ(s, { x: -4, z: -12, yaw: Math.PI, trait: 'report', ...o });
+    facePoster(s, 4);
+    setEnemy(s, -20, 16, 'PATROL', 0);
+    s.enemy.hint = null;
+    extra(s);
+    s.bus.on('line', (e) => ev.push(e.id));
+    s.tick(DT, NO_INPUT);
+    press(s, 'interact');
+    expect(s.collected.size).toBe(4);
+    return { s, ev };
+  };
+  it('mit Sicht: er haelt inne, zeigt, ruft; der Beamte erfaehrt nur die beobachtete Stelle', () => {
+    const { s, ev } = wit({});
+    const c = s.civ.list[0],
+      at = { x: s.player.x, z: s.player.z };
+    expect(c.act).toBe('notice');
+    // Schon um die Ecke, bevor der Hinweis ankommt
+    s.player.place(26, 0, 18, 0);
+    run(s, 3, () => c.act === 'point');
+    expect(c.act).toBe('point');
+    expect(ev.some((e) => e.startsWith('ZEUGE'))).toBe(true);
+    expect(s.enemy.hint).toMatchObject({ src: 'witness' });
+    expect(Math.hypot(s.enemy.hint!.x - at.x, s.enemy.hint!.z - at.z)).toBeLessThan(5);
+  });
+  it('ohne Sicht: abgewandt, hinter einer Wand oder zu weit weg meldet niemand etwas', () => {
+    for (const o of [
+      { yaw: 0, x: -4, z: -10 },
+      { x: -4, z: -26 },
+      { x: 26, z: 14 },
+    ]) {
+      const { s, ev } = wit(o);
+      run(s, 3);
+      expect(ev.filter((e) => e.startsWith('ZEUGE'))).toEqual([]);
+      expect(s.enemy.hint?.src).not.toBe('witness');
+    }
+  });
+  it('manche wenden sich ab, einer warnt; keiner davon verraet den Spieler', () => {
+    const q = wit({ trait: 'quiet' });
+    run(q.s, 3);
+    expect(q.ev).toEqual([]);
+    const w = wit({ trait: 'warn' });
+    run(w.s, 3);
+    expect(w.ev.some((e) => e.startsWith('WARNUNG'))).toBe(true);
+    for (const { s } of [q, w]) expect(s.enemy.hint?.src).not.toBe('witness');
+  });
+  it('hoechstens zwei Ansprachen je Kapitel, mindestens 45 s auseinander, keine in der Endflucht', async () => {
+    const { buildLevel } = await import('../../src/levels/types'),
+      { Bot } = await import('../../src/gameplay/bot'),
+      L = buildLevel(await LEVELS[6].load());
+    for (const seed of [11, 12]) {
+      const s = new GameSession(L, { difficulty: 'easy', seed }),
+        bot = new Bot(s),
+        at: number[] = [];
+      s.bus.on('talk', (e) => {
+        if (e.open && e.open.who !== 'friend') {
+          at.push(s.time);
+          expect(s.stage).toBeLessThan(9);
+        }
+      });
+      while (s.time < 420 && s.state === 'playing') s.tick(DT, bot.step());
+      expect(at.length).toBeLessThanOrEqual(2);
+      if (at[1]) expect(at[1] - at[0]).toBeGreaterThanOrEqual(45);
+    }
+  });
+});
+
+describe('Mischa', () => {
+  const near = (energy: number, o = {}): GameSession => {
+    const s = empty(arena({ collected: have(2), ...o }));
+    s.enemy.update = () => undefined;
+    s.enemy.state = 'DORMANT';
+    s.light.energy = energy;
+    s.light.on = false;
+    const F = s.friend;
+    s.player.place(F.x + 1.7, 0, F.z, 0);
+    lookAt(s, F.x, F.y + 1.35, F.z);
+    s.tick(DT, NO_INPUT);
+    return s;
+  };
+  const ask = (s: GameSession): void => {
+    lookAt(s, s.friend.x, s.friend.y + 1.35, s.friend.z);
+    s.tick(DT, NO_INPUT);
+    expect(s.focus?.kind).toBe('friend');
+    press(s, 'interact');
+    run(s, 0.4);
+  };
+  it('gibt bis zu 50 Punkte und zeigt den wirklichen Zugewinn vorher', () => {
+    expect([gain(18), gain(80), gain(100), gain(49.6)]).toEqual([50, 20, 0, 50]);
+    const s = near(18);
+    ask(s);
+    expect(s.talk).toMatchObject({ who: 'friend', a: 'help', gain: 50 });
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    expect(Math.round(s.light.energy)).toBe(68);
+    expect(s.friend.used).toBe(true);
+    const t = near(80);
+    ask(t);
+    expect(t.talk).toMatchObject({ gain: 20 });
+    t.tick(DT, { ...NO_INPUT, answer: 1 });
+    expect(Math.round(t.light.energy)).toBe(100);
+  });
+  it('bei 100 bleibt die Hilfe erhalten, bei „Später“ auch', () => {
+    const s = near(100);
+    ask(s);
+    expect(s.talk).toMatchObject({ line: 'MISCHA_05', a: null });
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    run(s, 6);
+    expect([s.friend.used, s.light.energy]).toEqual([false, 100]);
+    s.light.energy = 30;
+    ask(s);
+    s.tick(DT, { ...NO_INPUT, answer: 2 });
+    expect([s.friend.used, Math.round(s.light.energy)]).toEqual([false, 30]);
+    ask(s);
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    expect([s.friend.used, Math.round(s.light.energy)]).toEqual([true, 80]);
+  });
+  it('keine doppelte Belohnung: beim zweiten Mal nur ein Rat', () => {
+    const s = near(10),
+      h: string[] = [];
+    ask(s);
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    s.bus.on('hint', (e) => h.push(e.key));
+    s.light.energy = 5;
+    ask(s);
+    expect(s.talk).toBeNull();
+    expect(h).toEqual(['friend.tip']);
+    expect(Math.round(s.light.energy)).toBe(5);
+  });
+  it('die Lampensperre bleibt nach der Annahme bestehen', () => {
+    const s = near(60);
+    s.light.cooldown = 4;
+    ask(s);
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    expect(s.light.cooldown).toBeGreaterThan(3);
+  });
+  it('Speichern und Laden halten die Nutzung fest, ein neuer Versuch setzt sie zurueck', () => {
+    const s = near(40, { collected: have(3), seed: 99 });
+    ask(s);
+    s.tick(DT, { ...NO_INPUT, answer: 1 });
+    const q = s.snapshot()!;
+    expect(q).toMatchObject({ helped: true, seed: 99 });
+    const raw = JSON.stringify({ ...freshSave(), checkpoint: { level: 1, ...q, time: 12, difficulty: 'easy' } }),
+      cp = parseSave(raw).data.checkpoint!;
+    expect(cp).toMatchObject({ helped: true, seed: 99 });
+    const L = new GameSession(buildArena(), { ...cp, seed: cp.seed! });
+    expect([L.friend.used, L.variant.id, Math.round(L.light.energy)]).toEqual([true, s.variant.id, 90]);
+    expect(arena({ seed: 100 }).friend.used).toBe(false);
+  });
+  it('alte Spielstaende ohne die neuen Felder laden mit sicheren Standardwerten', () => {
+    const old = JSON.stringify({
+      ...freshSave(),
+      unlocked: [1, 2, 3],
+      checkpoint: { level: 2, collected: have(3, 2), batteries: [0], time: 80, difficulty: 'easy' },
+    });
+    expect(parseSave(old).data.checkpoint).toMatchObject({
+      level: 2,
+      seed: null,
+      energy: 100,
+      helped: false,
+      tally: { stuns: 0, escapes: 0, talks: 0 },
+    });
+  });
+  it('wer nach der Hilfe den aelteren Kontrollpunkt laedt, bekommt sie nicht zweimal', () => {
+    const m = new Map<string, string>(),
+      st = new SaveStore({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) });
+    st.checkpoint({
+      level: 1,
+      collected: have(3),
+      batteries: [],
+      time: 1,
+      difficulty: 'easy',
+      seed: 1,
+      energy: 40,
+      helped: false,
+      tally: { stuns: 0, escapes: 0, talks: 0 },
+    });
+    st.helped(1, 90);
+    expect(st.data.checkpoint).toMatchObject({ helped: true, energy: 90 });
+  });
+  it('steht nie im Weg und ist kein Schutz', () => {
+    const s = near(50),
+      F = s.friend;
+    s.player.place(F.x + 3, 0, F.z, Math.PI / 2);
+    run(s, 2.2, () => false, { mz: -1 });
+    expect(s.player.x).toBeLessThan(F.x + 0.6);
+    const q = arena({ collected: have(5) });
+    q.player.place(q.friend.x + 1.2, 0, q.friend.z, 0);
+    setEnemy(q, q.friend.x + 2, q.friend.z, 'CHASE');
+    run(q, 3, () => q.state === 'capture');
+    expect(q.state).toBe('capture');
+  });
+});
+
+describe('Abschluss', () => {
+  it('der Ausgang loest genau einmal aus, stoppt die Uhr und raeumt Gefahren und Gespraeche ab', () => {
+    const s = arena({ collected: have(9) });
+    let n = 0;
+    s.bus.on('complete', () => n++);
+    s.player.place(0, 0, 25.2, Math.PI);
+    setEnemy(s, 0, 22, 'CHASE', 0);
+    s.enemy.grace = 9;
+    run(s, 3, () => s.state === 'complete', { mz: -1 });
+    expect([s.state, n]).toEqual(['complete', 1]);
+    const t = s.time;
+    run(s, 2, () => false, { interact: true, mz: -1 });
+    expect([n, s.time, s.enemy.visible, s.ghost.active, s.talk]).toEqual([1, t, false, false, null]);
+  });
+  it('zaehlt nur gemessene Werte: Blendungen und knapp abgeschuettelte Jagden', () => {
+    const s = empty(arena({ collected: have(5) }));
+    s.player.place(0, 0, 0, 0);
+    setEnemy(s, 0, -4, 'CHASE');
+    s.enemy.grace = 5;
+    s.light.on = true;
+    lookAt(s, s.enemy.x, 1.45, s.enemy.z);
+    s.tick(DT, NO_INPUT);
+    press(s, 'light');
+    expect(s.tally.stuns).toBe(1);
+    s.enemy.state = 'PATROL';
+    idle(s, 0.1);
+    expect(s.tally.escapes).toBe(1);
+    idle(s, 0.5);
+    expect(s.tally.escapes).toBe(1);
+  });
+});
+
+describe('Sprachmanifest', () => {
+  it('jede Zeile hat Stimme, russischen Text und Untertitel; Kennungen sind eindeutig', () => {
+    expect(new Set(LINES.map((l) => l.id)).size).toBe(LINES.length);
+    for (const l of LINES) {
+      expect(l.ru).toMatch(/[А-Яа-яЁё]/);
+      expect(l.de.length * l.en.length).toBeGreaterThan(0);
+    }
+    expect(line('PENDLER_01').ru).toBe('Слушайте, последний автобус уже ушёл?');
+    expect(() => line('XX')).toThrow();
+  });
+});

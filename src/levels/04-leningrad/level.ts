@@ -1,4 +1,5 @@
 import type { LevelDef } from '../types';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -97,6 +98,7 @@ export const level: LevelDef = {
     },
   },
   mods: { hearing: 1.08, sight: 0.94 },
+  night,
   build(b) {
     b.path('road', 13, [-89, 56], [89, 56]);
     b.path('road', 6, [-89, 3.4], [-30, -1.8], [89, -12.5]);
@@ -500,7 +502,6 @@ export const level: LevelDef = {
       tint: [0.94, 0.86, 0.6],
       title: 'ВОКЗАЛ',
       name: 'Bahnhof',
-      poster: 'Bahnhofswand',
       dado: DADO.ochre,
     });
     b.label('ВОКЗАЛ', -64, -64, 12);
@@ -532,14 +533,38 @@ export const level: LevelDef = {
     phoneBooth(b, b.frame(-48, -52, 0.6), 0, 0);
     sodaMachine(b, b.frame(-52.6, -64.6, 0), 0, 0);
     car(b, -42, -56, 1.2, [0.3, 0.34, 0.3], true);
-    block(b, -70, -36, 0.09, {
-      len: 34,
+    // Haus mit Durchfahrt: der gedeckte Weg vom Kanal in die Hinterhoefe des Bahnhofs
+    archHouse(b, -67, -37, Math.PI + 0.09, {
+      len: 32,
+      gap: 14,
       style: 'old',
       floors: 4,
       tint: [0.82, 0.62, 0.5],
       lit: 0.18,
-      entries: [{ bay: 4, num: 1, stair: false }],
+      entries: [{ bay: 1, num: 1, stair: false }],
     });
+    fence(
+      b,
+      [
+        [-84, -50.6],
+        [-73.4, -50],
+      ],
+      'concrete',
+      2.6,
+    );
+    fence(
+      b,
+      [
+        [-69.4, -49.8],
+        [-52.4, -48.8],
+      ],
+      'concrete',
+      2.6,
+    );
+    lamps(b, [[-76, -56, 1.2]], { kind: 2, color: AMBER, int: 14 });
+    // Letztes Plakat am Nordufer neben der Bruecke
+    const nb = board(b, -52, -20.4, Math.PI + 0.09, 'ОБЪЯВЛЕНИЯ', 2.2);
+    b.poster(9, nb, 0, 1.5, 0.01, 0, 'Tafel an der Westbrücke');
     block(b, 66, -72, 0, {
       len: 34,
       style: 'old',

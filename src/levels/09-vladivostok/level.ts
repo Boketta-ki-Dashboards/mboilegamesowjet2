@@ -1,4 +1,5 @@
 import type { LevelDef } from '../types';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -56,7 +57,7 @@ export const level: LevelDef = {
   slug: '09-vladivostok',
   seed: 19760909,
   date: '30. X. 1977 · 23:12',
-  mechanic: 'vertical',
+  mechanic: 'heights',
   city: { de: 'Wladiwostok', en: 'Vladivostok', ru: 'Владивосток' },
   title: { de: 'Der Nebel über der Bucht', en: 'The Fog over the Bay', ru: 'Туман над бухтой' },
   mechanicText: {
@@ -111,6 +112,7 @@ export const level: LevelDef = {
   dress: { news: 1, mail: 2, speakers: 2, laundry: 1, props: [['old_military_crate', 2, [1.0, 0.6, 0.6]]] },
   terrain: { half: 92, base, drift: 0.12, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'wet' },
   mods: { hearing: 1.1 },
+  night,
   build(b) {
     b.path('road', 7, [-96, -58], [-20, -56], [66, -68]);
     b.path('road', 7, [67, -66], [67, -20], [40, -14], [-20, -22], [-69, -28]);
@@ -426,8 +428,11 @@ export const level: LevelDef = {
       'concrete',
       2.8,
     );
+    // Die Tafel am Tor bleibt Wegweiser; das letzte Plakat haengt draussen am Kai
     const eb = board(b, -68.4, 62.4, Math.PI / 2 + 0.3, 'ВЫЕЗД', 2.2);
-    b.poster(9, eb, 0, 1.5, 0.01, 0, 'Untere Hafenabfahrt');
+    b.sign(eb, '← ВЫЕЗД', 'arrow', 0, 1.5, 0.03, 1.6, 0.46);
+    const qb = board(b, -27.4, 65.8, Math.PI, 'ПРИЧАЛ', 2.2);
+    b.poster(9, qb, 0, 1.5, 0.01, 0, 'Tafel am Kai');
     b.label('ВЫЕЗД', -66, 58, 10);
     wallBanner(b, B.f.sub(0, 0, B.d / 2), 0, 5.0, 0.05, 11, 0.9, 'СЛАВА ТИХООКЕАНЦАМ');
     lampRow(b, [-88, -57], [54, -66], 5, 4.8, { kind: 1, h: 4.4, int: 28 });

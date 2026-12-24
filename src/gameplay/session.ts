@@ -8,10 +8,15 @@ import { Player, stepNoise } from '../player/player';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
-import { SCRIPT, SIRENS, type Fx, type SirenKind } from './stages';
-import { Civilians } from './civilians';
+import { SIRENS, type Fx, type SirenKind } from './stages';
+import { Civilians, type Civilian } from './civilians';
+import { compose, type NightDef, type Variant } from './night';
+import { makeRule, type CityRule, type RuleEvent, type RuleSign } from './rules';
+import { ANSWER_TIME, TalkClock, type Talk } from './talk';
+import { Friend, gain } from './friend';
+import type { HintSrc } from '../enemies/militia';
 import { HorrorDirector, type HorrorEvent } from './horror';
-import { Phantom } from '../enemies/phantom';
+import { HIT_TIME, Phantom } from '../enemies/phantom';
 import { QuoteDeck } from '../story/quotes';
 
 export interface InputFrame {
@@ -24,6 +29,7 @@ export interface InputFrame {
   interact: boolean;
   light: boolean;
   stun: boolean;
+  /** Antwort auf eine Ansprache: 1 = erste, 2 = zweite, 0 oder fehlend = keine */ answer?: 0 | 1 | 2;
 }
 export const NO_INPUT: InputFrame = {
   mx: 0,
@@ -40,7 +46,7 @@ export const NO_INPUT: InputFrame = {
 export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend';
   id: number;
   key: string;
   ok: boolean;
@@ -72,6 +78,14 @@ export interface SessionEvents {
   ghost: { e: 'appear' | 'notice' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'; x: number; y: number; z: number };
   /** Nach einem Geist: Nummer in QUOTES */ quote: { i: number };
   siren: { kind: SirenKind; x0: number; z0: number; x1: number; z1: number; cx: number; cz: number; dur: number; gain: number };
+  /** Ereignis der Stadtregel, siehe rules.ts */ rule: RuleEvent;
+  /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
+  /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
+  line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
+  /** Mischas Batterie angenommen */ helped: { gain: number };
+  /** Ein Zeuge hat den Beamten verstaendigt */ witness: { x: number; y: number; z: number };
+  /** Hinweis auf die beiden Fluchtwege (ab 6/9) */ routes: object;
+  /** Knapp entkommen */ escape: { n: number };
   /** Funk, Rufe und Rauschen der Miliz */ say: { id: SayId; mode: 'shout' | 'radio'; x: number; y: number; z: number };
   civLeft: { x: number; y: number; z: number };
   capture: { kind: 'touch' | 'locker'; variant: CaptureVariant };
@@ -84,7 +98,17 @@ export interface SessionOpts {
   seed?: number;
   collected?: Iterable<string>;
   batteries?: Iterable<number>;
+  /** Stand eines geladenen Versuchs; fehlende Werte gelten als unbenutzt */
+  energy?: number;
+  helped?: boolean;
+  tally?: Partial<Tally>;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
+}
+/** Gemessene Werte eines Versuchs fuer den Dienstschein. */
+export interface Tally {
+  /** Erfolgreiche Blendungen */ stuns: number;
+  /** Jagden, in denen er auf unter 7 m herankam und doch abgehaengt wurde */ escapes: number;
+  /** Ansprachen, die schon stattgefunden haben */ talks: number;
 }
 interface LampFx {
   t0: number;
@@ -119,8 +143,18 @@ export class GameSession {
   captureT = 0;
   captureKind: 'touch' | 'locker' = 'touch';
   captureVariant: CaptureVariant = 'front';
-  stuns = 0;
+  readonly tally: Tally;
   lampOut = 0;
+  /** Startwert dieses Versuchs; bleibt beim Fortsetzen desselben Spielstands erhalten. */ readonly seed: number;
+  readonly night: NightDef;
+  readonly variant: Variant;
+  readonly rule: CityRule;
+  readonly friend: Friend;
+  readonly clock: TalkClock;
+  talk: Talk | null = null;
+  /** Halbe Bildwinkel der laufenden Anzeige (setzt die Darstellung); bestimmt nur, was als sichtbar gilt. */
+  readonly fov = { w: 0.9, h: 0.62 };
+  private readonly script: Fx[][];
   exitOpen = false;
   readonly civ: Civilians;
   readonly dir: HorrorDirector;
@@ -146,7 +180,9 @@ export class GameSession {
     readonly level: BuiltLevel,
     readonly o: SessionOpts = {},
   ) {
-    const { b, def } = level,
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- Lesezugriffe der Stadtregel auf den einen Spielstand
+    const self = this,
+      { b, def } = level,
       d = DIFF[o.difficulty ?? 'normal'];
     this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e);
     this.player = new Player(d.stamina);
@@ -154,6 +190,18 @@ export class GameSession {
     this.collected = sanitize(def.num, o.collected ?? []);
     this.stage = this.collected.size;
     for (const i of o.batteries ?? []) this.batteriesTaken.add(i);
+    if (o.energy !== undefined) this.light.energy = clamp(o.energy, 0, 100);
+    this.tally = { stuns: o.tally?.stuns ?? 0, escapes: o.tally?.escapes ?? 0, talks: o.tally?.talks ?? 0 };
+    const seed = (this.seed = o.seed ?? def.seed);
+    this.night = def.night;
+    this.variant = def.night.variants[Math.floor(rng(seed ^ 0x1f35)() * def.night.variants.length)];
+    this.script = compose(def.night, rng(seed ^ 0x52a7));
+    this.friend = new Friend(level, def.night.friend);
+    this.friend.used = !!o.helped;
+    this.friend.met = !!o.helped;
+    this.friend.say = (id) => this.speak(id, 'friend', this.friend);
+    this.clock = new TalkClock(seed);
+    this.clock.left = Math.max(0, 2 - this.tally.talks);
     this.lockerOpen = b.lockers.map(() => 0);
     this.doorA = b.doors.map(() => 0);
     this.doorOn = b.doors.map(() => false);
@@ -173,15 +221,58 @@ export class GameSession {
         doorOpen: (i) => this.doorOn[i],
         doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen,
         closed: (n) => !this.exitOpen && level.sealed[n] === 1,
+        veil: (ax, ay, az, bx, by, bz) => this.rule.veil(ax, ay, az, bx, by, bz),
+        beat: () => this.beat(),
+        first: this.variant.first.map(([x, z]) => ({ x, z })),
         openDoor: (i) => this.setDoor(i, true, 'enemy'),
         emit: (e, q) => this.enemyEvent(e, q),
       },
       STAGES[this.stage],
       d,
     );
-    const seed = o.seed ?? def.seed;
-    this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8));
+    this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
+    this.civ.onSay = (c, id, seen) => {
+      this.speak(id, 'civ', c);
+      if (seen && this.state === 'playing') {
+        // Gemeldet wird nur, was beobachtet wurde: Ort und Laufrichtung in diesem Moment
+        this.bus.emit('witness', { x: c.x, y: c.y, z: c.z });
+        const v = Math.hypot(seen.dx, seen.dz),
+          k = v > 0.8 ? 4 / v : 0,
+          q = level.nav.nearest(seen.x + seen.dx * k, seen.y, seen.z + seen.dz * k, 3),
+          N = level.nav,
+          to = q >= 0 && !level.sealed[q] ? { x: N.x[q], y: N.y[q], z: N.z[q] } : seen,
+          ask = def.night.rule === 'crowd' ? { x: c.x + Math.sin(c.yaw) * 1.4, y: c.y, z: c.z + Math.cos(c.yaw) * 1.4 } : null;
+        if (this.enemy.dist(c) < 75) this.enemy.tell('witness', to.x, to.y, to.z, ask);
+      }
+    };
     this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
+    this.rule = makeRule(
+      {
+        level,
+        player: this.player,
+        enemy: this.enemy,
+        civ: this.civ,
+        get time() {
+          return self.time;
+        },
+        get stage() {
+          return self.stage;
+        },
+        get hidden() {
+          return self.hidden;
+        },
+        get lit() {
+          return self.litCache;
+        },
+        get lightOn() {
+          return self.light.on && self.lampOut <= 0;
+        },
+        emit: (e) => this.bus.emit('rule', e),
+      },
+      def.night,
+      this.variant,
+      seed,
+    );
     this.dir = new HorrorDirector(level, seed);
     this.deck = new QuoteDeck(rng(seed ^ 0x3b9));
     const street = b.lamps.map((l) => (l.kind === 'street' && l.group === '' ? l : { x: 1e9, z: 1e9 }));
@@ -195,6 +286,7 @@ export class GameSession {
         ...b.posters.map((q) => ({ x: q.x, z: q.z, r: 2.6 })),
         ...b.lockers.map((q) => ({ x: q.x, z: q.z, r: 1.6 })),
         { x: b.exit.x, z: b.exit.z, r: 8 },
+        { x: this.friend.x, z: this.friend.z, r: 6 },
       ],
       closed: (n) => !this.exitOpen && level.sealed[n] === 1,
       militia: () => (this.enemy.visible ? this.enemy : null),
@@ -209,6 +301,10 @@ export class GameSession {
     }
     if (this.stage > 0) this.enemy.setStage(this.stage, STAGES[this.stage]);
     if (this.stage >= 3) this.dir.arm(12);
+  }
+  /** Erfolgreiche Blendungen dieses Versuchs. */
+  get stuns(): number {
+    return this.tally.stuns;
   }
   get num(): number {
     return this.level.def.num;
@@ -231,7 +327,7 @@ export class GameSession {
       sprinting: p.sprinting,
       lightOn: this.light.on,
       hidden: this.hidden >= 0 && this.lockerPhase !== 'exit',
-      lit: this.litCache,
+      lit: this.litCache * this.rule.sight(this.enemy.dist(p)),
       speed: p.speed,
       vx: p.vx,
       vz: p.vz,
@@ -265,14 +361,20 @@ export class GameSession {
     else {
       p.look(i.lookX, i.lookY);
       if (p.update(dt, i, b.col)) {
-        const r = stepNoise(p.surface, p.sprinting, p.crouch);
+        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise();
         this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 });
+        this.rule.step(p.surface, p.sprinting);
+        if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
         this.enemy.hear(p.x, p.y, p.z, r, this.view());
       }
     }
     if (this.state !== 'playing') return;
+    this.style.sprint += p.sprinting ? dt : 0;
+    this.style.light += this.light.on && this.lampOut <= 0 && p.zone === 0 ? dt : 0;
+    if (this.light.on && p.zone === 0) this.shone = { x: p.x, y: p.y, z: p.z, t: this.time };
     this.focus = this.hidden >= 0 ? null : this.findFocus();
-    if (i.interact) this.interact();
+    if (this.talk && i.answer) this.reply(i.answer);
+    else if (i.interact) this.interact();
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
     this.litT -= dt;
     if (this.litT <= 0) {
@@ -280,12 +382,15 @@ export class GameSession {
       this.litCache = this.exposure();
     }
     // --- Gegner
+    this.rule.update(dt);
     this.canSee = this.enemyVisible();
     if (this.daze > 0 || this.ghost.state === 'NOTICE' || this.ghost.state === 'RUSH' || this.ghost.state === 'HIT')
       this.enemy.grace = Math.max(this.enemy.grace, 1);
     this.enemy.update(dt, this.view(), this.canSee);
     if (this.state !== 'playing') return;
+    this.pursuit();
     this.separate();
+    this.people(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
     this.chatter(dt);
@@ -304,9 +409,22 @@ export class GameSession {
                 : 0;
     this.threat = damp(this.threat, T, T > this.threat ? 3 : 0.5, dt);
     if (this.exitOpen && this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) {
-      this.state = 'complete';
-      this.bus.emit('complete', {});
+      this.finish();
     }
+  }
+  /** Ausgang ueberschritten: genau einmal. Uhr steht, alle Gefahren und offenen Einblendungen enden. */
+  private finish(): void {
+    if (this.state !== 'playing') return;
+    this.state = 'complete';
+    this.endTalk('left');
+    this.queue.length = 0;
+    this.ghost.clear();
+    this.focus = null;
+    this.daze = 0;
+    this.threat = 0;
+    this.queueQuote = Infinity;
+    this.enemy.standDown();
+    this.bus.emit('complete', {});
   }
   // ---------------------------------------------------------------- Interaktion
   private aim(x: number, y: number, z: number, max: number, lateral: number, ignore = ''): number {
@@ -378,6 +496,30 @@ export class GameSession {
         z: q.z,
       });
     }
+    const F = this.friend;
+    if (!this.talk && Math.abs(p.y - F.y) < 1.5)
+      put(this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8), {
+        kind: 'friend',
+        id: 0,
+        key: 'prompt.friend',
+        ok: true,
+        x: F.x,
+        y: F.y + 1.45,
+        z: F.z,
+      });
+    for (const q of b.devices) {
+      if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
+      const ok = this.rule.ready(q);
+      put(this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.5, 0.7), {
+        kind: 'device',
+        id: q.id,
+        key: ok ? 'prompt.' + q.kind : 'prompt.deviceBusy',
+        ok,
+        x: q.x,
+        y: q.y,
+        z: q.z,
+      });
+    }
     b.batteries.forEach((q, k) => {
       if (!this.batteriesTaken.has(k))
         put(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6), {
@@ -402,8 +544,19 @@ export class GameSession {
       return;
     }
     const f = this.focus;
-    if (!f) {
-      this.bus.emit('inventory', {});
+    if (!f || (this.talk && f.kind !== 'poster' && f.kind !== 'locker')) {
+      // Waehrend einer Ansprache bedeutet E die erste Antwort, nie die Taschen
+      if (this.talk) {
+        if (this.talk.t > 0.35) this.reply(1);
+      } else this.bus.emit('inventory', {});
+      return;
+    }
+    if (f.kind === 'friend') {
+      this.meet();
+      return;
+    }
+    if (f.kind === 'device') {
+      if (!this.rule.use(this.level.b.devices[f.id])) this.bus.emit('hint', { key: 'hint.deviceBusy', dur: 2 });
       return;
     }
     if (f.kind === 'poster') {
@@ -433,10 +586,224 @@ export class GameSession {
     this.enemy.setStage(this.stage, STAGES[this.stage]);
     if (!this.fired.has(this.stage)) {
       this.fired.add(this.stage);
-      for (const fx of SCRIPT[this.stage - 1].fx) this.queue.push({ t: this.time + fx.at, fx });
+      for (const fx of this.script[this.stage - 1]) this.queue.push({ t: this.time + fx.at, fx });
     }
+    const p = this.player,
+      seen = this.civ.witness({ x: p.x, y: p.y, z: p.z, eye: p.eye, vx: p.vx, vz: p.vz }, (c) =>
+        this.rule.veil(c.x, c.y + 1.5, c.z, p.x, p.eye, p.z),
+      );
+    this.report(!!seen && seen.trait === 'report');
     this.bus.emit('stage', { n: this.stage });
     this.bus.emit('mapUpdated', { active: this.active });
+  }
+  // ---------------------------------------------------------------- Hinweise und Spielweise
+  /** Zuletzt laute bzw. beleuchtete Stelle und die Spielweise in Sekunden. */
+  private loud: { x: number; y: number; z: number; t: number } | null = null;
+  private shone: { x: number; y: number; z: number; t: number } | null = null;
+  readonly style = { sprint: 0, light: 0 };
+  /**
+   * Nach einem Fund erfaehrt der Beamte mit Verzoegerung davon. Am Anfang meldet der Funk nur die leere Wand; ab dem vierten
+   * Plakat bestimmt die bisherige Spielweise, was gemeldet wird: Laerm, offenes Licht oder die Wand.
+   */
+  private report(byWitness: boolean): void {
+    if (byWitness || this.stage >= 9) return;
+    const p = this.player,
+      wall = { x: p.x, y: p.y, z: p.z };
+    let src: HintSrc = 'radio',
+      at = wall,
+      wait = 7 + this.rng() * 5;
+    if (this.stage >= 4) {
+      const T = Math.max(20, this.time),
+        s = this.style.sprint / T,
+        l = this.style.light / T;
+      if (s > 0.16 && s * 2.2 > l && this.loud && this.time - this.loud.t < 25) {
+        src = 'sound';
+        at = this.loud;
+        wait = 3 + this.rng() * 3;
+      } else if (l > 0.3 && this.shone && this.time - this.shone.t < 25) {
+        src = 'light';
+        at = this.shone;
+        wait = 4 + this.rng() * 3;
+      }
+    }
+    this.tips = { src, x: at.x, y: at.y, z: at.z, t: this.time + wait };
+  }
+  private tips: { src: HintSrc; x: number; y: number; z: number; t: number } | null = null;
+  /** Posten dieser Nacht und die Umgebung der noch haengenden Plakate; der Ausgang gehoert nicht dazu. */
+  private beat(): { x: number; y: number; z: number }[] {
+    const b = this.level.b,
+      e = b.exit,
+      P = this.variant.beat.map(([x, z]) => ({ x, y: b.baseH(x, z) + 0.2, z })),
+      A = this.active.map((id) => {
+        const q = this.spot(id);
+        return { x: q.x + q.nx * 3, y: q.y - 1.4, z: q.z + q.nz * 3 };
+      });
+    return [...P, ...A].filter((q) => Math.hypot(q.x - e.x, q.z - e.z) > 14);
+  }
+  /** Zaehlt Jagden, die knapp waren und trotzdem abgeschuettelt wurden. */
+  private pursuit(): void {
+    const E = this.enemy;
+    if (this.tips && this.time >= this.tips.t) {
+      const q = this.tips;
+      this.tips = null;
+      if (E.tell(q.src, q.x, q.y, q.z)) this.bus.emit('enemy', { e: 'told', x: E.x, y: E.y, z: E.z });
+    }
+    if (E.state === 'CHASE') this.close = Math.min(this.close, E.dist(this.player));
+    else if (E.state === 'PATROL' && this.close < 7) {
+      this.tally.escapes++;
+      this.close = 99;
+      this.bus.emit('escape', { n: this.tally.escapes });
+    } else if (E.state === 'PATROL') this.close = 99;
+  }
+  private close = 99;
+  // ---------------------------------------------------------------- Menschen
+  /** Unmittelbare Gefahr: dann weicht jedes Gespraech. */
+  get danger(): boolean {
+    const E = this.enemy;
+    return (
+      E.dangerous ||
+      (E.visible && E.dist(this.player) < 11) ||
+      this.daze > 0 ||
+      this.ghost.state === 'NOTICE' ||
+      this.ghost.state === 'RUSH' ||
+      this.ghost.state === 'HIT'
+    );
+  }
+  private speak(id: string, who: 'friend' | 'civ' | 'miliz', q: { x: number; y: number; z: number }): void {
+    this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z });
+  }
+  private people(dt: number): void {
+    const p = this.player,
+      F = this.friend,
+      T = this.talk;
+    F.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye }, this.enemy);
+    if (T) {
+      T.t += dt;
+      const c = T.id >= 0 ? this.civ.list.find((q) => q.id === T.id) : null,
+        d = T.who === 'friend' ? F.dist(p) : c ? Math.hypot(c.x - p.x, c.z - p.z) : 99;
+      if (this.danger || this.hidden >= 0) this.endTalk('danger');
+      else if (d > (T.who === 'friend' ? 3.6 : 6.5)) this.endTalk('left');
+      else if (T.t > T.dur) this.endTalk('time');
+      return;
+    }
+    if (this.o.quiet) return;
+    // Laeuft gerade jemand auf den Spieler zu?
+    const r = this.runner;
+    if (r) {
+      const d = Math.hypot(r.x - p.x, r.z - p.z);
+      if (!this.civ.list.includes(r) || r.flee || this.danger || this.hidden >= 0) {
+        if (this.civ.list.includes(r) && !r.flee) this.civ.start(r, 'bye');
+        this.runner = null;
+        this.clock.retry();
+        return;
+      }
+      this.runT += dt;
+      if (d < 2.5 && this.level.b.col.los(p.x, p.eye, p.z, r.x, r.y + 1.5, r.z)) {
+        this.runner = null;
+        this.civ.start(r, 'ask');
+        this.clock.done();
+        this.tally.talks++;
+        this.openTalk({ who: 'commuter', id: r.id, line: this.clock.pick() < 0.6 ? 'PENDLER_01' : 'PENDLER_03', a: 'A', b: 'B' });
+      } else if (this.runT > 14) {
+        this.civ.start(r, 'bye');
+        this.runner = null;
+        this.clock.retry();
+      } else if ((this.runR -= dt) <= 0) {
+        // Er haelt seitlich auf den Spieler zu, nie genau in dessen Laufweg
+        this.runR = 0.45;
+        const a = Math.atan2(r.x - p.x, r.z - p.z) + 0.5,
+          N = this.level.nav,
+          k = N.nearest(p.x + Math.sin(a) * 1.9, p.y, p.z + Math.cos(a) * 1.9, 2),
+          q = k < 0 ? null : N.path(r.x, r.y, r.z, N.x[k], N.y[k], N.z[k], 6000);
+        if (q && q.length > 1 && !q.some((n) => n.door >= 0)) {
+          r.path = q;
+          r.i = 1;
+        }
+      }
+      return;
+    }
+    const calm =
+      !this.danger &&
+      this.hidden < 0 &&
+      p.zone === 0 &&
+      this.stage >= 1 &&
+      this.stage < 9 &&
+      !this.ghost.active &&
+      this.enemy.state !== 'SEARCH' &&
+      (!this.enemy.visible || this.enemy.dist(p) > 20);
+    if (!this.clock.tick(dt, calm)) return;
+    const w = this.civ.nearby(p, 3.4);
+    if (w && w.kind !== 'miner' && this.clock.pick() < 0.7) {
+      this.civ.start(w, 'ask');
+      this.clock.done();
+      this.tally.talks++;
+      this.openTalk({ who: 'woman', id: w.id, line: 'FRAU_01', a: 'D', b: 'C' });
+      return;
+    }
+    this.runner = this.civ.hurry({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, eye: p.eye }, this.enemy);
+    this.runT = this.runR = 0;
+    if (!this.runner) this.clock.retry();
+  }
+  runner: Civilian | null = null;
+  private runT = 0;
+  private runR = 0;
+  private openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b'> & { gain?: number; dur?: number }): void {
+    this.talk = { gain: 0, dur: ANSWER_TIME, t: 0, ...t };
+    const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
+    this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
+    this.bus.emit('talk', { open: this.talk, how: 'open' });
+  }
+  private reply(i: 1 | 2): void {
+    const T = this.talk;
+    if (!T || T.t < 0.2) return;
+    if (T.who === 'friend') {
+      if (i === 1 && T.a === 'help' && !this.friend.used) {
+        const g = gain(this.light.energy);
+        this.light.energy = Math.min(100, this.light.energy + g);
+        this.friend.used = true;
+        this.bus.emit('helped', { gain: g });
+      }
+      this.endTalk(i === 1 ? 'a' : 'b');
+      return;
+    }
+    const c = this.civ.list.find((q) => q.id === T.id);
+    if (c) this.speak(T.who === 'woman' ? 'FRAU_02' : 'PENDLER_02', 'civ', c);
+    this.endTalk(i === 1 ? 'a' : 'b');
+  }
+  private endTalk(how: SessionEvents['talk']['how']): void {
+    const T = this.talk;
+    if (!T) return;
+    this.talk = null;
+    const c = this.civ.list.find((q) => q.id === T.id);
+    if (c) {
+      if (how === 'time') this.speak(T.who === 'woman' ? 'FRAU_02' : 'PENDLER_04', 'civ', c);
+      if (T.who === 'commuter' || how === 'danger') this.civ.start(c, 'bye');
+      else c.act = 'none';
+    }
+    this.bus.emit('talk', { open: null, how });
+  }
+  /** Mischa ansprechen: beim ersten Mal stellt er sich vor, dann bietet er seine Hilfe an, danach nur noch einen Rat. */
+  private meet(): void {
+    const F = this.friend,
+      g = gain(this.light.energy);
+    if (this.talk) return;
+    F.wave = 1.2;
+    if (F.used) {
+      this.bus.emit('hint', { key: 'friend.tip', dur: 5 });
+      return;
+    }
+    const first = !F.met;
+    F.met = true;
+    if (first) this.bus.emit('hint', { key: 'friend.hello', dur: 5 });
+    this.openTalk(
+      g > 0
+        ? { who: 'friend', id: -1, line: 'MISCHA_01', a: 'help', b: 'later', gain: g, dur: 1e9 }
+        : { who: 'friend', id: -1, line: 'MISCHA_05', a: null, b: 'later', dur: 5 },
+    );
+  }
+  /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */
+  get sign(): RuleSign | null {
+    return this.state === 'playing' && this.hidden < 0 ? this.rule.sign() : null;
   }
   setDoor(id: number, open: boolean, by: 'player' | 'enemy'): void {
     const q = this.level.b.doors[id];
@@ -545,7 +912,7 @@ export class GameSession {
     }
     if (this.light.stunReady && this.stunTarget()) {
       this.light.stun();
-      this.stuns++;
+      this.tally.stuns++;
       this.enemy.stun();
       this.bus.emit('stun', { energy: this.light.energy });
       return;
@@ -581,11 +948,7 @@ export class GameSession {
       // Alte Leuchte: meist ruhig, dann ein paar Sekunden Zucken
       if (Math.sin(t * 0.83 + l.phase) + Math.sin(t * 0.37 + 2) > 1.05) v *= Math.sin(t * 41) + Math.sin(t * 23) > -0.2 ? 1 : 0.18;
     }
-    if (l.group === 'gust') {
-      const g = this.gust();
-      if (g > 0) v *= Math.sin(t * 13 + l.phase * 9) > -0.2 ? 1 : 0.25;
-    }
-    return v;
+    return this.rule.lamp(k, l.group, v);
   }
   /** Norilsk: deterministischer Lichtwechsel, 22 s je Phase, 3 s vorher akustisch angekuendigt. */
   static readonly CYCLE = 22;
@@ -598,11 +961,6 @@ export class GameSession {
   }
   cycleWarning(): boolean {
     return this.time % GameSession.CYCLE > GameSession.CYCLE - 3;
-  }
-  /** Magadan: Boeen alle 37 s, 4 s lang; 2 s vorher hoerbar. */
-  gust(): number {
-    const u = this.time % 37;
-    return u > 33 ? 1 : 0;
   }
   // ---------------------------------------------------------------- Wahrnehmung des Spielers
   private enemyVisible(): boolean {
@@ -617,6 +975,7 @@ export class GameSession {
       k = (dx * f[0] + dz * f[2]) / (Math.max(d, 0.01) * Math.hypot(f[0], f[2]));
     if (k < 0.64) return false;
     const c = this.level.b.col;
+    if (d > 1.5 && this.rule.veil(p.x, p.eye, p.z, E.x, E.y + 1.4, E.z)) return false;
     return c.los(p.x, p.eye, p.z, E.x, E.y + 1.7, E.z) || c.los(p.x, p.eye, p.z, E.x, E.y + 1.1, E.z);
   }
   /**
@@ -675,7 +1034,7 @@ export class GameSession {
       this.state = 'capture';
       this.captureT = 0;
       this.captureKind = q?.kind ?? 'touch';
-      this.captureVariant = this.variant();
+      this.captureVariant = this.captureHow();
       this.queue.length = 0;
       this.light.on = false;
       this.focus = null;
@@ -688,15 +1047,21 @@ export class GameSession {
       else this.peek = { id: q.id, t: 1.5 };
     }
     if (e === 'chase' && this.sayT < 8) {
-      this.say(this.rng() < 0.5 ? 'stoyat' : 'stoy', 'shout');
+      const k = this.rng();
+      if (k < 0.4) this.speak('MILIZ_01', 'miliz', E);
+      else this.say(k < 0.7 ? 'stoyat' : 'stoy', 'shout');
       this.sayT = 9 + this.rng() * 4;
     } else if (e === 'search') {
-      this.say(this.player.zone > 0 ? 'podezd' : this.rng() < 0.5 ? 'dvor' : 'ne_upusti', 'radio');
+      const k = this.rng();
+      if (this.stage >= 5 && k < 0.25) this.speak('MILIZ_03', 'miliz', E);
+      else if (k < 0.45) this.speak('MILIZ_02', 'miliz', E);
+      else this.say(E.hintZone > 0 ? 'podezd' : k < 0.7 ? 'dvor' : 'ne_upusti', 'radio');
       this.sayT = 12;
-    }
+      this.rule.lost();
+    } else if (e === 'told' && E.lead === 'alarm') this.say('dvor', 'radio');
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
   }
-  private variant(): CaptureVariant {
+  private captureHow(): CaptureVariant {
     if (this.captureKind === 'locker') return 'locker';
     const E = this.enemy,
       p = this.player,
@@ -752,7 +1117,7 @@ export class GameSession {
           if (l.kind === 'street' && l.group === '' && this.rng() < fx.frac) this.dimmed.add(k);
         });
       else if (fx.type === 'lamp') this.lampOut = fx.dur;
-      else if (fx.type === 'approach') this.enemy.relocateNear(this.view(), fx.min, fx.max);
+      else if (fx.type === 'routes') this.bus.emit('routes', {});
       else if (fx.type === 'exit') {
         this.exitOpen = true;
         this.level.b.doors.forEach((q) => {
@@ -772,9 +1137,21 @@ export class GameSession {
       G = this.ghost,
       hunted = E.state === 'CHASE' || E.state === 'ALERT' || E.state === 'LOCKER_INVESTIGATE';
     this.civ.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw }, E);
-    const eye = { x: p.x, y: p.y, z: p.z, ey: p.eye, yaw: p.yaw, pitch: p.pitch, zone: p.zone, vx: p.vx, vz: p.vz };
-    // Miliz geht vor: solange sie jagt oder der Spieler im Schrank sitzt, zieht sich der wartende Geist zurueck
-    if (G.state === 'STAND' && (hunted || this.hidden >= 0)) {
+    const eye = {
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      ey: p.eye,
+      yaw: p.yaw,
+      pitch: p.pitch,
+      zone: p.zone,
+      vx: p.vx,
+      vz: p.vz,
+      hw: this.fov.w,
+      hh: this.fov.h,
+    };
+    // Rangfolge: Zugriff und Jagd vor Gespraech vor Geist. Optionales zieht sich zurueck, statt um die Kamera zu streiten
+    if (G.state === 'STAND' && (hunted || this.hidden >= 0 || this.talk)) {
       G.clear();
       this.dir.ghostDone('missed', this.stage);
     }
@@ -791,7 +1168,7 @@ export class GameSession {
       hunted,
       searching: E.state === 'SEARCH' || (E.visible && E.dist(p) < 14),
       threat: this.threat,
-      ghost: G.active,
+      ghost: G.active || !!this.talk || !!this.runner,
       dazed: this.daze > 0,
       lampLevel: (k) => this.lampLevel(k),
       windowOn: (k) => this.windowOn(k),
@@ -820,17 +1197,18 @@ export class GameSession {
     this.bus.emit('ghost', { e, x: G.x, y: G.y, z: G.z });
     if (e === 'notice') this.enemy.grace = Math.max(this.enemy.grace, 4);
     else if (e === 'hit') {
-      // Nicht toedlich: Lampe faellt aus, kurze Benommenheit, danach hat der Spieler Schonzeit vor der Miliz
-      this.daze = 6.5;
-      this.lampOut = Math.max(this.lampOut, 5.5);
+      // Nicht toedlich: kurzer Lampenaussetzer, der Koerper bleibt sofort beweglich. `daze` steuert nur noch Bild und Atem;
+      // der Schutz vor einer Festnahme laeuft getrennt davon
+      this.daze = 4.6;
+      this.lampOut = Math.max(this.lampOut, 1.1);
       this.enemy.grace = Math.max(this.enemy.grace, 8.5);
-      this.queueQuote = this.time + 0.95;
+      this.queueQuote = this.time + HIT_TIME + 0.15;
       this.dir.ghostDone('hit', this.stage);
     } else if (e === 'escaped') this.dir.ghostDone('escaped', this.stage);
     else if (e === 'missed') this.dir.ghostDone('missed', this.stage);
   }
   private queueQuote = Infinity;
-  /** Waehrend des Geisterschrecks wird der Blick herumgerissen; danach laeuft es sich drei Sekunden schwer. */
+  /** Der Geisterschreck fuehrt den Blick hoechstens HIT_TIME lang; danach gehoeren Blick, Lauf und Sprint wieder dem Spieler. */
   private seize(dt: number, i: InputFrame): InputFrame {
     if (this.time >= this.queueQuote) {
       this.queueQuote = Infinity;
@@ -838,15 +1216,12 @@ export class GameSession {
     }
     const G = this.ghost,
       p = this.player;
-    if (G.state === 'HIT') {
-      const a = Math.atan2(-(G.x - p.x), -(G.z - p.z)),
-        k = 1 - Math.exp(-13 * dt);
-      p.yaw += angDiff(p.yaw, a) * k;
-      p.pitch += (Math.atan2(G.face - p.eye, Math.max(0.6, G.dist(p))) * 0.8 - p.pitch) * k;
-      return NO_INPUT;
-    }
-    if (this.daze > 3) return { ...i, mx: i.mx * 0.55, mz: i.mz * 0.55, sprint: false, light: false, stun: false };
-    return i;
+    if (G.state !== 'HIT') return i;
+    const a = Math.atan2(-(G.x - p.x), -(G.z - p.z)),
+      k = 1 - Math.exp(-13 * dt);
+    p.yaw += angDiff(p.yaw, a) * k;
+    p.pitch += (Math.atan2(G.face - p.eye, Math.max(0.6, G.dist(p))) * 0.8 - p.pitch) * k;
+    return NO_INPUT;
   }
   /** Sirene mit Weg: Bogen um den Spieler, weit ausserhalb der Sichtweite. */
   private siren(kind: SirenKind, gain: number): void {
@@ -881,8 +1256,17 @@ export class GameSession {
     } else this.sayT = 3;
   }
   /** Fuer Kontrollpunkte (leichter Modus). Nie waehrend einer Capture-Sequenz aufrufen. */
-  snapshot(): { collected: string[]; batteries: number[] } | null {
-    return this.state === 'playing' ? { collected: [...this.collected], batteries: [...this.batteriesTaken] } : null;
+  snapshot(): { collected: string[]; batteries: number[]; seed: number; energy: number; helped: boolean; tally: Tally } | null {
+    return this.state === 'playing'
+      ? {
+          collected: [...this.collected],
+          batteries: [...this.batteriesTaken],
+          seed: this.seed,
+          energy: Math.round(this.light.energy * 10) / 10,
+          helped: this.friend.used,
+          tally: { ...this.tally },
+        }
+      : null;
   }
   dispose(): void {
     this.bus.clear();

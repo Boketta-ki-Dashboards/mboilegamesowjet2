@@ -3,6 +3,7 @@ import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
 import type { RGB } from '../world/materials';
+import type { NightDef, RuleId } from '../gameplay/night';
 
 export type Lang = 'de' | 'en' | 'ru';
 export type L10n = Record<Lang, string>;
@@ -35,8 +36,8 @@ export interface EnvDef {
   echo: number;
   /** Sichtweite fuer Spiellogik in Metern (auf allen Grafikprofilen gleich). */ vis: number;
 }
-export type Mechanic =
-  'none' | 'lightcycle' | 'heights' | 'echo' | 'exposure' | 'surfaces' | 'magistrale' | 'lanterns' | 'vertical' | 'finale';
+/** Name der Hauptregel; Verhalten in gameplay/rules.ts */
+export type Mechanic = 'none' | RuleId | 'echo' | 'finale';
 export interface LevelDef {
   num: number;
   id: string;
@@ -55,6 +56,7 @@ export interface LevelDef {
   /** Strassenmoebel und Spuren, automatisch neben die Wege gesetzt */ dress?: Dress;
   /** Dichte der Bewohner relativ zu Workuta (1) */ civil?: number;
   mods?: { sight?: number; hearing?: number; speed?: number };
+  /** Hauptregel, Begegnungsvarianten, Fluchtwege und Mischa dieser Stadt */ night: NightDef;
   build: (b: WorldBuilder) => void;
 }
 export interface BuiltLevel {

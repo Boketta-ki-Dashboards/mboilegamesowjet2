@@ -1,6 +1,7 @@
 import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { Militia } from '../enemies/militia';
+import type { Haunt, Pt2, Trait } from './night';
 
 /**
  * Zivile Bewohner. Keine Gegner und nie ein Hindernis: sie weichen aus, blockieren keine Tueren und verschwinden nur ungesehen.
@@ -8,6 +9,10 @@ import type { Militia } from '../enemies/militia';
  */
 export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk';
 export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait';
+/** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
+export type CivRole = 'resident' | 'crowd' | 'commuter';
+/** Laufende Handlung mit Anfang und Ende: hinsehen, zeigen, abwenden, warnen, fragen. */
+export type CivAct = 'none' | 'notice' | 'point' | 'away' | 'warn' | 'ask' | 'bye';
 export interface Civilian {
   id: number;
   kind: CivKind;
@@ -29,6 +34,21 @@ export interface Civilian {
   i: number;
   freeze: number;
   glance: number;
+  role: CivRole;
+  /** Steht fest, bevor man ihm begegnet. */ trait: Trait;
+  act: CivAct;
+  actT: number;
+  /** Traegt eine Einkaufstasche. */ bag: boolean;
+  /** Koerperneigung in Kurven, folgt der Drehung verzoegert */ lean: number;
+  delay: number;
+  haunt?: Haunt | null;
+}
+export interface Sighting {
+  x: number;
+  y: number;
+  z: number;
+  /** Laufrichtung im Moment der Beobachtung */ dx: number;
+  dz: number;
 }
 /** Passanten je Plakatstufe fuer Workuta; andere Staedte skalieren ueber `density`. */
 export const DENSITY = [5, 4, 4, 3, 3, 2, 1, 1, 0, 0];
@@ -45,12 +65,19 @@ export class Civilians {
   private spawnT = 0;
   private started = false;
   onLeave: (c: Civilian) => void = () => {};
+  /** Zeuge ruft (Meldung an den Beamten), warnt oder spricht: Kennung der Sprachzeile. */
+  onSay: (c: Civilian, line: string, seen?: Sighting) => void = () => {};
+  private seen = new Map<number, Sighting>();
+  private folk = 0;
   constructor(
     private L: BuiltLevel,
     seed: number,
     private density = 1,
+    private traits: Trait[] = ['quiet'],
+    private haunts: Haunt[] = [],
   ) {
     this.r = rng(seed ^ 0x2c17);
+    this.folk = Math.floor(this.r() * traits.length);
   }
   target(stage: number): number {
     return Math.round(DENSITY[clamp(stage, 0, 9)] * this.density);
@@ -114,8 +141,108 @@ export class Civilians {
         i: 0,
         freeze: 0,
         glance: 4 + r() * 9,
+        role: 'resident',
+        trait: this.traits[this.folk++ % this.traits.length],
+        act: 'none',
+        actT: 0,
+        bag: r() < 0.34,
+        lean: 0,
+        delay: 0,
       };
     this.list.push(c);
+    return c;
+  }
+  /**
+   * Buswechsel: mehrere Pendler steigen aus und gehen quer ueber den Platz, jeder mit eigenem Tempo und Versatz.
+   * Liefert false, wenn der Weg gerade nicht passt.
+   */
+  shift(from: Pt2, to: Pt2, n: number): boolean {
+    const N = this.L.nav,
+      b = this.L.b;
+    let ok = 0;
+    for (let i = 0; i < n; i++) {
+      const off = (q: Pt2, k: number): number =>
+          N.nearest(q[0] + (this.r() - 0.5) * k, b.baseH(q[0], q[1]) + 0.2, q[1] + (this.r() - 0.5) * k, 3),
+        a = off(from, 3.4),
+        z = off(to, 3);
+      if (a < 0 || z < 0) continue;
+      const c = this.spawn(a);
+      c.role = 'crowd';
+      c.pace = 1.25 + this.r() * 0.35;
+      c.delay = i * 0.55 + this.r() * 0.5;
+      if (!this.route(c, z)) {
+        this.list.pop();
+        continue;
+      }
+      ok++;
+    }
+    return ok >= 3;
+  }
+  /** Ein eiliger Passant taucht ausser Sicht auf und laeuft auf den Spieler zu. */
+  hurry(p: P3 & { yaw: number; eye: number }, E: Militia): Civilian | null {
+    const N = this.L.nav,
+      col = this.L.b.col,
+      k = this.node(
+        p,
+        17,
+        30,
+        (n) =>
+          !col.los(p.x, p.eye, p.z, N.x[n], N.y[n] + 1.5, N.z[n]) &&
+          Math.abs(N.y[n] - p.y) < 3 &&
+          (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 22),
+      );
+    if (k < 0) return null;
+    const way = N.path(N.x[k], N.y[k], N.z[k], p.x, p.y, p.z, 9000);
+    if (!way || way.length < 2 || way.some((q) => q.door >= 0)) return null;
+    let l = 0;
+    for (let i = 1; i < way.length; i++) l += Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z);
+    if (l > 46) return null;
+    const c = this.spawn(k);
+    c.kind = this.r() < 0.5 ? 'man' : 'miner';
+    c.role = 'commuter';
+    c.trait = 'quiet';
+    c.bag = this.r() < 0.4;
+    c.path = way;
+    c.i = 1;
+    c.pose = 'walk';
+    c.yaw = Math.atan2(way[1].x - c.x, way[1].z - c.z);
+    return c;
+  }
+  /** Wer steht nah genug, um von sich aus etwas zu fragen? */
+  nearby(p: P3, max: number): Civilian | null {
+    return (
+      this.list.find(
+        (c) =>
+          c.role === 'resident' && c.act === 'none' && !c.flee && !c.leaving && c.speed < 0.4 && Math.hypot(c.x - p.x, c.z - p.z) < max,
+      ) ?? null
+    );
+  }
+  start(c: Civilian, a: CivAct): void {
+    c.act = a;
+    c.actT = 0;
+  }
+  /**
+   * Hat jemand das Abreissen wirklich gesehen? Freie Sichtlinie, zugewandt und nah genug. Nur eine Person reagiert,
+   * und zwar so, wie es fuer sie schon vorher feststand.
+   */
+  witness(p: P3 & { eye: number; vx: number; vz: number }, blind: (c: Civilian) => boolean = () => false): Civilian | null {
+    const col = this.L.b.col,
+      W = this.list
+        .filter((c) => !c.flee && !c.leaving && c.act === 'none' && c.role !== 'commuter')
+        .map((c) => ({ c, d: Math.hypot(c.x - p.x, c.z - p.z) }))
+        .filter(
+          ({ c, d }) =>
+            d < 22 &&
+            Math.abs(c.y - p.y) < 5 &&
+            Math.cos(angDiff(c.yaw + c.head, Math.atan2(p.x - c.x, p.z - c.z))) > -0.1 &&
+            !blind(c) &&
+            col.los(c.x, c.y + 1.55, c.z, p.x, p.eye - 0.3, p.z),
+        )
+        .sort((a, b) => a.d - b.d);
+    if (!W.length) return null;
+    const c = W[0].c;
+    this.seen.set(c.id, { x: p.x, y: p.y, z: p.z, dx: p.vx, dz: p.vz });
+    this.start(c, 'notice');
     return c;
   }
   /** Sirene: wer sie hoert, bleibt stehen und dreht den Kopf. */
@@ -144,12 +271,18 @@ export class Civilians {
         return d < 70 && f > 0.25 && col.los(p.x, p.eye, p.z, x, y + 1.5, z);
       };
     const want = this.target(stage),
-      stay = this.list.filter((c) => !c.leaving);
+      stay = this.list.filter((c) => !c.leaving && c.role === 'resident');
     if (!this.started) {
       this.started = true;
+      const H = this.haunts.filter((h) => Math.hypot(h.x - p.x, h.z - p.z) < 60);
       for (let i = 0; i < want; i++) {
-        const k = this.node(p, 9, 34);
-        if (k >= 0) this.spawn(k);
+        // Zwei stehen von Anfang an dort, wo sie etwas zu tun haben
+        const h = i < 2 ? H[i] : undefined,
+          g = h ? N.nearest(h.x, h.y ?? this.L.b.baseH(h.x, h.z) + 0.2, h.z, 2) : -1,
+          k = g >= 0 ? g : this.node(p, 9, 34);
+        if (k < 0) continue;
+        const c = this.spawn(k);
+        if (h && g >= 0) Object.assign(c, { haunt: h, yaw: h.yaw, pose: h.pose, t: 25 + this.r() * 20 });
       }
     }
     this.spawnT -= dt;
@@ -158,12 +291,12 @@ export class Civilians {
       if (stay.length > want) {
         const c = stay.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))[0];
         this.goHome(c, p);
-      } else if (this.list.length < want) {
+      } else if (this.list.filter((c) => c.role === 'resident').length < want) {
         const k = this.node(p, 20, 46, (n) => !seen(N.x[n], N.y[n], N.z[n]) && (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 12));
         if (k >= 0) this.spawn(k);
       }
       // Weit zurueckgelassene Bewohner ruecken unbemerkt nach
-      for (const c of this.list) if (Math.hypot(c.x - p.x, c.z - p.z) > 62 && !seen(c.x, c.y, c.z)) c.t = -999;
+      for (const c of this.list) if (c.role === 'resident' && Math.hypot(c.x - p.x, c.z - p.z) > 62 && !seen(c.x, c.y, c.z)) c.t = -999;
       this.list = this.list.filter((c) => c.t !== -999);
     }
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
@@ -179,11 +312,17 @@ export class Civilians {
         const k = this.node(c, 6, 14, (n) => E.dist({ x: N.x[n], z: N.z[n] }) > de + 4);
         if (k >= 0) this.route(c, k);
       }
+      if (c.delay > 0) {
+        c.delay -= dt;
+        continue;
+      }
       if (c.freeze > 0) {
         c.freeze -= dt;
         c.speed = damp(c.speed, 0, 9, dt);
         continue;
       }
+      if (c.act !== 'none' && !c.flee && this.perform(c, dt, p)) continue;
+      if (c.act !== 'none' && c.flee) c.act = 'none';
       if (c.flee && c.i >= c.path.length) {
         const k = this.node(c, 14, 34, (n) => Math.hypot(N.x[n] - E.x, N.z[n] - E.z) > de + 6);
         if (k < 0 || !this.route(c, k)) c.t = 0;
@@ -198,12 +337,25 @@ export class Civilians {
           if (c.i >= c.path.length) {
             c.t = 6 + this.r() * 16;
             c.pose = (['stand', 'smoke', 'watch', 'wait'] as const)[Math.floor(this.r() * 4)];
+            // Eingestiegen: am Bus endet der Weg
+            if (c.role === 'crowd') c.t = -999;
+            else if (c.haunt) {
+              c.yaw = c.haunt.yaw;
+              c.pose = c.haunt.pose;
+              c.t = 18 + this.r() * 22;
+            }
           }
         } else {
           const a = Math.atan2(dx, dz),
             turn = angDiff(c.yaw, a);
           c.yaw += turn * (1 - Math.exp(-4 * dt));
-          c.speed = damp(c.speed, (c.flee ? 3.5 : c.pace) * (Math.abs(turn) > 1 ? 0.3 : 1), 4, dt);
+          c.lean = damp(c.lean, clamp(turn, -0.9, 0.9), 3, dt);
+          c.speed = damp(
+            c.speed,
+            (c.flee ? 3.5 : c.role === 'commuter' && !c.leaving ? 3.25 : c.pace) * (Math.abs(turn) > 1 ? 0.3 : 1),
+            4,
+            dt,
+          );
           const s = Math.min(c.speed * dt, d),
             q = col.resolve(c.x + (dx / d) * s, c.z + (dz / d) * s, 0.26, c.y),
             g = col.ground(q.x, q.z, c.y);
@@ -218,7 +370,12 @@ export class Civilians {
         c.speed = damp(c.speed, 0, 7, dt);
         c.t -= dt;
         if (c.t <= 0 && !c.leaving) {
-          const k = this.node(c, 7, 24);
+          // Manche haben ein Ziel: Haltestelle, Hauseingang, Werkstor
+          const H = this.haunts.filter((h) => !this.list.some((q) => q !== c && q.haunt === h) && Math.hypot(h.x - c.x, h.z - c.z) < 60),
+            h = H.length && this.r() < 0.55 ? H[Math.floor(this.r() * H.length)] : null,
+            g = h ? N.nearest(h.x, h.y ?? this.L.b.baseH(h.x, h.z) + 0.2, h.z, 2) : -1;
+          c.haunt = g >= 0 ? h : null;
+          const k = g >= 0 ? g : this.node(c, 7, 24);
           if (k < 0 || !this.route(c, k)) c.t = 3;
         }
       }
@@ -234,6 +391,7 @@ export class Civilians {
         c.z = q.z;
       }
     }
+    this.list = this.list.filter((c) => c.t !== -999 || c.role !== 'crowd');
     // Verabschiedete verschwinden erst ausser Sicht
     const gone = this.list.filter(
       (c) => c.leaving && (c.i >= c.path.length || c.flee) && !seen(c.x, c.y, c.z) && Math.hypot(c.x - p.x, c.z - p.z) > 9,
@@ -243,7 +401,69 @@ export class Civilians {
       this.list = this.list.filter((c) => !gone.includes(c));
     }
   }
-  private goHome(c: Civilian, p: P3): void {
+  /** Handlungen mit Ablauf. Liefert true, solange die Person dafuer stehen bleibt. */
+  private perform(c: Civilian, dt: number, p: { x: number; y: number; z: number }): boolean {
+    c.actT += dt;
+    const S = this.seen.get(c.id),
+      at = c.act === 'notice' || c.act === 'point' ? (S ?? p) : p,
+      to = Math.atan2(at.x - c.x, at.z - c.z),
+      stop = (): void => {
+        c.speed = damp(c.speed, 0, 8, dt);
+        c.lean = damp(c.lean, 0, 4, dt);
+      },
+      // Erst der Kopf, dann der Koerper
+      face = (k: number): void => {
+        const a = angDiff(c.yaw, to);
+        c.head = damp(c.head, clamp(a, -1.1, 1.1), 9, dt);
+        c.yaw += a * (1 - Math.exp(-k * dt));
+      };
+    if (c.act === 'notice') {
+      stop();
+      face(c.actT < 0.45 ? 0.6 : 5);
+      if (c.actT > 0.95) {
+        if (c.trait === 'report') {
+          this.start(c, 'point');
+          this.onSay(c, this.r() < 0.5 ? 'ZEUGE_01' : 'ZEUGE_02', S);
+        } else if (c.trait === 'warn') {
+          this.start(c, 'warn');
+          this.onSay(c, this.r() < 0.5 ? 'WARNUNG_01' : 'WARNUNG_02');
+        } else this.start(c, 'away');
+      }
+      return true;
+    }
+    if (c.act === 'point' || c.act === 'warn' || c.act === 'ask') {
+      stop();
+      face(4);
+      if ((c.act === 'point' && c.actT > 3.4) || (c.act === 'warn' && c.actT > 2.6)) {
+        c.act = 'none';
+        c.t = 0.6;
+        this.seen.delete(c.id);
+      }
+      return true;
+    }
+    if (c.act === 'away') {
+      // Er hat es gesehen und will es nicht gesehen haben
+      if (c.actT < dt * 1.5) {
+        const k = this.node(
+          c,
+          9,
+          26,
+          (n) => Math.hypot(this.L.nav.x[n] - p.x, this.L.nav.z[n] - p.z) > Math.hypot(c.x - p.x, c.z - p.z) + 4,
+        );
+        if (k >= 0) this.route(c, k);
+        this.seen.delete(c.id);
+      }
+      if (c.actT > 5 || c.i >= c.path.length) c.act = 'none';
+      return false;
+    }
+    if (c.act === 'bye') {
+      if (c.actT < dt * 1.5) this.goHome(c, { ...p });
+      if (c.actT > 1) c.act = 'none';
+      return false;
+    }
+    return false;
+  }
+  goHome(c: Civilian, p: P3): void {
     c.leaving = true;
     const N = this.L.nav,
       col = this.L.b.col,

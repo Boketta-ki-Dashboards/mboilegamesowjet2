@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { handrail } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -42,7 +44,7 @@ export const level: LevelDef = {
   slug: '08-magadan',
   seed: 19760808,
   date: '17. X. 1977 · 23:12',
-  mechanic: 'lanterns',
+  mechanic: 'gusts',
   city: { de: 'Magadan', en: 'Magadan', ru: 'Магадан' },
   title: { de: 'An der letzten Laterne', en: 'By the Last Lamp', ru: 'У последнего фонаря' },
   mechanicText: {
@@ -105,6 +107,7 @@ export const level: LevelDef = {
   },
   terrain: { half: 90, base, drift: 0.5, berm: 0.24, ground: 'snow', pathSurf: 'concrete', roadSurf: 'gravel' },
   mods: { sight: 0.9 },
+  night,
   build(b) {
     b.path('road', 6.5, [-94, 60], [-62, 58], [-34, 44], [-22, 18], [-2, 6], [22, 8], [40, -10], [44, -40], [66, -62], [94, -68]);
     b.path('road', 5.5, [-22, 18], [-46, 4], [-56, -24], [-50, -60]);
@@ -403,10 +406,13 @@ export const level: LevelDef = {
       roof: 'gable',
       title: 'ТРАССА',
       name: 'Ausfahrtsstation',
-      poster: 'Ausfahrtsstation',
       dado: DADO.green,
     });
     void t;
+    // Letztes Plakat an der Kurve, wo Strasse und Handlauf sich trennen
+    const cb = board(b, 38.6, -50.2, 0.7, 'ПУРГА', 2.2);
+    b.poster(9, cb, 0, 1.5, 0.01, 0, 'Sturmtafel an der Kurve');
+    handrail(b, night.rail!);
     b.label('СТАНЦИЯ «ТРАССА»', 72, -73, 11);
     fence(
       b,
@@ -438,7 +444,7 @@ export const level: LevelDef = {
     truck(b, 84, -84.6, 0.1, [0.3, 0.34, 0.3]);
     b.locker(b.frame(54, -57.6, 0.9), 0, 0, 0);
     wallBanner(b, K.F, -7.6, 3.6, 0.05, 6, 0.6, 'СЕВЕР ПОКОРЁН ЛЮДЬМИ');
-    // Laterneninseln (Gruppe gust: flackern bei Boeen, synchron zur Ansage)
+    // Laterneninseln
     const L2: [number, number, number][] = [
       [-46, 55, 2.4],
       [-29, 34, 1.4],
@@ -462,7 +468,11 @@ export const level: LevelDef = {
       [6, -54, 0.4],
       [-28, -64, 0],
     ];
-    for (const [x, z, y] of L2) lamps(b, [[x, z, y]], { kind: 2, int: 30, range: 17, group: 'gust', h: 5.4 });
+    // Drei Lampengruppen entlang des Hangs: unten, Mitte, oben. Die Boe trifft immer eine ganze Gruppe
+    for (const [x, z, y] of L2) {
+      const g = x < -14 ? 0 : x < 30 && z > -40 ? 1 : 2;
+      lamps(b, [[x, z, y]], { kind: 2, int: 30, range: 17, group: 'gust' + g, h: 5.4 });
+    }
     lamps(
       b,
       [

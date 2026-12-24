@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { guardPlan, lightMast, wallPhone } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   bench,
@@ -21,6 +23,7 @@ import {
   wallBanner,
   WHITEL,
 } from '../../world/kit-props';
+import { crates } from '../../world/kit-props';
 import { archHouse, block, column, hall, portico, row } from '../../world/kit-building';
 import { Frame, type WorldBuilder } from '../../world/builder';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
@@ -144,6 +147,7 @@ export const level: LevelDef = {
   dress: { news: 1, mail: 2, speakers: 3 },
   terrain: { half: 95, drift: 0.24, berm: 0.28, ground: 'snow', pathSurf: 'stone', roadSurf: 'asphalt' },
   mods: { sight: 1.05, speed: 1.02 },
+  night,
   build(b) {
     b.path('road', 13, [-99, 6], [99, 2]);
     b.path('road', 7, [-34, 99], [-34, 12]);
@@ -433,7 +437,11 @@ export const level: LevelDef = {
           ...row(17, 66, 7.4, 1.7, 2.8, 'win3'),
         ],
         right: row(6, 32, 2, 1.6, 3, 'win3'),
-        left: [...row(6, 32, 7.4, 1.6, 2.8, 'win3'), { x: -9, y: y0 - 0.02, w: 1.7, h: 2.4, k: 'hole' }],
+        left: [
+          ...row(6, 32, 7.4, 1.6, 2.8, 'win3'),
+          { x: -9, y: y0 - 0.02, w: 1.7, h: 2.4, k: 'hole' },
+          { x: 1.5, y: y0 - 0.02, w: 1.7, h: 2.4, k: 'hole' },
+        ],
         back: row(17, 66, 7.4, 1.7, 2.8, 'win3'),
         rooms: [
           {
@@ -472,6 +480,7 @@ export const level: LevelDef = {
           { x0: -11, x1: -9.3, z0: -0.4, z1: 0, h: 2.3, door: 'steel' },
           { x0: -13.4, x1: -13, z0: -13.6, z1: -11.9, h: 2.3, door: 'steel' },
           { x0: -33, x1: -32, z0: -9.85, z1: -8.15, h: 2.35 },
+          { x0: -33, x1: -32, z0: 0.65, z1: 2.35, h: 2.35 },
         ],
         plan: { y: y0, int: 1.05, light: [1, 0.76, 0.5] },
       });
@@ -507,7 +516,9 @@ export const level: LevelDef = {
       b.locker(g, -9.6, y0, 14.8, Math.PI / 2);
       for (const x of [-28, -10, 8, 28]) b.prop('painted_wooden_bench', g, x, y0, 2.6, Math.PI, { s: 1, box: [1.5, 0.5, 0.9] });
       b.locker(g, 31.6, y0, 1.5, -Math.PI / 2);
-      b.locker(g, -31.6, y0, 1.5, Math.PI / 2);
+      b.locker(g, -27, y0, 0.36, 0);
+      wallPhone(b, g.sub(9.98, y0, 5.2, -Math.PI / 2), [16, -46], [16, -64.6]);
+      guardPlan(b, g.sub(-14.02, y0, 5, -Math.PI / 2));
       desk(b, g, 19, y0, 9.4, 0.1, true);
       shelfRow(b, g, 13, 21, y0, 11.6, Math.PI, 5);
       desk(b, g, -20, y0, 9, -0.1);
@@ -554,17 +565,21 @@ export const level: LevelDef = {
     });
     b.within(H.zone, () => {
       b.door(H.f, -32.6, y0, -9, Math.PI / 2, 1.7, 2.35, 'steel', { locked: 'exit' });
+      // Westtuer des Flurs: der Umweg durch die Registratur
+      b.door(H.f, -32.6, y0, 1.5, Math.PI / 2, 1.7, 2.35, 'steel', { locked: 'exit' });
     });
     // Fluchtweg: Rampe, Lichthof, letzte Durchfahrt
-    const w = H.L.sub(-9, 0, 0);
-    b.box(w, 'concrete', 0, y0 / 2, 1.4, 3, y0, 2.8, { tint: [0.6, 0.58, 0.56], skip: 'b' });
-    b.walk(w, 0, 1.4, 3, 2.86, y0, y0, 'concrete');
-    b.solid(w, 0, 1.4, 3, 2.7, -1, y0 - 0.04, { see: true });
-    b.box(w, 'concrete', 0, y0 / 2 - 0.1, 4.5, 3, 0.2, 3.6, { rx: Math.atan2(y0, 3.4), tint: [0.55, 0.53, 0.5] });
-    b.walk(w, 0, 4.5, 3, 3.5, y0, 0, 'concrete');
-    for (const s of [-1.55, 1.55]) b.solid(w, s, 3.1, 0.1, 6.2, -1, 2.1, { see: true });
-    b.lamp(w, 0, 3.4, 1.4, [1, 0.34, 0.2], 14, 12, { group: 'exit' });
-    b.box(w, 'glow', 0, 3.6, 0.08, 1.2, 0.12, 0.08, { tint: [1, 0.24, 0.12] });
+    for (const q of [-9, 1.5]) {
+      const w = H.L.sub(q, 0, 0);
+      b.box(w, 'concrete', 0, y0 / 2, 1.4, 3, y0, 2.8, { tint: [0.6, 0.58, 0.56], skip: 'b' });
+      b.walk(w, 0, 1.4, 3, 2.86, y0, y0, 'concrete');
+      b.solid(w, 0, 1.4, 3, 2.7, -1, y0 - 0.04, { see: true });
+      b.box(w, 'concrete', 0, y0 / 2 - 0.1, 4.5, 3, 0.2, 3.6, { rx: Math.atan2(y0, 3.4), tint: [0.55, 0.53, 0.5] });
+      b.walk(w, 0, 4.5, 3, 3.5, y0, 0, 'concrete');
+      for (const s of [-1.55, 1.55]) b.solid(w, s, 3.1, 0.1, 6.2, -1, 2.1, { see: true });
+      b.lamp(w, 0, 3.4, 1.4, [1, 0.34, 0.2], 14, 12, { group: 'exit' });
+      b.box(w, 'glow', 0, 3.6, 0.08, 1.2, 0.12, 0.08, { tint: [1, 0.24, 0.12] });
+    }
     fence(
       b,
       [
@@ -595,7 +610,7 @@ export const level: LevelDef = {
     fence(
       b,
       [
-        [-34, -50],
+        [-34, -58.6],
         [-34, -82],
       ],
       'concrete',
@@ -610,6 +625,10 @@ export const level: LevelDef = {
       'concrete',
       3,
     );
+    lightMast(b, -43, -91.4, 10.4, 0);
+    // Deckung vor der Westtuer: Aktenkisten und ein abgestellter Lieferwagen
+    crates(b, b.frame(-24.6, -60.4, 0.4), 0, 0);
+    crates(b, b.frame(-28.4, -57.4, 1.2), 0, 0);
     const co = new Frame(-63, 0, -54, 0);
     b.flatten(co, 0, 0, 5, 3, 1);
     b.box(co, 'brickR', 0, 1.6, -0.6, 4, 3.2, 0.4, { tint: [0.5, 0.4, 0.36] });

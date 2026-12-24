@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { lightMast } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   AMBER,
@@ -35,7 +37,7 @@ export const level: LevelDef = {
   slug: '05-volgograd',
   seed: 19760505,
   date: '9. III. 1977 · 23:12',
-  mechanic: 'exposure',
+  mechanic: 'sweep',
   city: { de: 'Wolgograd', en: 'Volgograd', ru: 'Волгоград' },
   title: { de: 'Das Denkmal im Dunst', en: 'The Monument in the Haze', ru: 'Монумент во мгле' },
   mechanicText: {
@@ -98,6 +100,7 @@ export const level: LevelDef = {
     base: (x, z) => 3.6 * (1 - smooth(-53.6, -52.4, z)) + (x < -30 && z > 10 ? 0.5 * Math.sin(x * 0.12) * Math.sin(z * 0.1) : 0),
   },
   mods: { sight: 1.12 },
+  night,
   build(b) {
     b.path('road', 9, [-14, 104], [-14, -34]);
     b.path('road', 9, [14, 104], [14, -34]);
@@ -467,10 +470,13 @@ export const level: LevelDef = {
       tint: [0.94, 0.84, 0.7],
       title: 'АРХИВ',
       name: 'Stadtteilarchiv',
-      poster: 'Stadtteilarchiv',
       dado: DADO.green,
     });
     b.label('АРХИВ', 74, -78, 12);
+    // Letztes Plakat am Fuss der grossen Treppe, mitten im wandernden Licht
+    const tb = board(b, -12.4, -49.6, 0, 'МЕМОРИАЛ', 2.4);
+    b.poster(9, tb, 0, 1.5, 0.01, 0, 'Tafel am Fuß der Freitreppe');
+    lightMast(b, 0, -92, 17, 0);
     b.within(t.zone, () => {
       shelfRow(b, t.f, 3, 7.6, 0.12, -4.2, 0, 3);
     });

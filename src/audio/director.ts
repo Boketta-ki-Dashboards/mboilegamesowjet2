@@ -27,8 +27,6 @@ export class AudioDirector {
   private farT = 6;
   private hornT = 20;
   private lastStep = -1;
-  private warnFlag = false;
-  private gustFlag = false;
   private enemyBreath = 3;
   private whisperT = 40;
   cue: (c: Cue) => void = () => {};
@@ -445,21 +443,6 @@ export class AudioDirector {
           a = p.yaw + (Math.random() - 0.5);
         void A.clip(w, { bus: 'enemy', at: { x: p.x + Math.sin(a) * 3, y: p.eye, z: p.z + Math.cos(a) * 3 }, gain: 0.7, ref: 1.5 });
       }
-    }
-    if (this.L.def.mechanic === 'lightcycle') {
-      const w = s.cycleWarning();
-      if (w && !this.warnFlag) {
-        void A.clip('foghorn', { bus: 'sfx', gain: 0.4, rate: 1.7 });
-        this.cue({ key: 'cue.cycle' });
-      }
-      this.warnFlag = w;
-    }
-    if (this.L.def.mechanic === 'lanterns') {
-      const u = s.time % 37,
-        g = u > 31;
-      if (g && !this.gustFlag) this.cue({ key: 'cue.gust' });
-      this.gustFlag = g;
-      A.loop('amb_blizz', g ? 1.2 : 0.35, 'ambient', 0.8);
     }
     void GS;
   }

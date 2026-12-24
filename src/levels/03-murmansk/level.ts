@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { gangway, hornLight } from '../../world/kit-devices';
+import { night } from './night';
 import { at } from '../types';
 import {
   bench,
@@ -56,7 +58,7 @@ export const level: LevelDef = {
   slug: '03-murmansk',
   seed: 19760303,
   date: '19. I. 1977 · 23:12',
-  mechanic: 'heights',
+  mechanic: 'horn',
   city: { de: 'Murmansk', en: 'Murmansk', ru: 'Мурманск' },
   title: { de: 'Das Hafenlicht', en: 'The Harbour Light', ru: 'Портовый огонь' },
   mechanicText: {
@@ -118,6 +120,7 @@ export const level: LevelDef = {
     ],
   },
   terrain: { half: 95, base, drift: 0.3, berm: 0.2, ground: 'snow', pathSurf: 'stone', roadSurf: 'wet' },
+  night,
   build(b) {
     b.path('road', 7, [-99, 46], [-20, 44], [40, 45], [99, 48]);
     b.path('road', 7, [-71.5, 58], [-71.5, 10], [-70, 2]);
@@ -417,7 +420,6 @@ export const level: LevelDef = {
       tint: [0.7, 0.78, 0.82],
       title: 'ПОРТОПУНКТ',
       name: 'Abfertigungsstelle',
-      poster: 'Abfertigungsstelle',
       dado: DADO.green,
     });
     b.label('ПОРТОПУНКТ', 72, -48, 11);
@@ -449,6 +451,20 @@ export const level: LevelDef = {
       2.6,
     );
     void t;
+    // Letztes Plakat an der Kaimauer, weit vor der Abfertigung
+    const kb = board(b, 31, -57.4, 0, 'ПРИЧАЛ 3', 2.4);
+    b.poster(9, kb, 0, 1.5, 0.01, 0, 'Tafel am Kai');
+    lamps(b, [[27.6, -56.6, 0]], { kind: 2, color: COOL, int: 16 });
+    hornLight(b, 40, 27.6, -54);
+    hornLight(b, -2, 0, -57.6, 9);
+    hornLight(b, -52, 4.6, 12.6, 7);
+    hornLight(b, 22, 9.4, 38.6, 6);
+    // Stapel als Deckung hinter der Kantine und vor der Abfertigung
+    crates(b, b.frame(54, -34, 0.3), 0, 0);
+    crates(b, b.frame(58.6, -38.6, 1.3), 0, 0);
+    crates(b, b.frame(70, -37.4, 0.1), 0, 0);
+    ship(b, 82, -1.4, -73, 0.02, 0.72, [0.06, 0.09, 0.11]);
+    gangway(b, 74.6, -61.6, Math.PI, 6.4, 2.2);
     water(b, -140, 140, -140, -61.6, -1.5);
     for (let x = -92; x < 95; x += 6.2) b.box(b.frame(x, -61.4, 0, 0), 'concrete', 0, -1, 0, 6.1, 2.3, 1.6, { tint: [0.55, 0.57, 0.58] });
     fence(
