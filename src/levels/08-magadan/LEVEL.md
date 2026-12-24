@@ -49,6 +49,6 @@ Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 
 ## Messwerte des Testspielers
 
-Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 5 von 12 Läufen. Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
+Der automatische Testspieler schaffte das Kapitel auf „Erkundung“ in 10 von 10 und auf „Standard“ in 9 von 12 Läufen (Version 0.9.1). Er ersetzt keinen menschlichen Testspieler. Die Werte dienen nur zum Vergleich der Kapitel.
 
 Bild: `docs/evidence/l08-*.jpg` · Karte und Prüfung: `npx tsx tools/level-map.ts 8 karte.png`

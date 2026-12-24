@@ -8,6 +8,7 @@
 - **Passive Miliz.** Nach jeder Jagd ignorierte sie den Spieler 6 bis 11 Sekunden lang vollständig. Man konnte an ihr vorbei und durch sie hindurch laufen.
 - **Taschen zeigten alte Zahlen.** Der Inhalt wurde nur beim Öffnen erzeugt. Taschen, HUD und Karte lesen jetzt in jedem Bild denselben Stand.
 - **Feststecken an Podestkanten**, zum Beispiel rechts neben den Säulen des Kulturhauses. Der Fehler bestand seit 0.9.0.
+- **Doppeltes Zeichnen der Szene**, sobald eine Wanduhr im Bild war.
 - **Ruckler beim ersten Auftritt** von Geist, Miliz, Blitz und Zugriff. Alles wird hinter dem Ladebildschirm einmal vorgezeichnet.
 
 ### Neu

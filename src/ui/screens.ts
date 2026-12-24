@@ -489,7 +489,7 @@ export class Screens {
       h(
         'div',
         { class: 'two' },
-        h('div', {}, ...p('goal'), ...p('him'), ...p('light'), ...p('locker'), ...p('map')),
+        h('div', {}, ...p('goal'), ...p('him'), ...p('ghost'), ...p('light'), ...p('locker'), ...p('map')),
         h('div', {}, ks, h('p', { class: 'txt', style: 'margin-top:1.6rem;color:var(--dim)' }, t('help.fiction'))),
       ),
     );
