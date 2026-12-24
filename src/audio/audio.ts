@@ -155,16 +155,20 @@ export class AudioEngine {
     try {
       const dec = async (u: string): Promise<AudioBuffer> =>
           this.ctx!.decodeAudioData(await (await fetch(BASE + 'audio/' + u)).arrayBuffer()),
-        [a, b, m, s0, s1] = await Promise.all([
+        [a, b, d, vo, m, s0, s1, s2] = await Promise.all([
           j<Record<string, [number, number]>>('sfx.json'),
           j<Record<string, [number, number]>>('sfx2.json'),
+          j<Record<string, [number, number]>>('sfx3.json'),
+          j<{ clips: Record<string, { dur: number }> }>('voice.json').catch(() => ({ clips: {} })),
           j<typeof this.meta>('audio.json'),
           dec('sfx.flac'),
           dec('sfx2.flac'),
+          dec('sfx3.flac'),
         ]);
       this.meta = m;
-      this.sprites = [s0, s1];
-      [a, b].forEach((q, i) => {
+      this.sprites = [s0, s1, s2];
+      this.lines = vo.clips;
+      [a, b, d].forEach((q, i) => {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
@@ -185,6 +189,17 @@ export class AudioEngine {
     this.bus.enemy.gain.setTargetAtTime(s.enemy * s.sfx * (s.softHorror ? 0.8 : 1), t, 0.05);
     this.comp.threshold.value = s.dynamic ? -14 : -34;
     this.comp.ratio.value = s.dynamic ? 3 : 9;
+  }
+  /** Vorhandene Sprachaufnahmen laut voice.json; fehlt eine, bleibt es beim Untertitel. */
+  private lines: Record<string, { dur: number }> = {};
+  hasLine(id: string): boolean {
+    return id in this.lines;
+  }
+  /** Gesprochene Zeile am Ort der Person. Liefert false, wenn keine Aufnahme vorliegt. */
+  speech(id: string, o: PlayOpt): boolean {
+    if (!this.hasLine(id)) return false;
+    void this.clip('voice/' + id, { limit: 1, ...o });
+    return true;
   }
   has(id: string): boolean {
     return id in this.index;

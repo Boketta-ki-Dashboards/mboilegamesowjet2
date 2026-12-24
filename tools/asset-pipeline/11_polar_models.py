@@ -1,5 +1,5 @@
 """Schritt 11: Figuren und Denkmal fuer 0.9.1 (Originalarbeit auf CC0-Basisnetzen von MakeHuman/MPFB).
-python3 11_polar_models.py <workdir> ghost|man|woman|worker|miner_npc|lenin"""
+python3 11_polar_models.py <workdir> ghost|man|woman|worker|miner_npc|misha|lenin"""
 import sys, os, importlib.util, numpy as np
 def imp(n, f): s = importlib.util.spec_from_file_location(n, os.path.join(os.path.dirname(os.path.abspath(__file__)), f)); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 T = imp('tailor', '02_tailor.py'); W = sys.argv[1]
@@ -75,7 +75,7 @@ def ghost():
 # ---------------------------------------------------------------- BEWOHNER: vier Typen, wenige Dreiecke
 def civ(kind):
     fem = kind == 'woman'; d = T.loadc('female' if fem else 'citizen', 1.60 if fem else 1.75); o = Out(d); j = d['j']; N = o.names; zn, zs, zp, zk = j['neck_01'][2], j['upperarm_l'][2], j['pelvis'][2], j['calf_l'][2]; cy = j['spine_03'][1]; xs = j['upperarm_l'][0]; zw = zp + .13
-    longc = kind in ('man', 'woman'); hem = {'man': zk + .02, 'woman': zk - .14, 'worker': zp - .14, 'miner_npc': zp - .17}[kind]; g = 1.10 if fem else 1.0; quilt = kind == 'worker'
+    longc = kind in ('man', 'woman'); hem = {'man': zk + .02, 'woman': zk - .14, 'worker': zp - .14, 'miner_npc': zp - .17, 'misha': zp - .16}[kind]; g = 1.10 if fem else 1.0; quilt = kind in ('worker', 'misha')
     mod = (lambda p, a: -.030 * np.abs(np.sin(a * 10)) ** 6) if quilt else (lambda p, a: ss(zw, hem, p[:, 2]) * (.045 * np.sin(a * 7 + .7 * np.sin(p[:, 2] * 6)) + .02 * np.sin(a * 15)) + .009 * np.sin(p[:, 2] * 30 + a * 3))
     pr = [(hem, (.29 if longc else .235) * g, (.245 if longc else .185) * g, cy), (max(zp, hem + .05), .240 * g, .190 * g, cy), (zw, .214 * g, .168 * g, cy), (zw + .16, .234 * g, .176 * g, cy), (zs - .09, .234, .160, cy), (zs + .02, .192, .126, cy + .01), (zn + .02, .092, .090, cy + .015)]
     def torso(p):
@@ -89,7 +89,7 @@ def civ(kind):
         for s in 'lr': a, b, c = T.armframe(j, s); ax = (c - b) / L(c - b); h = (p - b) @ ax; q = sm(cone(p, a, b, .082, .068), cone(p, b, c, .068, .058), .03) + .004 * np.sin(h * 80) * np.exp(-(h / .08) ** 2); r = np.minimum(r, np.maximum(q, (p - c) @ ax - .012))
         return r
     def collar(p): q = p - A([0, cy + .010, zn + .018]); q = q @ rot('x', -.24); rr = np.hypot(q[:, 0], q[:, 1]); return np.maximum(np.maximum(np.abs(rr - .094 - .3 * np.clip(.02 - q[:, 2], 0, .1)) - .011, np.abs(q[:, 2]) - .040), np.where(p[:, 1] < cy, .018 - np.abs(p[:, 0]), -1)) - .003
-    f = lambda p: np.minimum(sm(torso(p), sleeves(p), .04) + .0018 * noise(p, 50), collar(p)); CL = A(dict(man=(.150, .145, .140), woman=(.165, .140, .130), worker=(.115, .120, .105), miner_npc=(.110, .112, .118))[kind]); fur = kind in ('man', 'woman')
+    f = lambda p: np.minimum(sm(torso(p), sleeves(p), .04) + .0018 * noise(p, 50), collar(p)); CL = A(dict(man=(.150, .145, .140), woman=(.165, .140, .130), worker=(.115, .120, .105), miner_npc=(.110, .112, .118), misha=(.050, .078, .165))[kind]); fur = kind in ('man', 'woman')
     def ccol(v, n): k = collar(v) < .006; c = CL * (1 + .18 * noise(v, 20))[:, None]; return np.where(k[:, None] & fur, A([.10, .080, .064]) * (1 + .5 * noise(v, 120))[:, None], c)
     o.add('coat', 'cloth', polyz(f, (-.62, -.42, hem - .03), (.62, .40, zn + .10), .0115, 3600 if longc else 3000), ccol, 3, T.skirt_rule(N, zp, hem - (0 if longc else .2), .72 if longc else .5), smooth=3)
     def trou(p):
@@ -108,7 +108,12 @@ def civ(kind):
     o.flesh('head', 'skin', T.headmask(d, zn - .065), morph=False); o.flesh('gloves', 'cloth', T.handmask(d), .004, False, (.075, .066, .060) if kind != 'woman' else (.16, .045, .04), 7.0); o.eyes((.22, .27, .30), (.80, .77, .73))
     HV = d['co'][d['g_body']]; top = HV[:, 2].max(); hv = HV[HV[:, 2] > top - .13]; ha = np.abs(hv[:, 0]).max(); hb = (hv[:, 1].max() - hv[:, 1].min()) / 2; hy = (hv[:, 1].max() + hv[:, 1].min()) / 2; C = A([0, hy, top - .056]); fr = lambda p: .0050 * noise(p, 130) + .003 * noise(p, 260, 14)
     ek = lambda q, e=.012: np.sqrt((q[:, 0] / (ha + e)) ** 2 + (q[:, 1] / (hb + e)) ** 2)
-    if kind == 'man':
+    if kind == 'misha':
+        # Gestrickte Muetze mit Umschlag
+        def hat(p):
+            q = (p - C) @ rot('x', .12); a = np.arctan2(q[:, 0], q[:, 1]); dome = np.maximum(ell(q, (0, .006, .004), (ha + .013, hb + .013, .094)), -q[:, 2] - .030); cuff = np.maximum(np.abs(ek(q) - 1.01) * ha - .010, np.abs(q[:, 2] + .004) - .026); return np.minimum(dome, cuff) + .0016 * np.sin(a * 58)
+        col = lambda v, n: np.where((np.abs(((v - C) @ rot('x', .12))[:, 2] + .004) < .028)[:, None], [.060, .066, .080], [.040, .046, .060]) * (1 + .2 * noise(v, 90))[:, None]
+    elif kind == 'man':
         def hat(p):
             q = (p - C) @ rot('x', .10); k = ek(q); dome = np.maximum(ell(q, (0, .004, -.005), (ha + .012, hb + .012, .086)), -q[:, 2] - .035); fl = np.maximum(np.abs(k - 1.02) * ha - .012, np.abs(q[:, 2] - .016) - np.where(q[:, 1] < -.03, .036, .050)); return np.minimum(dome, fl - .006 + fr(p))
         col = lambda v, n: np.where((ek((v - C) @ rot('x', .10)) > 1.0)[:, None] & (((v - C) @ rot('x', .10))[:, 2] < .068)[:, None], A([.090, .078, .070]) * (1 + .5 * noise(v, 150))[:, None], [.075, .078, .085])
@@ -127,6 +132,15 @@ def civ(kind):
     o.add('hat', 'cloth', polyz(hat, C - [.19, .22, .26 if fem else .19], C + .19, .0062, 2600), col, 5, bone='head')
     if kind == 'man' or kind == 'worker':
         o.add('scarf', 'cloth', polyz(lambda p: np.hypot(np.hypot(p[:, 0], p[:, 1] - cy - .004) - .082, (p[:, 2] - zn - .036 + .24 * (p[:, 1] - cy)) / 1.3) - .024 + .003 * np.sin(np.arctan2(p[:, 0], p[:, 1] - cy) * 20), (-.15, -.2, zn - .06), (.15, .15, zn + .12), .009, 700), A([.13, .125, .13]) if kind == 'man' else A([.20, .075, .055]), 5, bone='neck_01')
+    if kind == 'misha':
+        # Weinroter Schal: zweimal um den Hals, ein Ende faellt vorn ueber die Jacke. Aus der Ferne sein Erkennungszeichen
+        def scarf(p):
+            a = np.arctan2(p[:, 0], p[:, 1] - cy); rr = np.hypot(p[:, 0], p[:, 1] - cy - .004); t = 9 + 0 * a
+            for dz, rad, w in ((-.004, .098, .030), (.040, .088, .028)): t = np.minimum(t, np.hypot(rr - rad, (p[:, 2] - zn - dz - .24 * (cy - p[:, 1]) * -.6) / 1.25) - w)
+            e = A([.052, cy - .172, zn - .05]); q = (p - e) @ rot('x', .10); end = np.maximum(np.maximum(np.abs(q[:, 0] + .10 * q[:, 2] * .3) - .052, np.abs(q[:, 1] + .02 * np.sin(q[:, 2] * 9)) - .013), np.maximum(q[:, 2] - .06, -q[:, 2] - .34))
+            kn = ell(p, (.045, cy - .128, zn - .012), (.052, .034, .046)); return np.minimum(sm(t, kn, .02), end) + .0026 * np.sin(a * 26 + p[:, 2] * 40)
+        fringe = lambda v: (v[:, 2] < zn - .345)[:, None]
+        o.add('scarf', 'cloth', polyz(scarf, (-.18, -.26, zn - .46), (.18, .16, zn + .12), .0085, 2000), lambda v, n: np.where(fringe(v), A([.30, .05, .06]), A([.36, .035, .055])) * (1 + .25 * np.sin(v[:, 2] * 210) * .5 + .2 * noise(v, 60))[:, None], 5, only=('neck', 'spine'))
     if fem: # Einkaufstasche am Griff der linken Hand
         h = j['middle_01_l'] + (j['middle_01_l'] - j['hand_l']) * .35; bc = h + [0, 0, -.30]
         o.add('bag', 'leather', polyz(lambda p: np.minimum(box(p, bc, (.055, .16, .125), .02) + .006 * np.sin(p[:, 1] * 38), np.maximum(np.hypot(np.hypot(p[:, 1] - bc[1], (p[:, 2] - bc[2] - .10) * .62) - .085, p[:, 0] - bc[0]) - .0075, bc[2] + .10 - p[:, 2])), bc - [.1, .22, .16], bc + [.1, .22, .36], .009, 700), (.085, .055, .038), 4, bone='lowerarm_l')

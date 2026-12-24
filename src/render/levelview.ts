@@ -798,7 +798,7 @@ export class LevelView {
     }
   }
   /** Fussabdruck im Schnee; Ringpuffer fester Groesse. */
-  footprint(x: number, y: number, z: number, yaw: number, left: boolean): void {
+  footprint(x: number, y: number, z: number, yaw: number, left: boolean, life = this.printLife): void {
     const i = this.printN % this.q.footprints;
     this.printN++;
     Q.setFromAxisAngle(V.set(0, 1, 0), yaw);
@@ -806,6 +806,25 @@ export class LevelView {
     this.prints.setMatrixAt(i, M4);
     this.prints.instanceMatrix.needsUpdate = true;
     this.prints.count = Math.min(this.printN, this.q.footprints);
+    this.born[i] = life > 0 ? this.shared.uTime.value + life - this.printLife : 1e9;
+  }
+  /** Verwehte Abdruecke verschwinden; dieselbe Zeit, nach der auch der Beamte sie nicht mehr lesen kann. */
+  printLife = 48;
+  private born: number[] = [];
+  private sweepI = 0;
+  private fadePrints(t: number): void {
+    const n = this.prints.count;
+    for (let k = 0; k < Math.min(6, n); k++) {
+      const i = this.sweepI++ % n;
+      if (t - (this.born[i] ?? 1e9) < this.printLife) continue;
+      this.prints.setMatrixAt(i, M4.makeScale(0, 0, 0));
+      this.prints.instanceMatrix.needsUpdate = true;
+      this.born[i] = 1e9;
+    }
+  }
+  clearPrints(): void {
+    this.printN = this.prints.count = 0;
+    this.born.length = 0;
   }
   update(
     dt: number,
@@ -903,6 +922,7 @@ export class LevelView {
       g.rotation.x = Math.sin(t * (1.35 + u.sw * 0.6) + u.ph) * (0.07 + u.sw * 0.42);
     });
     if (s) this.dimWindows(dt, s);
+    this.fadePrints(t);
     const e = this.L.def.env;
     this.hemi.intensity = e.hemi;
     if (V.copy(cp).distanceToSquared(this.moonAt) > 9) {

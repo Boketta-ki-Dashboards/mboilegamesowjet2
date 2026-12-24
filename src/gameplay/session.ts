@@ -414,6 +414,19 @@ export class GameSession {
       this.finish();
     }
   }
+  /** Schlussbild: das Tor faellt zu und Mischa handelt. Uhr, Miliz und Ereignisse stehen dabei still. */
+  epilogue(dt: number, u: number): void {
+    if (this.state !== 'complete') return;
+    const F = this.friend,
+      at = this.night.ending.at,
+      y = this.level.b.col.ground(at.x, at.z, this.level.b.baseH(at.x, at.z) + 0.8, 0.9).y;
+    Object.assign(F, { x: at.x, y, z: at.z, yaw: at.yaw, head: 0 });
+    F.wave = u > 0.2 && this.night.ending.friend === 'wave' ? 1 : 0;
+    this.level.b.doors.forEach((q, i) => {
+      if (q.locked === 'exit' && u > 0.34) this.doorOn[i] = false;
+    });
+    for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 1.7, dt);
+  }
   /** Ausgang ueberschritten: genau einmal. Uhr steht, alle Gefahren und offenen Einblendungen enden. */
   private finish(): void {
     if (this.state !== 'playing') return;
@@ -688,6 +701,11 @@ export class GameSession {
     F.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye }, this.enemy);
     if (T) {
       T.t += dt;
+      if (T.then && T.t >= T.then.at) {
+        T.line = T.then.line;
+        T.then = undefined;
+        this.speak(T.line, 'friend', F);
+      }
       const c = T.id >= 0 ? this.civ.list.find((q) => q.id === T.id) : null,
         d = T.who === 'friend' ? F.dist(p) : c ? Math.hypot(c.x - p.x, c.z - p.z) : 99;
       if (this.danger || this.hidden >= 0) this.endTalk('danger');
@@ -756,7 +774,7 @@ export class GameSession {
   runner: Civilian | null = null;
   private runT = 0;
   private runR = 0;
-  private openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b'> & { gain?: number; dur?: number }): void {
+  private openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then'> & { gain?: number; dur?: number }): void {
     this.talk = { gain: 0, dur: ANSWER_TIME, t: 0, ...t };
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
     this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
@@ -804,10 +822,12 @@ export class GameSession {
     const first = !F.met;
     F.met = true;
     if (first) this.bus.emit('hint', { key: 'friend.hello', dur: 5 });
+    const l = g > 0 ? 'MISCHA_01' : 'MISCHA_05',
+      hi = first ? { line: 'MISCHA_04', then: { line: l, at: 2.6 } } : { line: l };
     this.openTalk(
       g > 0
-        ? { who: 'friend', id: -1, line: 'MISCHA_01', a: 'help', b: 'later', gain: g, dur: 1e9 }
-        : { who: 'friend', id: -1, line: 'MISCHA_05', a: null, b: 'later', dur: 5 },
+        ? { who: 'friend', id: -1, ...hi, a: 'help', b: 'later', gain: g, dur: 1e9 }
+        : { who: 'friend', id: -1, ...hi, a: null, b: 'later', dur: first ? 7 : 5 },
     );
   }
   /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */

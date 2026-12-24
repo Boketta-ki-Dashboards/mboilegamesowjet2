@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
+import { getBounds } from '@gltf-transform/functions';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -65,6 +66,12 @@ await Promise.all(
                 ? 16000
                 : 10000;
         if (n === 0 || n > max) E(`${file}: ${n} Dreiecke (erlaubt 1 bis ${max})`);
+        // Massstab: ein Regal von 21 m Hoehe steckte bis 0.9.1 unbemerkt in acht Staedten
+        if (file.startsWith('models/props/')) {
+          const b = getBounds(d.getRoot().listScenes()[0]),
+            z = b.max.map((v, i) => v - b.min[i]);
+          if (z[1] > 4 || Math.max(...z) > 6.5) E(`${file}: ${z.map((v) => v.toFixed(2)).join(' x ')} m ist kein glaubhafter Massstab`);
+        }
         const J = new Set(
           d
             .getRoot()

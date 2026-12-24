@@ -49,6 +49,14 @@ const PROPS = {
   CashRegister_01: 2200,
   rusted_spade_01: 900,
 };
+// Manche Quellen sind in Zentimetern oder Dezimetern angelegt. Das Stahlregal war dadurch 21 m statt 2,1 m hoch.
+const SCALE = { steel_frame_shelves_01: 0.1 };
+function rescale(doc, k) {
+  for (const n of doc.getRoot().listScenes().flatMap((s) => s.listChildren())) {
+    n.setTranslation(n.getTranslation().map((v) => v * k));
+    n.setScale(n.getScale().map((v) => v * k));
+  }
+}
 const tris = (d) =>
   d
     .getRoot()
@@ -77,6 +85,7 @@ for (const [m, target] of only ? [] : Object.entries(PROPS)) {
   await doc.transform(flatten(), join(), weld());
   const ratio = Math.min(1, target / before);
   if (ratio < 0.98) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }));
+  if (SCALE[m]) rescale(doc, SCALE[m]);
   const s = await finish(doc, `${out}/models/props/${m}.glb`, 512);
   total += s;
   console.log(m, before | 0, '->', tris(doc) | 0, (s / 1024) | 0, 'KB');
@@ -88,7 +97,7 @@ for (const f of only ? ['lenin.glb'] : fs.readdirSync(`${work}/statues`)) {
   console.log(f, tris(doc) | 0, (s / 1024) | 0, 'KB');
 }
 // Bewohner stehen meist weit weg: Gesichter und Handschuhe werden stark vereinfacht
-const CHARS = { militia: 0, citizen: 0, ghost: 0, man: 11500, woman: 11500, worker: 10500, miner_npc: 11000 };
+const CHARS = { militia: 0, citizen: 0, ghost: 0, man: 11500, woman: 11500, worker: 10500, miner_npc: 11000, misha: 17000 };
 for (const [n, target] of Object.entries(CHARS)) {
   const doc = await io.read(`${work}/${n}.glb`);
   if (target) await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: target / tris(doc), error: 0.004 }));

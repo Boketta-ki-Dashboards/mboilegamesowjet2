@@ -6,6 +6,7 @@ export interface Talk {
   who: 'commuter' | 'woman' | 'friend';
   /** Bewohner-Nummer, bei Mischa -1 */ id: number;
   line: string;
+  /** Folgezeile nach dieser vielen Sekunden (Begruessung, dann Angebot) */ then?: { line: string; at: number };
   /** Beschriftungen: Antwortschluessel oder die Batteriehilfe */ a: Answer | 'help' | null;
   b: Answer | 'later' | null;
   /** Zugewinn in Prozentpunkten, vor der Annahme sichtbar */ gain: number;
@@ -30,6 +31,10 @@ export class TalkClock {
   done(): void {
     this.left--;
     this.t = 45 + this.r() * 30;
+  }
+  /** Naechste Ansprache in `sec` Sekunden (Spieltest-Szene). */
+  soon(sec: number): void {
+    this.t = sec;
   }
   /** Kein geeigneter Platz: in ein paar Sekunden erneut versuchen, ohne eine Ansprache zu verbrauchen. */
   retry(): void {

@@ -107,7 +107,7 @@ export class Militia {
   t = 0;
   stage = 0;
   aware = 0;
-  stride = 0;
+  /** Schrittzyklus in halben Umlaeufen */ gait = 0;
   walked = 0;
   headYaw = 0;
   lx = 0;
@@ -152,6 +152,10 @@ export class Militia {
     public p: StageParams,
     public d: DiffMods,
   ) {}
+  /** Schrittlaenge der laufenden Gangart. */
+  get pace(): number {
+    return this.speed > 2.8 ? 1.5 : 0.86;
+  }
   get visible(): boolean {
     return this.state !== 'DORMANT';
   }
@@ -411,7 +415,6 @@ export class Militia {
     }
     const m = Math.hypot(this.x - ox, this.z - oz);
     this.walked += m;
-    this.stride += m;
     if (m < s * 0.25) {
       this.stuck += dt;
       if (this.stuck > 0.9) {
@@ -425,11 +428,10 @@ export class Militia {
         this.go(this.goal.x, this.goal.y, this.goal.z);
       }
     } else this.stuck = 0;
-    const L = this.speed > 2.8 ? 1.55 : 0.92;
-    if (this.stride > L) {
-      this.stride -= L;
-      w.emit('step');
-    }
+    // Halbe Schrittzyklen: bei n + 0,5 setzt ein Stiefel auf. Darstellung und Klang lesen denselben Wert
+    const was = Math.floor(this.gait - 0.5);
+    this.gait += m / this.pace;
+    if (Math.floor(this.gait - 0.5) > was) w.emit('step');
   }
   /** Platzierung ausserhalb des Blickfelds, mit Mindestabstand, nie am Ausgang. */
   private place(p: PlayerView, min: number, max: number, wantLos: boolean, lit = false): boolean {

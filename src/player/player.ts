@@ -25,7 +25,6 @@ export class Player {
   stamina = 1;
   exhausted = false;
   bob = 0;
-  stride = 0;
   moved = 0;
   surface: Surface = 'snow';
   zone = 0;
@@ -91,14 +90,16 @@ export class Player {
     this.moved += d;
     this.vy = Math.abs(this.vy - this.y) > 1.2 ? this.y : damp(this.vy, this.y, 13, dt);
     const st = this.sprinting ? 1.5 : this.crouch > 0.4 ? 0.95 : 1.32;
+    // Der Fuss setzt auf, wenn der Schrittzyklus 90 Grad (plus n * 180) erreicht: Klang, Kamera und Bein teilen diese Phase
+    const was = Math.floor(this.bob / Math.PI - 0.5);
     this.bob += (d / st) * Math.PI;
-    this.stride += d;
-    if (d < 1e-4) this.stride = Math.min(this.stride, st * 0.6);
-    if (this.stride >= st) {
-      this.stride -= st;
-      return true;
+    if (d < 1e-4) {
+      // Aus dem Stand kommt der erste Schritt bald, aber nie zweimal am selben Fleck
+      const over = ((((this.bob / Math.PI - 0.5) % 1) + 1) % 1) - 0.6;
+      if (over > 0) this.bob -= over * Math.PI;
+      return false;
     }
-    return false;
+    return Math.floor(this.bob / Math.PI - 0.5) > was;
   }
   private tryMove(dx: number, dz: number, w: CollisionWorld): boolean {
     if (Math.abs(dx) + Math.abs(dz) < 1e-7) return true;

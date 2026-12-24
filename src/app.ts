@@ -6,6 +6,7 @@ import type { Settings } from './engine/settings';
 import { GameSession, type InputFrame, NO_INPUT } from './gameplay/session';
 import { SaveStore, type Checkpoint } from './gameplay/save';
 import { Bot } from './gameplay/bot';
+import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
 import { LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
 import { Assets, BASE } from './render/assets';
@@ -28,6 +29,7 @@ export type GameState =
   | 'PAUSED'
   | 'CAPTURE'
   | 'GAME_OVER'
+  | 'OUTRO'
   | 'CHAPTER_COMPLETE'
   | 'CAMPAIGN_COMPLETE'
   | 'ERROR';
@@ -136,6 +138,15 @@ export class App {
       const b = (e.target as HTMLElement).closest?.('button');
       if (b && b !== document.activeElement && this.root()) set(this.root()!, b as HTMLElement);
     });
+    ui.addEventListener(
+      'click',
+      (e) => {
+        if (performance.now() >= this.guard) return;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      true,
+    );
     ui.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest?.('button')) this.audio.play('ui_ok', { gain: 0.5, dry: true });
     });
@@ -386,7 +397,11 @@ export class App {
   }
   private nav(n: Nav): void {
     const r = this.root();
-    if (!r) return;
+    if (!r || performance.now() < this.guard) return;
+    if (this.state === 'OUTRO' && (n === 'ok' || n === 'back' || n === 'pause')) {
+      this.skipOutro();
+      return;
+    }
     if (n === 'ok') {
       const a = document.activeElement as HTMLElement | null;
       if (a && r.contains(a)) a.click();
@@ -408,6 +423,7 @@ export class App {
     }
   }
   toMenu(): void {
+    this.scene = null;
     this.endSession();
     this.state = 'MAIN_MENU';
     this.input.game = false;
@@ -457,11 +473,12 @@ export class App {
     }
     go();
   }
-  private async start(n: number, checkpoint: boolean): Promise<void> {
+  private async start(n: number, checkpoint: boolean, scene: Probe | null = null): Promise<void> {
     const id = ++this.loadId;
     this.input.lock();
     this.endSession();
     this.state = 'LOADING';
+    this.scene = scene;
     this.level = n;
     this.attempt = 0;
     this.stack = [];
@@ -498,7 +515,7 @@ export class App {
         .then(() => this.audio.preload(['sir_far', 'siren_far', 'sir_near', 'siren_near', 'sir_pass']));
       if (id !== this.loadId) return;
       L.set(1);
-      this.begin(!cp);
+      this.begin(!cp && !scene);
     } catch (e) {
       if (id !== this.loadId) return;
       console.error(e);
@@ -507,41 +524,56 @@ export class App {
       this.input.unlock();
       this.swap(
         this.scr.error(e instanceof Error ? e.message : String(e), () => {
-          void this.start(n, checkpoint);
+          void this.start(n, checkpoint, scene);
         }),
       );
     }
   }
+  /** Spieltest-Szene: eigener, getrennter Lauf ohne jeden Schreibzugriff auf den Spielstand. */
+  private scene: Probe | null = null;
+  probe(id: Probe['id']): void {
+    const p = PROBES.find((q) => q.id === id);
+    if (p) void this.start(p.level, false, p);
+  }
   private newSession(cp: Checkpoint | null): void {
-    const s = new GameSession(this.built!, {
-      difficulty: this.settings.difficulty,
-      // Ein geladener Stand behaelt seinen Startwert, ein neuer Versuch bekommt einen neuen
-      seed: cp?.seed ?? (this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff),
-      collected: cp?.collected,
-      batteries: cp?.batteries,
-      energy: cp?.energy,
-      helped: cp?.helped,
-      tally: cp?.tally,
-    });
+    const P = this.scene,
+      s = new GameSession(
+        this.built!,
+        P
+          ? { difficulty: this.settings.difficulty, ...probeOpts(P) }
+          : {
+              difficulty: this.settings.difficulty,
+              // Ein geladener Stand behaelt seinen Startwert, ein neuer Versuch bekommt einen neuen
+              seed: cp?.seed ?? (this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff),
+              collected: cp?.collected,
+              batteries: cp?.batteries,
+              energy: cp?.energy,
+              helped: cp?.helped,
+              tally: cp?.tally,
+            },
+      );
     if (cp) s.time = cp.time;
+    if (P) beginProbe(P, s);
     this.session = s;
     this.view!.attach(s);
     this.hud = new Hud(s, this.built!, this.settings, this.input);
     this.dir = new AudioDirector(this.audio, s, this.built!);
     this.dir.cue = (c) => this.hud?.sound(c.key, c.dir);
     const b = s.bus,
-      H = this.hud;
+      H = this.hud,
+      d = this.built!.def;
+    if (P) H.el.append(h('div', { class: 'probe' }, t('probe.tag')));
     this.tut = this.level === 1 && !cp ? 1 : 0;
     this.tutT = 0;
-    b.on('hint', (e) => H.caption(t(e.key), e.dur ?? 3.5));
+    b.on('hint', (e) => H.caption(e.key === 'friend.tip' ? d.night.tip[lang()] : t(e.key), e.dur ?? 3.5));
     b.on('inventory', () => this.inventory());
     b.on('collect', (e) => {
-      this.save.collect(e.id);
+      if (!this.scene) this.save.collect(e.id);
       this.input.rumble(0.25, 90);
       if (e.total === 1) setTimeout(() => this.session === s && H.caption(t('hint.stage1'), 4), 2200);
       if (e.total === 3) H.caption(t('hint.stage3'), 5);
       if (e.total === 6) H.caption(t('hint.stage6'), 5);
-      if (this.settings.difficulty === 'easy' && (e.total === 3 || e.total === 6)) {
+      if (!this.scene && this.settings.difficulty === 'easy' && (e.total === 3 || e.total === 6)) {
         const q = s.snapshot();
         if (q) {
           this.save.checkpoint({ level: this.level, ...q, time: s.time, difficulty: 'easy' });
@@ -565,19 +597,38 @@ export class App {
     b.on('quote', (e) => H.quote(e.i));
     b.on('ghost', (e) => {
       if (e.e === 'hit') {
-        // Nichts darf den Blick verdecken oder nach dem Schreck offen stehen bleiben
-        H.toggleMap(false);
+        // Die Taschen verschwinden; die Karte bleibt, denn der Fluchtweg soll sofort lesbar sein
         H.toggleInventory(false);
         this.input.rumble(1, 420);
-      } else if (e.e === 'gone' && s.daze > 0 && !this.save.data.warnedGhost) {
+      } else if (e.e === 'gone' && s.daze > 0 && !this.save.data.warnedGhost && !this.scene) {
         // Nur beim allerersten Mal: ein Satz, wie man ihr entkommt
         this.save.data.warnedGhost = true;
         this.save.write();
-        setTimeout(() => this.session === s && H.caption(t('hint.ghost'), 5), 7200);
+        setTimeout(() => this.session === s && H.caption(t('hint.ghost'), 5), 5200);
       }
     });
     b.on('say', (e) => {
       if (e.id !== 'static') H.spoken('say.' + e.id, STR[`say.${e.id}`][2]);
+    });
+    b.on('talk', (e) => H.talk(e.open, this.input.device));
+    b.on('line', (e) => {
+      const p = s.player;
+      H.voice(e.id, Math.atan2(-(e.x - p.x), -(e.z - p.z)) - p.yaw);
+    });
+    b.on('helped', (e) => {
+      if (!this.scene) this.save.helped(this.level, s.light.energy);
+      H.caption(t('hint.helped', { n: e.gain }), 4);
+      this.input.rumble(0.3, 120);
+    });
+    b.on('witness', () => H.sound('hint.witness'));
+    b.on('routes', () => {
+      H.routes();
+      H.caption(t('hint.routes'), 6);
+    });
+    b.on('rule', (e) => {
+      // Der erklaerende Satz kommt genau dann, wenn man die Regel im Raum erlebt
+      if (e.k === 'learn') H.caption(d.night.learn[lang()], 6.5);
+      else if (e.k === 'plan') H.caption(t('hint.plan' + e.route), 6);
     });
     b.on('gameover', () => this.gameOver());
     b.on('complete', () => this.complete());
@@ -660,10 +711,10 @@ export class App {
     this.modal = null;
     this.stack = [];
     this.closeSession();
-    this.save.checkpoint(null);
+    if (!this.scene) this.save.checkpoint(null);
     this.attempt++;
     this.newSession(null);
-    this.begin(true);
+    this.begin(!this.scene);
     this.hud!.el.classList.remove('off');
     this.audio.suspend(false);
   }
@@ -727,9 +778,9 @@ export class App {
     this.state = 'GAME_OVER';
     this.input.game = false;
     this.input.unlock();
-    this.save.death(this.level, s.time);
+    if (!this.scene) this.save.death(this.level, s.time);
     this.audio.stopLoops([], 0.6);
-    const cp = this.save.data.checkpoint;
+    const cp = this.scene ? null : this.save.data.checkpoint;
     this.swap(
       this.scr.over({
         level: this.level,
@@ -740,25 +791,68 @@ export class App {
       }),
     );
   }
+  /** Flucht geschafft: sofort speichern, dann das Schlussbild, dann der Fahrschein. Jeder Schritt genau einmal. */
   private complete(): void {
+    if (this.state === 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      next = this.save.complete(this.level, s.time);
+      was = this.save.data.stats[this.level]?.best ?? 0,
+      next = this.scene ? null : this.save.complete(this.level, s.time),
+      still = this.settings.calmCam || this.settings.reducedMotion;
+    this.result = { next, newBest: !this.scene && (!was || s.time < was) };
+    this.state = 'OUTRO';
+    this.outroT = 0;
     this.input.game = false;
+    this.input.release();
     this.input.unlock();
-    this.hud?.el.classList.add('off');
+    this.hud?.talk(null, this.input.device);
     this.hud?.toggleMap(false);
+    this.hud?.toggleInventory(false);
+    this.hud?.el.classList.add('off');
+    this.audio.stopLoops([d.env.ambience], 1.6);
+    void this.audio.clip('train', { gain: 0.8, bus: 'ambient' });
+    setTimeout(
+      () => this.state === 'OUTRO' && this.audio.play(d.night.ending.friend === 'gate' ? 'gate_shut' : 'door_heavy', { gain: 0.75 }),
+      d.night.ending.dur * 340 + 500,
+    );
+    this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], glass: d.night.ending.glass, still }, () => this.skipOutro()));
+  }
+  private result: { next: number | null; newBest: boolean } = { next: null, newBest: false };
+  private outroT = 0;
+  /** Bestaetigungen aus der Flucht (E, A, Tippen) duerfen weder das Schlussbild noch den Fahrschein sofort ausloesen. */
+  private guard = 0;
+  private skipOutro(): void {
+    if (this.state === 'OUTRO' && this.outroT > 0.7) this.showResult();
+  }
+  private showResult(): void {
+    if (this.state !== 'OUTRO') return;
+    const s = this.session!,
+      d = this.built!.def,
+      { next, newBest } = this.result;
+    this.guard = performance.now() + 650;
     this.audio.stopLoops([], 1.2);
-    if (next === null) {
+    if (this.level === LEVEL_COUNT && !this.scene) {
       this.state = 'CAMPAIGN_COMPLETE';
       void this.audio.clip('vo_finale', { gain: 0.9 });
       this.audio.loop('mus_finale', 0.9, 'music', 1);
       this.swap(this.scr.finale(() => this.swap(this.scr.roll(() => this.toMenu()))));
-    } else {
-      this.state = 'CHAPTER_COMPLETE';
-      void this.audio.clip('train', { gain: 1, bus: 'ambient' });
-      this.swap(this.scr.done({ level: this.level, time: s.time, next, outro: d.outro[lang()] }));
+      return;
     }
+    this.state = 'CHAPTER_COMPLETE';
+    setTimeout(() => this.state === 'CHAPTER_COMPLETE' && this.audio.play('stamp', { gain: 0.8, dry: true }), 420);
+    this.swap(
+      this.scr.slip({
+        level: this.level,
+        time: s.time,
+        best: this.save.data.stats[this.level]?.best ?? s.time,
+        newBest,
+        stuns: s.tally.stuns,
+        escapes: s.tally.escapes,
+        next,
+        outro: d.outro[lang()],
+        probe: !!this.scene,
+      }),
+    );
   }
   // ---------------------------------------------------------------- Schleife
   private loop = (now: number): void => {
@@ -833,7 +927,14 @@ export class App {
         if (n === 8) this.acc = 0;
       }
       const paused = this.state === 'PAUSED';
-      if (this.session) {
+      if (this.state === 'OUTRO') {
+        const D = this.built!.def.night.ending.dur;
+        this.outroT += dt;
+        s.epilogue(dt, this.outroT / D);
+        v.outro(dt, Math.min(1, this.outroT / D), s, this.settings.calmCam || this.settings.reducedMotion);
+        v.render();
+        if (this.outroT >= D) this.showResult();
+      } else if (this.session && this.state !== 'CHAPTER_COMPLETE' && this.state !== 'CAMPAIGN_COMPLETE') {
         if (!paused) {
           const draw = (): void =>
             v.update(dt, s, {
@@ -936,6 +1037,19 @@ export class App {
       }
       this.stepping = was;
       return this.api.state();
+    },
+    /** Schlussbild an die Stelle u (0..1) setzen und zeichnen. */
+    outro: (u: number) => {
+      if (this.state !== 'OUTRO' || !this.session || !this.view) return;
+      const D = this.built!.def.night.ending.dur;
+      this.outroT = u * D;
+      for (let i = 0; i < 30; i++) this.session.epilogue(0.1, u);
+      for (let i = 0; i < 6; i++) this.view.outro(0.05, u, this.session, false);
+      this.view.render();
+    },
+    probe: (id: string) => {
+      this.dev = true;
+      this.probe(id as Probe['id']);
     },
     freeze: (v: boolean) => {
       this.stepping = v;

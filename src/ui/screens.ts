@@ -1,3 +1,4 @@
+import { PROBES } from '../gameplay/probe';
 import type { App } from '../app';
 import { LEVELS, LEVEL_COUNT } from '../levels';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
@@ -244,7 +245,21 @@ export class Screens {
       );
       g.append(e);
     }
-    return this.file(t('ch.title'), g);
+    return this.file(
+      t('ch.title'),
+      h(
+        'div',
+        {},
+        g,
+        h(
+          'div',
+          { class: 'probes' },
+          h('h3', {}, t('probe.title')),
+          h('p', {}, t('probe.note')),
+          h('div', { class: 'row' }, ...PROBES.map((p) => btn(t('probe.' + p.id), () => a.probe(p.id)))),
+        ),
+      ),
+    );
   }
   private tab: GroupName | 'lang' = 'gameplay';
   settings(): HTMLElement {
@@ -489,7 +504,7 @@ export class Screens {
       h(
         'div',
         { class: 'two' },
-        h('div', {}, ...p('goal'), ...p('him'), ...p('ghost'), ...p('light'), ...p('locker'), ...p('map')),
+        h('div', {}, ...p('goal'), ...p('him'), ...p('ghost'), ...p('city'), ...p('light'), ...p('locker'), ...p('map')),
         h('div', {}, ks, h('p', { class: 'txt', style: 'margin-top:1.6rem;color:var(--dim)' }, t('help.fiction'))),
       ),
     );
@@ -675,34 +690,80 @@ export class Screens {
       ),
     );
   }
-  done(o: { level: number; time: number; next: number | null; outro: string }): HTMLElement {
-    const a = this.a,
-      L = LEVELS[o.level - 1],
-      N = o.next ? LEVELS[o.next - 1] : null;
+  /** Schlussbild der Flucht: nur ein Ueberspringen-Knopf und zwei Zeilen Text ueber der laufenden Spielwelt. */
+  outro(o: { level: number; outro: string; glass?: 'fog' | 'lights'; still: boolean }, skip: () => void): HTMLElement {
+    const L = LEVELS[o.level - 1];
     return h(
       'div',
-      { class: 'scr end' },
-      h('div', { class: 'still', style: pic(o.level) + ';opacity:.2;z-index:0' }),
+      { class: 'scr outro' },
+      o.glass ? h('div', { class: `pane ${o.glass}${o.still ? ' still' : ''}` }) : null,
+      h('div', { class: 'name' }, h('b', {}, L.city[lang()]), h('p', {}, o.outro)),
+      h('div', { class: 'skip' }, btn(t('ui.skip'), skip)),
+    );
+  }
+  /** Gestempelter Fahrschein. Zeigt nur Werte, die in diesem Versuch gemessen wurden. */
+  slip(o: {
+    level: number;
+    time: number;
+    best: number;
+    newBest: boolean;
+    stuns: number;
+    escapes: number;
+    next: number | null;
+    outro: string;
+    probe: boolean;
+  }): HTMLElement {
+    const a = this.a,
+      L = LEVELS[o.level - 1],
+      N = o.next ? LEVELS[o.next - 1] : null,
+      row = (k: string, v: string, em = ''): Node[] => [h('dt', {}, k), h('dd', {}, v, em ? h('em', {}, em) : null)];
+    return h(
+      'div',
+      { class: 'scr slipbg' },
       h(
         'div',
-        { class: 'c', style: 'position:relative' },
-        h('p', { class: 'txt' }, t('done.title')),
-        h('h2', {}, L.city[lang()]),
-        h('p', { class: 'txt', style: 'margin-top:1.2rem' }, o.outro),
+        { class: 'slip' },
+        h('header', {}, h('span', { lang: 'ru' }, 'МАРШРУТНЫЙ ЛИСТ'), h('span', {}, `№ ${String(o.level).padStart(2, '0')} / 10`)),
+        h('h2', {}, h('span', { lang: 'ru' }, L.city.ru), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
         h(
           'div',
-          { class: 'dl' },
-          h('span', {}, t('hud.posters')),
-          h('b', {}, '9/9'),
-          h('span', {}, t('over.time')),
-          h('b', {}, time(o.time)),
+          { class: 'stamp' },
+          h('span', { lang: 'ru' }, 'Квартал пройден'),
+          h('small', {}, lang() === 'ru' ? '1976–1977' : t('done.stamp')),
+        ),
+        h('p', { class: 'o' }, o.probe ? t('done.probe') : o.outro),
+        h(
+          'dl',
+          {},
+          ...row(t('hud.posters'), '9/9'),
+          ...row(t('over.time'), time(o.time)),
+          ...(o.probe ? [] : row(t('done.best'), time(o.best), o.newBest ? t('done.newBest') : '')),
+          ...row(t('done.stuns'), String(o.stuns)),
+          ...row(t('done.escapes'), String(o.escapes)),
         ),
         h(
           'div',
           { class: 'row' },
-          N ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
-          btn(t('ui.menu'), () => a.toMenu(), N ? 'btn' : 'btn main'),
+          N && !o.probe ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
+          o.probe ? '' : btn(t('done.again'), () => a.restart(), N ? 'btn' : 'btn main'),
+          btn(t('ui.menu'), () => a.toMenu(), o.probe ? 'btn main' : 'btn'),
         ),
+      ),
+    );
+  }
+  /** Kapiteluebersicht des Epilogs: persoenliche Bestzeiten und ihre Summe. */
+  private summary(): HTMLElement {
+    const st = this.a.save.data.stats,
+      T = LEVELS.map((L, i) => ({ L, b: st[i + 1]?.best ?? 0 })),
+      sum = T.reduce((q, r) => q + r.b, 0);
+    return h(
+      'div',
+      {},
+      h('p', { class: 'txt', style: 'margin-bottom:.5rem' }, `${t('fin.time')}: ${time(sum)}`),
+      h(
+        'div',
+        { class: 'chaps' },
+        ...T.map(({ L, b }, i) => h('span', {}, `${String(i + 1).padStart(2, '0')}  ${L.city[lang()]}  ${b ? time(b) : '–'}`)),
       ),
     );
   }
@@ -715,6 +776,7 @@ export class Screens {
         { class: 'c' },
         h('h2', {}, t('fin.title')),
         h('p', { class: 'txt', style: 'white-space:pre-line;margin:1.6rem 0 2.2rem;font-size:1.3rem' }, t('fin.text')),
+        this.summary(),
         h('p', { class: 'k', style: 'margin-bottom:1.6rem' }, t('fin.total')),
         btn(t('menu.credits'), done, 'btn main'),
       ),

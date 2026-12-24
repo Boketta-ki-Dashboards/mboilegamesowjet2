@@ -5,6 +5,7 @@ import type { Surface } from '../world/collision';
 import type { AudioEngine } from './audio';
 import { clamp } from '../engine/math';
 import type { HorrorEvent } from '../gameplay/horror';
+import type { RuleEvent } from '../gameplay/rules';
 const STEP: Record<Surface, [string, number]> = {
   snow: ['step_snow_', 12],
   concrete: ['step_stone_', 6],
@@ -110,7 +111,8 @@ export class AudioDirector {
     });
     b.on('enemy', (e) => {
       const q = { ...this.src(e.x, e.y + 1.5, e.z), bus: 'enemy' as const },
-        dir = this.dir(e.x, e.z);
+        dir = this.dir(e.x, e.z),
+        near = (): boolean => E.dist(P) < 26;
       if (e.e === 'alert') A.play('alert', { gain: 0.95 * A.s.scareVol, limit: 1 });
       else if (e.e === 'handle') {
         A.play('handle_slow', { ...q, gain: 1.4 });
@@ -129,6 +131,8 @@ export class AudioDirector {
         this.pant = 4;
         this.cue({ key: 'cue.winded' });
       } else if (e.e === 'lost') this.cue({ key: 'cue.lost' });
+      else if (e.e === 'told' && near() && E.lead !== 'sound') this.cue({ key: 'cue.told', dir });
+      else if (e.e === 'listen' && near()) this.cue({ key: 'cue.listen', dir });
     });
     b.on('look', (e) => {
       const n = { first: 'look_first', turn: 'look_turn', close: 'look_close', again: 'look_again' }[e.kind],
@@ -152,6 +156,22 @@ export class AudioDirector {
         });
       if (e.id === 'static') this.cue({ key: 'cue.radio', dir: this.dir(e.x, e.z) });
     });
+    // Menschen sprechen natuerlich und am eigenen Ort; nur Funk und Lautsprecher klingen blechern
+    b.on('line', (e) => {
+      const q = this.src(e.x, e.y, e.z),
+        loud = e.id.startsWith('ZEUGE') || e.id === 'MILIZ_01' || e.id === 'MISCHA_03';
+      A.speech(e.id, {
+        ...q,
+        muffle: Math.min(1, q.muffle + (s.hidden >= 0 ? 0.3 : 0)),
+        bus: e.who === 'miliz' ? 'enemy' : 'voice',
+        gain: loud ? 1.5 : 1.15,
+        ref: loud ? 6 : 2.6,
+        roll: loud ? 1 : 1.3,
+        echo: loud ? 1.2 : 0.7,
+      });
+    });
+    b.on('helped', () => A.play('battery', { gain: 0.65 }));
+    b.on('rule', (e) => this.rule(e));
     b.on('siren', (e) => {
       const far = { far: 26, near: 17, pass: 17, plant: 30, bell: 15, final: 22 }[e.kind];
       // Fern und nah gibt es je zwei Aufnahmen, damit sich keine Sirene einpraegt
@@ -188,8 +208,8 @@ export class AudioDirector {
       } else if (e.e === 'rush') A.play('gh_rush', { bus: 'enemy', at, gain: 1.3 * v, ref: 7, limit: 1 });
       else if (e.e === 'hit') {
         A.play('gh_hit', { bus: 'enemy', gain: 1.1 * v, limit: 1, id: 'jumpscare', dry: true });
-        A.hush(0.05, 5.4, 1.6);
-        this.shaken = 6;
+        A.hush(0.12, 2.2, 1.6);
+        this.shaken = 4.4;
         this.heartT = 0.9;
         this.breathT = 1.3;
       } else if (e.e === 'escaped') {
@@ -238,6 +258,105 @@ export class AudioDirector {
     if (m && P.zone > 0) m += 0.14;
     if (Math.abs(y - P.eye) > 3.2) m += 0.12;
     return { at: { x, y, z }, muffle: m };
+  }
+  /** Klaenge der Stadtregeln. Der Ort ist immer der wirkliche Ort des Geschehens. */
+  private rule(e: RuleEvent): void {
+    const A = this.A;
+    if (e.k === 'learn') return;
+    const q = this.src(e.x, e.y, e.z),
+      dir = this.dir(e.x, e.z);
+    switch (e.k) {
+      case 'use': {
+        const k = this.L.b.devices[e.id].kind;
+        if (k === 'valve') A.play('valve_turn', { ...q, gain: 0.9 });
+        else if (k === 'bell') A.play('works_bell', { ...q, muffle: 0, gain: 1.2, ref: 9, echo: 1.4 });
+        else if (k === 'clock') A.play('clock_punch', { ...q, gain: 1.1, ref: 5 });
+        else if (k === 'phone') A.play('phone', { ...q, gain: 1.2, ref: 6 });
+        else A.play('map_open', { gain: 0.5, dry: true });
+        break;
+      }
+      case 'steam':
+        this.later.push({ t: 1.1, f: () => A.play('steam_burst', { ...q, gain: 1.5, ref: 5 }) });
+        for (let i = 0; i < Math.floor(e.dur / 2.4) - 1; i++)
+          this.later.push({
+            t: 3 + i * 2.4,
+            f: () => A.play('steam_jet_' + (i % 2), { ...q, bus: 'ambient', gain: 1.3, ref: 4, limit: 2, id: 'jet' }),
+          });
+        this.cue({ key: 'cue.steam', dir });
+        break;
+      case 'signal':
+        A.play('relay', { at: { x: e.x, y: e.y, z: e.z }, gain: 1.2, ref: 16, echo: 1.2 });
+        break;
+      case 'horn':
+        void A.clip('horn_ship', { bus: 'sfx', at: { x: e.x, y: e.y, z: e.z }, gain: 2.2, ref: 26, roll: 0.9, max: 220, echo: 1.6 });
+        this.cue({ key: 'cue.horn', dir });
+        break;
+      case 'trail':
+      case 'trailLost':
+        this.cue({ key: e.k === 'trail' ? 'cue.trail' : 'cue.trailLost', dir });
+        break;
+      case 'believed':
+      case 'doubted':
+        this.cue({ key: 'cue.' + e.k, dir: this.dir(this.s.enemy.x, this.s.enemy.z) });
+        break;
+      case 'crowd':
+        A.play('bus_door', { ...q, gain: 1.1, ref: 7 });
+        this.cue({ key: 'cue.crowd', dir });
+        break;
+      case 'gustSign':
+        for (let i = 0; i < 6; i++)
+          this.later.push({
+            t: i * 0.62 + Math.random() * 0.2,
+            f: () => A.play('wire_whip_' + (i % 3), { ...q, muffle: 0, gain: 1.3, ref: 11, limit: 3, id: 'wire' }),
+          });
+        this.cue({ key: 'cue.wire', dir });
+        break;
+      case 'gust':
+        A.play('gust_rush', { ...q, muffle: 0, bus: 'ambient', gain: 1.8, ref: 14 });
+        A.play('lamp_die', { ...q, gain: 1.4, ref: 8 });
+        this.cue({ key: 'cue.dark', dir });
+        break;
+      default:
+        break;
+    }
+  }
+  /** Schritte der Menschen in der Naehe: je ein Klang je Bodenkontakt, nie im Stand. */
+  private feet = new Map<number, number>();
+  private walkers(): void {
+    const P = this.s.player,
+      live = new Set<number>();
+    for (const c of this.s.civ.list) {
+      const d = Math.hypot(c.x - P.x, c.z - P.z);
+      if (d > 20) continue;
+      live.add(c.id);
+      const L = (c.speed > 2.4 ? 1.25 : 0.6 + c.speed * 0.13) * c.size,
+        k = Math.floor(c.walked / L - 0.5),
+        was = this.feet.get(c.id);
+      this.feet.set(c.id, k);
+      if (was === undefined || k <= was || c.speed < 0.3) continue;
+      const g = this.L.b.col.ground(c.x, c.z, c.y).surface,
+        [p, n] = STEP[g];
+      this.A.play(p + (Math.abs(k) % n), {
+        ...this.src(c.x, c.y + 0.1, c.z),
+        gain: c.speed > 2.4 ? 0.9 : 0.4,
+        rate: 0.92 + ((c.id * 7) % 5) * 0.03,
+        ref: 2.2,
+        id: 'civstep',
+        limit: 5,
+      });
+      if (c.role === 'commuter' && !c.leaving) {
+        if (c.speed > 2.4 && k % 3 === 0)
+          this.A.play('breath_run_' + (Math.abs(k) % 3), {
+            ...this.src(c.x, c.y + 1.6, c.z),
+            gain: 0.8,
+            ref: 2.6,
+            id: 'civbreath',
+            limit: 1,
+          });
+        if (c.speed > 2.4 && d < 17 && k % 4 === 0) this.cue({ key: 'cue.running', dir: this.dir(c.x, c.z) });
+      }
+    }
+    for (const id of this.feet.keys()) if (!live.has(id)) this.feet.delete(id);
   }
   /** Ereignisse der Regie, soweit sie klingen. */
   private horror(e: HorrorEvent): void {
@@ -356,6 +475,7 @@ export class AudioDirector {
     for (const q of this.later) if (q.t <= 0) q.f();
     this.later = this.later.filter((q) => q.t > 0);
     A.muffle(hid ? 0.42 : 0);
+    this.walkers();
     const wind = s.stage >= 6 ? 1.25 : 1;
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
     if (e.amb2) A.loop(e.amb2, inside ? 0.15 : 0.45);
@@ -428,7 +548,7 @@ export class AudioDirector {
           });
       }
     }
-    if (e.amb2 === 'amb_sea' || e.ambience === 'amb_sea') {
+    if ((e.amb2 === 'amb_sea' || e.ambience === 'amb_sea') && this.L.def.night.rule !== 'horn') {
       this.hornT -= dt;
       if (this.hornT <= 0) {
         this.hornT = 44 + Math.random() * 30;

@@ -118,6 +118,7 @@ Urheber: MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier. Lizen
 | `characters/worker.glb` | Arbeiter und Hausmeister, Kleidung eigene Arbeit (11) |
 | `characters/miner_npc.glb` | Bergmann mit Helmlampe, Kleidung eigene Arbeit (11) |
 | `textures/skin_woman.webp` | Hautbild old_lightskinned_female_diffuse, verkleinert |
+| `characters/misha.glb` | Mischa: Basisnetz, dunkelblaue Winterjacke, weinroter Schal und Strickmuetze eigene Arbeit (11) |
 
 ## Geräusche (OpenGameArt)
 
@@ -147,6 +148,10 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | `audio/sfx.json` | Zeitmarken der Klangsammlung |
 | `audio/sfx2.flac` | Klangpaket 0.9.1 mit 57 Klaengen: eigene Synthese, Metall und Holz aus den genannten CC0-Sammlungen (10). Milizstimmen: Piper mit den Modellen ru_RU-denis und ru_RU-dmitri (Aufnahmen CC0, OHF-Voice; dmitri baut auf Hi-Fi TTS auf, CC BY 4.0), stark bearbeitet (09) |
 | `audio/sfx2.json` | Zeitmarken des Klangpakets 0.9.1 |
+| `audio/sfx3.flac` | Klangpaket 0.10.0 mit 15 Klaengen der Stadtregeln (Ventil, Dampf, Glocke, Stempeluhr, Leitung, Tor), vollstaendig synthetisiert (12) |
+| `audio/sfx3.json` | Zeitmarken des Klangpakets 0.10.0 |
+| `audio/horn_ship.mp3` | Schiffshorn, vollstaendig synthetisiert (12) |
+| `audio/voice.json` | Verzeichnis der vorhandenen Sprachaufnahmen; ohne Aufnahme zeigt das Spiel nur den Untertitel |
 | `audio/sir_` | Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10) |
 | `audio/audio.json` | Metadaten und Untertiteltexte |
 | `audio/siren_far.mp3` | Sirene aus storm-siren (TinyWorlds, CC0), gefiltert und mit Hall versehen |

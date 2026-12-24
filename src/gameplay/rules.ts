@@ -386,6 +386,10 @@ export class Alarm extends CityRule {
 /** 07 Nowosibirsk: In der Menge der Pendler taucht man unter, solange man geht und die Lampe aus ist. */
 export class Crowd extends CityRule {
   private next = -1;
+  /** Naechster Buswechsel in `sec` Sekunden (Spieltest-Szene). */
+  soon(sec: number): void {
+    this.next = this.h.time + sec;
+  }
   private cover = 0;
   update(dt: number): void {
     super.update(dt);

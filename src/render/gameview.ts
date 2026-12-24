@@ -7,6 +7,7 @@ import type { Quality } from './quality';
 import { Character, MilitiaView, PlayerBody } from './characters';
 import { LevelView } from './levelview';
 import { HauntView } from './haunt';
+import { RuleView } from './effects';
 import type { Pipeline } from './pipeline';
 import { radial } from './atlas';
 import { SAFE } from './glsl';
@@ -37,6 +38,7 @@ export class GameView {
   body!: PlayerBody;
   enemy!: MilitiaView;
   readonly haunt: HauntView;
+  readonly rules: RuleView;
   private hitV = 0;
   private aimless = 0;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
@@ -70,7 +72,8 @@ export class GameView {
     this.level = new LevelView(L, q, A, renderer);
     this.scene.add(this.level.root, this.spot, this.spot.target, this.fill, this.scareL, this.scareL.target);
     this.haunt = new HauntView(L, this.level, q);
-    this.scene.add(this.haunt.root);
+    this.rules = new RuleView(L, this.level, q);
+    this.scene.add(this.haunt.root, this.rules.root);
     const e = L.def.env;
     this.scene.background = new THREE.Color(...e.fog);
     this.cookie = radial(256, [
@@ -182,6 +185,20 @@ export class GameView {
   attach(s: GameSession): void {
     this.snap(s);
     this.haunt.attach(s);
+    this.level.clearPrints();
+    // Workuta: eine fremde Spur fuehrt ins Licht und hoert dort auf
+    const F = this.L.def.night.foreign;
+    if (F && s.stage === 0)
+      for (let i = 0, k = 0; i < F.length - 1; i++) {
+        const [a, b] = [F[i], F[i + 1]],
+          d = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
+        for (let u = 0; u < d; u += 0.72, k++) {
+          const x = a[0] + ((b[0] - a[0]) * u) / d,
+            z = a[1] + ((b[1] - a[1]) * u) / d;
+          this.level.footprint(x, this.L.b.col.height(x, z), z, yaw, k % 2 === 0, 420);
+        }
+      }
     s.bus.on('ghost', (e) => {
       if (e.e === 'notice') this.glitch = Math.max(this.glitch, 0.6);
       else if (e.e === 'hit') {
@@ -293,6 +310,10 @@ export class GameView {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     this.haunt.update(dt, this.t, s, cam, st.scare);
+    this.rules.update(dt, s, cam);
+    // Was als sichtbar gilt, richtet sich nach dem wirklichen Bildausschnitt
+    s.fov.h = (cam.fov * Math.PI) / 360;
+    s.fov.w = Math.atan(Math.tan(s.fov.h) * cam.aspect);
     if (G.state === 'HIT' && s.state === 'playing') this.faceLight(cam, 3.4 * st.scare * (st.calm ? 0.6 : 1), 0xb9ccd6);
     this.torch(dt, s, o.intro > 0 && o.intro < 1);
     const e = this.L.def.env;
@@ -309,12 +330,11 @@ export class GameView {
     T.glitch = this.glitch * st.glitch + (s.canSee && s.enemy.dist(p) < 9 && s.stage >= 2 ? 0.16 * st.glitch : 0);
     T.danger = s.threat > 0.4 ? smooth(0.4, 1, s.threat) * 0.9 : 0;
     T.fade = 0;
-    // Geist: die Stadt entfaerbt sich, nach dem Schreck wird es dunkel; hinter dem Zitat bleibt die Strasse unscharf
+    // Geist: die Stadt entfaerbt sich. Nach dem Schreck bleibt die Bildmitte klar, nur die Raender verschwimmen kurz
     T.sat *= 1 - 0.7 * stare;
     T.danger = Math.max(T.danger, stare * 0.45);
     const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
-    T.blur = dz ? smooth(6.2, 5.4, dz) * smooth(0, 1.6, dz) : 0;
-    if (dz) T.fade = 0.55 * smooth(6.05, 5.5, dz) * smooth(0.1, 1.9, dz);
+    T.blur = dz ? 0.8 * smooth(0, 3.4, dz) : 0;
     if (s.state === 'capture') {
       // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
       T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
@@ -497,6 +517,48 @@ export class GameView {
     );
     this.glitch = Math.max(this.glitch, 0.55 * this.set.glitch * (1 - u));
   }
+  /**
+   * Schlussbild: ein ruhiger letzter Blick zurueck in die Stadt. Mischa handelt, das Tor faellt zu, ein Licht bleibt im Nebel.
+   * u = 0..1; `still` haelt die Kamera fest (weniger Kamerabewegung).
+   */
+  outro(dt: number, u: number, s: GameSession, still: boolean): void {
+    this.t += dt;
+    const E2 = this.L.def.night.ending,
+      cam = this.cam,
+      k = still ? 0.6 : smooth(0, 1, u),
+      at = (P: [number, number, number][], w: number, o: THREE.Vector3): THREE.Vector3 => {
+        const [a, b] = [P[0], P[P.length - 1]];
+        return o.set(lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w));
+      };
+    at(E2.cam, k, V);
+    V.y += this.L.b.baseH(V.x, V.z);
+    if (!still) V.y += Math.sin(this.t * 0.9) * 0.012;
+    cam.position.copy(V);
+    at(E2.look, smooth(0.15, 0.95, still ? 0.7 : u), W);
+    W.y += this.L.b.baseH(W.x, W.z) * (Math.abs(W.y) > 8 ? 0 : 1);
+    cam.lookAt(W);
+    cam.fov = lerp(58, 50, k);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    this.body.c.root.visible = false;
+    this.enemy.c.root.visible = false;
+    this.spot.intensity = this.fill.intensity = this.scareL.intensity = 0;
+    this.beam.visible = false;
+    this.flash.i = 0;
+    this.haunt.act = u > 0.14 ? E2.friend : null;
+    this.haunt.update(dt, this.t, s, cam, 0);
+    this.rules.update(dt, s, cam);
+    const T = this.pipe.p,
+      e = this.L.def.env;
+    Object.assign(T, { t: this.t, sat: e.sat * 0.92, gain: e.gain, glitch: 0, danger: 0, blur: 0, chroma: 0.4, vignette: 1 });
+    T.tint.setRGB(...e.tint);
+    T.grain = this.set.grain;
+    T.bloom = this.set.bloom ? 1 : 0;
+    T.retro = this.set.retro ? 1 : 0;
+    T.gamma = this.set.gamma;
+    T.fade = Math.max(1 - smooth(0, 0.09, u), smooth(0.9, 1, u) * 0.85);
+    this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
+  }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
   menu(dt: number, t: number, still: boolean, at: { x: number; y: number; z: number; lx: number; ly: number; lz: number }): void {
     this.t += dt;
@@ -525,7 +587,7 @@ export class GameView {
     T.retro = 0;
     T.gamma = this.set.gamma;
     T.fade = T.blur = 0;
-    this.haunt.root.visible = false;
+    this.haunt.root.visible = this.rules.root.visible = false;
     this.level.update(dt, this.t, null, cam, this.pipe.h, this.flash);
   }
   render(): void {
@@ -577,6 +639,7 @@ export class GameView {
     });
     this.chars.forEach((c) => c.dispose());
     this.haunt.dispose();
+    this.rules.dispose();
     this.level.dispose();
     this.cookie.dispose();
     this.beamM.dispose();

@@ -10,6 +10,8 @@ import { vnoise } from '../engine/math';
 import { h, time } from './dom';
 import { lang, t } from '../i18n/strings';
 import { QUOTES } from '../story/quotes';
+import { answer, answerRu, line } from '../story/lines';
+import type { Talk } from '../gameplay/talk';
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -261,6 +263,14 @@ export class Hud {
     stat: HTMLElement;
     ids: string[];
   } | null = null;
+  /** Stumme Anzeige der Stadtregel */ private signEl: HTMLElement;
+  private signT: HTMLElement;
+  private signB: HTMLElement;
+  /** Ansprache mit zwei Antworten */ private talkEl: HTMLElement;
+  private talkBar: HTMLElement | null = null;
+  private voiceEl: HTMLElement;
+  private voiceT = 0;
+  private ways: [number, number][][] = [];
   private quoteEl: HTMLElement;
   private quoteT = 0;
   private capT = 0;
@@ -304,6 +314,11 @@ export class Hud {
     this.fps = h('div', { class: 'fps' });
     this.quoteEl = h('div', { class: 'quote', 'aria-live': 'polite', lang: 'ru' });
     this.slit = h('div', { class: 'slit' });
+    this.signT = h('span');
+    this.signB = h('i');
+    this.signEl = h('div', { class: 'sign', 'aria-live': 'polite' }, this.signT, h('div', {}, this.signB));
+    this.talkEl = h('div', { class: 'talk' });
+    this.voiceEl = h('div', { class: 'voice', 'aria-live': 'polite' });
     this.size = Math.min(
       1100,
       Math.max(620, Math.round(Math.min(innerHeight * 0.76, innerWidth * 0.47) * Math.min(2, devicePixelRatio || 1))),
@@ -320,6 +335,7 @@ export class Hud {
       this.slit,
       this.touch,
       this.map,
+      this.signEl,
       h(
         'div',
         { class: 'bl' },
@@ -332,9 +348,96 @@ export class Hud {
       this.prm,
       this.obj,
       this.cap,
+      this.voiceEl,
+      this.talkEl,
       this.cue,
       this.fps,
     );
+  }
+  /** Oeffnet oder schliesst die Antwortfelder. Der Blick bleibt frei, nichts wird angehalten. */
+  talk(T: Talk | null, dev: Device): void {
+    this.talkEl.replaceChildren();
+    this.talkEl.classList.toggle('on', !!T);
+    this.input.talking = !!T;
+    this.talkBar = null;
+    if (!T) return;
+    const l = lang(),
+      txt = (k: Talk['a'] | Talk['b']): [string, string] =>
+        k === 'help'
+          ? [t('talk.help', { n: T.gain }), '']
+          : k === 'later'
+            ? [t(T.a ? 'talk.later' : 'talk.ok'), '']
+            : k
+              ? [answer(k, l), l === 'ru' ? '' : answerRu(k)]
+              : ['', ''],
+      key = (i: 1 | 2): string => (dev === 'pad' ? (i === 1 ? '✚←' : '✚→') : dev === 'touch' ? '●' : String(i)),
+      opt = (i: 1 | 2, k: Talk['a'] | Talk['b']): HTMLElement | null => {
+        if (!k) return null;
+        const [a, b] = txt(k),
+          e = h(
+            'button',
+            { type: 'button', tabIndex: -1 },
+            h('span', { class: 'key' }, key(i)),
+            h('span', {}, a, b ? h('small', { lang: 'ru' }, b) : null),
+          );
+        e.addEventListener('pointerdown', (q) => {
+          q.preventDefault();
+          q.stopPropagation();
+          this.input.answer(i);
+        });
+        return e;
+      };
+    if (T.dur < 1e6) {
+      this.talkBar = h('i');
+      this.talkEl.append(h('div', { class: 'bar' }, this.talkBar));
+    }
+    this.talkEl.append(h('div', { class: 'opts' }, opt(1, T.a), opt(2, T.b)));
+  }
+  /** Gesprochene Zeile: Sprecher, russischer Satz, Uebersetzung und Richtung. */
+  voice(id: string, dir?: number): void {
+    if (!this.set.subtitles) return;
+    const L = line(id),
+      who = L.voice === 'mischa' ? 'friend' : L.voice,
+      l = lang(),
+      d = dir === undefined ? '' : ' · ' + t(this.where(dir));
+    this.voiceEl.replaceChildren(
+      h('b', {}, t('who.' + who) + d),
+      h('span', { lang: 'ru' }, `«${L.ru}»`),
+      ...(l === 'ru' ? [] : [h('span', { class: 'tr' }, L[l])]),
+    );
+    this.voiceEl.classList.add('on');
+    this.voiceT = 2.4 + L.ru.length * 0.045;
+  }
+  private where(dir: number): string {
+    let a = dir % (Math.PI * 2);
+    if (a > Math.PI) a -= Math.PI * 2;
+    if (a < -Math.PI) a += Math.PI * 2;
+    return Math.abs(a) < 0.8 ? 'dir.front' : Math.abs(a) > 2.35 ? 'dir.back' : a > 0 ? 'dir.left' : 'dir.right';
+  }
+  /** Ab 6/9: beide Fluchtwege aus der Stadtkonfiguration auf das wirkliche Wegenetz legen. */
+  private plotWays(): void {
+    const N = this.L.nav,
+      b = this.L.b,
+      q = b.posters.find((p) => p.n === 9)!,
+      e = b.exit;
+    this.ways = this.L.def.night.routes.map((r) => {
+      const out: [number, number][] = [];
+      let [x, y, z] = [q.x + q.nx, q.y - 1.5, q.z + q.nz];
+      for (const [vx, vz] of [...r.via, [e.x, e.z] as [number, number]]) {
+        const g = b.baseH(vx, vz) + 0.2,
+          k = N.nearest(vx, vx === e.x ? e.y : g, vz, 2.5),
+          m = k >= 0 ? k : N.nearest(vx, g + 1, vz, 2.5);
+        if (m < 0) continue;
+        const w = N.path(x, y, z, N.x[m], N.y[m], N.z[m], 200000);
+        if (!w) continue;
+        for (const n of w) out.push([n.x, n.z]);
+        [x, y, z] = [N.x[m], N.y[m], N.z[m]];
+      }
+      return out;
+    });
+  }
+  routes(): void {
+    if (!this.ways.length) this.plotWays();
   }
   toggleMap(v = !this.mapOpen): boolean {
     this.mapOpen = v;
@@ -354,19 +457,13 @@ export class Hud {
   }
   sound(key: string, dir?: number): void {
     if (!this.set.subtitles) return;
-    let d = '';
-    if (dir !== undefined) {
-      let a = dir % (Math.PI * 2);
-      if (a > Math.PI) a -= Math.PI * 2;
-      if (a < -Math.PI) a += Math.PI * 2;
-      d = ' ' + t(Math.abs(a) < 0.8 ? 'dir.front' : Math.abs(a) > 2.35 ? 'dir.back' : a > 0 ? 'dir.left' : 'dir.right');
-    }
+    const d = dir === undefined ? '' : ' ' + t(this.where(dir));
     this.cue.textContent = `[${t(key)}${d}]`;
     this.cue.classList.add('on');
     this.cueT = 2.2;
   }
-  /** Literaturzitat nach einem Geist: dunkler Grund, langsames Einblenden, der Autor darunter. */
-  quote(i: number, dur = 5.6): void {
+  /** Literaturzitat nach einem Geist: rund vier Sekunden im oberen Bilddrittel; Weg, Karte und Untertitel bleiben frei. */
+  quote(i: number, dur = 4): void {
     const q = QUOTES[i];
     if (!q) return;
     this.quoteEl.replaceChildren(
@@ -422,6 +519,7 @@ export class Hud {
       ['capT', this.cap],
       ['cueT', this.cue],
       ['objT', this.obj],
+      ['voiceT', this.voiceEl],
     ] as const)
       if (this[k] > 0) {
         this[k] -= dt;
@@ -445,6 +543,15 @@ export class Hud {
         y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
       this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y);
     } else this.prm.style.opacity = '0';
+    const sg = s.sign;
+    this.signEl.classList.toggle('on', !!sg);
+    if (sg) {
+      const tx2 = t(sg.key);
+      if (this.signT.textContent !== tx2) this.signT.textContent = tx2;
+      this.signEl.classList.toggle('good', sg.good);
+      this.signB.style.width = `${Math.max(0, Math.min(1, sg.v)) * 100}%`;
+    }
+    if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
     if (this.inv) this.refreshInv();
     if (this.quoteT > 0) {
@@ -487,9 +594,85 @@ export class Hud {
         g.setLineDash([]);
       }
     }
+    // Zwei Fluchtwege, zum Vorbereiten ab dem sechsten Plakat
+    if (s.stage >= 6) {
+      this.routes();
+      this.ways.forEach((w, i) => {
+        if (w.length < 2) return;
+        g.strokeStyle = i ? 'rgba(52,70,92,.62)' : 'rgba(150,84,26,.66)';
+        g.lineWidth = S * 0.0052 * k;
+        g.setLineDash(i ? [S * 0.004, S * 0.011] : [S * 0.016, S * 0.009]);
+        g.lineCap = 'round';
+        g.beginPath();
+        w.forEach((q, j) => (j ? g.lineTo(this.P.x(q[0]), this.P.y(q[1])) : g.moveTo(this.P.x(q[0]), this.P.y(q[1]))));
+        g.stroke();
+        g.setLineDash([]);
+        const m = w[Math.floor(w.length * (i ? 0.42 : 0.5))],
+          x = this.P.x(m[0]),
+          y = this.P.y(m[1]),
+          r = S * 0.0135 * k;
+        g.fillStyle = i ? '#34465c' : '#96541a';
+        g.beginPath();
+        g.arc(x, y, r, 0, 7);
+        g.fill();
+        g.fillStyle = '#f6efd6';
+        g.font = `600 ${r * 1.4}px Oswald, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(i ? 'Б' : 'А', x, y + r * 0.06);
+      });
+    }
     this.shown = [];
     for (const m of markers(s, this.P)) {
-      this.shown.push(m.id);
+      if (m.kind !== 'friend') this.shown.push(m.id);
+      if (m.kind === 'friend') {
+        // Weinroter Schal als Zeichen: M im blauen Feld
+        const r = S * 0.016 * k;
+        g.fillStyle = '#2b3d63';
+        g.strokeStyle = '#8a1d2c';
+        g.lineWidth = r * 0.42;
+        g.beginPath();
+        g.arc(m.x, m.y, r, 0, 7);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#f6efd6';
+        g.font = `700 ${r * 1.35}px Oswald, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('М', m.x, m.y + r * 0.08);
+        continue;
+      }
+      if (m.kind === 'poster' && m.floor !== undefined) {
+        // Innenraum: Eingang und Geschoss
+        if (m.door) {
+          const r = S * 0.0085 * k;
+          g.strokeStyle = 'rgba(179,36,29,.8)';
+          g.lineWidth = S * 0.0026;
+          g.setLineDash([S * 0.004, S * 0.004]);
+          g.beginPath();
+          g.moveTo(m.door.x, m.door.y);
+          g.lineTo(m.x, m.y);
+          g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = '#f6efd6';
+          g.strokeStyle = '#b3241d';
+          g.lineWidth = S * 0.0034;
+          g.fillRect(m.door.x - r, m.door.y - r, r * 2, r * 2);
+          g.strokeRect(m.door.x - r, m.door.y - r, r * 2, r * 2);
+        }
+        if (m.floor !== 1) {
+          const f = S * 0.021 * k;
+          g.font = `600 ${f}px Oswald, sans-serif`;
+          g.textAlign = 'left';
+          g.textBaseline = 'middle';
+          g.lineWidth = f * 0.28;
+          g.strokeStyle = 'rgba(205,195,163,.92)';
+          const tx = m.floor < 0 ? '↓' : `${m.floor} эт.`;
+          g.strokeText(tx, m.x + S * 0.027 * k, m.y - S * 0.012);
+          g.fillStyle = '#7c1a15';
+          g.fillText(tx, m.x + S * 0.027 * k, m.y - S * 0.012);
+        }
+      }
       if (m.kind === 'poster') this.poster(g, m.x, m.y, S * 0.019 * k * (1 + 0.1 * Math.sin(this.pulse * 3.2)), m.level - s.player.y);
       else if (m.kind === 'exit') {
         const r = S * 0.026 * k * (1 + 0.12 * Math.sin(this.pulse * 4));
@@ -560,6 +743,19 @@ export class Hud {
           g.strokeRect(c - fz * 0.4, y - fz * 0.4, fz * 0.8, fz * 0.8);
         },
         `Выход · ${t('map.exit')}`,
+      );
+    else if (s.stage >= 6 || s.friend.met)
+      it(
+        (c) => {
+          g.fillStyle = '#2b3d63';
+          g.strokeStyle = '#8a1d2c';
+          g.lineWidth = 3;
+          g.beginPath();
+          g.arc(c, y, fz * 0.38, 0, 7);
+          g.fill();
+          g.stroke();
+        },
+        `Миша · ${t('map.friend')}`,
       );
     else if (s.player.zone)
       it(
@@ -789,6 +985,7 @@ export class Hud {
     );
   }
   dispose(): void {
+    this.input.talking = false;
     this.el.remove();
     this.route = null;
   }

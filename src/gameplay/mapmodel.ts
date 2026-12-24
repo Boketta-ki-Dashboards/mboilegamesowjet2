@@ -23,22 +23,42 @@ export class MapProjection {
   }
 }
 export interface Marker {
-  kind: 'poster' | 'exit' | 'player' | 'landmark';
+  kind: 'poster' | 'exit' | 'player' | 'landmark' | 'friend';
   id: string;
   x: number;
   y: number;
   z: number;
   wx: number;
   level: number;
+  /** Innenraum: Geschoss (1 = Erdgeschoss) und naechster Eingang auf der Karte */ floor?: number;
+  door?: { x: number; y: number };
+}
+/** Geschoss eines Punkts in einem Raum; Untergeschosse zaehlen negativ. */
+export function floorOf(s: GameSession, zone: number, y: number): number {
+  const z = s.level.b.zones[zone],
+    f = Math.round((y - z.y0 - 1.1) / 2.8);
+  return f < 0 ? f : f + 1;
+}
+function inside(s: GameSession, P: MapProjection, q: { x: number; y: number; z: number; zone: number }): Pick<Marker, 'floor' | 'door'> {
+  if (!q.zone) return {};
+  const D = s.level.b.doors
+    .filter((d) => d.zone === q.zone && d.locked !== 'exit')
+    .sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) + Math.abs(a.y - q.y) - Math.hypot(b.x - q.x, b.z - q.z) - Math.abs(b.y - q.y))[0];
+  return { floor: floorOf(s, q.zone, q.y - 1.5), door: D ? { x: P.x(D.x), y: P.y(D.z) } : undefined };
 }
 /** Immer frisch aus dem Sitzungszustand abgeleitet; es gibt keinen zwischengespeicherten Marker-Layer. */
 export function markers(s: GameSession, P: MapProjection): Marker[] {
   const p = s.player,
     r: Marker[] = s.active.map((id) => {
       const q = s.spot(id);
-      return { kind: 'poster' as const, id, x: P.x(q.x), y: P.y(q.z), wx: q.x, z: q.z, level: q.y - 1.55 };
+      return { kind: 'poster' as const, id, x: P.x(q.x), y: P.y(q.z), wx: q.x, z: q.z, level: q.y - 1.55, ...inside(s, P, q) };
     });
   for (const l of s.level.b.landmarks) r.push({ kind: 'landmark', id: l.name, x: P.x(l.x), y: P.y(l.z), wx: l.x, z: l.z, level: 0 });
+  // Mischa steht auf der Karte, sobald man ihn kennt oder die Fluchtwege vorbereiten kann
+  if (s.friend.met || s.stage >= 6) {
+    const f = s.friend;
+    r.push({ kind: 'friend', id: 'friend', x: P.x(f.x), y: P.y(f.z), wx: f.x, z: f.z, level: f.y });
+  }
   if (s.exitOpen) {
     const e = s.level.b.exit;
     r.push({ kind: 'exit', id: 'exit', x: P.x(e.x), y: P.y(e.z), wx: e.x, z: e.z, level: e.y });

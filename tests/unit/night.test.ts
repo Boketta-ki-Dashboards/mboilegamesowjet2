@@ -729,6 +729,9 @@ describe('Mischa', () => {
   it('bei 100 bleibt die Hilfe erhalten, bei „Später“ auch', () => {
     const s = near(100);
     ask(s);
+    // Erst stellt er sich vor, dann erklaert er, dass er die Batterie aufhebt
+    expect(s.talk).toMatchObject({ line: 'MISCHA_04', a: null });
+    run(s, 2.6);
     expect(s.talk).toMatchObject({ line: 'MISCHA_05', a: null });
     s.tick(DT, { ...NO_INPUT, answer: 1 });
     run(s, 6);
@@ -859,5 +862,28 @@ describe('Sprachmanifest', () => {
     }
     expect(line('PENDLER_01').ru).toBe('Слушайте, последний автобус уже ушёл?');
     expect(() => line('XX')).toThrow();
+  });
+});
+
+describe('Gangzyklus', () => {
+  it('haelt den Standfuss am Boden fest und wechselt nie beide Fuesse zugleich ab', async () => {
+    const { legAt, contact } = await import('../../src/animations/rig');
+    for (const [run, step] of [
+      [0, 0.76],
+      [1, 1.5],
+    ] as const) {
+      const at = (u: number) => legAt(Math.PI / 2 + u * Math.PI, step, run),
+        x0 = at(0).x;
+      for (let i = 0; i < 40; i++) {
+        const u = (contact(run) * i) / 40,
+          q = at(u);
+        expect(q.down).toBe(true);
+        // Ort des Fusses in der Welt = Ort im Koerper + zurueckgelegter Weg
+        expect(q.x + step * u).toBeCloseTo(x0, 6);
+      }
+      // Kein Sprung zwischen Schwung und Aufsetzen
+      expect(Math.abs(at(1.9999).x - at(2).x)).toBeLessThan(0.002);
+      expect(Math.abs(at(0.9999).x - at(1.0001).x)).toBeLessThan(0.002);
+    }
   });
 });

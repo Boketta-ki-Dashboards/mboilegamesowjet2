@@ -6,9 +6,9 @@ import { patch, type Shared } from './material';
 import { locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
 import type { CaptureVariant } from '../gameplay/session';
-import { damp, smooth } from '../engine/math';
+import { angDiff, damp, smooth } from '../engine/math';
 
-export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc';
+export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha';
 /** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
 const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
 export class Character {
@@ -62,6 +62,7 @@ export class Character {
     mats.cloth.color.setScalar(name === 'militia' ? 0.95 : 2.2);
     if (name === 'miner_npc') mats.skin.color.setRGB(0.5, 0.48, 0.46);
     else if (name === 'man' || name === 'woman' || name === 'worker') mats.skin.color.setRGB(0.78, 0.76, 0.75);
+    if (name === 'misha') mats.cloth.color.setScalar(3);
     c.mats = mats;
     for (const m of Object.values(mats)) {
       // Schnee liegt auf Schultern und Muetze, nicht auf Handschuhen, Haut und Stiefeln
@@ -194,10 +195,11 @@ export class MilitiaView {
   readonly knife = makeKnife();
   private reach = 0;
   private phase = 0;
-  private lastWalk = 0;
   private y = 0;
   private lean = 0;
   private v = 0;
+  private bank = 0;
+  private wasYaw = 0;
   constructor(readonly c: Character) {
     const h = c.rig.bone('hand_r');
     h.add(this.knife);
@@ -216,16 +218,12 @@ export class MilitiaView {
     const c = this.c,
       r = c.rig;
     c.root.visible = m.visible;
-    if (!m.visible) {
-      this.lastWalk = m.walked;
-      return;
-    }
+    if (!m.visible) return;
     this.y = Math.abs(this.y - m.y) > 1 ? m.y : damp(this.y, m.y, 14, dt);
     c.root.position.set(m.x, this.y, m.z);
     c.root.rotation.y = m.yaw;
-    const L = m.speed > 2.8 ? 1.55 : 0.92;
-    this.phase += ((m.walked - this.lastWalk) / L) * Math.PI;
-    this.lastWalk = m.walked;
+    const L = m.pace;
+    this.phase = m.gait * Math.PI;
     const S = m.state,
       chase = S === 'CHASE',
       st = Math.sin(t * 0.9) * 0.02,
@@ -233,7 +231,10 @@ export class MilitiaView {
     this.v = m.speed;
     // Vorlage beim Antritt, Ruecklage beim Bremsen
     this.lean = damp(this.lean, Math.max(-0.16, Math.min(0.2, acc * 0.03)) + (m.speed > 2.8 ? 0.14 : 0.02), 7, dt);
-    locomotion(r, this.phase, m.speed, { stiff: chase || m.speed > 2.8 ? 0 : 0.55, lean: this.lean });
+    // Drehung des Koerpers gegen die Laufrichtung: der Oberkoerper kommt in Kurven etwas spaeter
+    this.bank = damp(this.bank, dt > 0 ? Math.max(-1, Math.min(1, angDiff(this.wasYaw, m.yaw) / dt / 2.4)) : 0, 5, dt);
+    this.wasYaw = m.yaw;
+    locomotion(r, this.phase, m.speed, { stiff: chase || m.speed > 2.8 ? 0 : 0.55, lean: this.lean, step: L, bank: this.bank });
     if (S === 'AMBUSH') {
       // Lugt um die Ecke
       r.rot('spine_01', 0.04, 0, 0.12 + st);

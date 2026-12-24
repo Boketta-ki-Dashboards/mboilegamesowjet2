@@ -5,6 +5,8 @@ import type { Civilian, CivKind } from '../gameplay/civilians';
 import type { HorrorEvent } from '../gameplay/horror';
 import { locomotion } from '../animations/rig';
 import { damp, lerp, smooth } from '../engine/math';
+import type { Friend } from '../gameplay/friend';
+import type { Ending } from '../gameplay/night';
 import type { Assets } from './assets';
 import type { Quality } from './quality';
 import { patch, type Shared } from './material';
@@ -212,7 +214,145 @@ const KIND: Record<CivKind, CharName> = {
   janitor: 'worker',
   clerk: 'woman',
 };
+/** Geste Mischas, 0..1 eingeblendet; `act` bestimmt die Schlusshandlung. */
+class FriendView {
+  private phase = 0;
+  private x = 0;
+  private z = 0;
+  private wave = 0;
+  private actK = 0;
+  private lantern = new THREE.Group();
+  private glow: THREE.MeshBasicMaterial;
+  private res: { dispose(): void }[] = [];
+  constructor(readonly c: Character) {
+    const fr = new THREE.MeshStandardMaterial({ color: 0x2c2a26, metalness: 0.7, roughness: 0.5 });
+    this.glow = new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false });
+    const a = new THREE.CylinderGeometry(0.055, 0.06, 0.03, 10),
+      b = new THREE.CylinderGeometry(0.042, 0.042, 0.11, 10),
+      d = new THREE.TorusGeometry(0.06, 0.005, 5, 16);
+    for (const [g, m, y] of [
+      [a, fr, 0],
+      [b, this.glow, 0.07],
+      [a, fr, 0.14],
+      [d, fr, 0.2],
+    ] as const) {
+      const o = new THREE.Mesh(g, m);
+      o.position.y = y - 0.24;
+      this.lantern.add(o);
+    }
+    this.res.push(fr, this.glow, a, b, d);
+    c.root.add(this.lantern);
+    this.lantern.visible = false;
+  }
+  update(dt: number, t: number, f: Friend, act: Ending['friend'] | null, talking: boolean): void {
+    const c = this.c,
+      r = c.rig,
+      v = dt > 0 ? Math.min(3, Math.hypot(f.x - this.x, f.z - this.z) / dt) : 0;
+    if (this.x === 0 && this.z === 0) this.phase = 0;
+    else this.phase += (Math.min(0.3, Math.hypot(f.x - this.x, f.z - this.z)) / 0.75) * Math.PI;
+    this.x = f.x;
+    this.z = f.z;
+    c.root.visible = true;
+    c.root.position.set(f.x, f.y, f.z);
+    c.root.rotation.y = f.yaw;
+    const sw = Math.sin(t * 0.85) * 0.02;
+    locomotion(r, this.phase, v > 0.15 && v < 2.9 ? v : 0, { lean: 0.04, step: 0.75 });
+    r.rot('neck_01', 0.06, f.head * 0.4, 0);
+    r.rot(
+      'head',
+      0.05 + (act === 'nod' ? Math.max(0, Math.sin(t * 5)) * 0.22 : 0) + (talking ? Math.sin(t * 3.1) * 0.04 : 0),
+      f.head * 0.6,
+      sw,
+    );
+    // Haende in den Jackentaschen, Gewicht von einem Bein aufs andere
+    if (v <= 0.15) {
+      for (const [k, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        r.aim('upperarm_' + e, k * 0.36, -0.95, -0.14);
+        r.aim('lowerarm_' + e, -k * 0.34, -0.72, 0.62);
+        r.aim('hand_' + e, -k * 0.5, -0.6, 0.55);
+        r.fingers(e, 0.9);
+      }
+      r.rot('spine_01', 0.03, 0, Math.sin(t * 0.55) * 0.035);
+    }
+    this.wave = damp(this.wave, f.wave > 0 || act === 'wave' ? 1 : 0, 8, dt);
+    this.actK = damp(this.actK, act ? 1 : 0, 4, dt);
+    const w = this.wave,
+      k = this.actK;
+    if (w > 0.03 && act !== 'lantern' && act !== 'gate' && act !== 'door') {
+      // Seine Handbewegung: kurzes Winken aus dem Handgelenk, zwei Finger voran
+      const q = Math.sin(t * 10.5);
+      r.aim('upperarm_r', lerp(-0.36, -0.62, w), lerp(-0.95, 0.12, w), lerp(-0.14, 0.42, w));
+      r.aim('lowerarm_r', lerp(0.34, -0.22 + q * 0.22, w), lerp(-0.72, 0.95, w), lerp(0.62, 0.24, w));
+      r.aim('hand_r', q * 0.4, 0.9, 0.2);
+      r.fingers('r', 0.12 + 0.1 * q, 0.6);
+    }
+    if (act === 'gate' || act === 'door') {
+      const p = Math.sin(Math.min(1, t * 0.4) * Math.PI) * 0.1;
+      for (const [s, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        r.aim('upperarm_' + e, s * 0.16, -0.18, 0.95 + p);
+        r.aim('lowerarm_' + e, s * 0.02, 0.06, 1);
+        r.aim('hand_' + e, 0, 0.5, 0.8);
+        r.fingers(e, 0.25);
+      }
+      r.rot('spine_01', 0.24 * k, 0);
+    } else if (act === 'point') {
+      r.aim('upperarm_l', 0.7, -0.05, 0.6);
+      r.aim('lowerarm_l', 0.75, 0.05, 0.6);
+      r.aim('hand_l', 0.75, 0.02, 0.6);
+      r.fingers('l', 0.12);
+    }
+    const lit = act === 'lantern';
+    this.lantern.visible = lit;
+    if (lit) {
+      r.aim('upperarm_r', -0.42, 0.34 * k, 0.72);
+      r.aim('lowerarm_r', -0.2, 0.75 * k, 0.6);
+      r.aim('hand_r', 0, 0.2, 0.9);
+      r.fingers('r', 1.3);
+    }
+    r.apply(dt, 11);
+    if (lit) {
+      r.current('hand_r', H);
+      this.lantern.position.copy(H);
+      this.lantern.rotation.z = Math.sin(t * 2.2) * 0.12;
+      this.glow.color.setRGB(3.2 + Math.sin(t * 13) * 0.3, 1.9, 0.8);
+    }
+  }
+  get light(): THREE.Object3D | null {
+    return this.lantern.visible ? this.lantern : null;
+  }
+  dispose(): void {
+    this.res.forEach((q) => q.dispose());
+    this.c.dispose();
+  }
+}
+/** Einkaufsnetz (Awosska) mit Milchflasche und Brot. */
+function makeBag(own: (o: { dispose(): void }) => void): THREE.Group {
+  const g = new THREE.Group(),
+    net = new THREE.MeshStandardMaterial({ color: 0x9a8a64, roughness: 0.95, wireframe: true }),
+    milk = new THREE.MeshStandardMaterial({ color: 0xd6d4cc, roughness: 0.35 }),
+    bread = new THREE.MeshStandardMaterial({ color: 0x6a4526, roughness: 0.9 }),
+    a = new THREE.SphereGeometry(0.13, 9, 7),
+    b = new THREE.CylinderGeometry(0.036, 0.04, 0.2, 9),
+    c = new THREE.BoxGeometry(0.1, 0.11, 0.2),
+    n = new THREE.Mesh(a, net),
+    m = new THREE.Mesh(b, milk),
+    q = new THREE.Mesh(c, bread);
+  n.scale.set(0.85, 1.3, 1.1);
+  n.position.y = -0.26;
+  m.position.set(0.02, -0.25, 0.05);
+  q.position.set(-0.01, -0.28, -0.04);
+  g.add(n, m, q);
+  [net, milk, bread, a, b, c].forEach(own);
+  return g;
+}
 interface Slot {
+  bag: THREE.Group;
   c: Character;
   name: CharName;
   id: number;
@@ -242,6 +382,7 @@ function makeBroom(own: (o: { dispose(): void }) => void): THREE.Group {
 export class HauntView {
   readonly root = new THREE.Group();
   ghost!: GhostView;
+  friend!: FriendView;
   private shadow!: {
     c: Character;
     body: { value: number };
@@ -326,7 +467,7 @@ export class HauntView {
         polygonOffsetFactor: -3,
         polygonOffsetUnits: -3,
       });
-    this.blobs = new THREE.InstancedMesh(bp, bm, 9);
+    this.blobs = new THREE.InstancedMesh(bp, bm, 18);
     this.blobs.count = 0;
     this.blobs.frustumCulled = false;
     this.blobs.renderOrder = 2;
@@ -336,14 +477,24 @@ export class HauntView {
   async load(A: Assets): Promise<void> {
     const S = this.lv.shared,
       many = Math.ceil(5 * (this.L.def.civil ?? 0.8)) > 2,
-      names: CharName[] = many ? ['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker'] : ['man', 'woman', 'worker'],
-      [gh, sh, ...cs] = await Promise.all([
+      // Beim Buswechsel sind bis zu sechs Pendler zusaetzlich unterwegs
+      crowd: CharName[] = this.L.def.night.crowd ? ['man', 'woman', 'miner_npc', 'man', 'worker'] : [],
+      names: CharName[] = [
+        ...(many
+          ? (['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker'] as const)
+          : (['man', 'woman', 'worker', 'man'] as const)),
+        ...crowd,
+      ],
+      [gh, sh, fr, ...cs] = await Promise.all([
         Character.load(A, 'ghost', S, this.q),
         Character.load(A, 'man', S, this.q),
+        Character.load(A, 'misha', S, this.q),
         ...names.map((n) => Character.load(A, n, S, this.q)),
       ]);
     this.ghost = new GhostView(gh, S);
     this.root.add(gh.root);
+    this.friend = new FriendView(fr);
+    this.root.add(fr.root);
     this.shadow = { c: sh, body: shade(sh, S, 0.05, 0), t: 9, dur: 0, x: 0, y: 0, z: 0, dx: 0, dz: 0, ph: 0 };
     sh.root.visible = false;
     this.root.add(sh.root);
@@ -352,14 +503,17 @@ export class HauntView {
       const br = makeBroom(own);
       br.visible = false;
       c.root.add(br);
+      const bag = makeBag(own);
+      bag.visible = false;
+      c.root.add(bag);
       c.root.visible = false;
       this.root.add(c.root);
-      this.slots.push({ c, name: names[i], id: -1, phase: 0, walked: 0, broom: br, tick: i, breath: i * 0.4, acc: 0 });
+      this.slots.push({ bag, c, name: names[i], id: -1, phase: 0, walked: 0, broom: br, tick: i, breath: i * 0.4, acc: 0 });
     });
   }
   /** Figuren, die nicht in den nur gelegentlich erneuerten Mondschatten gehoeren. */
   get actors(): Character[] {
-    return [this.ghost.c, this.shadow.c, ...this.slots.map((s) => s.c)];
+    return [this.ghost.c, this.shadow.c, this.friend.c, ...this.slots.map((s) => s.c)];
   }
   attach(s: GameSession): void {
     this.shadow.t = 9;
@@ -432,7 +586,7 @@ export class HauntView {
       h.c.root.visible = true;
       h.c.root.position.set(h.x, this.L.b.col.ground(h.x, h.z, h.y).y, h.z);
       h.c.root.rotation.y = Math.atan2(h.dx, h.dz);
-      locomotion(h.c.rig, h.ph, 5.4, { lean: 0.2 });
+      locomotion(h.c.rig, h.ph, 5.4, { lean: 0.2, step: 1.5 });
       h.c.rig.apply(dt, 20);
     } else h.c.root.visible = false;
     // Silhouetten verschwinden, sobald man genau hinsieht
@@ -485,14 +639,21 @@ export class HauntView {
     // Kontaktschatten
     let n = 0;
     const put = (x: number, y: number, z: number, sc: number): void => {
-      if (n >= 9) return;
+      if (n >= 18) return;
       this.blobs.setMatrixAt(n++, M.makeScale(sc, 1, sc).setPosition(x, y + 0.02, z));
     };
     if (E.visible) put(E.x, E.y, E.z, 1);
     for (const c of s.civ.list) put(c.x, c.y, c.z, 0.92);
+    put(s.friend.x, s.friend.y, s.friend.z, 0.92);
+    const fd = Math.hypot(s.friend.x - p.x, s.friend.z - p.z);
+    if (fd < 80) {
+      this.friend.update(dt, t, s.friend, s.state === 'complete' ? this.act : null, s.talk?.who === 'friend');
+      this.friend.c.shadows(fd < 13 && this.q.shadow > 512);
+    } else this.friend.c.root.visible = false;
     this.blobs.count = n;
     if (n) this.blobs.instanceMatrix.needsUpdate = true;
   }
+  /** Mischas Handlung im Schlussbild. */ act: Ending['friend'] | null = null;
   private people(dt: number, t: number, s: GameSession, p: THREE.Vector3): void {
     const live = s.civ.list;
     for (const q of this.slots) if (q.id >= 0 && !live.some((c) => c.id === q.id)) this.free(q);
@@ -505,7 +666,8 @@ export class HauntView {
         q.walked = c.walked;
         q.c.tint(c.tint, c.kind === 'clerk');
         q.c.root.scale.setScalar(c.size);
-        q.broom.visible = c.kind === 'janitor' && q.name === 'worker';
+        q.broom.visible = c.kind === 'janitor' && q.name === 'worker' && c.role === 'resident';
+        q.bag.visible = c.bag && !q.broom.visible && q.name !== 'woman';
       }
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       q.acc += dt;
@@ -527,7 +689,8 @@ export class HauntView {
       }
       q.c.shadows(d < 13 && this.q.shadow > 512);
       if (d < 15 && (q.breath -= dt) <= 0) {
-        q.breath = 2.6 + (c.id % 5) * 0.25;
+        // Wer gerannt ist, atmet sichtbar schneller
+        q.breath = c.role === 'commuter' && c.act !== 'bye' ? 0.7 : 2.6 + (c.id % 5) * 0.25;
         const y = c.yaw + c.head;
         for (let i = 0; i < 2; i++)
           this.puffs.emit(
@@ -546,16 +709,17 @@ export class HauntView {
   private free(q: Slot): void {
     q.id = -1;
     q.c.root.visible = false;
-    q.broom.visible = false;
+    q.broom.visible = q.bag.visible = false;
   }
   private pose(q: Slot, c: Civilian, t: number, dt: number): void {
     const r = q.c.rig,
       old = c.kind === 'woman',
       ph = t * 0.8 + c.id * 1.7,
       sw = Math.sin(ph) * 0.02;
-    q.phase += ((c.walked - q.walked) / (c.speed > 2.4 ? 1.35 : old ? 0.62 : 0.8)) * Math.PI;
+    const step = c.speed > 2.4 ? 1.25 : (old ? 0.55 : 0.6) + c.speed * 0.13;
+    q.phase += ((c.walked - q.walked) / (step * c.size)) * Math.PI;
     q.walked = c.walked;
-    locomotion(r, q.phase, c.speed, { stiff: old ? 0.5 : 0.15, lean: c.flee ? 0.16 : old ? 0.12 : 0.04 });
+    locomotion(r, q.phase, c.speed, { stiff: old ? 0.5 : 0.15, lean: c.flee ? 0.16 : old ? 0.12 : 0.04, step, bank: c.lean });
     if (old) r.rot('spine_03', 0.14, 0);
     r.rot('neck_01', 0.05, c.head * 0.4, 0);
     r.rot('head', 0.04, c.head * 0.6, 0);
@@ -569,7 +733,37 @@ export class HauntView {
         r.fingers(e, 0.35);
       }
       const u = (ph * 0.32) % 1;
-      if (c.freeze > 0) {
+      if (c.act === 'point' && c.actT > 0.25) {
+        // Erst der Blick, dann der ausgestreckte Arm
+        const k = smooth(0.25, 0.7, c.actT) * (1 - smooth(2.9, 3.4, c.actT));
+        r.aim('upperarm_r', lerp(-0.17, -0.12, k), lerp(-1, 0.02, k), lerp(0, 1, k));
+        r.aim('lowerarm_r', lerp(-0.04, 0.02, k), lerp(-1, 0.05, k), lerp(0.14, 1, k));
+        r.aim('hand_r', 0, 0.02, 1);
+        r.fingers('r', 0.35);
+        r.rot('spine_01', 0.05 * k, 0);
+      } else if (c.act === 'ask') {
+        // Ausser Atem: die Brust hebt sich, beide Haende offen und sichtbar
+        const b = Math.sin(t * 6.2) * (c.role === 'commuter' ? 1 : 0.25),
+          k = smooth(0.1, 0.6, c.actT);
+        r.rot('spine_01', 0.1 * k + b * 0.02, 0);
+        r.rot('spine_03', -b * 0.05, 0);
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * lerp(0.17, 0.3, k), -1, lerp(0, 0.34, k));
+          r.aim('lowerarm_' + e, s * lerp(0.04, 0.44, k), lerp(-1, -0.1, k) + b * 0.03, lerp(0.14, 0.9, k));
+          r.aim('hand_' + e, s * 0.5, 0.18, 0.85);
+          r.fingers(e, 0.14, 0.8);
+        }
+      } else if (c.act === 'warn') {
+        const k = smooth(0, 0.4, c.actT);
+        r.rot('spine_01', 0.14 * k, 0);
+        r.aim('upperarm_l', 0.1, lerp(-1, -0.5, k), lerp(0, 0.7, k));
+        r.aim('lowerarm_l', -0.25, lerp(-1, 0.72, k), lerp(0.14, 0.5, k));
+        r.aim('hand_l', -0.2, 0.9, 0.2);
+        r.fingers('l', 0.1);
+      } else if (c.freeze > 0 || c.act === 'notice') {
         // Erstarrt: Arme eng, Kopf ruhig
       } else if (c.pose === 'smoke') {
         const up = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) : 0;
@@ -604,11 +798,17 @@ export class HauntView {
       q.broom.position.set(-0.3, 1.0, 0.12);
       q.broom.rotation.set(-0.5, 0, 0.1);
     }
-    r.apply(dt, c.speed > 0.2 ? 14 : 6);
+    r.apply(dt, c.speed > 0.2 ? 14 : c.act !== 'none' ? 9 : 6);
+    if (q.bag.visible) {
+      r.current('middle_01_l', H);
+      q.bag.position.copy(H);
+      q.bag.rotation.x = Math.sin(q.phase) * 0.12 * Math.min(1, c.speed);
+    }
   }
   dispose(): void {
     this.puffs.dispose();
     this.res.forEach((r) => r.dispose());
+    this.friend?.dispose();
     [this.ghost?.c, this.shadow?.c, ...this.slots.map((q) => q.c)].forEach((c) => c?.dispose());
     this.root.clear();
   }

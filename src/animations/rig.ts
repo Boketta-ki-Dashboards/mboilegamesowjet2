@@ -197,32 +197,52 @@ export class Rig {
     this.ops.clear();
   }
 }
-/** Gehen/Laufen: phase in Radiant (PI = ein Schritt), v in m/s. */
+const LEG = 0.87;
+/** Anteil des halben Laufzyklus mit Bodenkontakt: Gehen fast durchgehend, im Sprint mit Flugphase. */
+export const contact = (run: number): number => 0.94 - 0.34 * run;
+/**
+ * Beinstellung ohne Rutschen. phase: 90 Grad = Fuss setzt vorn auf, 270 Grad = hebt hinten ab. Waehrend des Bodenkontakts
+ * wandert der Fuss genau so weit nach hinten, wie der Koerper vorankommt; `step` ist die Strecke je halbem Zyklus.
+ */
+export function legAt(phase: number, step: number, run: number): { x: number; down: boolean } {
+  const cf = contact(run),
+    X = (step * cf) / 2,
+    u = ((((phase - Math.PI / 2) / Math.PI) % 2) + 2) % 2;
+  if (u < 1) return { x: X * (1 - (2 * Math.min(u, cf)) / cf), down: u < cf };
+  const t = u - 1;
+  return { x: X * (-1 + 2 * (t * t * (3 - 2 * t))), down: false };
+}
+/** Gehen/Laufen: phase in Radiant (PI = ein Schritt), v in m/s, step = Laenge eines Schritts in Metern. */
 export function locomotion(
   r: Rig,
   phase: number,
   v: number,
-  o: { lean?: number; arms?: boolean; stiff?: number; crouch?: number } = {},
+  o: { lean?: number; arms?: boolean; stiff?: number; crouch?: number; step?: number; bank?: number } = {},
 ): void {
   const w = Math.min(1, v / 1.2),
     run = Math.min(1, Math.max(0, (v - 2.4) / 1.6)),
-    A0 = (0.42 + run * 0.34) * w,
     K = (0.75 + run * 0.95) * w,
-    c = o.crouch ?? 0;
+    c = o.crouch ?? 0,
+    step = (o.step ?? 0.82 + run * 0.6) * w;
+  let drop = 0;
   for (const [s, e, p] of [
     [1, 'l', phase],
     [-1, 'r', phase + Math.PI],
   ] as const) {
-    const a = A0 * Math.sin(p) + run * 0.12 + c * 0.95,
-      k = 0.06 + run * 0.18 + K * Math.max(0, Math.cos(p - 0.25)) ** 1.3 + c * 1.75,
+    const g = legAt(p, step, run),
+      q = Math.max(-0.8, Math.min(0.8, g.x / LEG)),
+      a = Math.asin(q) + run * 0.07 * w + c * 0.95,
+      k = 0.06 + run * 0.18 * w + K * Math.max(0, Math.cos(p - 0.25)) ** 1.3 + c * 1.75,
       tx = s * 0.075;
+    if (g.down) drop = Math.max(drop, LEG * (1 - Math.sqrt(1 - q * q)));
     r.aim('thigh_' + e, tx, -Math.cos(a), Math.sin(a));
     r.aim('calf_' + e, tx * 0.6, -Math.cos(a - k), Math.sin(a - k));
     const ft = -0.12 + 0.5 * w * Math.max(0, -Math.sin(p)) * Math.max(0, Math.cos(p) + 0.6) + (a - k) * 0.25;
     r.aim('foot_' + e, s * 0.12, -0.42 - ft * 0.7, 0.9 - ft * 0.3);
     if (o.arms !== false) {
       const st = 1 - (o.stiff ?? 0),
-        b = -Math.sin(p) * (0.42 + run * 0.4) * w * st;
+        // Der Arm schwingt dem Bein eine Spur hinterher
+        b = -Math.sin(p - 0.18) * (0.42 + run * 0.4) * w * st;
       r.aim('upperarm_' + e, s * 0.19, -Math.cos(b), Math.sin(b) - 0.04);
       const f = b + 0.16 + run * 1.05 * st;
       r.aim('lowerarm_' + e, s * 0.1, -Math.cos(f), Math.sin(f));
@@ -230,8 +250,10 @@ export function locomotion(
       r.fingers(e, 0.25 + run * 0.5);
     }
   }
-  const tw = Math.sin(phase) * 0.09 * w;
-  r.rot('spine_01', (o.lean ?? 0) + run * 0.12 + c * 0.45, -tw);
-  r.rot('spine_03', run * 0.05, tw * 1.9);
-  r.offset.set(0, -(0.012 + run * 0.03) * w - c * 0.42 + Math.abs(Math.cos(phase)) * (0.03 + run * 0.035) * w, 0);
+  const tw = Math.sin(phase) * 0.09 * w,
+    bk = o.bank ?? 0;
+  // In Kurven dreht erst die Huefte, der Oberkoerper folgt und legt sich leicht hinein
+  r.rot('spine_01', (o.lean ?? 0) + run * 0.12 + c * 0.45, -tw - bk * 0.16, -bk * 0.07 * (0.4 + run));
+  r.rot('spine_03', run * 0.05, tw * 1.9 - bk * 0.1, 0);
+  r.offset.set(0, -(0.008 + run * 0.02) * w - drop * 0.62 - c * 0.42 + run * 0.045 * Math.abs(Math.cos(phase)) * w, 0);
 }

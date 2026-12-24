@@ -120,6 +120,18 @@
   "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
  },
  {
+  "id": "audio.horn_ship",
+  "file": "audio/horn_ship.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 74231,
+  "sha256": "300174e8e567318b",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Schiffshorn, vollstaendig synthetisiert (12)"
+ },
+ {
   "id": "audio.lampbuzz",
   "file": "audio/lampbuzz.mp3",
   "type": "audio/mpeg",
@@ -238,6 +250,30 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Zeitmarken des Klangpakets 0.9.1"
+ },
+ {
+  "id": "audio.sfx3",
+  "file": "audio/sfx3.flac",
+  "type": "audio/flac",
+  "priority": "boot",
+  "bytes": 1589732,
+  "sha256": "75414b415e67eda2",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Klangpaket 0.10.0 mit 15 Klaengen der Stadtregeln (Ventil, Dampf, Glocke, Stempeluhr, Leitung, Tor), vollstaendig synthetisiert (12)"
+ },
+ {
+  "id": "audio.sfx3.meta",
+  "file": "audio/sfx3.json",
+  "type": "application/json",
+  "priority": "boot",
+  "bytes": 387,
+  "sha256": "0bb228d1856a7446",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Zeitmarken des Klangpakets 0.10.0"
  },
  {
   "id": "audio.sir_bell",
@@ -504,6 +540,18 @@
   "note": "Russische Durchsagen, eigener Text, Sprachsynthese espeak-ng (GPL-3.0-Werkzeug; Ausgabe ist frei nutzbar), bearbeitet"
  },
  {
+  "id": "audio.voice.meta",
+  "file": "audio/voice.json",
+  "type": "application/json",
+  "priority": "level",
+  "bytes": 17,
+  "sha256": "bb732a9169ffbf2b",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Verzeichnis der vorhandenen Sprachaufnahmen; ohne Aufnahme zeigt das Spiel nur den Untertitel"
+ },
+ {
   "id": "audio.wh_behind",
   "file": "audio/wh_behind.mp3",
   "type": "audio/mpeg",
@@ -626,6 +674,17 @@
   "priority": "level",
   "bytes": 135840,
   "sha256": "5feaff2cfa12c1f6",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "characters.misha",
+  "file": "characters/misha.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 178112,
+  "sha256": "3901ebf49b93daa1",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
   "license": "CC0-1.0"
@@ -954,8 +1013,8 @@
   "file": "models/props/steel_frame_shelves_01.glb",
   "type": "model/gltf-binary",
   "priority": "level",
-  "bytes": 56348,
-  "sha256": "bdf2a3aff8e5bfa9",
+  "bytes": 57408,
+  "sha256": "577bea51b9e87677",
   "source": "https://polyhaven.com/a/steel_frame_shelves_01",
   "author": "James Ray Cock",
   "license": "CC0-1.0"

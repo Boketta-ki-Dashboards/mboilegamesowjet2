@@ -41,6 +41,12 @@ export class Input {
   private navT = 0;
   private navDir = '';
   private el: HTMLElement;
+  /** Laeuft gerade eine Ansprache? Dann gelten 1 und 2 bzw. das Steuerkreuz als Antworten. */ talking = false;
+  private ans: 0 | 1 | 2 = 0;
+  /** Antwort ueber die Schaltflaechen (Touch oder freier Mauszeiger). */
+  answer(i: 1 | 2): void {
+    this.ans = i;
+  }
   readonly touch = { mx: 0, mz: 0, sprint: false, crouch: false };
   private off: (() => void)[] = [];
   constructor(
@@ -145,6 +151,10 @@ export class Input {
     }
   }
   private press(code: string): void {
+    if (this.talking && /^(Digit|Numpad)[12]$/.test(code)) {
+      this.ans = code.endsWith('1') ? 1 : 2;
+      return;
+    }
     for (const a of Object.keys(this.s.keys) as Action[]) if (this.s.keys[a] === code) this.fire(a);
     if (code === 'ControlLeft' && this.s.keys.crouch !== code) this.edge.add('crouch');
   }
@@ -173,6 +183,7 @@ export class Input {
   release(): void {
     this.down.clear();
     this.edge.clear();
+    this.ans = 0;
     this.lx = this.ly = 0;
     this.touch.mx = this.touch.mz = 0;
     this.touch.sprint = false;
@@ -214,6 +225,7 @@ export class Input {
       this.ly += c(ry) * 2.2 * dt * this.s.padSens * (this.s.invertY ? -1 : 1);
       o.sprint = !!(b[10] || b[5]);
       o.crouch = !!b[1];
+      if (this.talking && (hit(14) || hit(15))) this.ans = hit(14) ? 1 : 2;
       for (const [a, l] of Object.entries(PAD) as [Action, number[]][]) if (l.some(hit)) this.fire(a);
     } else {
       if (hit(0)) this.onNav('ok');
@@ -264,6 +276,8 @@ export class Input {
       f.interact = this.edge.has('interact');
       f.light = this.edge.has('light');
       f.stun = this.edge.has('stun');
+      if (this.ans) f.answer = this.ans;
+      this.ans = 0;
       this.edge.clear();
     }
     return f;
