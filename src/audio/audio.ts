@@ -1,6 +1,6 @@
 import { BASE } from '../render/assets';
 import type { Settings } from '../engine/settings';
-type Bus = 'sfx' | 'music' | 'ambient' | 'voice';
+type Bus = 'sfx' | 'music' | 'ambient' | 'voice' | 'enemy';
 interface LoopH {
   g: GainNode;
   src: AudioBufferSourceNode;
@@ -20,6 +20,12 @@ export interface PlayOpt {
   id?: string;
   limit?: number;
   dry?: boolean;
+  /** Bewegte Quelle: quadratischer Bogen von `at` ueber `via` nach `to` in `dur` Sekunden, mit Dopplereffekt. */
+  move?: { via: P2; to: P2; dur: number; ear: P2 };
+}
+interface P2 {
+  x: number;
+  z: number;
 }
 /** WebAudio-Mixer. Der Kontext startet erst nach einer Nutzergeste; jede Stimme wird nach Ende freigegeben. */
 export class AudioEngine {
@@ -30,8 +36,11 @@ export class AudioEngine {
   private tone!: BiquadFilterNode;
   private rev!: ConvolverNode;
   private revG!: GainNode;
-  private sprite: AudioBuffer | null = null;
-  private index: Record<string, [number, number]> = {};
+  private sprites: AudioBuffer[] = [];
+  private index: Record<string, [number, number, number]> = {};
+  /** Umgebung und Musik; `hush` senkt beide fuer kurze Stille ab. */ private bed!: GainNode;
+  private room!: ConvolverNode;
+  private roomG!: GainNode;
   private meta: { loops: Record<string, { loop: [number, number] }>; voice: Record<string, { text: string; dur: number }> } = {
     loops: {},
     voice: {},
@@ -85,7 +94,12 @@ export class AudioEngine {
       g.connect(this.master);
       return g;
     };
-    this.bus = { sfx: mk(), music: mk(), ambient: mk(), voice: mk() };
+    this.bus = { sfx: mk(), music: mk(), ambient: mk(), voice: mk(), enemy: mk() };
+    this.bed = mk();
+    for (const b of ['music', 'ambient'] as const) {
+      this.bus[b].disconnect();
+      this.bus[b].connect(this.bed);
+    }
     const n = Math.floor(c.sampleRate * 2.2),
       ir = c.createBuffer(2, n, c.sampleRate);
     for (let k = 0; k < 2; k++) {
@@ -110,13 +124,49 @@ export class AudioEngine {
     this.revG.gain.value = 0.9;
     this.rev.connect(this.revG);
     this.revG.connect(this.bus.sfx);
+    // Treppenhaus und Flur: kurzer, heller Hall statt der weiten Strasse
+    const m = Math.floor(c.sampleRate * 0.7),
+      rm = c.createBuffer(2, m, c.sampleRate);
+    for (let k = 0; k < 2; k++) {
+      const d = rm.getChannelData(k);
+      let lp = 0;
+      for (let i = 0; i < m; i++) {
+        const t = i / c.sampleRate;
+        lp += ((Math.random() * 2 - 1) * Math.exp(-t * 9) - lp) * 0.62;
+        d[i] = lp * 1.5 * (i < 120 ? i / 120 : 1);
+      }
+      for (const [q, a] of [
+        [0.013, 0.6],
+        [0.023, 0.5],
+        [0.041, 0.36],
+      ])
+        d[Math.floor((q + k * 0.003) * c.sampleRate)] += a;
+    }
+    this.room = c.createConvolver();
+    this.room.buffer = rm;
+    this.roomG = c.createGain();
+    this.roomG.gain.value = 0;
+    this.room.connect(this.roomG);
+    this.roomG.connect(this.bus.sfx);
     this.apply();
   }
   private async load(): Promise<void> {
     const j = async <T>(u: string): Promise<T> => (await fetch(BASE + 'audio/' + u)).json() as Promise<T>;
     try {
-      [this.index, this.meta] = await Promise.all([j<Record<string, [number, number]>>('sfx.json'), j<typeof this.meta>('audio.json')]);
-      this.sprite = await this.ctx!.decodeAudioData(await (await fetch(BASE + 'audio/sfx.flac')).arrayBuffer());
+      const dec = async (u: string): Promise<AudioBuffer> =>
+          this.ctx!.decodeAudioData(await (await fetch(BASE + 'audio/' + u)).arrayBuffer()),
+        [a, b, m, s0, s1] = await Promise.all([
+          j<Record<string, [number, number]>>('sfx.json'),
+          j<Record<string, [number, number]>>('sfx2.json'),
+          j<typeof this.meta>('audio.json'),
+          dec('sfx.flac'),
+          dec('sfx2.flac'),
+        ]);
+      this.meta = m;
+      this.sprites = [s0, s1];
+      [a, b].forEach((q, i) => {
+        for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
+      });
       this.ready = true;
     } catch (e) {
       console.warn('Audio nicht verfuegbar', e);
@@ -132,6 +182,7 @@ export class AudioEngine {
     this.bus.music.gain.setTargetAtTime(s.music * 0.7 * h, t, 0.05);
     this.bus.ambient.gain.setTargetAtTime(s.ambient * 0.6, t, 0.05);
     this.bus.voice.gain.setTargetAtTime(s.voice * 0.85, t, 0.05);
+    this.bus.enemy.gain.setTargetAtTime(s.enemy * s.sfx * (s.softHorror ? 0.8 : 1), t, 0.05);
     this.comp.threshold.value = s.dynamic ? -14 : -34;
     this.comp.ratio.value = s.dynamic ? 3 : 9;
   }
@@ -176,6 +227,7 @@ export class AudioEngine {
       g.connect(p);
       e = p;
       nodes.push(p);
+      if (o.move) this.drive(src, p, o, dur);
     }
     e.connect(this.bus[o.bus ?? 'sfx']);
     const w = (o.echo ?? 1) * this.echo;
@@ -184,6 +236,7 @@ export class AudioEngine {
       q.gain.value = w;
       e.connect(q);
       q.connect(this.rev);
+      q.connect(this.room);
       nodes.push(q);
     }
     this.active++;
@@ -193,16 +246,43 @@ export class AudioEngine {
       this.active--;
       this.voices.set(key, Math.max(0, (this.voices.get(key) ?? 1) - 1));
     };
-    void dur;
+  }
+  private drive(src: AudioBufferSourceNode, p: PannerNode, o: PlayOpt, dur: number): void {
+    const m = o.move!,
+      a = o.at!,
+      n = 40,
+      T = Math.min(m.dur, dur),
+      X = new Float32Array(n),
+      Z = new Float32Array(n),
+      V = new Float32Array(n),
+      t0 = this.ctx!.currentTime + 0.01;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1),
+        w = 1 - u;
+      X[i] = w * w * a.x + 2 * w * u * m.via.x + u * u * m.to.x;
+      Z[i] = w * w * a.z + 2 * w * u * m.via.z + u * u * m.to.z;
+    }
+    const D = (i: number): number => Math.hypot(X[i] - m.ear.x, Z[i] - m.ear.z);
+    for (let i = 0; i < n; i++) {
+      const v = ((D(Math.min(n - 1, i + 1)) - D(Math.max(0, i - 1))) / (T / (n - 1))) * 0.5;
+      V[i] = (o.rate ?? 1) * Math.min(1.12, Math.max(0.89, 343 / (343 + v * 1.6)));
+    }
+    try {
+      p.positionX.setValueCurveAtTime(X, t0, T);
+      p.positionZ.setValueCurveAtTime(Z, t0, T);
+      src.playbackRate.setValueCurveAtTime(V, t0, T);
+    } catch {
+      /* aelterer Browser: die Quelle bleibt stehen */
+    }
   }
   play(id: string, o: PlayOpt = {}): void {
     const c = this.ctx,
       q = this.index[id];
-    if (!c || !this.sprite || !q || c.state !== 'running') return;
+    if (!c || !q || c.state !== 'running') return;
     const key = o.id ?? id;
     if ((this.voices.get(key) ?? 0) >= (o.limit ?? 4) || this.active > 48) return;
     const s = c.createBufferSource();
-    s.buffer = this.sprite;
+    s.buffer = this.sprites[q[2]];
     s.playbackRate.value = o.rate ?? 1;
     this.out(s, o, q[1], key);
     s.start(0, q[0], q[1]);
@@ -307,6 +387,22 @@ export class AudioEngine {
   /** 0 = offen, 1 = dumpf (Schrank/Capture). */
   muffle(k: number): void {
     if (this.ctx) this.tone.frequency.setTargetAtTime(20000 * Math.pow(0.035, k), this.ctx.currentTime, 0.12);
+  }
+  /** Kurze Stille: Wind und Musik treten zurueck, damit der naechste Laut allein steht. */
+  hush(depth: number, hold: number, back = 1.6): void {
+    if (!this.ctx) return;
+    const g = this.bed.gain,
+      t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(depth, t, 0.12);
+    g.setTargetAtTime(1, t + hold, back);
+  }
+  /** 0 = Strasse, 1 = Treppenhaus. */
+  indoor(k: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.revG.gain.setTargetAtTime(0.9 * (1 - k * 0.8), t, 0.2);
+    this.roomG.gain.setTargetAtTime(k, t, 0.2);
   }
   /** Pause/Fokusverlust: Kontext anhalten, nichts stapelt sich. */
   suspend(v: boolean): void {

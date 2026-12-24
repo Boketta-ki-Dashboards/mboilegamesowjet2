@@ -18,8 +18,10 @@ def check(n, x, loop=False, lo=-46):
 LOOPS = json.load(open(R + 'audio.json'))['loops']
 for f in sorted(glob.glob(R + '*.mp3')):
     n = f.split('/')[-1][:-4]; check(n, load(f), 'loop' in LOOPS.get(n, {}))
-J = json.load(open(R + 'sfx.json')); z = load(R + 'sfx.flac'); L = []
-for k, (a, d) in J.items():
-    x = z[int(a * SR):int((a + d) * SR)]; pk = np.abs(x).max(); L.append((k, db(pk)))
-    if pk < .02 or pk > .9999: bad.append(f'sfx {k}: Spitze {db(pk):.1f} dB')
+L = []
+for S in ('sfx', 'sfx2'):
+    J = json.load(open(R + S + '.json')); z = load(R + S + '.flac')
+    for k, (a, d) in J.items():
+        x = z[int(a * SR):int((a + d) * SR)]; pk = np.abs(x).max(); L.append((k, db(pk)))
+        if pk < .02 or pk > .9999: bad.append(f'{S} {k}: Spitze {db(pk):.1f} dB')
 print(len(L), 'Einzelklaenge, Spitzen von', round(min(p for _, p in L), 1), 'bis', round(max(p for _, p in L), 1), 'dB'); print('\nAuffaellig:', *(bad or ['nichts']), sep='\n  ')

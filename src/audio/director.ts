@@ -4,6 +4,7 @@ import type { BuiltLevel } from '../levels/types';
 import type { Surface } from '../world/collision';
 import type { AudioEngine } from './audio';
 import { clamp } from '../engine/math';
+import type { HorrorEvent } from '../gameplay/horror';
 const STEP: Record<Surface, [string, number]> = {
   snow: ['step_snow_', 12],
   concrete: ['step_stone_', 6],
@@ -59,18 +60,33 @@ export class AudioDirector {
       });
     });
     b.on('enemyStep', (e) => {
-      const los = L.b.col.los(P.x, P.eye, P.z, e.x, e.y + 1.2, e.z),
-        m = e.surface === 'metal';
+      const m = e.surface === 'metal',
+        q = this.src(e.x, e.y + 0.1, e.z);
       A.play(m ? 'step_metal_' + r(6) : e.surface === 'snow' ? 'step_enemy_snow_' + r(5) : 'step_enemy_' + r(5), {
-        at: { x: e.x, y: e.y + 0.1, z: e.z },
+        ...q,
+        bus: 'enemy',
         gain: e.run ? 1.5 : 1.05,
         rate: 0.9 + Math.random() * 0.1,
         ref: e.run ? 3.4 : 2.6,
         roll: 1.15,
-        muffle: los ? 0 : 0.42,
         id: 'estep',
         limit: 4,
       });
+      // Koppelzeug und Mantel: daran erkennt man ihn, bevor man ihn sieht
+      this.gait++;
+      const near = E.dist(P);
+      if (near < 24 && (e.run || this.gait % 3 === 0))
+        A.play('gear_' + r(4), {
+          ...q,
+          bus: 'enemy',
+          gain: e.run ? 0.5 : 0.3,
+          rate: 0.9 + Math.random() * 0.2,
+          ref: 2.2,
+          id: 'gear',
+          limit: 2,
+        });
+      if (near < 12 && this.gait % 2 === 0)
+        A.play('coat_' + r(3), { ...q, bus: 'enemy', gain: e.run ? 0.55 : 0.3, ref: 1.6, roll: 1.6, id: 'coat', limit: 2 });
       if (e.run || E.dist(P) < 14) this.cue({ key: e.run ? 'cue.run' : 'cue.steps', dir: this.dir(e.x, e.z) });
     });
     b.on('collect', () => {
@@ -95,37 +111,225 @@ export class AudioDirector {
       else A.play('locker_open', { gain: 0.6, rate: 1.06 });
     });
     b.on('enemy', (e) => {
-      const at = { x: e.x, y: e.y + 1.5, z: e.z };
+      const q = { ...this.src(e.x, e.y + 1.5, e.z), bus: 'enemy' as const },
+        dir = this.dir(e.x, e.z);
       if (e.e === 'alert') A.play('alert', { gain: 0.95 * A.s.scareVol, limit: 1 });
       else if (e.e === 'handle') {
-        A.play('handle', { at, gain: 1.3 });
-        this.cue({ key: 'cue.handle', dir: this.dir(e.x, e.z) });
-      } else if (e.e === 'rattle') {
-        A.play('handle', { at, gain: 1.2, rate: 0.85 });
-        A.play('breath_enemy_0', { at, gain: 1 });
-        this.cue({ key: 'cue.rattle', dir: this.dir(e.x, e.z) });
+        A.play('handle_slow', { ...q, gain: 1.4 });
+        this.cue({ key: 'cue.handle', dir });
+      } else if (e.e === 'quiet') {
+        // Er steht vor dem Schrank: alles verstummt, bevor der Griff sich bewegt
+        A.hush(0.03, 1.5, 0.8);
+      } else if (e.e === 'rattle' || e.e === 'peek') {
+        A.play('locker_creak', { ...q, gain: 1 });
+        A.play('breath_enemy_0', { ...q, gain: 1 });
+        this.cue({ key: 'cue.rattle', dir });
+      } else if (e.e === 'knife') {
+        A.play('knife_draw', { ...q, gain: 1.2, ref: 5 });
+        this.cue({ key: 'cue.knife', dir });
+      } else if (e.e === 'winded') {
+        this.pant = 4;
+        this.cue({ key: 'cue.winded' });
       } else if (e.e === 'lost') this.cue({ key: 'cue.lost' });
     });
-    b.on('look', (e) => A.play('look_' + Math.floor(Math.random() * 3), { gain: 0.62 * e.k * A.s.scareVol, limit: 1 }));
+    b.on('look', (e) => {
+      const n = { first: 'look_first', turn: 'look_turn', close: 'look_close', again: 'look_again' }[e.kind],
+        alt = e.kind === 'again' && Math.random() < 0.6 ? 'look_' + Math.floor(Math.random() * 3) : n;
+      A.play(alt, { gain: (e.kind === 'close' ? 0.8 : 0.66) * e.k * A.s.scareVol, limit: 1, id: 'look' });
+      if (e.kind !== 'again') A.hush(0.25, 0.5, 0.9);
+    });
+    b.on('say', (e) => {
+      const q = this.src(e.x, e.y, e.z),
+        v = Math.random() < 0.6 ? 0 : 1;
+      if (e.mode === 'shout') A.play(`say_${e.id}_${v}`, { ...q, bus: 'enemy', gain: 1.5, ref: 7, roll: 1, limit: 1, id: 'shout' });
+      else
+        A.play(e.id === 'static' ? 'rad_static_' + Math.floor(Math.random() * 4) : `rad_${e.id}_${v}`, {
+          ...q,
+          bus: 'enemy',
+          gain: 1.15,
+          ref: 4,
+          roll: 1.2,
+          limit: 1,
+          id: 'radio',
+        });
+      if (e.id === 'static') this.cue({ key: 'cue.radio', dir: this.dir(e.x, e.z) });
+    });
+    b.on('siren', (e) => {
+      const far = { far: 26, near: 17, pass: 17, plant: 30, bell: 15, final: 22 }[e.kind];
+      // Fern und nah gibt es je zwei Aufnahmen, damit sich keine Sirene einpraegt
+      const old = (e.kind === 'far' || e.kind === 'near') && Math.random() < 0.5;
+      void A.clip((old ? 'siren_' : 'sir_') + e.kind, {
+        bus: 'sfx',
+        at: { x: e.x0, y: 7, z: e.z0 },
+        move: { via: { x: e.cx, z: e.cz }, to: { x: e.x1, z: e.z1 }, dur: e.dur, ear: { x: P.x, z: P.z } },
+        gain: e.gain * (P.zone > 0 ? 0.75 : 1.15),
+        ref: far,
+        roll: 1.1,
+        max: 200,
+        muffle: P.zone > 0 ? 0.5 : e.kind === 'near' || e.kind === 'final' ? 0.08 : 0.2,
+        echo: 1.4,
+      });
+      const key = {
+        far: 'cue.siren',
+        near: 'cue.sirenNear',
+        pass: 'cue.sirenPass',
+        plant: 'cue.plant',
+        bell: 'cue.bell',
+        final: 'cue.final',
+      }[e.kind];
+      this.cue({ key, dir: this.dir(e.x0, e.z0) });
+    });
+    b.on('ghost', (e) => {
+      const at = { x: e.x, y: e.y + 1.9, z: e.z },
+        v = A.s.scareVol * (A.s.softHorror ? 0.55 : 1);
+      if (e.e === 'appear') A.play('gh_appear', { bus: 'enemy', at, gain: 0.8, ref: 6, roll: 1.1, limit: 1 });
+      else if (e.e === 'notice') {
+        A.hush(0.02, 2.6, 1.4);
+        A.play('gh_notice', { bus: 'enemy', gain: 0.85 * v, limit: 1, dry: true });
+        this.cue({ key: 'cue.hush', dir: this.dir(e.x, e.z) });
+      } else if (e.e === 'rush') A.play('gh_rush', { bus: 'enemy', at, gain: 1.3 * v, ref: 7, limit: 1 });
+      else if (e.e === 'hit') {
+        A.play('gh_hit', { bus: 'enemy', gain: 1.1 * v, limit: 1, id: 'jumpscare', dry: true });
+        A.hush(0.05, 5.4, 1.6);
+        this.shaken = 6;
+        this.heartT = 0.9;
+        this.breathT = 1.3;
+      } else if (e.e === 'escaped') {
+        A.play('gh_gone', { bus: 'enemy', at, gain: 1, ref: 6, limit: 1 });
+        A.hush(1, 0, 0.5);
+      }
+    });
+    b.on('horror', (e) => this.horror(e));
     b.on('capture', (e) => {
       A.stopLoops([], 0.08);
-      if (e.kind === 'locker') A.play('locker_rip', { gain: 1 });
+      A.hush(1, 0, 0.05);
+      const g = 1.15 * A.s.scareVol * (A.s.softHorror ? 0.5 : 1);
+      if (e.variant === 'locker') A.play('locker_rip', { gain: 1 });
+      if (e.variant === 'behind') A.play('shoulder', { gain: 1, dry: true });
       A.play('grab', { gain: 1 });
-      A.play('jumpscare', { gain: 1.15 * A.s.scareVol * (A.s.softHorror ? 0.5 : 1), limit: 1, id: 'jumpscare', dry: true });
+      A.play(e.variant === 'behind' ? 'scare_behind' : e.variant === 'stairs' ? 'scare_stairs' : 'jumpscare', {
+        gain: g,
+        limit: 1,
+        id: 'jumpscare',
+        dry: true,
+        bus: 'enemy',
+      });
       A.muffle(0);
     });
     b.on('fx', ({ fx, x, y, z }) => {
       if (fx.type === 'sound') {
-        const long = ['siren_far', 'siren_near', 'gramophone'].includes(fx.id) || fx.id.startsWith('wh_'),
+        const long = fx.id === 'gramophone' || fx.id.startsWith('wh_'),
           at = fx.where === 'none' ? undefined : { x, y, z };
         const o = { at, gain: (fx.gain ?? 1) * (fx.where === 'far' ? 2.4 : 1), ref: fx.where === 'far' ? 12 : 3, roll: 0.9 };
         if (long) void A.clip(fx.id, { ...o, bus: fx.id === 'gramophone' ? 'music' : 'sfx' });
         else A.play(fx.id, o);
-        if (fx.id.startsWith('siren')) this.cue({ key: 'cue.siren', dir: this.dir(x, z) });
         if (fx.id.startsWith('wh_')) this.cue({ key: 'cue.whisper', dir: this.dir(x, z) });
       } else if (fx.type === 'voice') void A.clip('vo_' + fx.id, { gain: 0.9 });
     });
   }
+  /** Ort plus Verdeckung: hinter Mauern dumpf, zwischen Strasse und Gebaeude noch dumpfer. */
+  private src(x: number, y: number, z: number): { at: { x: number; y: number; z: number }; muffle: number } {
+    const P = this.s.player,
+      c = this.L.b.col;
+    let m = c.los(P.x, P.eye, P.z, x, y + 0.6, z) ? 0 : 0.4;
+    if (m && P.zone > 0) m += 0.14;
+    if (Math.abs(y - P.eye) > 3.2) m += 0.12;
+    return { at: { x, y, z }, muffle: m };
+  }
+  /** Ereignisse der Regie, soweit sie klingen. */
+  private horror(e: HorrorEvent): void {
+    const A = this.A,
+      s = this.s,
+      q = this.src(e.x, e.y, e.z),
+      dir = this.dir(e.x, e.z),
+      seq = (n: number, gap: number, f: (i: number) => void): void => {
+        for (let i = 0; i < n; i++) this.later.push({ t: i * gap * (0.94 + Math.random() * 0.12), f: () => f(i) });
+      };
+    switch (e.id) {
+      case 'lampPass':
+        A.play('lamp_die', { ...q, gain: 1.5, ref: 5 });
+        break;
+      case 'windowOff':
+      case 'windowOn':
+        A.play('lamp_off', { ...q, gain: 0.7, ref: 6 });
+        break;
+      case 'swing':
+        seq(5, 1.9, (i) => A.play('swing_' + (i % 3), { ...q, gain: 1 - i * 0.12, ref: 6 }));
+        this.cue({ key: 'cue.swing', dir });
+        break;
+      case 'lockerCreak':
+        A.play('locker_creak', { ...q, gain: 1.1, ref: 2.6 });
+        this.cue({ key: 'cue.creak', dir });
+        break;
+      case 'stepsBehind':
+        // Schritte, die genau dann aufhoeren, wenn man sich umdreht
+        seq(6, 0.62, (i) => {
+          const p = s.player,
+            d = 6.2 - i * 0.55;
+          A.play('step_enemy_snow_' + (i % 5), {
+            at: { x: p.x + Math.sin(p.yaw) * d, y: p.y + 0.1, z: p.z + Math.cos(p.yaw) * d },
+            gain: 0.7,
+            ref: 3,
+            id: 'false',
+            limit: 3,
+          });
+        });
+        this.cue({ key: 'cue.steps', dir: Math.PI });
+        break;
+      case 'stepsAbove':
+        seq(7, 0.58, (i) =>
+          A.play('step_enemy_' + (i % 5), {
+            at: { x: e.x + i * 0.45, y: e.y, z: e.z },
+            muffle: 0.6,
+            gain: 1.6,
+            ref: 3.4,
+            id: 'above',
+            limit: 3,
+          }),
+        );
+        this.cue({ key: 'cue.above' });
+        break;
+      case 'phone':
+        seq(4, 2.9, () => A.play('phone', { ...q, gain: 1.1, ref: 5 }));
+        this.cue({ key: 'cue.phone', dir });
+        break;
+      case 'radio':
+        A.play('radio_hiss', { ...q, gain: 1, ref: 3 });
+        this.cue({ key: 'cue.radio', dir });
+        break;
+      case 'speaker':
+        A.play('speaker', { ...q, gain: 1.2, ref: 14, echo: 1.6 });
+        this.cue({ key: 'cue.speaker', dir });
+        break;
+      case 'car':
+        A.play('car', { ...q, muffle: Math.max(q.muffle, 0.25), gain: 1.4, ref: 14 });
+        this.cue({ key: 'cue.car', dir });
+        break;
+      case 'doorSlam':
+        A.play('door_slam', { ...q, gain: 1.2, ref: 6 });
+        this.cue({ key: 'cue.slam', dir });
+        break;
+      case 'whistle':
+        A.play('whistle', { ...q, gain: 1.1, ref: 12 });
+        this.cue({ key: 'cue.whistle', dir });
+        break;
+      case 'knock':
+        A.play('knock', { ...q, gain: 0.9, ref: 3 });
+        this.cue({ key: 'cue.knock', dir });
+        break;
+      case 'shadowRun':
+        seq(4, 0.28, (i) => A.play('step_snow_' + i * 2, { ...q, gain: 0.8, ref: 8, id: 'false', limit: 3 }));
+        break;
+      default:
+        break;
+    }
+  }
+  private later: { t: number; f: () => void }[] = [];
+  private gait = 0;
+  private pant = 0;
+  private shaken = 0;
+  private steamT = 2;
+  private lastState = '';
   private dir(x: number, z: number): number {
     const p = this.s.player;
     return Math.atan2(-(x - p.x), -(z - p.z)) - p.yaw;
@@ -144,6 +348,10 @@ export class AudioDirector {
       d = E.visible ? E.dist(p) : 99,
       chase = E.state === 'CHASE' || E.state === 'LOCKER_INVESTIGATE';
     A.echo = inside ? 0.42 : this.echoBase;
+    A.indoor(inside ? 1 : 0);
+    for (const q of this.later) q.t -= dt;
+    for (const q of this.later) if (q.t <= 0) q.f();
+    this.later = this.later.filter((q) => q.t > 0);
     A.muffle(hid ? 0.42 : 0);
     const wind = s.stage >= 6 ? 1.25 : 1;
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
@@ -152,16 +360,21 @@ export class AudioDirector {
     A.loop('mus_tension', chase ? 0.12 : 0.16 + s.stage * 0.035, 'music', 2.5);
     A.loop('mus_dread', !chase && s.stage >= 4 && d < 30 ? clamp(0.6 - d / 60, 0.1, 0.5) : 0, 'music', 1.6);
     A.loop('mus_chase', chase ? clamp(1.05 - d / 40, 0.5, 0.95) : 0, 'music', chase ? 0.25 : 1.4);
-    if (s.threat > 0.34 || s.light.cooldown > 3) {
+    this.shaken = Math.max(0, this.shaken - dt);
+    if (s.threat > 0.34 || s.light.cooldown > 3 || this.shaken > 0 || s.stage >= 8) {
       this.heartT -= dt;
       if (this.heartT <= 0) {
-        this.heartT = 1.05 - clamp(s.threat, 0, 1) * 0.55;
-        A.play('heart', { gain: 0.35 + s.threat * 0.55, limit: 2, dry: true });
+        const k = Math.max(clamp(s.threat, 0, 1), this.shaken / 7);
+        this.heartT = 1.05 - k * 0.55;
+        A.play('heart', { gain: (s.threat > 0.34 || this.shaken > 0 ? 0.35 : 0.16) + k * 0.55, limit: 2, dry: true });
       }
     }
     this.breathT -= dt;
     if (this.breathT <= 0) {
-      if (p.sprinting || p.stamina < 0.45) {
+      if (this.shaken > 0) {
+        A.play('shaken_' + Math.floor(Math.random() * 2), { gain: 0.42, limit: 1, dry: true });
+        this.breathT = 1.75;
+      } else if (p.sprinting || p.stamina < 0.45) {
         A.play('breath_run_' + Math.floor(Math.random() * 3), { gain: 0.2 + (1 - p.stamina) * 0.35, limit: 1, dry: true });
         this.breathT = 1.15;
       } else if (hid) {
@@ -172,9 +385,28 @@ export class AudioDirector {
     if (E.visible && d < 11 && E.state !== 'STUNNED') {
       this.enemyBreath -= dt;
       if (this.enemyBreath <= 0) {
-        this.enemyBreath = 3.1;
-        A.play('breath_enemy_' + Math.floor(Math.random() * 2), { at: { x: E.x, y: E.y + 1.6, z: E.z }, gain: 1.1, ref: 1.6, roll: 1.8 });
+        const run = E.speed > 2.8 || this.pant > 0;
+        this.enemyBreath = run ? 1.2 : 3.1;
+        A.play(run ? 'mil_pant_' + Math.floor(Math.random() * 3) : 'breath_enemy_' + Math.floor(Math.random() * 2), {
+          ...this.src(E.x, E.y + 1.6, E.z),
+          bus: 'enemy',
+          gain: run ? 1.25 : 1.1,
+          ref: 1.8,
+          roll: 1.7,
+        });
       }
+    }
+    this.pant = Math.max(0, this.pant - dt);
+    if (E.state !== this.lastState) {
+      if (E.state === 'STUNNED') A.play('mil_stun', { ...this.src(E.x, E.y + 1.5, E.z), bus: 'enemy', gain: 1.4, ref: 3 });
+      this.lastState = E.state;
+    }
+    // Undichte Fernwaermeleitungen zischen in der Naehe
+    this.steamT -= dt;
+    if (this.steamT <= 0) {
+      this.steamT = 2.6;
+      const v = this.L.b.spots.find((q) => q.kind === 'steam' && Math.hypot(q.x - p.x, q.z - p.z) < 14);
+      if (v) A.play('steam', { ...this.src(v.x, v.y, v.z), bus: 'ambient', gain: 0.9, ref: 2.4, limit: 2 });
     }
     this.farT -= dt;
     if (this.farT <= 0) {
@@ -206,7 +438,7 @@ export class AudioDirector {
         this.whisperT = 50 + Math.random() * 45;
         const w = ['wh_nine', 'wh_behind', 'wh_home', 'wh_docs', 'wh_stop'][Math.floor(Math.random() * 5)],
           a = p.yaw + (Math.random() - 0.5);
-        void A.clip(w, { bus: 'sfx', at: { x: p.x + Math.sin(a) * 3, y: p.eye, z: p.z + Math.cos(a) * 3 }, gain: 0.7, ref: 1.5 });
+        void A.clip(w, { bus: 'enemy', at: { x: p.x + Math.sin(a) * 3, y: p.eye, z: p.z + Math.cos(a) * 3 }, gain: 0.7, ref: 1.5 });
       }
     }
     if (this.L.def.mechanic === 'lightcycle') {
@@ -227,6 +459,9 @@ export class AudioDirector {
     void GS;
   }
   dispose(): void {
+    this.later = [];
+    this.A.hush(1, 0, 0.1);
+    this.A.indoor(0);
     this.A.stopLoops([], 0.4);
     this.A.muffle(0);
   }
