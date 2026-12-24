@@ -38,7 +38,7 @@ Bilder: `docs/evidence/100-*.jpg`. Vorher und nachher aus derselben Kamera: `100
 | Prüfung | Umfang |
 | --- | --- |
 | Unit-Tests | 229 Tests |
-| Browser-Tests (Chromium) | 28 Tests, darunter die ganze Kampagne |
+| Browser-Tests (Chromium) | 29 Tests, darunter die ganze Kampagne |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
 | Asset-Prüfung | 252 Dateien mit Lizenz, 31,3 MB, neu mit Prüfung des Maßstabs |
 | Tonprüfung | 163 Einzelklänge und alle Schleifen ohne Auffälligkeit |

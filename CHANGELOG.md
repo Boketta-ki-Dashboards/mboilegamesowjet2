@@ -12,6 +12,7 @@ Grundlage: 0.9.1, Commit `a8b1c81`.
 - **Unlesbare Losungen.** Fünf Plakate hatten helle Schrift auf hellem oder dunkle auf dunklem Grund.
 - **Sehen und Greifen durch Decken.** Böden blockieren jetzt die Sicht. Kein Zugriff mehr durch ein Podest.
 - **Umsehen ohne Maussperre.** Verweigert der Browser die Maussperre, lenkt jetzt der freie Zeiger den Blick.
+- **Vorspann überspringen.** Bei gesperrter Maus verschluckte der Browser das erste Esc, der Vorspann lief weiter. Jetzt genügt ein Tastendruck.
 - **Rutschende Füße.** Schrittlänge und Schrittgeräusch folgen dem wirklich zurückgelegten Weg.
 
 ### Neu

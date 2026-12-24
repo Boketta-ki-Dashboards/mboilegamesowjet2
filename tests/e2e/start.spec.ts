@@ -31,6 +31,34 @@ test('Start: Splash, Menue, neue Kampagne, Warnung, Intro ueberspringen, Karte, 
   await expect(hud).not.toHaveClass(/off/);
 });
 
+test('Vorspann: ein einziges Esc genuegt, auch wenn der Browser damit nur die Maus freigibt', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Gesperrte Maus nachbilden: Esc erreicht die Seite dann nicht als Taste, sondern nur als Ende der Sperre
+    let on: Element | null = null;
+    Object.defineProperty(document, 'pointerLockElement', { get: () => on });
+    const tell = (): boolean => document.dispatchEvent(new Event('pointerlockchange'));
+    Element.prototype.requestPointerLock = () => {
+      on = document.querySelector('#view');
+      tell();
+      return Promise.resolve();
+    };
+    document.exitPointerLock = () => {
+      on = null;
+      tell();
+    };
+  });
+  await page.goto('');
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'Neue Kampagne' }).click();
+  await page.locator('.choice').first().click();
+  await page.locator('.narrow .btn.main').click();
+  await expect(page.locator('.obj b')).toHaveText('Workuta', { timeout: 60_000 });
+  await expect(page.locator('.hud')).toHaveClass(/off/);
+  await page.evaluate(() => document.exitPointerLock());
+  // Der ganze Vorspann dauert hier ohne Grafikkarte weit laenger als diese Frist
+  await expect(page.locator('.hud')).not.toHaveClass(/off/, { timeout: 5_000 });
+});
+
 test('Einstellungen bleiben nach dem Neuladen erhalten, Sprache wechselt sofort', async ({ page }) => {
   await page.goto('?test=1');
   await expect(page.locator('.menu')).toBeVisible();

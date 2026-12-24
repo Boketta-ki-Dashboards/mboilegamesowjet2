@@ -129,6 +129,7 @@ export class Input {
     this.off.push(() => document.removeEventListener('visibilitychange', vis));
     const pl = (): void => {
       if (this.locked) this.free = false;
+      else this.unlockedAt = performance.now();
       this.onLock(this.locked);
       if (!this.locked) this.release();
     };
@@ -186,8 +187,17 @@ export class Input {
   free = false;
   onFree: () => void = () => {};
   private mx = 0.5;
+  private unlockedAt = -1e9;
   private noLock(): void {
     if (this.locked || this.free) return;
+    // Direkt nach Esc lehnt Chrome jede neue Sperre gut eine Sekunde lang ab. Das ist kein Verbot: spaeter noch einmal fragen
+    if (performance.now() - this.unlockedAt < 2000) {
+      this.unlockedAt = -1e9;
+      setTimeout(() => {
+        if (this.game && !this.locked && !document.hidden) this.lock();
+      }, 1500);
+      return;
+    }
     this.free = true;
     this.onFree();
   }

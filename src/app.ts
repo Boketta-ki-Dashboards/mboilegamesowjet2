@@ -113,6 +113,8 @@ export class App {
       } else if (this.state === 'PLAYING' && a === 'inventory') this.inventory();
     };
     this.input.onLock = (v) => {
+      // Bei gesperrter Maus verschluckt der Browser das erste Esc und gibt nur die Maus frei. Im Vorspann heisst das: ueberspringen
+      if (!v && this.state === 'INTRO' && this.input.device === 'kb') this.introT = INTRO_TIME;
       if (!v && this.state === 'PLAYING' && this.input.device === 'kb' && !this.test) this.pause();
     };
     this.input.onFree = () => this.hud?.note(t('hint.freeMouse'), 14);
