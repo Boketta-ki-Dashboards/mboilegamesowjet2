@@ -44,7 +44,6 @@ export const level: LevelDef = {
   slug: '01-vorkuta',
   seed: 19760101,
   date: '14. XII. 1976 · 23:12',
-  mechanic: 'none',
   city: { de: 'Workuta', en: 'Vorkuta', ru: 'Воркута' },
   title: { de: 'Die verstummte Schicht', en: 'The Silent Shift', ru: 'Смолкшая смена' },
   mechanicText: {
@@ -255,7 +254,7 @@ export const level: LevelDef = {
     b.mapRect('building', wl, 0, 0, 9, 0.6);
     const le = b.frame(15, -33);
     b.flatten(le, 0, 0, 7, 7, 2);
-    monument(b, le, 'lenin', { h: 2.8, s: 1.9, text: 'ЛЕНИН' });
+    monument(b, le, 'lenin', { h: 2.8, s: 2.25, text: 'ЛЕНИН' });
     const mi = b.frame(20, -10, 0.2);
     b.flatten(mi, 0, 0, 7, 7, 2);
     monument(b, mi, 'miner', { h: 1.4, s: 1.7, ped: 1, text: 'ШАХТЁРУ' });

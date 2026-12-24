@@ -96,7 +96,6 @@ export const level: LevelDef = {
   slug: '10-moscow',
   seed: 19761010,
   date: '14. XII. 1977 · 23:12',
-  mechanic: 'finale',
   city: { de: 'Moskau', en: 'Moscow', ru: 'Москва' },
   title: { de: 'Der letzte Anschlag', en: 'The Last Notice', ru: 'Последнее объявление' },
   mechanicText: {
@@ -633,7 +632,10 @@ export const level: LevelDef = {
     b.flatten(co, 0, 0, 5, 3, 1);
     b.box(co, 'brickR', 0, 1.6, -0.6, 4, 3.2, 0.4, { tint: [0.5, 0.4, 0.36] });
     b.solid(co, 0, -0.6, 4, 0.4, 0, 3.2);
-    coats(b, co, 0, 0.1, -0.38, 0, 1);
+    coats(b, co, 0, 0.1, -0.3, 0, 1);
+    // Die Lampe haengt an einem Ausleger auf der Mauer
+    b.box(co, 'metal', 0, 3.5, -0.6, 0.07, 0.62, 0.07, { tint: [0.2, 0.2, 0.2] });
+    b.box(co, 'metal', 0, 3.78, -0.3, 0.05, 0.05, 0.66, { tint: [0.2, 0.2, 0.2] });
     b.lamp(co, 0, 3.4, 1, [1, 0.74, 0.42], 20, 14, { group: 'exit', kind: 'street' });
     b.lathe(
       co,
@@ -641,9 +643,9 @@ export const level: LevelDef = {
       0,
       0.4,
       [
-        [0.001, 3.3],
-        [0.12, 3.4],
-        [0.05, 3.6],
+        [0.001, 3.42],
+        [0.09, 3.52],
+        [0.04, 3.74],
       ],
       10,
       [1, 0.74, 0.42],

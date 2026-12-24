@@ -59,7 +59,8 @@ export function markers(s: GameSession, P: MapProjection): Marker[] {
     const f = s.friend;
     r.push({ kind: 'friend', id: 'friend', x: P.x(f.x), y: P.y(f.z), wx: f.x, z: f.z, level: f.y });
   }
-  if (s.exitOpen) {
+  // Mit dem neunten Plakat steht der Ausgang sofort auf der Karte, kein leerer Zwischenzustand
+  if (s.exitOpen || s.collected.size >= 9) {
     const e = s.level.b.exit;
     r.push({ kind: 'exit', id: 'exit', x: P.x(e.x), y: P.y(e.z), wx: e.x, z: e.z, level: e.y });
   }

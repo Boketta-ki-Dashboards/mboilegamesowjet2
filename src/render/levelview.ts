@@ -388,12 +388,18 @@ export class LevelView {
         g.setIndex(idx);
         const m = p.emissive
           ? new THREE.MeshBasicMaterial({ map: p.tex, alphaTest: 0.35 })
-          : new THREE.MeshStandardMaterial({ map: p.tex, roughness: 0.85, alphaTest: p.opaque ? 0 : 0.4 });
+          : new THREE.MeshStandardMaterial({
+              map: p.tex,
+              roughness: 0.85,
+              alphaTest: p.opaque || p.soft ? 0 : 0.4,
+              transparent: p.soft,
+              depthWrite: !p.soft,
+            });
         if (p.emissive) (m as THREE.MeshBasicMaterial).color.setScalar(1.5);
         else {
           const sm = m as THREE.MeshStandardMaterial;
           sm.emissiveMap = p.tex;
-          sm.emissive.setScalar(z > 0 ? 0.055 : 0.02);
+          sm.emissive.setScalar(p.soft ? 0 : z > 0 ? 0.055 : 0.02);
         }
         this.own(m);
         patch(m, this.shared, { snow: 0, indoor: z > 0, fogK: p.emissive ? 0.5 : 1 });

@@ -259,32 +259,49 @@ export function stairsVis(
     const e = dz > 0 ? a : a;
     if (dz > 0) b.quad(f, mat, [x1, top - dh, e], [x0, top - dh, e], [x0, top, e], [x1, top, e], { tint: [0.5, 0.5, 0.48] });
     else b.quad(f, mat, [x0, top - dh, e], [x1, top - dh, e], [x1, top, e], [x0, top, e], { tint: [0.5, 0.5, 0.48] });
-    b.box(f, 'concrete', x0 - 0.02 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] });
-    b.box(f, 'concrete', x1 + 0.01, top - 0.12, (a + c) / 2, 0.03, 0.26, Math.abs(dz), { tint: [0.6, 0.6, 0.58] });
+    // Wangen: geschlossene Seitenflaeche von der Laufplatte bis zur Trittkante, nichts ragt durch die Wand
+    const low = (z: number): number => (under ? h0 + ((z - z0) / (z1 - z0)) * (h1 - h0) - 0.17 : Math.min(h0, h1) - 0.2),
+      side = { tint: [0.62, 0.62, 0.6] as RGB };
+    b.quad(f, 'concrete', [x1, low(hi), hi], [x1, low(lo), lo], [x1, top, lo], [x1, top, hi], side);
+    b.quad(f, 'concrete', [x0, low(lo), lo], [x0, low(hi), hi], [x0, top, hi], [x0, top, lo], side);
+    // Abgetretene Kante faengt das Streiflicht
+    if (under)
+      b.box(f, 'enamel', cx, top - 0.011, a + Math.sign(dz) * 0.012, w - 0.02, 0.026, 0.032, { tint: [0.66, 0.6, 0.5], skip: 'lr' });
   }
   if (under) {
     const s: P3[] =
       dz > 0
         ? [
-            [x0, h0 - 0.16, z0],
-            [x1, h0 - 0.16, z0],
-            [x1, h1 - 0.16, z1],
-            [x0, h1 - 0.16, z1],
+            [x0, h0 - 0.17, z0],
+            [x1, h0 - 0.17, z0],
+            [x1, h1 - 0.17, z1],
+            [x0, h1 - 0.17, z1],
           ]
         : [
-            [x0, h1 - 0.16, z1],
-            [x1, h1 - 0.16, z1],
-            [x1, h0 - 0.16, z0],
-            [x0, h0 - 0.16, z0],
+            [x0, h1 - 0.17, z1],
+            [x1, h1 - 0.17, z1],
+            [x1, h0 - 0.17, z0],
+            [x0, h0 - 0.17, z0],
           ];
-    b.quad(f, 'plaster2', s[0], s[1], s[2], s[3], { tint: [0.6, 0.6, 0.58] });
+    // Geweisste Untersicht: im dunklen Treppenhaus als Lauf erkennbar, nicht als schwebende Platte
+    b.quad(f, 'plaster2', s[0], s[1], s[2], s[3], { tint: [0.84, 0.84, 0.8] });
   }
-  void cx;
-  void w;
 }
 export function railing(b: WorldBuilder, f: Frame, pts: P3[], h = 0.92, step = 0.16, wood = true): void {
   const top = pts.map((p) => [p[0], p[1] + h, p[2]] as P3);
   b.tube(f, wood ? 'woodD' : 'metal', top, wood ? 0.032 : 0.022, 6, wood ? [0.7, 0.42, 0.3] : [0.35, 0.37, 0.38]);
+  // Blanke Stellen, wo seit Jahren Haende greifen
+  if (wood)
+    for (let i = 0; i < top.length - 1; i++) {
+      const [a, c] = [top[i], top[i + 1]],
+        at = (t: number): P3 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+      for (const [p, q] of [
+        [0.05, 0.2],
+        [0.46, 0.55],
+        [0.8, 0.93],
+      ])
+        b.tube(f, 'woodD', [at(p), at(q)], 0.0335, 6, [1.5, 1.2, 0.92]);
+    }
   b.tube(
     f,
     'flat',
@@ -379,12 +396,12 @@ export function notice(
   b.box(g, 'woodD', 0, 0, 0.02, w + 0.1, h + 0.1, 0.04, { tint: [0.55, 0.4, 0.3], skip: 'k' });
   b.sign(g, title, 'board', 0, 0, 0.044, w, h);
 }
-export function innerWindow(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, w = 1.4, h = 1.5): void {
+export function innerWindow(b: WorldBuilder, f: Frame, x: number, y: number, z: number, ry: number, w = 1.4, h = 1.5, sill = true): void {
   const g = f.sub(x, y, z, ry);
   b.box(g, 'winDark', 0, 0, 0.01, w, h, 0.02, { tint: [0.6, 0.7, 0.9], skip: 'kltrb' });
   for (const q of [-1, 0, 1]) b.box(g, 'enamel', (q * w) / 2, 0, 0.035, 0.07, h + 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' });
   for (const q of [-1, 0.45, 1]) b.box(g, 'enamel', 0, (q * h) / 2, 0.035, w, 0.07, 0.05, { tint: [0.6, 0.6, 0.57], skip: 'k' });
-  b.box(g, 'enamel', 0, -h / 2 - 0.05, 0.1, w + 0.2, 0.05, 0.2, { tint: [0.62, 0.62, 0.6] });
+  if (sill) b.box(g, 'enamel', 0, -h / 2 - 0.05, 0.1, w + 0.2, 0.05, 0.2, { tint: [0.62, 0.62, 0.6] });
 }
 
 /**
@@ -494,13 +511,37 @@ export function stairwell(
       [-0.04, L2, z(4.6)],
       [W, L2, z(4.6)],
     ]);
+    // Pfosten an jedem Knick, damit der Handlauf sichtbar an einer Stufe endet und nicht im Boden verschwindet
+    for (const [x, y, s] of [
+      [-0.04, y0, 2.6],
+      [-0.04, L1, 4.6],
+      [0.04, L1, 4.6],
+      [0.04, H, 2.0],
+      [-0.04, H, 2.0],
+      [-0.04, L2, 4.6],
+    ] as const) {
+      b.box(f, 'metal', x, y + 0.49, z(s), 0.05, 0.98, 0.05, { tint: [0.2, 0.21, 0.22] });
+      b.box(f, 'metal', x, y + 0.012, z(s), 0.11, 0.024, 0.11, { tint: [0.3, 0.31, 0.31] });
+    }
     b.solid(f, 0, z(3.6), 0.07, 2.0, 0, 1.9, { see: true });
     b.solid(f, 0, z(3.3), 0.07, 2.6, 1.6, 4.9, { see: true });
     b.solid(f, W / 2, z(4.6), W, 0.07, L2 - 0.1, L2 + 0.95, { see: true });
     mailboxes(b, f, -W + 0.0, 1.35, z(1.15), Math.PI / 2);
     radiator(b, f, W, y0, z(1.7), -Math.PI / 2);
-    innerWindow(b, f, 0, H + 1.35, IN + 0.0, Math.PI, 1.5, 1.6);
-    radiator(b, f, 0, H, IN, Math.PI, 8);
+    // Zwischenfenster neben dem oberen Lauf, mit Laibung, Sturz und Fensterbank
+    const wx = 0.78,
+      wy = H + 1.42,
+      ww = 1.34,
+      wh = 1.5,
+      dep = 0.17,
+      reveal: RGB = [0.92, 0.91, 0.86];
+    for (const s of [-1, 1])
+      b.box(f, 'plaster2', wx + s * (ww / 2 + 0.05), wy, IN - dep / 2, 0.1, wh + 0.2, dep, { tint: reveal, skip: 'f' });
+    b.box(f, 'plaster2', wx, wy + wh / 2 + 0.05, IN - dep / 2, ww, 0.1, dep, { tint: reveal, skip: 'f' });
+    b.box(f, 'enamel', wx, wy - wh / 2 - 0.03, IN - 0.17, ww + 0.26, 0.05, 0.34, { tint: [0.74, 0.73, 0.68] });
+    innerWindow(b, f, wx, wy, IN - 0.005, Math.PI, ww, wh, false);
+    b.sign(f, 'run', 'grime', wx, wy - wh / 2 - 0.36, IN - 0.004, ww, 0.6, Math.PI);
+    radiator(b, f, wx, H, IN, Math.PI, 8);
     for (const [y, k] of [
       [L1, 0],
       [L2, 3],
@@ -508,12 +549,16 @@ export function stairwell(
       flatDoor(b, f, -0.75, y, B, 0, String(no + k));
       flatDoor(b, f, 0.75, y, B, 0, String(no + k + 1), [0.14, 0.18, 0.14]);
       flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]);
-      b.box(f, 'enamel', -W + 0.1, y + 1.5, z(5.1), 0.2, 0.55, 0.42, { tint: [0.35, 0.37, 0.36] });
-      // Zaehlerkasten: Tuerblatt, Sichtfenster, Griff, Warnschild
-      b.box(f, 'enamel', -W + 0.205, y + 1.5, z(5.1), 0.014, 0.49, 0.36, { tint: [0.27, 0.29, 0.28] });
-      b.box(f, 'flat', -W + 0.214, y + 1.6, z(5.1), 0.008, 0.13, 0.22, { tint: [0.03, 0.035, 0.04] });
-      b.box(f, 'metal', -W + 0.222, y + 1.46, z(5.1) + 0.14, 0.02, 0.07, 0.02, { tint: [0.6, 0.6, 0.58] });
-      b.sign(f, '220 В', 'plate', -W + 0.216, y + 1.39, z(5.1) - 0.03, 0.17, 0.075, Math.PI / 2);
+      // Zaehlerkasten: in die Wand eingelassen, nur Rahmen und Tuerblatt stehen einen Fingerbreit vor
+      b.box(f, 'enamel', -W + 0.012, y + 1.5, z(5.1), 0.024, 0.66, 0.52, { tint: [0.24, 0.26, 0.25] });
+      b.box(f, 'enamel', -W + 0.028, y + 1.5, z(5.1), 0.018, 0.56, 0.42, { tint: [0.36, 0.38, 0.36] });
+      b.box(f, 'flat', -W + 0.038, y + 1.62, z(5.1), 0.006, 0.12, 0.22, { tint: [0.03, 0.035, 0.04] });
+      b.box(f, 'metal', -W + 0.044, y + 1.47, z(5.1) + 0.16, 0.018, 0.08, 0.02, { tint: [0.6, 0.6, 0.58] });
+      b.sign(f, '220 В', 'plate', -W + 0.0385, y + 1.4, z(5.1) - 0.03, 0.17, 0.075, Math.PI / 2);
+      // Kabelkanal vom Kasten zur Decke
+      b.box(f, 'enamel', -W + 0.014, y + 2.15, z(5.1), 0.028, 0.66, 0.05, { tint: [0.68, 0.67, 0.62] });
+      b.sign(f, k ? '2 ЭТАЖ' : '1 ЭТАЖ', 'stencil', -W + 0.004, y + 1.98, z(6.35), 0.95, 0.3, Math.PI / 2);
+      b.sign(f, 'foot', 'grime', -W + 0.003, y + 0.3, z(5.9), 2.2, 0.6, Math.PI / 2);
     }
     b.box(f, 'cloth', -0.75, L1 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.35, 0.2, 0.15] });
     b.box(f, 'cloth', 0.75, L2 + 0.012, B + 0.42, 0.7, 0.02, 0.42, { tint: [0.2, 0.25, 0.2] });

@@ -1,4 +1,4 @@
-import { Frame, type WorldBuilder } from './builder';
+import { Frame, type P3, type WorldBuilder } from './builder';
 import type { RGB } from './materials';
 import { rng } from '../engine/math';
 import { hall } from './kit-building';
@@ -425,4 +425,98 @@ export function dress(b: WorldBuilder, seed: number, o: Dress): void {
       } else if (r() < 0.6) tracks(b, p.pts, 'feet', r);
     }
   }
+}
+
+/** Abgelegte Nelken: gerade Zahl, wie an Gedenkorten ueblich. Locker nebeneinander, nicht im Strauss. */
+export function carnations(b: WorldBuilder, f: Frame, x: number, y: number, z: number, n: number, r: () => number = b.r): void {
+  for (let i = 0; i < n; i++) {
+    const g = f.sub(x + (i - (n - 1) / 2) * 0.11 + (r() - 0.5) * 0.05, y, z + (r() - 0.5) * 0.1, (r() - 0.5) * 0.7);
+    b.box(g, 'flat', 0, 0.012, 0.16, 0.009, 0.009, 0.38, { tint: [0.05, 0.13, 0.05], skip: 'b' });
+    b.box(g, 'flat', 0.012, 0.014, 0.16, 0.05, 0.004, 0.03, { tint: [0.06, 0.16, 0.06], skip: 'b', ry: 0.6 });
+    b.lathe(
+      g,
+      'cloth',
+      0,
+      -0.05,
+      [
+        [0.012, 0],
+        [0.046, 0.022],
+        [0.05, 0.036],
+        [0.03, 0.054],
+        [0.001, 0.05],
+      ],
+      7,
+      i % 5 === 4 ? [0.8, 0.76, 0.72] : [0.62, 0.03, 0.035],
+    );
+  }
+}
+/** Flache unregelmaessige Flaeche am Boden (Pfuetze, Schneerest, Schmutz). */
+function patch(
+  b: WorldBuilder,
+  f: Frame,
+  m: 'enamel' | 'snow' | 'flat',
+  x: number,
+  z: number,
+  rx: number,
+  rz: number,
+  y: number,
+  tint: RGB,
+  r: () => number,
+): void {
+  const n = 11,
+    P: P3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2,
+      k = 0.68 + r() * 0.32;
+    P.push([x + Math.cos(a) * rx * k, y, z - Math.sin(a) * rz * k]);
+  }
+  for (let i = 0; i < n; i++) b.quad(f, m, [x, y, z], P[i], P[(i + 1) % n], P[(i + 1) % n], { tint });
+}
+/** Gefrorene Pfuetzen: glatte dunkle Flaechen, in denen Lampen und Mosaik als schwacher Schein liegen. */
+export function puddles(b: WorldBuilder, f: Frame, L: [number, number, number, number][], y = 0.012, r: () => number = b.r): void {
+  for (const [x, z, rx, rz] of L) patch(b, f, 'enamel', x, z, rx, rz, y, [0.035, 0.038, 0.042], r);
+}
+/** Unregelmaessiger Schneerand entlang einer Kante (lokale x-Laenge). */
+export function snowEdge(b: WorldBuilder, f: Frame, x0: number, x1: number, z: number, y = 0.01, w = 0.7, r: () => number = b.r): void {
+  for (let x = x0; x < x1;) {
+    const L = 0.7 + r() * 1.9;
+    if (r() < 0.78) {
+      patch(b, f, 'snow', x + L / 2, z + (r() - 0.4) * 0.3, L * 0.62, w * (0.35 + r() * 0.6), y + 0.02, [0.86, 0.88, 0.94], r);
+      patch(b, f, 'snow', x + L / 2, z + (r() - 0.5) * 0.2, L * 0.4, w * 0.3, y + 0.05, [0.95, 0.96, 1], r);
+    }
+    x += L * (0.7 + r() * 0.5);
+  }
+}
+/** Beschaedigte Fugen: gebrochene, leicht gekippte Platten mit dunklen Spalten. */
+export function brokenSlabs(b: WorldBuilder, f: Frame, L: [number, number, number][], s = 1.2, r: () => number = b.r): void {
+  for (const [x, z, ry] of L) {
+    const g = f.sub(x, 0, z, ry);
+    b.box(g, 'flat', 0, 0.004, 0, s * 1.08, 0.008, s * 1.08, { tint: [0.03, 0.03, 0.03], skip: 'b' });
+    for (const [a, c, w, d] of [
+      [-0.27, -0.2, 0.5, 0.56],
+      [0.26, -0.27, 0.44, 0.42],
+      [-0.22, 0.32, 0.54, 0.32],
+      [0.29, 0.22, 0.38, 0.46],
+    ])
+      if (r() < 0.86)
+        b.box(g, 'pavers', a * s, 0.012 + r() * 0.012, c * s, w * s * 0.94, 0.045, d * s * 0.94, {
+          tint: [0.62 + r() * 0.2, 0.6 + r() * 0.18, 0.56 + r() * 0.16],
+          rx: (r() - 0.5) * 0.05,
+          ry: (r() - 0.5) * 0.09,
+          skip: 'b',
+        });
+  }
+}
+/** Verwittertes Stoffbanner zur Planerfuellung: ausgewaschen, unten ausgefranst, an Oesen gespannt. „|“ trennt zwei Zeilen. */
+export function planBanner(b: WorldBuilder, f: Frame, x: number, y: number, z: number, w: number, h: number, text: string): void {
+  b.sign(f, text, 'banner', x, y, z, w, h);
+  b.box(f, 'metal', x, y + h / 2 + 0.03, z - 0.02, w + 0.3, 0.035, 0.035, { tint: [0.2, 0.2, 0.2] });
+  for (let i = 0; i <= 5; i++)
+    b.box(f, 'metal', x - w / 2 + (w * i) / 5, y + h / 2 + 0.015, z, 0.03, 0.09, 0.02, { tint: [0.4, 0.4, 0.38] });
+}
+/** Werktor-Emblem: Medaillon mit Hammer und Sichel im Zahnkranz, auf zwei Stuetzen ueber dem Torbalken. */
+export function gateBadge(b: WorldBuilder, f: Frame, x: number, y: number, z: number, s = 1.5): void {
+  for (const q of [-1, 1]) b.box(f, 'metal', x + q * s * 0.22, y - s * 0.52, z - 0.03, 0.06, s * 0.3, 0.06, { tint: [0.22, 0.23, 0.23] });
+  b.sign(f, 'badge', 'badge', x, y, z + 0.012, s, s);
+  b.sign(f, 'badge', 'badge', x, y, z - 0.06, s, s, Math.PI);
 }

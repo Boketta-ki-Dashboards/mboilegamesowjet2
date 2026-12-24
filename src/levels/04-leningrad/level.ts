@@ -32,7 +32,6 @@ export const level: LevelDef = {
   slug: '04-leningrad',
   seed: 19760404,
   date: '2. II. 1977 · 23:12',
-  mechanic: 'echo',
   city: { de: 'Leningrad', en: 'Leningrad', ru: 'Ленинград' },
   title: { de: 'Das Echo der Fassaden', en: 'The Echo of the Façades', ru: 'Эхо фасадов' },
   mechanicText: {

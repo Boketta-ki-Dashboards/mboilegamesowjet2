@@ -89,7 +89,7 @@ export const night: NightDef = {
     ],
     look: [
       [-72, 1.6, 55],
-      [-40, 9, 40],
+      [-62, 4.4, 50],
     ],
     dur: 6,
     friend: 'nod',

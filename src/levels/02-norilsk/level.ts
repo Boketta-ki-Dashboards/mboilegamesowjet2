@@ -1,3 +1,4 @@
+import { gateBadge, planBanner } from '../../world/kit-street';
 import type { LevelDef } from '../types';
 import { valve } from '../../world/kit-devices';
 import { night } from './night';
@@ -24,7 +25,6 @@ import {
   trash,
   truck,
   utility,
-  wallBanner,
   bus,
   car,
   AMBER,
@@ -40,7 +40,6 @@ export const level: LevelDef = {
   slug: '02-norilsk',
   seed: 19760202,
   date: '3. I. 1977 · 23:12',
-  mechanic: 'valve',
   city: { de: 'Norilsk', en: 'Norilsk', ru: 'Норильск' },
   title: { de: 'Die Schornsteine', en: 'The Chimneys', ru: 'Трубы' },
   mechanicText: {
@@ -474,7 +473,7 @@ export const level: LevelDef = {
       b.prop('hand_truck', g, 2.8, 0.12, -7.6, 0.5, { s: 1 });
       b.sign(g, 'СОБЛЮДАЙ ТЕХНИКУ БЕЗОПАСНОСТИ', 'slogan', 4, 4.6, -9.55, 8, 0.8);
     });
-    wallBanner(b, w.F, 8.6, 6.55, 0.04, 9, 0.8, 'ТОЧНО · БЫСТРО · В СРОК');
+    planBanner(b, w.F, 8.6, 6.5, 0.05, 9, 1.5, 'ПЛАН ПЯТИЛЕТКИ|ВЫПОЛНИМ ДОСРОЧНО!');
     // Rohrgang: ueberdachte Metallgalerie
     const P = hall(b, 34, -40, 0, {
       w: 4.6,
@@ -591,6 +590,7 @@ export const level: LevelDef = {
     );
     mosaicWall(b, 41, -6, Math.PI / 2 - 0.2, 'steel', 5, 3);
     const E = exitGate(b, 68, -84, 0.0, { title: 'ВЫХОД · ВОРОТА 4', mat: 'brickR', tint: [0.6, 0.5, 0.46] });
+    gateBadge(b, E, 0, 6.1, 0, 1.7);
     fence(
       b,
       [

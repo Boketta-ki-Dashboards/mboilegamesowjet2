@@ -466,7 +466,15 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
           X = back ? -bx(i) : bx(i);
         if (e) {
           if (k === 0) q.push({ x: X, y: 0.04, w: 1.36, h: 2.2, k: e.stair === false ? 'door' : 'hole' });
-          if (k > 0) q.push({ x: X, y: base + k * fh - 0.55, w: 1.7, h: 1.5, k: 'stair', lit: e.light !== false && b.r() < 0.75 });
+          if (k > 0)
+            q.push({
+              x: X + (e.stair === false ? 0 : 0.42),
+              y: base + k * fh - 0.55,
+              w: 1.6,
+              h: 1.5,
+              k: 'stair',
+              lit: e.light !== false && b.r() < 0.75,
+            });
           continue;
         }
         if (shop && k === 0) {

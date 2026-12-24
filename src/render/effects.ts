@@ -2,15 +2,23 @@ import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
 import { STEAM, Archive, Gusts, Sweep, Valve } from '../gameplay/rules';
-import { damp, rng } from '../engine/math';
+import { damp, rng, smooth } from '../engine/math';
 import type { Quality } from './quality';
 import type { LevelView } from './levelview';
 import { SAFE } from './glsl';
 import { radial } from './atlas';
 
+const STEAM_C = new THREE.Color(0.17, 0.155, 0.14);
 const V = new THREE.Vector3(),
   W = new THREE.Vector3();
 
+const SAMPLES = [
+  [0, 0],
+  [0.6, 0],
+  [-0.6, 0],
+  [0, 0.6],
+  [0, -0.6],
+];
 /** Eine Dampfwolke: viele weiche Scheiben um einen Punkt. Undurchsichtig genug, dass das Bild haelt, was die Regel sagt. */
 class Cloud {
   readonly m: THREE.Mesh;
@@ -71,18 +79,26 @@ class Cloud {
 export class RuleView {
   readonly root = new THREE.Group();
   private clouds: Cloud[] = [];
-  private beams: { cone: THREE.Mesh; disc: THREE.Mesh; mat: THREE.ShaderMaterial; dm: THREE.MeshBasicMaterial; k: number }[] = [];
+  private beams: { cone: THREE.Mesh; disc: THREE.Mesh; mat: THREE.ShaderMaterial; dm: THREE.MeshBasicMaterial; k: number; open: number }[] =
+    [];
   private spot: THREE.SpotLight | null = null;
   private res: { dispose(): void }[] = [];
   private flag: THREE.InstancedMesh | null = null;
   private flagM: THREE.ShaderMaterial | null = null;
   private flagK = 0;
   private flagAt: { x: number; y: number; z: number }[] = [];
+  private fogD: number;
+  private fogC: THREE.Color;
+  private shared: LevelView['shared'];
+  private shadeT = 0;
   constructor(
     private L: BuiltLevel,
     lv: LevelView,
     q: Quality,
   ) {
+    this.shared = lv.shared;
+    this.fogD = L.def.env.fogDensity;
+    this.fogC = new THREE.Color().setRGB(...L.def.env.fog);
     const n = L.def.night,
       own = <T extends { dispose(): void }>(o: T): T => {
         this.res.push(o);
@@ -136,7 +152,7 @@ export class RuleView {
         cone.renderOrder = 7;
         disc.renderOrder = 3;
         this.root.add(cone, disc);
-        this.beams.push({ cone, disc, mat, dm, k: 0 });
+        this.beams.push({ cone, disc, mat, dm, k: 0, open: 1 });
       }
       // Ein einziges echtes Licht fuer den naechsten Kegel; die Zahl der Lichter bleibt im ganzen Kapitel gleich
       this.spot = new THREE.SpotLight(0xfff0d0, 0, 90, 0.12, 0.55, 0.9);
@@ -179,15 +195,36 @@ export class RuleView {
   update(dt: number, s: GameSession, cam: THREE.Camera): void {
     const R = s.rule,
       p = cam.position;
-    if (R instanceof Valve)
+    if (R instanceof Valve) {
+      let inside = 0;
       this.clouds.forEach((c, i) => {
         const q = R.clouds[i];
         c.set(q?.x ?? 0, q ? this.L.b.col.height(q.x, q.z) : 0, q?.z ?? 0, q ? R.dens(q) : 0);
+        if (q) inside = Math.max(inside, R.dens(q) * (1 - smooth(STEAM.r * 0.62, STEAM.r * 1.05, Math.hypot(q.x - p.x, q.z - p.z))));
       });
+      // Mitten im Dampf reicht der Blick nur noch wenige Schritte, genau wie der des Beamten
+      this.shared.uFogD.value = this.fogD + inside * 0.34;
+      this.shared.uFogC.value.copy(this.fogC).lerp(STEAM_C, inside * 0.8);
+    }
     const B = R instanceof Sweep ? R : R instanceof Archive ? R.beamRule : null;
     if (B && this.spot) {
       let near = 0,
         nd = 1e9;
+      // Eine Mauer im Weg haelt das Licht auf: Was hell ist, ist auch wirklich einsehbar
+      if ((this.shadeT -= dt) <= 0) {
+        this.shadeT = 0.15;
+        const col = this.L.b.col;
+        this.beams.forEach((v, i) => {
+          const q = B.beam(i);
+          let n = 0;
+          for (const [a, b] of SAMPLES) {
+            const x = q.x + a * q.r,
+              z = q.z + b * q.r;
+            if (col.los(q.src[0], q.src[1], q.src[2], x, col.ground(x, z, 12, 0).y + 1.3, z)) n++;
+          }
+          v.open = n / SAMPLES.length;
+        });
+      }
       this.beams.forEach((v, i) => {
         const q = B.beam(i),
           y = this.L.b.col.ground(q.x, q.z, 12, 0).y,
@@ -202,8 +239,11 @@ export class RuleView {
         v.cone.position.copy(V);
         v.cone.scale.set(q.r, len, q.r);
         v.cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), W.normalize());
-        v.k = damp(v.k, 1, 2, dt);
-        v.mat.uniforms.k.value = v.k * 0.5;
+        v.k = damp(v.k, v.open, 5, dt);
+        // Steht man im Kegel, waere jede Flaeche darin ein Schleier vor den Augen: dann traegt nur der Boden das Licht
+        const axis = Math.hypot(q.x - p.x, q.z - p.z);
+        v.mat.uniforms.k.value = (0.35 + 0.65 * v.k) * 0.27 * (0.12 + 0.88 * smooth(q.r * 0.7, q.r * 1.9, axis));
+        v.dm.opacity = v.k * 0.26;
         v.disc.position.set(q.x, y + 0.05, q.z);
         v.disc.scale.setScalar(q.r * 1.12);
       });
@@ -215,7 +255,7 @@ export class RuleView {
       this.spot.target.updateMatrixWorld();
       this.spot.angle = Math.atan2(q.r * 1.05, len);
       this.spot.distance = len * 1.6;
-      this.spot.intensity = 150;
+      this.spot.intensity = 150 * this.beams[near].k;
     }
     if (R instanceof Gusts && this.flag && this.flagM) {
       const q = R.phase(),

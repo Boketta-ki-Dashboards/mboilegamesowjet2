@@ -378,12 +378,13 @@ export class GameView {
     let near = this.focusDist(cam.position, W);
     // Die Figur steht nicht in der Kollisionswelt: im Lichtkegel zaehlt ihr eigener Abstand
     if (!intro)
-      for (const o of [s.enemy.visible ? s.enemy : null, s.ghost.active ? s.ghost : null, ...s.civ.list]) {
+      for (const o of [s.enemy.visible ? s.enemy : null, s.ghost.active ? s.ghost : null, s.friend, ...s.civ.list]) {
         if (!o) continue;
         const ex = o.x - cam.position.x,
           ez = o.z - cam.position.z,
-          ed = Math.hypot(ex, ez);
-        if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed, 0.01) > 0.9) near = ed;
+          // Helle Haut braucht weniger Licht als eine Wand im selben Abstand
+          ed = Math.hypot(ex, ez) * 0.68;
+        if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed / 0.68, 0.01) > 0.9) near = ed;
       }
     this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
     const I = this.lampI + this.flashV * 1.9;

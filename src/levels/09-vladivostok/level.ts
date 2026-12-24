@@ -57,7 +57,6 @@ export const level: LevelDef = {
   slug: '09-vladivostok',
   seed: 19760909,
   date: '30. X. 1977 · 23:12',
-  mechanic: 'heights',
   city: { de: 'Wladiwostok', en: 'Vladivostok', ru: 'Владивосток' },
   title: { de: 'Der Nebel über der Bucht', en: 'The Fog over the Bay', ru: 'Туман над бухтой' },
   mechanicText: {

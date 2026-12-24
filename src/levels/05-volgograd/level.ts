@@ -1,3 +1,4 @@
+import { brokenSlabs, carnations, puddles, snowEdge } from '../../world/kit-street';
 import type { LevelDef } from '../types';
 import { lightMast } from '../../world/kit-devices';
 import { night } from './night';
@@ -37,7 +38,6 @@ export const level: LevelDef = {
   slug: '05-volgograd',
   seed: 19760505,
   date: '9. III. 1977 · 23:12',
-  mechanic: 'sweep',
   city: { de: 'Wolgograd', en: 'Volgograd', ru: 'Волгоград' },
   title: { de: 'Das Denkmal im Dunst', en: 'The Monument in the Haze', ru: 'Монумент во мгле' },
   mechanicText: {
@@ -391,6 +391,38 @@ export const level: LevelDef = {
       mosaicWall(b, s * 21, -86, s * -0.25, s < 0 ? 'peace' : 'steel', 8, 3.8);
       for (const z of [-62, -70, -78]) spruce(b, s * 34, z, 7);
       b.lamp(new Frame(s * 5, 3.6, -70, 0), 0, 0.8, 0, WHITEL, 22, 14, { kind: 'accent' });
+    }
+    // Die Achse Mosaik – Schwert bleibt frei. Nur an den Raendern: Nelken, gebrochene Platten, Schneereste, vereiste Pfuetzen
+    {
+      const at = (x: number, z: number, yaw = 0): Frame => b.frame(x, z, yaw, b.baseH(x, z) + 0.015);
+      for (const s of [-1, 1]) {
+        const M = at(s * 21, -85.2, s * -0.25);
+        carnations(b, M, -1.1, 0.02, 0.1, 4);
+        carnations(b, M, 1.5, 0.02, 0.2, 2);
+        carnations(b, M, 2.7, 0.02, 0.05, 6);
+        snowEdge(b, M, -4.4, 4.4, -0.3, 0, 0.42);
+        // Vereiste Stellen nur dicht am Scheinwerfer: dort liegt ein schwacher Reflex, die Flaeche davor bleibt matt
+        puddles(b, at(s * 21 + 0.6, -83.4), [
+          [-0.9, 0, 0.7, 0.34],
+          [0.9, 0.7, 0.5, 0.26],
+        ]);
+        brokenSlabs(b, at(s * 21 - 4.2, -82.4, 0.1), [[0, 0, 0]]);
+        brokenSlabs(b, at(s * 21 + 4.4, -83.2, -0.05), [
+          [0, 0, 0],
+          [1.3, 0.9, 0.24],
+        ]);
+      }
+      carnations(b, at(-0.7, -72.6), 0, 0.02, 0, 8);
+      carnations(b, at(1.2, -72.4), 0, 0.02, 0, 4);
+      for (const s of [-1, 1]) for (let x = 9; x < 46; x += 6) snowEdge(b, at(s * (x + 3), -53.3), -3, 3, 0, 0, 0.55);
+      for (const [x, z, y] of [
+        [-10.4, -57.5, 0],
+        [-17.6, -60.1, 0.02],
+        [12.8, -58.4, 0],
+        [24.4, -66.2, -0.03],
+        [-27.2, -69.8, 0.04],
+      ])
+        brokenSlabs(b, at(x, z, y), [[0, 0, 0]]);
     }
     statueAt(b, 'rodina', new Frame(-34, 22, -150, 0.25), 11);
     b.box(new Frame(-34, 0, -150, 0.25), 'rough', 0, 10, 0, 22, 26, 18, { tint: [0.24, 0.23, 0.22] });

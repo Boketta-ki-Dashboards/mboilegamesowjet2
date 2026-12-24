@@ -52,7 +52,10 @@ const PROPS = {
 // Manche Quellen sind in Zentimetern oder Dezimetern angelegt. Das Stahlregal war dadurch 21 m statt 2,1 m hoch.
 const SCALE = { steel_frame_shelves_01: 0.1 };
 function rescale(doc, k) {
-  for (const n of doc.getRoot().listScenes().flatMap((s) => s.listChildren())) {
+  for (const n of doc
+    .getRoot()
+    .listScenes()
+    .flatMap((s) => s.listChildren())) {
     n.setTranslation(n.getTranslation().map((v) => v * k));
     n.setScale(n.getScale().map((v) => v * k));
   }

@@ -3,7 +3,7 @@ import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
 import type { RGB } from '../world/materials';
-import type { NightDef, RuleId } from '../gameplay/night';
+import type { NightDef } from '../gameplay/night';
 
 export type Lang = 'de' | 'en' | 'ru';
 export type L10n = Record<Lang, string>;
@@ -37,7 +37,6 @@ export interface EnvDef {
   /** Sichtweite fuer Spiellogik in Metern (auf allen Grafikprofilen gleich). */ vis: number;
 }
 /** Name der Hauptregel; Verhalten in gameplay/rules.ts */
-export type Mechanic = 'none' | RuleId | 'echo' | 'finale';
 export interface LevelDef {
   num: number;
   id: string;
@@ -48,7 +47,6 @@ export interface LevelDef {
   seed: number;
   env: EnvDef;
   terrain: TerrainOpt;
-  mechanic: Mechanic;
   mechanicText: L10n;
   intro: L10n;
   outro: L10n;

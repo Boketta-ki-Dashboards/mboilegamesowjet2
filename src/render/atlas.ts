@@ -265,6 +265,127 @@ function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
       }
       g.fillText(d.text, W / 2, H * 0.53);
       break;
+    case 'stencil': {
+      g.clearRect(0, 0, W, H);
+      put('#8f2a20', 0.9, 0.9, 0.55, 0.02);
+      // Schablonenstege und abgeriebene Stellen
+      g.globalCompositeOperation = 'destination-out';
+      g.fillRect(0, H * 0.48, W, Math.max(1, H * 0.035));
+      for (let i = 0; i < (W * H) / 26; i++) {
+        g.globalAlpha = 0.5 + r() * 0.5;
+        g.fillRect(r() * W, r() * H, 1 + r() * 2.4, 1 + r() * 1.6);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      break;
+    }
+    case 'grime': {
+      g.clearRect(0, 0, W, H);
+      const run = d.text === 'run';
+      if (run) {
+        // Laufspuren unter der Fensterbank
+        for (let i = 0; i < 16; i++) {
+          const x = (0.06 + r() * 0.88) * W,
+            L = H * (0.25 + r() * 0.75),
+            w = W * (0.008 + r() * 0.03),
+            v = g.createLinearGradient(0, 0, 0, L);
+          v.addColorStop(0, `rgba(38,32,22,${0.18 + r() * 0.26})`);
+          v.addColorStop(1, 'rgba(38,32,22,0)');
+          g.fillStyle = v;
+          g.fillRect(x - w / 2, 0, w, L);
+        }
+      } else {
+        // Stiefel und Taschen streifen die Wand immer auf derselben Hoehe
+        for (let i = 0; i < 26; i++) {
+          const x = (0.12 + r() * 0.76) * W,
+            y = H * (0.45 + r() * 0.5),
+            q = H * (0.16 + r() * 0.3),
+            v = g.createRadialGradient(x, y, 0, x, y, q);
+          v.addColorStop(0, `rgba(34,29,21,${0.05 + r() * 0.12})`);
+          v.addColorStop(1, 'rgba(34,29,21,0)');
+          g.fillStyle = v;
+          g.fillRect(x - q, y - q, q * 2, q * 2);
+        }
+        g.strokeStyle = 'rgba(24,20,16,.35)';
+        for (let i = 0; i < 9; i++) {
+          const x = (0.15 + r() * 0.7) * W,
+            y = H * (0.6 + r() * 0.3);
+          g.lineWidth = 1 + r() * 2;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + W * (0.02 + r() * 0.06), y - H * r() * 0.12);
+          g.stroke();
+        }
+      }
+      break;
+    }
+    case 'banner': {
+      g.clearRect(0, 0, W, H);
+      // Unterkante ausgefranst, Farbe von der Sonne ausgewaschen
+      g.fillStyle = '#8a2a22';
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(W, 0);
+      for (let x = W; x >= 0; x -= W / 70) g.lineTo(x, H * (0.965 - r() * 0.045 - (r() < 0.05 ? 0.12 : 0)));
+      g.closePath();
+      g.fill();
+      g.save();
+      g.clip();
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = r() < 0.55 ? `rgba(20,8,6,${0.05 + r() * 0.13})` : `rgba(214,170,140,${r() * 0.12})`;
+        g.fillRect(r() * W, 0, 5 + r() * W * 0.05, H);
+      }
+      g.strokeStyle = 'rgba(224,204,150,.7)';
+      g.lineWidth = H * 0.022;
+      g.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.78);
+      const [a, b2] = d.text.split('|');
+      const line = (q: string, y: number, h: number): void => {
+        fit(g, q, W * 0.86, H * h, ['Oswald', 700], 0.04);
+        g.fillStyle = '#ddcb9e';
+        g.fillText(q, W / 2, H * y);
+      };
+      line(a, b2 ? 0.34 : 0.5, b2 ? 0.34 : 0.5);
+      if (b2) line(b2, 0.7, 0.26);
+      g.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < (W * H) / 60; i++) {
+        g.fillStyle = `rgba(70,24,18,${0.3 + r() * 0.5})`;
+        g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2);
+      }
+      g.restore();
+      break;
+    }
+    case 'badge': {
+      g.clearRect(0, 0, W, H);
+      const s = Math.min(W, H) / 2;
+      g.translate(W / 2, H / 2);
+      // Zahnkranz aus Gusseisen
+      g.fillStyle = '#5d5a52';
+      for (let i = 0; i < 12; i++) {
+        g.save();
+        g.rotate((i / 12) * Math.PI * 2);
+        g.fillRect(-s * 0.105, -s * 0.98, s * 0.21, s * 0.24);
+        g.restore();
+      }
+      g.beginPath();
+      g.arc(0, 0, s * 0.83, 0, 7);
+      g.fill();
+      g.fillStyle = '#8c1a18';
+      g.beginPath();
+      g.arc(0, 0, s * 0.66, 0, 7);
+      g.fill();
+      g.strokeStyle = '#c29a4a';
+      g.lineWidth = s * 0.045;
+      g.stroke();
+      hammerSickle(g, 0, 0, s * 0.92, '#dcb256', '#8c1a18');
+      g.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 400; i++) {
+        g.fillStyle = `rgba(30,18,12,${r() * 0.4})`;
+        g.fillRect((r() * 2 - 1) * s, (r() * 2 - 1) * s, 1 + r() * 2.5, 1 + r() * 4);
+      }
+      g.globalCompositeOperation = 'source-over';
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      break;
+    }
     case 'dark':
       g.fillStyle = '#0e1013';
       g.fillRect(0, 0, W, H);
@@ -518,14 +639,17 @@ export interface SignPage {
   tex: THREE.Texture;
   opaque: boolean;
   emissive: boolean;
+  /** weiche Kanten: echte Transparenz statt Schwellwert */ soft: boolean;
   items: { d: SignDef; uv: [number, number, number, number] }[];
 }
+const CUT = new Set(['gold', 'relief', 'stencil', 'banner', 'badge']);
 /** Packt alle Schilder in wenige Atlasseiten (getrennt nach Leuchtschrift/transparent/deckend). */
 export function buildSigns(signs: SignDef[], maxSize: number, scale: number): SignPage[] {
   const pages: SignPage[] = [];
-  for (const kind of ['solid', 'cut', 'glow'] as const) {
+  for (const kind of ['solid', 'cut', 'glow', 'soft'] as const) {
     const L = signs.filter(
-      (s) => (s.style === 'neon' || s.style === 'dark' ? 'glow' : s.style === 'gold' || s.style === 'relief' ? 'cut' : 'solid') === kind,
+      (s) =>
+        (s.style === 'neon' || s.style === 'dark' ? 'glow' : s.style === 'grime' ? 'soft' : CUT.has(s.style) ? 'cut' : 'solid') === kind,
     );
     if (!L.length) continue;
     const S = Math.min(2048, maxSize),
@@ -572,6 +696,7 @@ export function buildSigns(signs: SignDef[], maxSize: number, scale: number): Si
         tex: t,
         opaque: kind === 'solid',
         emissive: kind === 'glow',
+        soft: kind === 'soft',
         items: L.filter((d) => uniq.get(`${d.style}|${d.text}|${d.w.toFixed(2)}|${d.h.toFixed(2)}`)!.s!.page === p).map((d) => {
           const s = uniq.get(`${d.style}|${d.text}|${d.w.toFixed(2)}|${d.h.toFixed(2)}`)!.s!;
           return { d, uv: [s.x / S, 1 - (s.y + s.h) / H, (s.x + s.w) / S, 1 - s.y / H] };

@@ -1,3 +1,4 @@
+import { gateBadge, planBanner } from '../../world/kit-street';
 import type { LevelDef } from '../types';
 import { timeClock, worksBell } from '../../world/kit-devices';
 import { night } from './night';
@@ -25,7 +26,6 @@ import {
   tree,
   truck,
   utility,
-  wallBanner,
   WHITEL,
 } from '../../world/kit-props';
 import { block, hall, row } from '../../world/kit-building';
@@ -41,7 +41,6 @@ export const level: LevelDef = {
   slug: '06-sverdlovsk',
   seed: 19760606,
   date: '4. IV. 1977 · 23:12',
-  mechanic: 'alarm',
   city: { de: 'Swerdlowsk', en: 'Sverdlovsk', ru: 'Свердловск' },
   title: { de: 'Die zweite Schicht', en: 'The Second Shift', ru: 'Вторая смена' },
   mechanicText: {
@@ -556,7 +555,7 @@ export const level: LevelDef = {
       b.prop('painted_wooden_bench', g, -2.4, 0.12, 1.6, Math.PI / 2, { s: 1, box: [1.5, 0.6, 0.9] });
     });
     const E = exitGate(b, 84, 14, -Math.PI / 2, { title: 'ВОРОТА 1', mat: 'brickR', tint: [0.62, 0.5, 0.46] });
-    void E;
+    gateBadge(b, E, 0, 6.1, 0, 1.7);
     fence(
       b,
       [
@@ -624,7 +623,7 @@ export const level: LevelDef = {
     }
     trash(b, f0(-18, 13), 0, 0);
     utility(b, f0(44, 48, S), 0, 0);
-    wallBanner(b, W.F, 8, 6.75, 0.05, 12, 0.8, 'ПЯТИЛЕТКЕ — КАЧЕСТВО');
+    planBanner(b, W.F, 8, 6.6, 0.05, 11, 1.5, 'ПЯТИЛЕТКЕ КАЧЕСТВА|РАБОЧУЮ ГАРАНТИЮ');
     b.locker(f0(20.5, 12.4, S), 0, 0, 0);
     b.locker(b.frame(38, 57.8, Math.PI), 0, 0, 0);
     lampRow(b, D(-108, 0), D(-4, 0), 4, 8.8, { int: 30 });

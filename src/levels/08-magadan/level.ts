@@ -44,7 +44,6 @@ export const level: LevelDef = {
   slug: '08-magadan',
   seed: 19760808,
   date: '17. X. 1977 · 23:12',
-  mechanic: 'gusts',
   city: { de: 'Magadan', en: 'Magadan', ru: 'Магадан' },
   title: { de: 'An der letzten Laterne', en: 'By the Last Lamp', ru: 'У последнего фонаря' },
   mechanicText: {

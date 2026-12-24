@@ -58,7 +58,6 @@ export const level: LevelDef = {
   slug: '03-murmansk',
   seed: 19760303,
   date: '19. I. 1977 · 23:12',
-  mechanic: 'horn',
   city: { de: 'Murmansk', en: 'Murmansk', ru: 'Мурманск' },
   title: { de: 'Das Hafenlicht', en: 'The Harbour Light', ru: 'Портовый огонь' },
   mechanicText: {

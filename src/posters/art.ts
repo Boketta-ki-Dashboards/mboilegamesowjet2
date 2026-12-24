@@ -911,17 +911,153 @@ export function wear(g: C2, W: number, H: number, r: Rng, k = 1): void {
   g.fillStyle = v;
   g.fillRect(0, 0, W, H);
 }
+const rgbOf = (c: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
+const lum = (c: string): number => {
+  const [a, b, d] = rgbOf(c).map((v) => {
+    const q = v / 255;
+    return q <= 0.03928 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * a + 0.7152 * b + 0.0722 * d;
+};
+/** Kontrastverhaeltnis zweier Druckfarben (WCAG). */
+export const contrast = (a: string, b: string): number => {
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+/** Erste lesbare Farbe aus der Palette; bis 0.9.1 standen fuenf Losungen Ton in Ton auf dem Grund. */
+const ink = (bg: string, need: number, ...c: string[]): string =>
+  c.find((q) => contrast(q, bg) >= need) ?? [...c, '#efe4c6', '#14100e'].sort((a, b) => contrast(b, bg) - contrast(a, bg))[0];
+/** Grund, auf dem die Losung steht. */
+export function groundOf(s: PosterSpec): string {
+  const [paper, main, dark] = PAL[s.pal % PAL.length];
+  return s.layout === 'burst' || s.layout === 'type'
+    ? main
+    : s.layout === 'horizon' || s.layout === 'stripes'
+      ? dark
+      : s.layout === 'night'
+        ? '#0b0b0e'
+        : paper;
+}
+export const sloganInk = (s: PosterSpec): string => {
+  const [paper, main, dark, , lite] = PAL[s.pal % PAL.length];
+  return ink(
+    groundOf(s),
+    4,
+    ...(s.layout === 'frame' ? [main, dark, lite] : s.layout === 'diag' || s.layout === 'circle' ? [dark, lite] : [lite, paper, dark]),
+  );
+};
+/** Rasterdruck: Punkte unter 45 Grad statt weicher Verlaeufe. k(x, y) liefert die Deckung 0..1. */
+function halftone(g: C2, W: number, H: number, c: string, k: (x: number, y: number) => number): void {
+  const d = W / 54;
+  g.fillStyle = c;
+  g.beginPath();
+  for (let j = 0; j * d * 0.5 < H + d; j++)
+    for (let i = 0; i * d < W + d; i++) {
+      const x = (i + (j % 2) * 0.5) * d,
+        y = j * d * 0.5,
+        a = k(x / W, y / H);
+      if (a < 0.03) continue;
+      const q = Math.sqrt(Math.min(1, a)) * d * 0.56;
+      g.moveTo(x + q, y);
+      g.arc(x, y, q, 0, 6.3);
+    }
+  g.fill();
+}
+/** Stadtsilhouette als lokale Zeile unter dem Motiv: Punkte in Hundertsteln der Breite, Hoehe nach oben. */
+const CITY = ['Воркута', 'Норильск', 'Мурманск', 'Ленинград', 'Волгоград', 'Свердловск', 'Новосибирск', 'Магадан', 'Владивосток', 'Москва'];
+const SKY: number[][][] = [
+  // Workuta: Halde, Foerderturm, Wohnblock
+  [
+    [0, 0, 0, 5, 14, 17, 22, 14, 30, 4, 36, 0],
+    [70, 0, 74, 21, 73, 21, 73, 24, 81, 24, 81, 21, 80, 21, 86, 0],
+    [88, 0, 88, 11, 100, 11, 100, 0],
+  ],
+  // Norilsk: drei Schlote und Hallen
+  [
+    [0, 0, 0, 9, 10, 9, 10, 13, 18, 9, 18, 13, 26, 9, 26, 0],
+    [68, 0, 70, 30, 73, 30, 75, 0],
+    [78, 0, 79.5, 25, 82.5, 25, 84, 0],
+    [87, 0, 88, 34, 91, 34, 93, 0, 93, 8, 100, 8, 100, 0],
+  ],
+  // Murmansk: Portalkraene und Schiff
+  [
+    [0, 0, 3, 7, 26, 7, 30, 0],
+    [8, 7, 8, 13, 17, 13, 17, 7],
+    [70, 0, 73, 16, 71, 18, 98, 27, 98, 25, 77, 16, 80, 0, 77.5, 0, 75, 12, 72.5, 0],
+    [90, 0, 90, 9, 100, 9, 100, 0],
+  ],
+  // Leningrad: Nadelspitze, Kuppel, Daecher
+  [
+    [0, 0, 0, 10, 8, 12, 14, 10, 14, 0],
+    [16, 0, 16, 14, 19, 14, 20.4, 36, 21.8, 14, 25, 14, 25, 0],
+    [72, 0, 72, 10, 76, 10, 77, 17, 82, 23, 82.8, 28, 83.6, 23, 88, 17, 89, 10, 100, 10, 100, 0],
+  ],
+  // Wolgograd: Figur mit Schwert auf dem Huegel, Staudamm
+  [
+    [0, 0, 8, 7, 14, 10, 15, 22, 12.6, 38, 13.4, 38, 16.8, 25, 19, 26, 19.6, 22, 24, 20, 19.6, 18, 21, 10, 28, 6, 36, 0],
+    [68, 0, 68, 8, 72, 8, 72, 5, 76, 5, 76, 8, 80, 8, 80, 5, 84, 5, 84, 8, 88, 8, 88, 5, 92, 5, 92, 8, 100, 8, 100, 0],
+  ],
+  // Swerdlowsk: Walzwerk mit Saegedach
+  [
+    [0, 0, 0, 14, 7, 8, 7, 14, 14, 8, 14, 14, 21, 8, 21, 14, 28, 8, 28, 0],
+    [72, 0, 72, 12, 80, 12, 80, 27, 84, 27, 84, 12, 88, 12, 88, 21, 91, 21, 91, 12, 100, 12, 100, 0],
+  ],
+  // Nowosibirsk: grosse Theaterkuppel, Bus
+  [
+    [0, 0, 0, 9, 4, 9, 5, 15, 11, 21, 18, 22, 25, 21, 31, 15, 32, 9, 38, 9, 38, 0],
+    [74, 1, 74, 9, 97, 9, 98, 5, 98, 1],
+  ],
+  // Magadan: Bergkette und Leitungsmast
+  [
+    [0, 0, 0, 10, 9, 20, 16, 12, 24, 24, 34, 8, 40, 0],
+    [78, 0, 82, 26, 76, 23, 76, 22, 82, 23.4, 83, 30, 84, 23.4, 90, 22, 90, 23, 84, 26, 88, 0, 85.5, 0, 83, 16, 80.5, 0],
+  ],
+  // Wladiwostok: Huegelhaeuser, Kran, Bucht
+  [
+    [0, 0, 0, 20, 7, 20, 7, 15, 14, 15, 14, 10, 22, 10, 22, 5, 32, 5, 36, 0],
+    [74, 0, 76, 19, 73, 21, 99, 30, 99, 28, 80, 19, 83, 0, 80.4, 0, 78.6, 12, 76.8, 0],
+  ],
+  // Moskau: Hochhaus im Zuckerbaeckerstil und Turm
+  [
+    [0, 0, 0, 10, 6, 10, 6, 17, 11, 17, 11, 25, 14, 25, 16, 38, 18, 25, 21, 25, 21, 17, 26, 17, 26, 10, 32, 10, 32, 0],
+    [80, 0, 80, 18, 83, 18, 83, 22, 86, 32, 89, 22, 89, 18, 92, 18, 92, 0],
+  ],
+];
+function skyline(g: C2, level: number, W: number, y: number, c: string): void {
+  for (const q of SKY[level - 1] ?? [])
+    poly(
+      g,
+      q.map((v, i) => (i % 2 ? y - (v / 100) * W * 0.62 + 1 : (v / 100) * W)),
+      c,
+    );
+}
+/** Druckerzeichen aller Sammelplakate: neun Striche im Kreis, unten rechts. Klein, aber immer an derselben Stelle. */
+export function nineMark(g: C2, x: number, y: number, r: number, c: string): void {
+  g.strokeStyle = c;
+  g.lineCap = 'butt';
+  g.lineWidth = r * 0.2;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 - Math.PI / 2;
+    g.beginPath();
+    g.moveTo(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62);
+    g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    g.stroke();
+  }
+  circ(g, x, y, r * 0.34, c);
+}
 export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: number, torn = true): void {
   const [paper, main, dark, acc, lite] = PAL[s.pal % PAL.length],
     r = rng(seed * 7919 + 13),
-    m = W * 0.045;
+    m = W * 0.045,
+    city = Math.floor(seed / 10);
   g.save();
   g.fillStyle = paper;
   g.fillRect(0, 0, W, H);
   let cx = W / 2,
     cy = H * 0.42,
     sc = W * 0.0037;
-  let tc = main;
+  const tc = sloganInk(s),
+    bg = groundOf(s);
   const pm = (x: number, y: number, k: number, q: Motif, a = main, d = dark, h = lite, c = acc): void => {
     g.save();
     g.translate(x, y);
@@ -931,41 +1067,44 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
   };
   switch (s.layout) {
     case 'burst':
-      for (let i = 0; i < 28; i++) {
-        const a = (i / 28) * Math.PI * 2;
-        poly(
-          g,
-          [cx, cy, cx + Math.cos(a) * H, cy + Math.sin(a) * H, cx + Math.cos(a + 0.112) * H, cy + Math.sin(a + 0.112) * H],
-          i % 2 ? acc : paper,
-        );
+      {
+        // Strahlen steigen aus einer Ecke auf: eine Diagonale statt einer Zielscheibe
+        const ox = [W * 0.5, W * 0.06, W * 0.94][seed % 3],
+          oy = seed % 3 ? H * 0.7 : cy,
+          R = Math.hypot(W, H);
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * Math.PI * 2;
+          poly(
+            g,
+            [ox, oy, ox + Math.cos(a) * R, oy + Math.sin(a) * R, ox + Math.cos(a + 0.112) * R, oy + Math.sin(a + 0.112) * R],
+            i % 2 ? acc : paper,
+          );
+        }
+        skyline(g, city, W, H * 0.74, main);
+        g.fillStyle = main;
+        g.fillRect(0, H * 0.74, W, H * 0.26);
       }
-      g.fillStyle = main;
-      g.fillRect(0, H * 0.74, W, H * 0.26);
-      tc = lite;
       break;
     case 'diag':
       poly(g, [0, 0, W, 0, W, H * 0.22, 0, H * 0.7], main);
       poly(g, [0, H * 0.7, W, H * 0.22, W, H * 0.27, 0, H * 0.75], dark);
       cx = W * 0.52;
       sc = W * 0.0038;
-      tc = dark;
+      halftone(g, W, H * 0.5, dark, (x, y) => Math.max(0, 0.42 - x * 0.35 - y * 1.1));
       break;
     case 'circle':
       circ(g, cx, cy, W * 0.42, dark);
       circ(g, cx, cy, W * 0.395, main);
       circ(g, cx, cy, W * 0.335, paper);
       sc = W * 0.0029;
-      tc = dark;
       break;
     case 'horizon': {
-      const v = g.createLinearGradient(0, 0, 0, H * 0.75);
-      v.addColorStop(0, dark);
-      v.addColorStop(0.55, main);
-      v.addColorStop(1, acc);
-      g.fillStyle = v;
+      g.fillStyle = main;
       g.fillRect(0, 0, W, H);
+      halftone(g, W, H * 0.68, acc, (_x, y) => (y - 0.42) * 1.5);
+      halftone(g, W, H * 0.5, dark, (_x, y) => 1.15 - y * 1.9);
+      skyline(g, city, W, H * 0.665, dark);
       poly(g, [0, H * 0.66, W, H * 0.6, W, H, 0, H], dark);
-      tc = lite;
       break;
     }
     case 'stripes':
@@ -974,9 +1113,9 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
           g.fillStyle = i % 4 === 1 ? main : acc;
           g.fillRect((i * W) / 9, 0, W / 9, H * 0.76);
         }
+      skyline(g, city, W, H * 0.76, dark);
       g.fillStyle = dark;
       g.fillRect(0, H * 0.76, W, H * 0.24);
-      tc = lite;
       break;
     case 'type':
       g.fillStyle = main;
@@ -984,7 +1123,6 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
       poly(g, [0, H * 0.12, W, H * 0.02, W, H * 0.62, 0, H * 0.72], paper);
       cy = H * 0.37;
       sc = W * 0.0033;
-      tc = s.pal % PAL.length === 5 ? dark : lite;
       break;
     case 'frame':
       g.fillStyle = main;
@@ -995,17 +1133,17 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
       g.lineWidth = W * 0.012;
       g.strokeRect(m * 2.3, m * 2.3, W - m * 4.6, H - m * 4.6);
       sc = W * 0.0032;
-      tc = main;
       break;
     case 'night': {
-      const v = g.createRadialGradient(cx, cy, W * 0.05, cx, cy, H * 0.75);
-      v.addColorStop(0, acc);
-      v.addColorStop(0.25, main);
-      v.addColorStop(1, '#07080b');
-      g.fillStyle = v;
+      g.fillStyle = main;
       g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 60; i++) circ(g, r() * W, r() * H * 0.6, 0.6 + r() * 1.4, lite);
-      tc = lite;
+      const q = H / W;
+      halftone(g, W, H, acc, (x, y) => 0.75 - Math.hypot(x - 0.5, (y - 0.42) * q) * 2.3);
+      halftone(g, W, H, '#0b0b0e', (x, y) => (Math.hypot(x - 0.5, (y - 0.42) * q) - 0.4) * 1.75);
+      for (let i = 0; i < 34; i++) circ(g, r() * W, r() * H * 0.5, W * (0.0015 + r() * 0.003), lite);
+      skyline(g, city, W, H * 0.755, '#0b0b0e');
+      g.fillStyle = '#0b0b0e';
+      g.fillRect(0, H * 0.75, W, H * 0.25);
       break;
     }
   }
@@ -1015,11 +1153,15 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
     g.globalAlpha = 1;
   }
   g.save();
-  g.shadowColor = 'rgba(0,0,0,.35)';
-  g.shadowBlur = 0;
-  g.shadowOffsetX = W * 0.012;
-  g.shadowOffsetY = W * 0.012;
   const inv = s.layout === 'diag' || s.layout === 'horizon' || s.layout === 'night';
+  g.translate(cx, cy);
+  if (s.layout === 'diag' || s.layout === 'burst') g.rotate(seed % 2 ? -0.09 : -0.045);
+  g.translate(-cx, -cy);
+  // Passerfehler: die zweite Farbe sitzt eine Haaresbreite daneben, wie im Offsetdruck
+  const mis = s.layout === 'diag' || s.layout === 'type' || s.layout === 'burst' ? dark : acc;
+  g.globalAlpha = 0.85;
+  pm(cx + W * 0.0095, cy + W * 0.0075, sc, s.motif, mis, mis, mis, mis);
+  g.globalAlpha = 1;
   pm(cx, cy, sc, s.motif, inv ? (s.layout === 'diag' ? acc : main) : main, inv ? '#14100e' : dark, lite, acc);
   g.restore();
   if (s.top) {
@@ -1035,7 +1177,7 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
       H * (s.layout === 'frame' ? 0.125 : 0.087),
       H * 0.052,
       W * 0.86,
-      bar ? lite : inv ? lite : s.layout === 'type' && s.pal % PAL.length === 5 ? dark : s.layout === 'type' ? lite : dark,
+      ink(bar ? dark : s.layout === 'horizon' || s.layout === 'night' ? '#241210' : s.layout === 'frame' ? paper : main, 3.6, lite, dark),
       0.12,
       'Oswald',
       600,
@@ -1058,25 +1200,25 @@ export function drawPoster(g: C2, W: number, H: number, s: PosterSpec, seed: num
       H * (s.layout === 'frame' ? 0.902 : 0.955),
       H * 0.03,
       W * 0.84,
-      s.layout === 'diag' || s.layout === 'circle' || s.layout === 'frame' || (s.layout === 'type' && s.pal % PAL.length === 5)
-        ? dark
-        : acc,
+      ink(bg, 3.4, ...(s.layout === 'diag' || s.layout === 'circle' || s.layout === 'frame' ? [dark, acc] : [acc, lite])),
       0.1,
       'Oswald',
       500,
     );
   text(
     g,
-    `Изд. «Заря» · ${s.year} · 15 коп.`,
+    `Изд. «Заря» · ${CITY[city - 1] ?? 'Москва'} · ${s.year} · 15 коп.`,
     W / 2,
     H * 0.984,
     H * 0.0125,
     W * 0.7,
-    s.layout === 'diag' || s.layout === 'circle' ? dark : lite,
+    ink(s.layout === 'frame' ? main : bg, 3, dark, lite),
     0.05,
     'PT Serif',
     400,
   );
+  // Immer unten rechts, in der Farbe der Losung
+  nineMark(g, W * 0.93, H * (s.layout === 'frame' ? 0.978 : 0.972), W * 0.027, s.layout === 'frame' ? ink(main, 3, lite, dark) : tc);
   if (s.layout !== 'frame') {
     g.strokeStyle = lite;
     g.globalAlpha = 0.55;

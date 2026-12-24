@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels';
 import { posterId } from '../../src/gameplay/progress';
 import { POSTERS } from '../../src/posters/registry';
+import { contrast, groundOf, sloganInk } from '../../src/posters/art';
 import { STR } from '../../src/i18n/strings';
 
 describe('Inhalte', () => {
@@ -13,12 +14,15 @@ describe('Inhalte', () => {
     for (const p of POSTERS) for (const v of Object.values(p.title)) expect(v.trim().length).toBeGreaterThan(1);
     expect(new Set(POSTERS.map((p) => p.title.ru)).size).toBe(90);
   });
+  it('jede Losung hebt sich vom Grund ab', () => {
+    for (const p of POSTERS) expect(contrast(sloganInk(p.spec), groundOf(p.spec)), p.id).toBeGreaterThan(3.9);
+  });
   it('zehn Kapitel mit eigener Nummer, Stadt, Titel und Kapitelbild', async () => {
     expect(LEVELS).toHaveLength(10);
     const D = await Promise.all(LEVELS.map((l) => l.load()));
     expect(D.map((d) => d.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(new Set(D.map((d) => d.city.ru)).size).toBe(10);
-    expect(new Set(D.map((d) => d.mechanic)).size).toBe(10);
+    expect(new Set(D.map((d) => d.night.rule)).size).toBe(10);
     for (const d of D) {
       expect(existsSync(`public/assets/ui/ch${String(d.num).padStart(2, '0')}.webp`)).toBe(true);
       for (const f of [d.city, d.title, d.intro, d.outro, d.exitText, d.mechanicText])

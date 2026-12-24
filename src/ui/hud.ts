@@ -457,7 +457,7 @@ export class Hud {
   }
   sound(key: string, dir?: number): void {
     if (!this.set.subtitles) return;
-    const d = dir === undefined ? '' : ' ' + t(this.where(dir));
+    const d = dir === undefined ? '' : ' · ' + t(this.where(dir));
     this.cue.textContent = `[${t(key)}${d}]`;
     this.cue.classList.add('on');
     this.cueT = 2.2;
@@ -610,7 +610,7 @@ export class Hud {
         const m = w[Math.floor(w.length * (i ? 0.42 : 0.5))],
           x = this.P.x(m[0]),
           y = this.P.y(m[1]),
-          r = S * 0.0135 * k;
+          r = S * 0.0165 * k;
         g.fillStyle = i ? '#34465c' : '#96541a';
         g.beginPath();
         g.arc(x, y, r, 0, 7);
@@ -661,16 +661,18 @@ export class Hud {
           g.strokeRect(m.door.x - r, m.door.y - r, r * 2, r * 2);
         }
         if (m.floor !== 1) {
-          const f = S * 0.021 * k;
+          // Schild unter dem Zeichen: Geschoss, gross genug fuer einen Blick im Laufen
+          const f = S * 0.026 * k,
+            tx = m.floor < 0 ? 'подвал' : `${m.floor} эт.`;
           g.font = `600 ${f}px Oswald, sans-serif`;
-          g.textAlign = 'left';
+          g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.lineWidth = f * 0.28;
-          g.strokeStyle = 'rgba(205,195,163,.92)';
-          const tx = m.floor < 0 ? '↓' : `${m.floor} эт.`;
-          g.strokeText(tx, m.x + S * 0.027 * k, m.y - S * 0.012);
+          const w = g.measureText(tx).width + f * 0.7,
+            y = m.y + S * 0.037 * k;
           g.fillStyle = '#7c1a15';
-          g.fillText(tx, m.x + S * 0.027 * k, m.y - S * 0.012);
+          g.fillRect(m.x - w / 2, y - f * 0.66, w, f * 1.32);
+          g.fillStyle = '#f6efd6';
+          g.fillText(tx, m.x, y + f * 0.05);
         }
       }
       if (m.kind === 'poster') this.poster(g, m.x, m.y, S * 0.019 * k * (1 + 0.1 * Math.sin(this.pulse * 3.2)), m.level - s.player.y);
@@ -735,7 +737,7 @@ export class Hud {
     );
     it((c) => this.poster(g, c, y, fz * 0.42, 0), `Плакат · ${t('map.poster')}`);
     it((c) => starPath(g, c, y, fz * 0.5, '#b3241d'), `Ориентир · ${t('map.landmark')}`);
-    if (s.exitOpen)
+    if (s.exitOpen || s.collected.size >= 9)
       it(
         (c) => {
           g.strokeStyle = '#b3241d';

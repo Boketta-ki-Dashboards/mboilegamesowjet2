@@ -784,7 +784,7 @@ export class HauntView {
         r.aim('lowerarm_r', 0.55, -0.16, 0.8);
         r.rot('spine_01', 0.02, 0, Math.sin(ph * 0.9) * 0.05);
       }
-      if (q.broom.visible) {
+      if (q.broom.visible && c.act === 'none') {
         const w = Math.sin(t * 1.9 + c.id);
         r.aim('upperarm_r', -0.12, -0.75, 0.5);
         r.aim('lowerarm_r', 0.35 + w * 0.12, -0.35, 0.85);

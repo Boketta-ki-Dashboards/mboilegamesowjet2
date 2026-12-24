@@ -41,7 +41,6 @@ export const level: LevelDef = {
   slug: '07-novosibirsk',
   seed: 19760707,
   date: '1. V. 1977 · 23:12',
-  mechanic: 'crowd',
   city: { de: 'Nowosibirsk', en: 'Novosibirsk', ru: 'Новосибирск' },
   title: { de: 'Die stille Magistrale', en: 'The Silent Avenue', ru: 'Тихая магистраль' },
   mechanicText: {

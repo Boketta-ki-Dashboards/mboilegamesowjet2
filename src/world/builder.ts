@@ -45,7 +45,15 @@ export type SignStyle =
   | 'arrow'
   | 'prices'
   | 'calendar'
-  | 'timetable';
+  | 'timetable'
+  /** aufschabloniert: abgewetzte Farbe ohne Grund */
+  | 'stencil'
+  /** Schmutz- und Laufspuren */
+  | 'grime'
+  /** verwittertes Stoffbanner */
+  | 'banner'
+  /** Werktor-Emblem: Hammer und Sichel im Zahnkranz */
+  | 'badge';
 export interface SignDef {
   text: string;
   style: SignStyle;
