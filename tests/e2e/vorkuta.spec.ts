@@ -11,12 +11,19 @@ test('Vorkuta komplett: geoeffnete Karte wechselt bei 3 und 6, Ausgang bei 9, Ab
   let s = await step(page, 1);
   expect(posters(s.map)).toEqual(ids(1, 2, 3));
   s = await botUntil(page, (q) => q.collected.length >= 3);
+  if (!s.map) await page.evaluate(() => window.__game.app.hud!.toggleMap(true));
+  s = await step(page, 1);
   expect(posters(s.map)).toEqual(ids(4, 5, 6));
   expect(s.map).not.toContain('exit');
   s = await botUntil(page, (q) => q.collected.length >= 6);
+  if (!s.map) await page.evaluate(() => window.__game.app.hud!.toggleMap(true));
+  s = await step(page, 1);
   expect(posters(s.map)).toEqual(ids(7, 8, 9));
   s = await botUntil(page, (q) => q.exit);
   expect(s.collected).toHaveLength(9);
+  // Ein Geisterschreck senkt die Karte (so gewollt); fuer die Pruefung wird sie dann wieder geoeffnet
+  if (!s.map) await page.evaluate(() => window.__game.app.hud!.toggleMap(true));
+  s = await step(page, 1);
   expect(posters(s.map)).toEqual([]);
   expect(s.map).toContain('exit');
   s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE');

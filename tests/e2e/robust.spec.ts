@@ -10,6 +10,11 @@ test('20 Neustarts und wiederholte Kapitelwechsel hinterlassen keine Reste im Gr
   // Aufwaermen: die Modelle beider Kapitel liegen danach dauerhaft im Speicher
   const visit = async (n: number): Promise<State> => {
     await play(page, n);
+    // Wie im echten Spiel alles vorab laden, sonst zaehlen spaeter auftretende Figuren als Zuwachs
+    await page.evaluate(async () => {
+      const A = window.__game.app as unknown as { view: { warm(r: unknown): Promise<void> }; r: unknown };
+      await A.view.warm(A.r);
+    });
     return step(page, 2);
   };
   await visit(1);

@@ -300,6 +300,14 @@ export class LevelView {
         this.own(sm);
         if (list[0].tint) sm.color.setRGB(...list[0].tint);
         sm.vertexColors = false;
+        const ph = sm as unknown as THREE.MeshPhysicalMaterial;
+        if (ph.transmission > 0) {
+          // Lichtbrechendes Glas wuerde die gesamte Szene ein zweites Mal zeichnen lassen; schlichtes Glas reicht hier
+          ph.transmission = 0;
+          ph.transparent = true;
+          ph.opacity = 0.25;
+          ph.depthWrite = false;
+        }
         if (this.q.detail < 1) sm.normalMap = null;
         if (this.q.detail < 2) {
           sm.roughnessMap = null;
