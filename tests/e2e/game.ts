@@ -91,3 +91,13 @@ export async function botUntil(page: Page, done: (s: State) => boolean, max = 15
     s = await step(page, 240, {}, i % 8 === 0);
   return s.state === 'PLAYING' ? step(page, 0) : s;
 }
+/** Schlussbild ueber die echte Schaltflaeche ueberspringen; davor muss es wirklich laufen. */
+export async function skipOutro(page: Page): Promise<State> {
+  expect((await state(page)).state).toBe('OUTRO');
+  await page.evaluate(() => window.__game.freeze(false));
+  await page.waitForFunction(() => window.__game.state().outro > 0.75, null, { timeout: 60_000 });
+  await page.getByRole('button', { name: 'Überspringen' }).click();
+  await page.waitForFunction(() => window.__game.state().state !== 'OUTRO', null, { timeout: 30_000 });
+  await page.evaluate(() => window.__game.freeze(true));
+  return state(page);
+}

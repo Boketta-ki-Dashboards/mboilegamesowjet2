@@ -1,4 +1,4 @@
-import { botUntil, expect, open, state, test, waitPlaying } from './game';
+import { botUntil, expect, open, skipOutro, state, test, waitPlaying } from './game';
 
 /** Ganze Kampagne in zwei Haelften: jedes Kapitel wird durchgespielt und ueber die echte Schaltflaeche verlassen. */
 for (const [from, to] of [
@@ -23,13 +23,14 @@ for (const [from, to] of [
     if (from === 1) await page.locator('.card').first().click();
     for (let n = from; n <= to; n++) {
       await waitPlaying(page, n);
-      let s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+      let s = await botUntil(page, (q) => q.state === 'OUTRO');
       // Wird der Testspieler gefasst, versucht er es wie ein Mensch ueber "Wiederholen" erneut (hoechstens viermal)
       for (let k = 0; k < 4 && s.state === 'GAME_OVER'; k++) {
         await page.getByRole('button', { name: 'Wiederholen' }).click();
         await waitPlaying(page, n);
-        s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE' || q.state === 'CAMPAIGN_COMPLETE');
+        s = await botUntil(page, (q) => q.state === 'OUTRO');
       }
+      s = await skipOutro(page);
       expect([n, s.state, s.collected.length, s.errors, s.failed]).toEqual([
         n,
         n === 10 ? 'CAMPAIGN_COMPLETE' : 'CHAPTER_COMPLETE',
@@ -38,7 +39,9 @@ for (const [from, to] of [
         [],
       ]);
       await page.evaluate(() => window.__game.freeze(false));
-      if (n < to) await page.locator('.scr.end .btn.main').click();
+      // Eine halbe Sekunde lang nimmt der Fahrschein keine Bestaetigung an, damit nichts durchrutscht
+      await page.waitForTimeout(700);
+      if (n < to) await page.locator('.slip .btn.main').click();
     }
     if (to === 10) {
       await page.locator('.scr.end .btn.main').click();

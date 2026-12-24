@@ -1,5 +1,5 @@
 import { posterId } from '../../src/gameplay/progress';
-import { botUntil, expect, open, play, state, step, test, waitPlaying, playLive } from './game';
+import { botUntil, expect, open, play, playLive, skipOutro, state, step, test, waitPlaying } from './game';
 
 const ids = (...n: number[]): string[] => n.map((k) => posterId(1, k));
 
@@ -26,9 +26,12 @@ test('Vorkuta komplett: geoeffnete Karte wechselt bei 3 und 6, Ausgang bei 9, Ab
   s = await step(page, 1);
   expect(posters(s.map)).toEqual([]);
   expect(s.map).toContain('exit');
-  s = await botUntil(page, (q) => q.state === 'CHAPTER_COMPLETE');
+  s = await botUntil(page, (q) => q.state === 'OUTRO');
+  s = await skipOutro(page);
   expect(s.state).toBe('CHAPTER_COMPLETE');
-  await expect(page.locator('.scr.end')).toContainText('9/9');
+  await expect(page.locator('.slip')).toContainText('9/9');
+  await expect(page.locator('.slip')).toContainText('Квартал пройден');
+  await expect(page.locator('.slip .btn.main')).toContainText('Weiter nach Norilsk');
   // Neu laden: Fortschritt ist gespeichert, Fortsetzen fuehrt in Kapitel 2
   await page.reload();
   await expect(page.locator('.menu')).toBeVisible();

@@ -15,7 +15,7 @@ interface Inner {
 
 test('Version, neue Einstellungen und deren Speicherung', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.menu')).toContainText('V0.9.1 — THE POLAR NIGHT UPDATE');
+  await expect(page.locator('.menu')).toContainText('V0.10.0 — ZEHN STÄDTE, ZEHN NÄCHTE');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'Barrierearmut' }).click();
   for (const n of ['Weniger Lichtblitze', 'Weniger Kamerabewegung'])

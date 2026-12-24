@@ -13,7 +13,7 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-export const EDITION = 'THE POLAR NIGHT UPDATE';
+export const EDITION = { de: 'ZEHN STÄDTE, ZEHN NÄCHTE', en: 'TEN CITIES, TEN NIGHTS', ru: 'ДЕСЯТЬ ГОРОДОВ, ДЕСЯТЬ НОЧЕЙ' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const pic = (n: number): string => `background-image:url(${BASE}ui/ch${String(n).padStart(2, '0')}.webp)`;
@@ -124,7 +124,7 @@ export class Screens {
           a.save.status === 'corrupt' ? h('div', { class: 'warn' }, t('s.corrupt')) : '',
           'BOKETTA INTERNATIONAL',
           h('br'),
-          h('span', { class: 'ver' }, `V${VERSION} — ${EDITION}`),
+          h('span', { class: 'ver' }, `V${VERSION} — ${EDITION[lang()]}`),
         ),
       ),
     );

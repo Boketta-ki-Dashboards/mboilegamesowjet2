@@ -455,6 +455,12 @@ export class Hud {
     this.cap.classList.add('on');
     this.capT = dur;
   }
+  /** Technischer Hinweis oben im Bild; wird von Durchsagen nicht ueberschrieben. */
+  note(text: string, sec: number): void {
+    const e = h('div', { class: 'note' }, text);
+    this.el.append(e);
+    setTimeout(() => e.remove(), sec * 1000);
+  }
   sound(key: string, dir?: number): void {
     if (!this.set.subtitles) return;
     const d = dir === undefined ? '' : ' · ' + t(this.where(dir));

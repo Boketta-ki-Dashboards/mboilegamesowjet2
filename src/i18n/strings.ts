@@ -120,6 +120,11 @@ export const STR = {
     'Миша ждёт у выхода. На карте теперь две дороги туда.',
   ],
   'hint.helped': ['Batterie von Mischa: +{n} %', 'Battery from Misha: +{n}%', 'Батарейка от Миши: +{n} %'],
+  'hint.freeMouse': [
+    'Der Browser sperrt den Mauszeiger nicht. Bewege ihn zum Umsehen, am Bildrand dreht sich der Blick weiter.',
+    'The browser does not lock the pointer. Move it to look around; at the edge the view keeps turning.',
+    'Браузер не захватывает мышь. Двигайте её, чтобы осмотреться; у края обзор продолжает поворачиваться.',
+  ],
   'hint.witness': ['Jemand hat dich gesehen.', 'Someone saw you.', 'Вас кто-то видел.'],
   'hint.plan0': [
     'Wachplan: Heute Nacht bleibt der Hof länger unbeobachtet.',

@@ -103,7 +103,8 @@ export class Input {
     });
     on('mouseup', (e) => this.down.delete('Mouse' + e.button));
     on('mousemove', (e) => {
-      if (!this.game || !this.locked) return;
+      if (!this.game || !(this.locked || this.free)) return;
+      if (this.free) this.mx = e.clientX / Math.max(1, innerWidth);
       const m = 220;
       const dx = Math.max(-m, Math.min(m, e.movementX || 0)),
         dy = Math.max(-m, Math.min(m, e.movementY || 0));
@@ -127,10 +128,14 @@ export class Input {
     document.addEventListener('visibilitychange', vis);
     this.off.push(() => document.removeEventListener('visibilitychange', vis));
     const pl = (): void => {
+      if (this.locked) this.free = false;
       this.onLock(this.locked);
       if (!this.locked) this.release();
     };
     document.addEventListener('pointerlockchange', pl);
+    const err = (): void => this.noLock();
+    document.addEventListener('pointerlockerror', err);
+    this.off.push(() => document.removeEventListener('pointerlockerror', err));
     this.off.push(() => document.removeEventListener('pointerlockchange', pl));
     on('gamepadconnected', (e) => {
       this.padName = e.gamepad.id;
@@ -172,10 +177,19 @@ export class Input {
     if (this.device === 'touch' || !this.el.requestPointerLock) return;
     try {
       const p = this.el.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.(() => {});
+      p?.catch?.(() => this.noLock());
     } catch {
-      /* Browser verweigert; Spiel bleibt per Ziehen/Pad bedienbar */
+      this.noLock();
     }
+  }
+  /** Der Browser verweigert die Maussperre (eingebettete Seite, Richtlinie): dann lenkt der freie Zeiger den Blick. */
+  free = false;
+  onFree: () => void = () => {};
+  private mx = 0.5;
+  private noLock(): void {
+    if (this.locked || this.free) return;
+    this.free = true;
+    this.onFree();
   }
   unlock(): void {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -269,6 +283,11 @@ export class Input {
         light: false,
         stun: false,
       };
+    // Freier Zeiger am Bildrand: weiterdrehen, sonst endete jede Drehung an der Fensterkante
+    if (this.free && !this.locked && this.device === 'kb') {
+      const e = this.mx < 0.06 ? -(0.06 - this.mx) / 0.06 : this.mx > 0.94 ? (this.mx - 0.94) / 0.06 : 0;
+      this.lx += e * 0.036 * this.s.sens;
+    }
     if (first) {
       f.lookX = this.lx;
       f.lookY = this.ly;

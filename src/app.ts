@@ -115,6 +115,7 @@ export class App {
     this.input.onLock = (v) => {
       if (!v && this.state === 'PLAYING' && this.input.device === 'kb' && !this.test) this.pause();
     };
+    this.input.onFree = () => this.hud?.note(t('hint.freeMouse'), 14);
     this.input.onBlur = () => {
       if (this.state === 'PLAYING' && !this.test) this.pause();
     };
@@ -424,6 +425,7 @@ export class App {
   }
   toMenu(): void {
     this.scene = null;
+    this.guard = 0;
     this.endSession();
     this.state = 'MAIN_MENU';
     this.input.game = false;
@@ -563,6 +565,7 @@ export class App {
       H = this.hud,
       d = this.built!.def;
     if (P) H.el.append(h('div', { class: 'probe' }, t('probe.tag')));
+    if (this.input.free) H.note(t('hint.freeMouse'), 14);
     this.tut = this.level === 1 && !cp ? 1 : 0;
     this.tutT = 0;
     b.on('hint', (e) => H.caption(e.key === 'friend.tip' ? d.night.tip[lang()] : t(e.key), e.dur ?? 3.5));
@@ -801,6 +804,7 @@ export class App {
       still = this.settings.calmCam || this.settings.reducedMotion;
     this.result = { next, newBest: !this.scene && (!was || s.time < was) };
     this.state = 'OUTRO';
+    this.finishes++;
     this.outroT = 0;
     this.input.game = false;
     this.input.release();
@@ -819,6 +823,7 @@ export class App {
   }
   private result: { next: number | null; newBest: boolean } = { next: null, newBest: false };
   private outroT = 0;
+  /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;
   /** Bestaetigungen aus der Flucht (E, A, Tippen) duerfen weder das Schlussbild noch den Fahrschein sofort ausloesen. */
   private guard = 0;
   private skipOutro(): void {
@@ -996,6 +1001,9 @@ export class App {
       energy: this.session?.light.energy ?? 0,
       cooldown: this.session?.light.cooldown ?? 0,
       hidden: this.session?.hidden ?? -1,
+      outro: this.outroT,
+      talk: this.session?.talk ? { who: this.session.talk.who, line: this.session.talk.line, t: this.session.talk.t } : null,
+      finishes: this.finishes,
       exit: this.session?.exitOpen ?? false,
       light: this.session?.light.on ?? false,
       map: this.hud?.mapOpen ? [...this.hud.shown] : null,

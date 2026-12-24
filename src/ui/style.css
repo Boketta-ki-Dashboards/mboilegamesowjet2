@@ -1112,6 +1112,18 @@ input[type='range'].f::-moz-range-thumb {
   font: 400 0.95rem var(--m);
   color: #d9b36a;
 }
+.note {
+  position: absolute;
+  left: 50%;
+  top: 3vh;
+  transform: translateX(-50%);
+  max-width: min(44rem, 70vw);
+  font: 400 1rem/1.4 var(--f);
+  text-align: center;
+  color: #e4d9b8;
+  background: rgba(6, 8, 10, 0.78);
+  padding: 0.4rem 1rem;
+}
 /* Schlussbild und Fahrschein */
 .outro {
   background: none;
