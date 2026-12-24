@@ -50,6 +50,10 @@ jobs:
             files: vorkuta
           - part: kampagne
             files: campaign
+          - part: geist-und-licht
+            files: polar
+          - part: staedte
+            files: cities
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

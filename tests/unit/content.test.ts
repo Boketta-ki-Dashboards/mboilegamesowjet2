@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels';
 import { posterId } from '../../src/gameplay/progress';
@@ -32,5 +32,10 @@ describe('Inhalte', () => {
   it('alle Oberflaechentexte liegen in DE, EN und RU vor', () => {
     for (const [k, v] of Object.entries(STR))
       for (const q of ['de', 'en', 'ru'] as const) expect(v[['de', 'en', 'ru'].indexOf(q)], `${k}.${q}`).toBeTruthy();
+  });
+  it('die CI fuehrt jede Browser-Testdatei aus', () => {
+    const ci = readFileSync('.github/workflows/ci.yml', 'utf8'),
+      run = [...ci.matchAll(/files: (.+)/g)].flatMap((m) => m[1].trim().split(' '));
+    for (const f of readdirSync('tests/e2e').filter((q) => q.endsWith('.spec.ts'))) expect(run).toContain(f.replace('.spec.ts', ''));
   });
 });
