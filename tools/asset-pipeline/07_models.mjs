@@ -1,5 +1,5 @@
 // Schritt 7: Modelle fuer die Laufzeit optimieren (Vereinfachung, 512er WebP, Meshopt).
-// node 07_models.mjs <ph/mod-ordner> <workdir> <public/assets> [figuren]   (figuren: nur die beiden Charaktere)
+// node 07_models.mjs <ph/mod-ordner> <workdir> <public/assets> [figuren]   (figuren: nur Charaktere und Statue Lenin)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld, simplify, textureCompress, reorder, quantize, join, flatten } from '@gltf-transform/functions';
@@ -81,14 +81,17 @@ for (const [m, target] of only ? [] : Object.entries(PROPS)) {
   total += s;
   console.log(m, before | 0, '->', tris(doc) | 0, (s / 1024) | 0, 'KB');
 }
-for (const f of only ? [] : fs.readdirSync(`${work}/statues`)) {
+for (const f of only ? ['lenin.glb'] : fs.readdirSync(`${work}/statues`)) {
   const doc = await io.read(`${work}/statues/${f}`);
   const s = await finish(doc, `${out}/models/statues/${f}`);
   total += s;
   console.log(f, tris(doc) | 0, (s / 1024) | 0, 'KB');
 }
-for (const n of ['militia', 'citizen']) {
+// Bewohner stehen meist weit weg: Gesichter und Handschuhe werden stark vereinfacht
+const CHARS = { militia: 0, citizen: 0, ghost: 0, man: 11500, woman: 11500, worker: 10500, miner_npc: 11000 };
+for (const [n, target] of Object.entries(CHARS)) {
   const doc = await io.read(`${work}/${n}.glb`);
+  if (target) await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: target / tris(doc), error: 0.004 }));
   const s = await finish(doc, `${out}/characters/${n}.glb`);
   total += s;
   console.log(

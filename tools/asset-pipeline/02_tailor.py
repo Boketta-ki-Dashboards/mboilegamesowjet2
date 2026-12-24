@@ -206,7 +206,7 @@ def militia():
     o.add('trousers', 'cloth', polyz(trou, (-.4, -.25, zk - .2), (.4, .25, zp + .1), .012, 1800), (.085, .092, .125), 3, only=('thigh', 'calf', 'pelvis'))
     # Kopf + Haende
     top = d['co'][d['g_body']][:, 2].max(); hc = np.array([0, j['head'][1] + .012, top - .095])
-    o.flesh('head', 'skin', headmask(d, zn - .075)); o.flesh('hands', 'skin', handmask(d) & (d['co'][:, 2] < 1e9), morph=False)
+    o.flesh('head', 'skin', headmask(d, zn - .075)); o.flesh('gloves', 'leather', handmask(d), .0036, False, (.030, .028, .029), 7.0)
     o.eyes((.55, .62, .66), (.80, .76, .70)); o.helper('teeth_u', 'teeth', 'g_helper_upper_teeth', (.50, .43, .30)); o.helper('teeth_l', 'teeth', 'g_helper_lower_teeth', (.46, .39, .27)); mc = d['co'][d['g_helper_tongue']]; mo = (mc.min(0) + mc.max(0)) / 2 + [0, .012, 0]; o.add('tongue', 'cloth', polyz(lambda p: ell(p, mo, (.024, .020, .026)), mo - .034, mo + .034, .004, 500), (.002, .001, .001), 2, bone='head')
     # Schirmmuetze (Furaschka)
     HV = d['co'][d['g_body']]; hv = HV[HV[:, 2] > top - .13]; ha = np.abs(hv[:, 0]).max() + .006; hb = (hv[:, 1].max() - hv[:, 1].min()) / 2 + .006; hy = (hv[:, 1].max() + hv[:, 1].min()) / 2
