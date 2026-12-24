@@ -492,8 +492,7 @@ export class App {
       await new Promise((r) => setTimeout(r, 20));
       const cp = checkpoint ? this.save.data.checkpoint : null;
       this.newSession(cp && cp.level === n ? cp : null);
-      if (this.r.compileAsync && !this.test)
-        await Promise.race([this.r.compileAsync(v.scene, v.cam), new Promise((r) => setTimeout(r, 6000))]);
+      if (!this.test) await v.warm(this.r);
       void this.audio
         .preload([def.env.ambience, 'amb_indoor', 'mus_tension', 'mus_chase', 'vo_intro' + String(n).padStart(2, '0')])
         .then(() => this.audio.preload(['sir_far', 'siren_far', 'sir_near', 'siren_near', 'sir_pass']));

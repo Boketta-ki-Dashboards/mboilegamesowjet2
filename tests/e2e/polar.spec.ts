@@ -141,9 +141,7 @@ test('25 und 26: keine ungueltigen Lichtwerte an Laternen und beim Blenden, auch
       for (let i = 0; i < px.length; i++) if (i % 4 < 3 && ((px[i] >> 10) & 31) === 31) n++;
       out.push(n);
     };
-    const l = b.lamps
-      .filter((q: Any) => q.cone)
-      .sort((a: Any, c: Any) => Math.hypot(a.x + 28, a.z - 44) - Math.hypot(c.x + 28, c.z - 44))[0];
+    const l = b.lamps.filter((q) => q.cone).sort((a, c) => Math.hypot(a.x + 28, a.z - 44) - Math.hypot(c.x + 28, c.z - 44))[0];
     for (const d of [5, 9, 24]) {
       const x = l.x + d * 0.7,
         z = l.z + d * 0.7;

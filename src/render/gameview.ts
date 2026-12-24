@@ -368,7 +368,9 @@ export class GameView {
     this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
     const I = this.lampI + this.flashV * 1.9;
     this.spot.intensity = I * 62 * this.adapt;
-    this.spot.visible = I > 0.002;
+    // Immer Teil der Szene: Ein- und Ausschalten wuerde sonst alle Materialien fuer eine andere Lichterzahl neu uebersetzen
+    this.spot.visible = true;
+    this.spot.shadow.autoUpdate = I > 0.002;
     this.fill.position.copy(L).addScaledVector(W, 0.25);
     this.fill.intensity = I * 0.22;
     W.copy(c).sub(L).normalize();
@@ -520,6 +522,40 @@ export class GameView {
   }
   render(): void {
     this.pipe.render(this.scene, this.cam);
+  }
+  /**
+   * Hinter dem Ladebildschirm einmal alles zeichnen, auch was spaeter erst im Schreckmoment erscheint. Danach sind alle
+   * Shader, Texturen und Schattenvarianten bereit, und kein Auftritt ruckelt.
+   */
+  async warm(r: THREE.WebGLRenderer): Promise<void> {
+    const hid: THREE.Object3D[] = [],
+      cull: THREE.Object3D[] = [],
+      count: THREE.InstancedMesh[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        o.visible = true;
+        hid.push(o);
+      }
+      if (o.frustumCulled) {
+        o.frustumCulled = false;
+        cull.push(o);
+      }
+      const m = o as THREE.InstancedMesh;
+      if (m.isInstancedMesh && m.count === 0) {
+        m.count = 1;
+        count.push(m);
+      }
+    });
+    this.spot.shadow.autoUpdate = true;
+    this.level.moon.shadow.needsUpdate = true;
+    try {
+      if (r.compileAsync) await Promise.race([r.compileAsync(this.scene, this.cam), new Promise((ok) => setTimeout(ok, 6000))]);
+      this.pipe.render(this.scene, this.cam);
+    } finally {
+      hid.forEach((o) => (o.visible = false));
+      cull.forEach((o) => (o.frustumCulled = true));
+      count.forEach((m) => (m.count = 0));
+    }
   }
   dispose(): void {
     // Alles, was nicht aus dem Modellspeicher stammt, gehoert dieser Szene (Skelette, Niederschlag, Handrequisiten).
