@@ -26,6 +26,43 @@ describe('Spielstand', () => {
     expect(s.data.unlocked).toEqual([1]);
     expect(s.hasProgress).toBe(false);
   });
+  it('28: Spielstand aus 0.9.0 bleibt vollstaendig nutzbar, neue Felder bekommen Standardwerte', () => {
+    const m = new Mem();
+    m.m.set(
+      SAVE_KEY,
+      JSON.stringify({
+        schemaVersion: SCHEMA,
+        unlocked: [1, 2, 3],
+        completed: [1, 2],
+        current: 3,
+        warned: true,
+        archive: ['l01-p01', 'l02-p09'],
+        checkpoint: { level: 3, collected: ['l03-p01', 'l03-p02', 'l03-p03'], batteries: [0], time: 120, difficulty: 'easy' },
+        stats: { 1: { best: 700, runs: 1, deaths: 2 } },
+        settings: { lang: 'ru', quality: 'medium', grain: false, voice: 0.4, keys: { map: 'KeyK' } },
+      }),
+    );
+    const s = new SaveStore(m);
+    expect(s.status).toBe('ok');
+    expect(s.data).toMatchObject({
+      unlocked: [1, 2, 3],
+      completed: [1, 2],
+      current: 3,
+      archive: ['l01-p01', 'l02-p09'],
+      warnedGhost: false,
+    });
+    expect(s.data.checkpoint?.collected).toHaveLength(3);
+    expect(s.data.settings).toMatchObject({
+      lang: 'ru',
+      voice: 0.4,
+      grain: false,
+      enemy: 1,
+      grainAmt: 1,
+      calmFlash: false,
+      calmCam: false,
+    });
+    expect(s.data.settings.keys.map).toBe('KeyK');
+  });
   it('Abschluss schaltet genau das naechste Kapitel frei, in einem Schreibvorgang', () => {
     const m = new Mem(),
       s = new SaveStore(m);

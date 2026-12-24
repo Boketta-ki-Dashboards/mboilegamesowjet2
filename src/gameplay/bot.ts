@@ -124,8 +124,20 @@ export class Bot {
     }
     const e = this.turn(f, w.x, p.eye, w.z, 0.35);
     f.mz = e < 0.9 ? -1 : 0;
+    // An einer Ecke haengen geblieben: kurz seitlich ausweichen und neu planen, wie ein Mensch es taete
+    this.stuck = f.mz && p.speed < 0.25 ? this.stuck + 1 : Math.max(0, this.stuck - 2);
+    if (this.stuck > 60) {
+      f.mz = 0.5;
+      f.mx = this.stuck % 120 < 60 ? 1 : -1;
+      if (++this.stuck > 105) {
+        const q = this.path[this.path.length - 1];
+        this.stuck = 0;
+        this.route(q.x, q.y, q.z);
+      }
+    }
     return f;
   }
+  private stuck = 0;
   private goal = '';
   private fleeT = 0;
   private hideT = 0;

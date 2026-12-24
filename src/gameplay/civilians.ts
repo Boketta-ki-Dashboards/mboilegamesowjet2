@@ -158,7 +158,7 @@ export class Civilians {
       if (stay.length > want) {
         const c = stay.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))[0];
         this.goHome(c, p);
-      } else if (stay.length < want) {
+      } else if (this.list.length < want) {
         const k = this.node(p, 20, 46, (n) => !seen(N.x[n], N.y[n], N.z[n]) && (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 12));
         if (k >= 0) this.spawn(k);
       }

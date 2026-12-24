@@ -271,6 +271,24 @@ describe('Bewegung', () => {
     expect(Math.max(...d) - Math.min(...d)).toBeLessThan(0.35);
     expect(d[1]).toBeGreaterThan(12);
   });
+  it('von einer Podestkante gestiegen steckt niemand fest', () => {
+    // 0.9.0: genau auf der Kante war jede Bewegung gesperrt (Kulturhaus in Workuta, rechts neben den Saeulen)
+    const s = arena({ quiet: true });
+    s.level.b.solid(s.level.b.frame(0, 0, 0, 0), -5, 5, 4, 4, -1, 0.42, { see: true });
+    try {
+      for (const [mx, mz] of [
+        [1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        s.player.place(-3, 0, 5, 0);
+        idle(s, 1.5, { mx, mz });
+        expect(Math.hypot(s.player.x + 3, s.player.z - 5)).toBeGreaterThan(1);
+      }
+    } finally {
+      s.level.b.col.boxes[s.level.b.col.boxes.length - 1].on = false;
+    }
+  });
   it('kein Durchtunneln duenner Tueren, auch beim Sprint mit 20 Hz', () => {
     const s = arena();
     s.player.place(0, 0, 8, Math.PI);

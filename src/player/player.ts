@@ -117,7 +117,12 @@ export class Player {
         w.height(p.x, p.z) >= g.y - 0.03)
     )
       return false;
-    if (Math.hypot(p.x - this.x, p.z - this.z) > Math.hypot(dx, dz) + 0.25) return false;
+    const far = Math.hypot(p.x - this.x, p.z - this.z) - Math.hypot(dx, dz) - 0.25;
+    if (far > 0) {
+      // Steckt der Koerper schon in einer Kante (vom Podest gestiegen), darf er herausgeschoben werden; sonst waere er gefangen
+      const o = w.resolve(this.x, this.z, RADIUS, this.y, this.height);
+      if (far > Math.hypot(o.x - this.x, o.z - this.z) + 1e-6) return false;
+    }
     this.x = p.x;
     this.z = p.z;
     this.y = g.y;
