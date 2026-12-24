@@ -89,6 +89,16 @@ export const level: LevelDef = {
     echo: 0.4,
     vis: 32,
   },
+  civil: 0.6,
+  dress: {
+    mail: 2,
+    speakers: 3,
+    laundry: 1,
+    props: [
+      ['Barrel_01', 4, [0.6, 0.6, 0.9]],
+      ['old_tyre', 2, [0.7, 0.7, 0.3]],
+    ],
+  },
   terrain: { half: 95, drift: 0.4, berm: 0.36, ground: 'snow', pathSurf: 'concrete', roadSurf: 'snow' },
   mods: { hearing: 1.1 },
   build(b) {

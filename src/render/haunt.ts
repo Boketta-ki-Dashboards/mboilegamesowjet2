@@ -1,0 +1,613 @@
+import * as THREE from 'three';
+import type { BuiltLevel } from '../levels/types';
+import type { GameSession } from '../gameplay/session';
+import type { Civilian, CivKind } from '../gameplay/civilians';
+import type { HorrorEvent } from '../gameplay/horror';
+import { locomotion } from '../animations/rig';
+import { damp, lerp, smooth } from '../engine/math';
+import type { Assets } from './assets';
+import type { Quality } from './quality';
+import { patch, type Shared } from './material';
+import { Character, type CharName } from './characters';
+import type { LevelView } from './levelview';
+
+const canvas = (w: number, h: number): HTMLCanvasElement => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+};
+const V = new THREE.Vector3(),
+  W = new THREE.Vector3(),
+  H = new THREE.Vector3(),
+  M = new THREE.Matrix4();
+
+/** Atemwolken und Dampf: ein Instanzpuffer, Bewegung vollstaendig in der Grafikkarte. */
+class Puffs {
+  readonly obj: THREE.Mesh;
+  private g: THREE.InstancedBufferGeometry;
+  private a: THREE.InstancedBufferAttribute;
+  private b: THREE.InstancedBufferAttribute;
+  private n = 0;
+  private m: THREE.ShaderMaterial;
+  constructor(
+    S: Shared,
+    private cap: number,
+  ) {
+    const p = new THREE.PlaneGeometry(1, 1);
+    this.g = new THREE.InstancedBufferGeometry();
+    this.g.index = p.index;
+    this.g.setAttribute('position', p.attributes.position);
+    this.g.setAttribute('uv', p.attributes.uv);
+    // a: Ort + Startzeit, b: Drift + Groesse (negativ = Dampf, langlebig)
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4).fill(-999), 4);
+    this.b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+    this.a.setUsage(THREE.DynamicDrawUsage);
+    this.b.setUsage(THREE.DynamicDrawUsage);
+    this.g.setAttribute('a', this.a);
+    this.g.setAttribute('b', this.b);
+    this.m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uTime: S.uTime, uFogC: S.uFogC, uFogD: S.uFogD },
+      vertexShader:
+        'attribute vec4 a, b; varying vec2 u; varying float k; uniform float uTime, uFogD; void main(){ u = uv; float st = step(b.w, 0.0), life = mix(1.7, 3.6, st), t = clamp((uTime - a.w) / life, 0.0, 1.0); float s = abs(b.w) * mix(0.35, 1.5 + st * 0.8, sqrt(t)); vec3 p = a.xyz + b.xyz * (1.0 - exp(-t * 2.2)) + vec3(0.0, t * (0.16 + st * 1.1), 0.0); vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; k = smoothstep(0.0, 0.14, t) * (1.0 - t) * (1.0 - t) * smoothstep(0.25, 1.1, d) * exp(-d * uFogD * 1.2) * mix(0.34, 0.30, st) * step(0.001, 1.0 - t); float r = a.x * 9.0 + t * 0.9; vec2 q = mat2(cos(r), -sin(r), sin(r), cos(r)) * position.xy; mv.xy += q * s; gl_Position = projectionMatrix * mv; }',
+      fragmentShader:
+        'varying vec2 u; varying float k; uniform vec3 uFogC; float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + vec2(1,1)), f.x), f.y); } void main(){ float r = length(u - 0.5) * 2.0; float w = (1.0 - smoothstep(0.15, 1.0, r)) * (0.45 + 0.75 * n(u * 5.0 + k * 3.0)); gl_FragColor = vec4(uFogC * 1.9 + vec3(0.075, 0.08, 0.088), clamp(w * k, 0.0, 1.0)); }',
+    });
+    this.obj = new THREE.Mesh(this.g, this.m);
+    this.obj.frustumCulled = false;
+    this.obj.renderOrder = 5;
+    this.g.instanceCount = cap;
+  }
+  emit(t: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number): void {
+    const i = this.n++ % this.cap;
+    this.a.setXYZW(i, x, y, z, t);
+    this.b.setXYZW(i, vx, vy, vz, size);
+    this.a.needsUpdate = this.b.needsUpdate = true;
+  }
+  dispose(): void {
+    this.g.dispose();
+    this.m.dispose();
+  }
+}
+
+/** Dunkler, sich aufloesender Koerper: Raender und Saum gehen in Nebel ueber. */
+function shade(c: Character, S: Shared, base: number, eye: number): { value: number } {
+  const u = { value: 0 };
+  c.materials((m, kind) => {
+    m.transparent = true;
+    m.depthWrite = true;
+    m.color.setScalar(kind === 'cloth' ? base : kind === 'skin' ? 0.52 : 1);
+    if (kind === 'skin') m.color.setRGB(0.15, 0.172, 0.185);
+    if (kind === 'eye') {
+      m.emissive.setRGB(0.55, 0.68, 0.72);
+      m.emissiveIntensity = eye;
+      m.roughness = 0.15;
+    }
+    patch(m, S, { snow: 0, fogK: kind === 'eye' ? 0.45 : 0.9 });
+    const f = m.onBeforeCompile,
+      soft = kind === 'cloth';
+    m.onBeforeCompile = (sh, r) => {
+      f.call(m, sh, r);
+      sh.uniforms.uBody = u;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uBody;')
+        .replace(
+          '#include <dithering_fragment>',
+          `#include <dithering_fragment>\n { float vz = abs(dot(normalize(vNormal), normalize(vViewPosition))); float wsp = vn(vWp.xz * 5.0 + vWp.y * 3.0) * 0.6 + vn(vWp.xy * 11.0) * 0.4; float al = ${soft ? 'smoothstep(0.02, 0.42, vz + (wsp - 0.5) * 0.34) * smoothstep(0.0, 1.1, vWp.y - uFogH + 0.05 + (wsp - 0.5) * 0.5)' : '1.0'}; gl_FragColor.a = clamp(al * smoothstep(wsp * 0.75, wsp * 0.75 + 0.25, uBody), 0.0, 1.0); }`,
+        );
+    };
+    const key = m.customProgramCacheKey();
+    m.customProgramCacheKey = () => key + 'ghost' + kind;
+  });
+  return u;
+}
+
+class GhostView {
+  private body: { value: number };
+  private lift = 0;
+  private face = new THREE.Object3D();
+  constructor(
+    readonly c: Character,
+    S: Shared,
+  ) {
+    this.body = shade(c, S, 0.85, 0.2);
+    // Bezugspunkt zwischen Augen und Mund, am Kopfknochen befestigt
+    const h = c.rig.bone('head');
+    c.root.updateMatrixWorld(true);
+    this.face.position.copy(
+      h.worldToLocal(
+        c.rig
+          .restPos('head')
+          .clone()
+          .add(V.set(0, 0.085, 0.1))
+          .applyMatrix4(c.root.matrixWorld),
+      ),
+    );
+    h.add(this.face);
+    c.root.visible = false;
+    c.root.renderOrder = 4;
+  }
+  update(dt: number, s: GameSession, t: number, cam: THREE.PerspectiveCamera, scare: number): void {
+    const G = s.ghost,
+      c = this.c,
+      r = c.rig;
+    c.root.visible = G.active;
+    if (!G.active) {
+      this.body.value = 0;
+      this.lift = 0;
+      return;
+    }
+    this.body.value = G.body;
+    this.lift = damp(this.lift, G.lift, 7, dt);
+    const rush = G.state === 'RUSH',
+      hit = G.state === 'HIT',
+      L = this.lift,
+      tw = Math.sin(t * 37) * (G.state === 'NOTICE' ? 0.05 * L : 0);
+    if (hit) {
+      // Kommt aus der Hoehe herab, bis das Gesicht das Bild fuellt
+      V.set(0, 0, -1).applyQuaternion(cam.quaternion);
+      W.set(V.x, 0, V.z).normalize();
+      c.root.position.set(cam.position.x + W.x, cam.position.y - 2, cam.position.z + W.z);
+      c.root.rotation.y = Math.atan2(-W.x, -W.z);
+    } else {
+      const sway = Math.sin(t * 0.6) * 0.02;
+      c.root.position.set(G.x + sway, G.y - (1 - G.body) * 0.15, G.z);
+      c.root.rotation.y = G.yaw;
+    }
+    // Gleitet: die Beine bleiben unter dem Mantel still
+    locomotion(r, t * (rush ? 9 : 0), rush ? 1.1 : 0, { arms: false });
+    const f = rush || hit ? 1 : 0;
+    r.rot('spine_01', 0.08 + f * 0.26, 0);
+    r.rot('spine_03', 0.16 * (1 - L) + f * 0.12, 0);
+    r.rot('neck_01', 0.42 * (1 - L) - f * 0.3, 0, 0.16 + tw);
+    r.rot(
+      'head',
+      0.42 * (1 - L) - f * 0.16 + (hit ? Math.sin(t * 51) * 0.05 * scare : 0),
+      Math.sin(t * 0.31) * 0.08 * (1 - L),
+      0.42 - f * 0.22 + tw,
+    );
+    for (const [q, e] of [
+      [1, 'l'],
+      [-1, 'r'],
+    ] as const) {
+      const w = Math.sin(t * 0.8 + q) * 0.03;
+      if (f) {
+        r.aim('upperarm_' + e, q * 0.34, -0.12 + w, 0.9);
+        r.aim('lowerarm_' + e, q * (hit ? -0.12 : 0.1), 0.16, 1);
+        r.aim('hand_' + e, q * (hit ? -0.3 : 0), 0.24, 1);
+        r.fingers(e, 0.35, 1.2);
+      } else {
+        r.aim('upperarm_' + e, q * 0.1, -1, 0.05 + w);
+        r.aim('lowerarm_' + e, q * 0.02, -1, 0.12 + L * 0.12);
+        r.aim('hand_' + e, 0, -1, 0.16);
+        r.fingers(e, 0.22 + 0.5 * L);
+      }
+    }
+    c.morph('scream', f ? smooth(0, 0.3, hit ? G.t + 0.2 : G.t) : 0.12 * L);
+    r.apply(dt, f ? 22 : 9);
+    if (hit) {
+      // Am Kopfknochen ausrichten: das Gesicht sitzt unabhaengig von der Pose genau vor der Kamera
+      const k = smooth(0, 0.18, G.t),
+        d = lerp(1.05, 0.44, k) - smooth(0.2, 0.9, G.t) * 0.07;
+      c.root.updateMatrixWorld(true);
+      H.setFromMatrixPosition(this.face.matrixWorld);
+      V.set(0, 0, -1).applyQuaternion(cam.quaternion);
+      c.root.position.x += cam.position.x + V.x * d - H.x;
+      c.root.position.y += cam.position.y + V.y * d - 0.012 + (1 - k) * 0.2 - H.y;
+      c.root.position.z += cam.position.z + V.z * d - H.z;
+      c.root.updateMatrixWorld(true);
+    }
+  }
+}
+
+const KIND: Record<CivKind, CharName> = {
+  miner: 'miner_npc',
+  man: 'man',
+  woman: 'woman',
+  worker: 'worker',
+  janitor: 'worker',
+  clerk: 'woman',
+};
+interface Slot {
+  c: Character;
+  name: CharName;
+  id: number;
+  phase: number;
+  walked: number;
+  broom: THREE.Group;
+  tick: number;
+  breath: number;
+  acc: number;
+}
+/** Glimmende Papirossa und Besen: kleine Requisiten der Bewohner. */
+function makeBroom(own: (o: { dispose(): void }) => void): THREE.Group {
+  const g = new THREE.Group(),
+    w = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.9 }),
+    tw = new THREE.MeshStandardMaterial({ color: 0x3a2d1c, roughness: 1 }),
+    a = new THREE.CylinderGeometry(0.014, 0.016, 1.25, 6),
+    b = new THREE.ConeGeometry(0.13, 0.55, 9, 1, true),
+    st = new THREE.Mesh(a, w),
+    br = new THREE.Mesh(b, tw);
+  br.position.y = -0.86;
+  g.add(st, br);
+  [w, tw, a, b].forEach(own);
+  return g;
+}
+
+/** Alles, was die Regie sichtbar macht: Geist, Schatten, Bewohner, Atem, Dampf, Fenster, zweite Spur. */
+export class HauntView {
+  readonly root = new THREE.Group();
+  ghost!: GhostView;
+  private shadow!: {
+    c: Character;
+    body: { value: number };
+    t: number;
+    dur: number;
+    x: number;
+    y: number;
+    z: number;
+    dx: number;
+    dz: number;
+    ph: number;
+  };
+  private slots: Slot[] = [];
+  private puffs: Puffs;
+  private sil: { m: THREE.Mesh; t: number; dur: number; gaze: number }[] = [];
+  private blobs: THREE.InstancedMesh;
+  private res: { dispose(): void }[] = [];
+  private steamT: number[] = [];
+  private foeBreath = 1;
+  private prints = 0;
+  private printN = 0;
+  private frame = 0;
+  private fr = new THREE.Frustum();
+  private sp = new THREE.Sphere(new THREE.Vector3(), 1.3);
+  constructor(
+    private L: BuiltLevel,
+    private lv: LevelView,
+    private q: Quality,
+  ) {
+    this.puffs = new Puffs(lv.shared, q.particles > 5000 ? 150 : 80);
+    this.root.add(this.puffs.obj);
+    // Silhouette hinter der Gardine
+    const cv = canvas(96, 128),
+      g = cv.getContext('2d')!;
+    g.filter = 'blur(2px)';
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.ellipse(48, 42, 15, 20, 0, 0, 7);
+    g.fill();
+    g.beginPath();
+    g.moveTo(8, 128);
+    g.bezierCurveTo(10, 78, 34, 74, 41, 66);
+    g.lineTo(55, 66);
+    g.bezierCurveTo(62, 74, 86, 78, 88, 128);
+    g.fill();
+    const tx = new THREE.CanvasTexture(cv),
+      pg = new THREE.PlaneGeometry(1, 1);
+    this.res.push(tx, pg);
+    for (let i = 0; i < 2; i++) {
+      const m = new THREE.MeshBasicMaterial({
+          color: 0x060403,
+          alphaMap: tx,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+        }),
+        o = new THREE.Mesh(pg, m);
+      this.res.push(m);
+      o.visible = false;
+      this.root.add(o);
+      this.sil.push({ m: o, t: 0, dur: 0, gaze: 0 });
+    }
+    // Weiche Kontaktschatten; der Mondschatten der Welt wird nur beim Gehen erneuert und passt nicht zu Laufenden
+    const bt = canvas(64, 64),
+      bg = bt.getContext('2d')!,
+      gr = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,.62)');
+    gr.addColorStop(0.5, 'rgba(0,0,0,.3)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = gr;
+    bg.fillRect(0, 0, 64, 64);
+    const btx = new THREE.CanvasTexture(bt),
+      bp = new THREE.PlaneGeometry(1.15, 0.95).rotateX(-Math.PI / 2),
+      bm = new THREE.MeshBasicMaterial({
+        map: btx,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      });
+    this.blobs = new THREE.InstancedMesh(bp, bm, 9);
+    this.blobs.count = 0;
+    this.blobs.frustumCulled = false;
+    this.blobs.renderOrder = 2;
+    this.root.add(this.blobs);
+    this.res.push(btx, bp, bm, { dispose: () => this.blobs.dispose() });
+  }
+  async load(A: Assets): Promise<void> {
+    const S = this.lv.shared,
+      many = Math.ceil(5 * (this.L.def.civil ?? 0.8)) > 2,
+      names: CharName[] = many ? ['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker'] : ['man', 'woman', 'worker'],
+      [gh, sh, ...cs] = await Promise.all([
+        Character.load(A, 'ghost', S, this.q),
+        Character.load(A, 'man', S, this.q),
+        ...names.map((n) => Character.load(A, n, S, this.q)),
+      ]);
+    this.ghost = new GhostView(gh, S);
+    this.root.add(gh.root);
+    this.shadow = { c: sh, body: shade(sh, S, 0.05, 0), t: 9, dur: 0, x: 0, y: 0, z: 0, dx: 0, dz: 0, ph: 0 };
+    sh.root.visible = false;
+    this.root.add(sh.root);
+    const own = (o: { dispose(): void }): void => void this.res.push(o);
+    cs.forEach((c, i) => {
+      const br = makeBroom(own);
+      br.visible = false;
+      c.root.add(br);
+      c.root.visible = false;
+      this.root.add(c.root);
+      this.slots.push({ c, name: names[i], id: -1, phase: 0, walked: 0, broom: br, tick: i, breath: i * 0.4, acc: 0 });
+    });
+  }
+  /** Figuren, die nicht in den nur gelegentlich erneuerten Mondschatten gehoeren. */
+  get actors(): Character[] {
+    return [this.ghost.c, this.shadow.c, ...this.slots.map((s) => s.c)];
+  }
+  attach(s: GameSession): void {
+    this.shadow.t = 9;
+    this.prints = 0;
+    this.foeBreath = 1;
+    this.slots.forEach((q) => (q.id = -1));
+    this.sil.forEach((q) => {
+      q.dur = 0;
+      q.m.visible = false;
+    });
+    s.bus.on('horror', (e) => this.event(e, s));
+    s.bus.on('step', (e) => {
+      if (this.prints <= 0 || e.surface !== 'snow') return;
+      // Neben der eigenen Spur entsteht eine zweite
+      const p = s.player,
+        l = this.printN++ % 2 === 0;
+      this.lv.footprint(
+        p.x + Math.sin(p.yaw) * 1.1 + Math.cos(p.yaw) * 0.62,
+        p.y,
+        p.z + Math.cos(p.yaw) * 1.1 - Math.sin(p.yaw) * 0.62,
+        p.yaw,
+        l,
+      );
+    });
+  }
+  private event(e: HorrorEvent, s: GameSession): void {
+    if (e.id === 'silhouette') {
+      const w = this.L.b.windows[e.ref],
+        q = this.sil.find((k) => k.dur <= 0) ?? this.sil[0];
+      if (!w) return;
+      const h = Math.min(1.15, w.h * 0.9);
+      q.m.scale.set(Math.min(w.w * 0.86, h * 0.8), h, 1);
+      q.m.position.set(w.x + w.nx * 0.03, w.y - (w.h - h) / 2, w.z + w.nz * 0.03);
+      q.m.rotation.y = Math.atan2(w.nx, w.nz);
+      q.t = q.gaze = 0;
+      q.dur = e.dur;
+      q.m.visible = true;
+    } else if (e.id === 'shadowRun') {
+      const p = s.player,
+        c = this.L.b.col,
+        d = Math.hypot(e.x - p.x, e.z - p.z) || 1,
+        sg = e.ref < 0 ? -1 : 1;
+      let dx = (sg * -(e.z - p.z)) / d,
+        dz = (sg * (e.x - p.x)) / d;
+      if (!c.los(e.x, e.y + 0.9, e.z, e.x + dx * 6, e.y + 0.9, e.z + dz * 6, '', false)) {
+        dx = -dx;
+        dz = -dz;
+        if (!c.los(e.x, e.y + 0.9, e.z, e.x + dx * 6, e.y + 0.9, e.z + dz * 6, '', false)) return;
+      }
+      Object.assign(this.shadow, { t: 0, dur: 1.5, x: e.x, y: e.y, z: e.z, dx, dz, ph: 0 });
+    } else if (e.id === 'prints') this.prints = e.dur;
+    else if (e.id === 'swing') this.lv.swell(e.x, e.z);
+  }
+  update(dt: number, t: number, s: GameSession, cam: THREE.PerspectiveCamera, scare: number): void {
+    const p = cam.position,
+      E = s.enemy;
+    this.frame++;
+    this.fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.ghost.update(dt, s, t, cam, scare);
+    this.prints = Math.max(0, this.prints - dt);
+    // Schatten in der Ferne
+    const h = this.shadow;
+    if (h.t < h.dur) {
+      h.t += dt;
+      const v = 5.4;
+      h.x += h.dx * v * dt;
+      h.z += h.dz * v * dt;
+      h.ph += ((v * dt) / 1.5) * Math.PI;
+      h.body.value = Math.min(1, h.t * 5) * Math.min(1, Math.max(0, h.dur - h.t) * 4);
+      h.c.root.visible = true;
+      h.c.root.position.set(h.x, this.L.b.col.ground(h.x, h.z, h.y).y, h.z);
+      h.c.root.rotation.y = Math.atan2(h.dx, h.dz);
+      locomotion(h.c.rig, h.ph, 5.4, { lean: 0.2 });
+      h.c.rig.apply(dt, 20);
+    } else h.c.root.visible = false;
+    // Silhouetten verschwinden, sobald man genau hinsieht
+    for (const q of this.sil) {
+      if (q.dur <= 0) continue;
+      q.t += dt;
+      V.copy(q.m.position).sub(p).normalize();
+      const a = V.dot(W.set(0, 0, -1).applyQuaternion(cam.quaternion));
+      if (a > 0.993 && q.t > 0.8) q.gaze += dt;
+      if (q.gaze > 0.55 || q.t > q.dur) q.dur = Math.min(q.dur, q.t);
+      const m = q.m.material as THREE.MeshBasicMaterial;
+      m.opacity = damp(m.opacity, q.t < q.dur ? 0.9 : 0, q.t < q.dur ? 2.2 : 16, dt);
+      if (q.t >= q.dur && m.opacity < 0.02) {
+        q.dur = 0;
+        q.m.visible = false;
+      }
+    }
+    this.people(dt, t, s, p);
+    // Atem der Miliz: im Lauf stossweise, nach dem Sprint schwer
+    if (E.visible && s.state === 'playing') {
+      this.foeBreath -= dt;
+      const run = E.speed > 2.8;
+      if (this.foeBreath <= 0 && E.dist(s.player) < 26) {
+        this.foeBreath = run ? 0.42 : 2.5;
+        const k = run ? 3 : 4;
+        for (let i = 0; i < k; i++)
+          this.puffs.emit(
+            t + i * 0.06,
+            E.x + Math.sin(E.yaw + E.headYaw) * 0.17,
+            E.y + 1.66,
+            E.z + Math.cos(E.yaw + E.headYaw) * 0.17,
+            Math.sin(E.yaw + E.headYaw) * (0.2 + i * 0.05),
+            0.02,
+            Math.cos(E.yaw + E.headYaw) * (0.2 + i * 0.05),
+            0.17 + i * 0.045,
+          );
+      }
+    }
+    // Fernwaerme: Dampf an den undichten Stellen
+    let k = -1;
+    for (const q of this.L.b.spots) {
+      if (q.kind !== 'steam') continue;
+      k++;
+      this.steamT[k] = (this.steamT[k] ?? k * 0.23) - dt;
+      if (this.steamT[k] > 0) continue;
+      this.steamT[k] = 0.34;
+      if (Math.hypot(q.x - p.x, q.z - p.z) < 36)
+        this.puffs.emit(t, q.x, q.y, q.z, 0.18 + Math.sin(t * 0.7 + k) * 0.2, 0.1, Math.cos(t * 0.5 + k) * 0.16, -0.62);
+    }
+    // Kontaktschatten
+    let n = 0;
+    const put = (x: number, y: number, z: number, sc: number): void => {
+      if (n >= 9) return;
+      this.blobs.setMatrixAt(n++, M.makeScale(sc, 1, sc).setPosition(x, y + 0.02, z));
+    };
+    if (E.visible) put(E.x, E.y, E.z, 1);
+    for (const c of s.civ.list) put(c.x, c.y, c.z, 0.92);
+    this.blobs.count = n;
+    if (n) this.blobs.instanceMatrix.needsUpdate = true;
+  }
+  private people(dt: number, t: number, s: GameSession, p: THREE.Vector3): void {
+    const live = s.civ.list;
+    for (const q of this.slots) if (q.id >= 0 && !live.some((c) => c.id === q.id)) this.free(q);
+    for (const c of live) {
+      let q = this.slots.find((k) => k.id === c.id);
+      if (!q) {
+        q = this.slots.find((k) => k.id < 0 && k.name === KIND[c.kind]) ?? this.slots.find((k) => k.id < 0);
+        if (!q) continue;
+        q.id = c.id;
+        q.walked = c.walked;
+        q.c.tint(c.tint, c.kind === 'clerk');
+        q.c.root.scale.setScalar(c.size);
+        q.broom.visible = c.kind === 'janitor' && q.name === 'worker';
+      }
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      q.acc += dt;
+      this.sp.center.set(c.x, c.y + 0.95, c.z);
+      const vis = d < 75 && (d < 4 || this.fr.intersectsSphere(this.sp));
+      q.c.root.visible = vis;
+      if (!vis) {
+        q.walked = c.walked;
+        q.acc = 0;
+        continue;
+      }
+      q.c.root.position.set(c.x, c.y, c.z);
+      q.c.root.rotation.y = c.yaw;
+      // Ferne Figuren bewegen sich mit halber oder viertel Bildrate
+      const every = d < 15 ? 1 : d < 30 ? 2 : 4;
+      if ((this.frame + q.tick) % every === 0) {
+        this.pose(q, c, t, Math.min(0.1, q.acc));
+        q.acc = 0;
+      }
+      q.c.shadows(d < 13 && this.q.shadow > 512);
+      if (d < 15 && (q.breath -= dt) <= 0) {
+        q.breath = 2.6 + (c.id % 5) * 0.25;
+        const y = c.yaw + c.head;
+        for (let i = 0; i < 2; i++)
+          this.puffs.emit(
+            t + i * 0.08,
+            c.x + Math.sin(y) * 0.16,
+            c.y + 1.54 * c.size,
+            c.z + Math.cos(y) * 0.16,
+            Math.sin(y) * 0.2,
+            0.02,
+            Math.cos(y) * 0.2,
+            c.pose === 'smoke' ? 0.26 : 0.16,
+          );
+      }
+    }
+  }
+  private free(q: Slot): void {
+    q.id = -1;
+    q.c.root.visible = false;
+    q.broom.visible = false;
+  }
+  private pose(q: Slot, c: Civilian, t: number, dt: number): void {
+    const r = q.c.rig,
+      old = c.kind === 'woman',
+      ph = t * 0.8 + c.id * 1.7,
+      sw = Math.sin(ph) * 0.02;
+    q.phase += ((c.walked - q.walked) / (c.speed > 2.4 ? 1.35 : old ? 0.62 : 0.8)) * Math.PI;
+    q.walked = c.walked;
+    locomotion(r, q.phase, c.speed, { stiff: old ? 0.5 : 0.15, lean: c.flee ? 0.16 : old ? 0.12 : 0.04 });
+    if (old) r.rot('spine_03', 0.14, 0);
+    r.rot('neck_01', 0.05, c.head * 0.4, 0);
+    r.rot('head', 0.04, c.head * 0.6, 0);
+    if (c.speed < 0.2) {
+      for (const [k, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        r.aim('upperarm_' + e, k * 0.17, -1, sw);
+        r.aim('lowerarm_' + e, k * 0.04, -1, 0.14);
+        r.fingers(e, 0.35);
+      }
+      const u = (ph * 0.32) % 1;
+      if (c.freeze > 0) {
+        // Erstarrt: Arme eng, Kopf ruhig
+      } else if (c.pose === 'smoke') {
+        const up = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) : 0;
+        r.aim('upperarm_r', -0.2, lerp(-1, -0.72, up), lerp(0.05, 0.6, up));
+        r.aim('lowerarm_r', lerp(-0.04, 0.34, up), lerp(-0.95, 0.9, up), lerp(0.2, 0.42, up));
+        r.fingers('r', 0.8);
+        r.rot('head', -0.06 * up, c.head * 0.6, 0);
+      } else if (c.pose === 'watch') {
+        const up = u < 0.22 ? Math.sin((u / 0.22) * Math.PI) : 0;
+        r.aim('upperarm_l', 0.2, lerp(-1, -0.62, up), lerp(0.05, 0.62, up));
+        r.aim('lowerarm_l', lerp(0.04, -0.72, up), lerp(-0.95, 0.42, up), lerp(0.2, 0.52, up));
+        r.rot('head', 0.04 + 0.34 * up, c.head * 0.6 + 0.16 * up, 0);
+      } else if (c.pose === 'wait') {
+        // Von einem Fuss auf den anderen, Haende vor dem Bauch
+        r.aim('upperarm_l', 0.12, -0.95, 0.22);
+        r.aim('lowerarm_l', -0.55, -0.12, 0.8);
+        r.aim('upperarm_r', -0.12, -0.95, 0.22);
+        r.aim('lowerarm_r', 0.55, -0.16, 0.8);
+        r.rot('spine_01', 0.02, 0, Math.sin(ph * 0.9) * 0.05);
+      }
+      if (q.broom.visible) {
+        const w = Math.sin(t * 1.9 + c.id);
+        r.aim('upperarm_r', -0.12, -0.75, 0.5);
+        r.aim('lowerarm_r', 0.35 + w * 0.12, -0.35, 0.85);
+        r.aim('upperarm_l', 0.12, -0.55, 0.62);
+        r.aim('lowerarm_l', -0.5 + w * 0.12, 0.05, 0.85);
+        r.rot('spine_01', 0.16, w * 0.16, 0);
+        q.broom.position.set(-0.03 + w * 0.12, 0.98, 0.48);
+        q.broom.rotation.set(-0.36, 0, w * 0.22);
+      }
+    } else if (q.broom.visible) {
+      q.broom.position.set(-0.3, 1.0, 0.12);
+      q.broom.rotation.set(-0.5, 0, 0.1);
+    }
+    r.apply(dt, c.speed > 0.2 ? 14 : 6);
+  }
+  dispose(): void {
+    this.puffs.dispose();
+    this.res.forEach((r) => r.dispose());
+    [this.ghost?.c, this.shadow?.c, ...this.slots.map((q) => q.c)].forEach((c) => c?.dispose());
+    this.root.clear();
+  }
+}

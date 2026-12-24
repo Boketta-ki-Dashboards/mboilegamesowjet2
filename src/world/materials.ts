@@ -57,7 +57,7 @@ export const MATS = {
   enamel: { tile: 1, rough: 0.35, snow: 1 } as MatDef,
   gold: { tile: 1, rough: 0.35, metal: 0.9, snow: 0.4 } as MatDef,
   chrome: { tile: 1, rough: 0.3, metal: 0.9, snow: 0 } as MatDef,
-  bronze: T('metal_plate', 1.4, { rough: 0.5, metal: 0.6, snow: 1 }),
+  bronze: T('metal_plate', 1.4, { rough: 0.44, metal: 0.32, snow: 1 }),
   glow: { tile: 1, kind: 'glow' } as MatDef,
   winLit: { tile: 1, kind: 'glassLit' } as MatDef,
   winDark: { tile: 1, kind: 'glassDark' } as MatDef,

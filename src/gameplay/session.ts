@@ -577,6 +577,10 @@ export class GameSession {
       if (t >= f.t0 && t < f.t1 && f.set.has(k))
         v = f.kind === 'out' ? 0 : Math.sin(t * 31 + l.phase * 7) + Math.sin(t * 17.3 + l.phase * 3) > -0.4 ? 1 : 0.12;
     if (l.group === 'cycA' || l.group === 'cycB') v *= this.cycle(l.group === 'cycA');
+    if (l.group === 'flick') {
+      // Alte Leuchte: meist ruhig, dann ein paar Sekunden Zucken
+      if (Math.sin(t * 0.83 + l.phase) + Math.sin(t * 0.37 + 2) > 1.05) v *= Math.sin(t * 41) + Math.sin(t * 23) > -0.2 ? 1 : 0.18;
+    }
     if (l.group === 'gust') {
       const g = this.gust();
       if (g > 0) v *= Math.sin(t * 13 + l.phase * 9) > -0.2 ? 1 : 0.25;
@@ -777,6 +781,8 @@ export class GameSession {
     G.update(dt, eye);
     if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
     for (const [k, t] of this.winOff) if (t <= this.time) this.winOff.delete(k);
+    for (const q of this.winBack) if (q.t <= this.time) this.winOff.set(q.k, 1e9);
+    this.winBack = this.winBack.filter((q) => q.t > this.time);
     this.dir.update(dt, {
       stage: this.stage,
       time: this.time,
@@ -795,13 +801,18 @@ export class GameSession {
       emit: (e) => this.horror(e),
     });
   }
+  private winBack: { k: number; t: number }[] = [];
   windowOn(k: number): boolean {
     return !this.winOff.has(k);
   }
   private horror(e: HorrorEvent): void {
     if (e.id === 'lampPass') this.lampFx.push({ t0: this.time, t1: this.time + e.dur, kind: 'out', set: new Set([e.ref]) });
     else if (e.id === 'windowOff') this.winOff.set(e.ref, this.time + e.dur);
-    else if (e.id === 'windowOn') this.winOff.delete(e.ref);
+    else if (e.id === 'windowOn') {
+      // Kurz Licht in einer Wohnung, die laengst dunkel war
+      this.winOff.delete(e.ref);
+      this.winBack.push({ k: e.ref, t: this.time + e.dur });
+    } else if (e.id === 'lockerCreak' && e.ref !== this.hidden) this.peek = { id: e.ref, t: 1.1 };
     this.bus.emit('horror', e);
   }
   private ghostEvent(e: SessionEvents['ghost']['e']): void {

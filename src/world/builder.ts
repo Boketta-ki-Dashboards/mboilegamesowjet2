@@ -29,7 +29,23 @@ export interface LampDef {
   phase: number;
 }
 export type SignStyle =
-  'street' | 'shop' | 'plate' | 'slogan' | 'neon' | 'board' | 'gold' | 'dark' | 'mosaic' | 'relief' | 'honor' | 'clock' | 'paper' | 'arrow';
+  | 'street'
+  | 'shop'
+  | 'plate'
+  | 'slogan'
+  | 'neon'
+  | 'board'
+  | 'gold'
+  | 'dark'
+  | 'mosaic'
+  | 'relief'
+  | 'honor'
+  | 'clock'
+  | 'paper'
+  | 'arrow'
+  | 'prices'
+  | 'calendar'
+  | 'timetable';
 export interface SignDef {
   text: string;
   style: SignStyle;

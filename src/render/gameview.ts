@@ -6,6 +6,7 @@ import type { Assets } from './assets';
 import type { Quality } from './quality';
 import { Character, MilitiaView, PlayerBody } from './characters';
 import { LevelView } from './levelview';
+import { HauntView } from './haunt';
 import type { Pipeline } from './pipeline';
 import { radial } from './atlas';
 import { SAFE } from './glsl';
@@ -35,6 +36,9 @@ export class GameView {
   readonly level: LevelView;
   body!: PlayerBody;
   enemy!: MilitiaView;
+  readonly haunt: HauntView;
+  private hitV = 0;
+  private aimless = 0;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
   private fill = new THREE.PointLight(0xffe2b8, 0, 3.4, 1.6);
   private scareL = new THREE.SpotLight(0xdfe8ff, 0, 4, 0.46, 0.9, 1.2);
@@ -65,6 +69,8 @@ export class GameView {
   ) {
     this.level = new LevelView(L, q, A, renderer);
     this.scene.add(this.level.root, this.spot, this.spot.target, this.fill, this.scareL, this.scareL.target);
+    this.haunt = new HauntView(L, this.level, q);
+    this.scene.add(this.haunt.root);
     const e = L.def.env;
     this.scene.background = new THREE.Color(...e.fog);
     this.cookie = radial(256, [
@@ -111,6 +117,7 @@ export class GameView {
         this.level.build(),
         Character.load(this.A, 'citizen', this.level.shared, q),
         Character.load(this.A, 'militia', this.level.shared, q),
+        this.haunt.load(this.A),
       ]);
     this.chars = [c, m];
     this.scene.environment = this.level.env;
@@ -118,12 +125,18 @@ export class GameView {
     this.body = new PlayerBody(c);
     this.enemy = new MilitiaView(m);
     this.scene.add(c.root, m.root);
+    for (const k of [c, m, ...this.haunt.actors]) k.skip(this.level.moonCam);
   }
+  private prevG: [number, number, number] = [0, 0, 0];
+  private prevC = new Map<number, [number, number, number]>();
   private prev = { x: 0, y: 0, z: 0, bob: 0, ex: 0, ey: 0, ez: 0, eyaw: 0 };
   /** Vor jedem Simulationsschritt aufrufen: merkt den Stand fuer die Zwischenbildberechnung. */
   snap(s: GameSession): void {
     const p = s.player,
       e = s.enemy;
+    this.prevG = [s.ghost.x, s.ghost.y, s.ghost.z];
+    this.prevC.clear();
+    for (const c of s.civ.list) this.prevC.set(c.id, [c.x, c.y, c.z]);
     Object.assign(this.prev, { x: p.x, y: p.vy, z: p.z, bob: p.bob, ex: e.x, ey: e.y, ez: e.z, eyaw: e.yaw });
   }
   /**
@@ -148,18 +161,37 @@ export class GameView {
       e.z = lerp(q.ez, e.z, a);
       e.yaw = q.eyaw + angDiff(q.eyaw, e.yaw) * a;
     }
+    // Geist und Bewohner ebenso; Werte werden danach wiederhergestellt
+    const M: [{ x: number; y: number; z: number }, [number, number, number]][] = [];
+    for (const [o, w] of [[s.ghost, this.prevG] as const, ...s.civ.list.map((c) => [c, this.prevC.get(c.id)] as const)]) {
+      if (!w || Math.hypot(o.x - w[0], o.z - w[2]) > 0.6) continue;
+      M.push([o, [o.x, o.y, o.z]]);
+      o.x = lerp(w[0], o.x, a);
+      o.y = lerp(w[1], o.y, a);
+      o.z = lerp(w[2], o.z, a);
+    }
     if (s.hidden < 0) p.look(look[0], look[1]);
     try {
       draw();
     } finally {
       Object.assign(p, P);
       Object.assign(e, Q);
+      for (const [o, w] of M) [o.x, o.y, o.z] = w;
     }
   }
   attach(s: GameSession): void {
     this.snap(s);
+    this.haunt.attach(s);
+    s.bus.on('ghost', (e) => {
+      if (e.e === 'notice') this.glitch = Math.max(this.glitch, 0.6);
+      else if (e.e === 'hit') {
+        this.hitV = 1;
+        this.kick = 1;
+        this.glitch = Math.max(this.glitch, 1.1);
+      }
+    });
     s.bus.on('stun', () => {
-      this.flashV = 1;
+      this.flashV = this.set.calm ? 0.45 : 1;
       this.kick = 0.5;
     });
     s.bus.on('collect', () => {
@@ -195,6 +227,9 @@ export class GameView {
     this.reach = damp(this.reach, 0, 3.2, dt);
     this.kick = damp(this.kick, 0, 7, dt);
     this.glitch = damp(this.glitch, 0, 1.5, dt);
+    this.hitV = damp(this.hitV, 0, 2.4, dt);
+    const G = s.ghost,
+      stare = G.state === 'NOTICE' ? smooth(0, 1.4, G.t) : G.state === 'RUSH' || G.state === 'HIT' ? 1 : 0;
     let fov = st.fov;
     if (s.state === 'capture' || s.state === 'gameover') this.capture(dt, s);
     else if (o.intro > 0 && o.intro < 1) {
@@ -239,11 +274,11 @@ export class GameView {
           z = iz;
         }
       }
-      const sh = st.shake * s.threat * (s.enemy.state === 'CHASE' ? 0.0035 : 0.001) + this.kick * 0.02 * st.shake;
+      const sh = st.shake * s.threat * (s.enemy.state === 'CHASE' ? 0.0035 : 0.001) + (this.kick * 0.02 + this.hitV * 0.012) * st.shake;
       cam.position.set(x, y, z);
       E.set(pitch + Math.sin(this.t * 31) * sh, yaw + Math.sin(this.t * 27.3) * sh, roll + this.roll);
       cam.quaternion.setFromEuler(E);
-      fov += (p.sprinting ? 4 : 0) * st.headBob;
+      fov += (p.sprinting ? 4 : 0) * st.headBob - stare * 7 * st.shake;
       this.body.update(dt, p, cam, {
         map: o.map,
         lightOn: s.light.on && s.lampOut <= 0,
@@ -257,6 +292,8 @@ export class GameView {
     cam.near = s.hidden >= 0 ? 0.03 : 0.055;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+    this.haunt.update(dt, this.t, s, cam, st.scare);
+    if (G.state === 'HIT' && s.state === 'playing') this.faceLight(cam, 3.4 * st.scare * (st.calm ? 0.6 : 1), 0xb9ccd6);
     this.torch(dt, s, o.intro > 0 && o.intro < 1);
     const e = this.L.def.env;
     T.t = this.t;
@@ -272,17 +309,33 @@ export class GameView {
     T.glitch = this.glitch * st.glitch + (s.canSee && s.enemy.dist(p) < 9 && s.stage >= 2 ? 0.16 * st.glitch : 0);
     T.danger = s.threat > 0.4 ? smooth(0.4, 1, s.threat) * 0.9 : 0;
     T.fade = 0;
+    // Geist: die Stadt entfaerbt sich, nach dem Schreck wird es dunkel; hinter dem Zitat bleibt die Strasse unscharf
+    T.sat *= 1 - 0.7 * stare;
+    T.danger = Math.max(T.danger, stare * 0.45);
+    const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
+    T.blur = dz ? smooth(6.2, 5.4, dz) * smooth(0, 1.6, dz) : 0;
+    if (dz) T.fade = 0.86 * smooth(6.05, 5.5, dz) * smooth(0.1, 1.9, dz);
     if (s.state === 'capture') {
       // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
       T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
       T.danger = 0.75;
     }
-    if (s.state === 'capture') T.fade = smooth(CAPTURE_TIME * 0.6, CAPTURE_TIME * 0.94, s.captureT);
+    if (s.state === 'capture')
+      T.fade = smooth(
+        CAPTURE_TIME * (s.captureVariant === 'stairs' ? 0.52 : 0.6),
+        CAPTURE_TIME * (s.captureVariant === 'stairs' ? 0.7 : 0.94),
+        s.captureT,
+      );
     if (s.state === 'gameover') T.fade = 1;
     this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
   }
   private torch(dt: number, s: GameSession, intro: boolean): void {
-    const on = s.light.on && s.lampOut <= 0 && s.state === 'playing',
+    // Beim Griff von vorn und im Treppenhaus verliert die Lampe ihr Ziel, bevor sie ausgeht
+    const lost =
+      s.state === 'capture' && (s.captureVariant === 'front' || s.captureVariant === 'stairs') && s.captureT < 0.75 && this.lampWas;
+    if (s.state === 'playing') this.lampWas = s.light.on && s.lampOut <= 0;
+    this.aimless = lost ? this.aimless + dt : 0;
+    const on = (s.light.on && s.lampOut <= 0 && s.state === 'playing') || (lost && Math.sin(this.t * 61) > -0.5),
       cam = this.cam,
       low = s.light.energy < 12 && on ? (Math.sin(this.t * 23) + Math.sin(this.t * 7.1) > -0.9 ? 0.75 : 0.25) : 1;
     this.lampI = damp(this.lampI, on ? low : 0, on ? 26 : 34, dt);
@@ -292,18 +345,26 @@ export class GameView {
       this.lampI = 1;
       W.set(-Math.sin(s.player.yaw), -0.16, -Math.cos(s.player.yaw)).normalize();
     } else W.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    if (this.aimless > 0) {
+      const k = Math.min(1, this.aimless * 3.2);
+      W.x += Math.sin(this.t * 13) * 0.7 * k;
+      W.y += 0.75 * k;
+      W.normalize();
+    }
     this.spot.position.copy(L);
-    const c = intro ? F.copy(L).addScaledVector(W, 8) : F.copy(cam.position).addScaledVector(W, 9);
+    const c = intro ? F.copy(L).addScaledVector(W, 8) : F.copy(this.aimless > 0 ? L : cam.position).addScaledVector(W, 9);
     this.spot.target.position.copy(c);
     this.spot.target.updateMatrixWorld();
     let near = this.focusDist(cam.position, W);
     // Die Figur steht nicht in der Kollisionswelt: im Lichtkegel zaehlt ihr eigener Abstand
-    if (s.enemy.visible && !intro) {
-      const ex = s.enemy.x - cam.position.x,
-        ez = s.enemy.z - cam.position.z,
-        ed = Math.hypot(ex, ez);
-      if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed, 0.01) > 0.9) near = ed;
-    }
+    if (!intro)
+      for (const o of [s.enemy.visible ? s.enemy : null, s.ghost.active ? s.ghost : null, ...s.civ.list]) {
+        if (!o) continue;
+        const ex = o.x - cam.position.x,
+          ez = o.z - cam.position.z,
+          ed = Math.hypot(ex, ez);
+        if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed, 0.01) > 0.9) near = ed;
+      }
     this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
     const I = this.lampI + this.flashV * 1.9;
     this.spot.intensity = I * 62 * this.adapt;
@@ -318,9 +379,20 @@ export class GameView {
     this.flash.p.copy(L);
     this.flash.d.copy(W);
     this.flash.i = I * 2.4;
-    if (s.state !== 'capture') this.scareL.intensity = 0;
+    if (s.state !== 'capture' && s.ghost.state !== 'HIT') this.scareL.intensity = 0;
   }
   private adapt = 1;
+  private lampWas = false;
+  /** Schwaches Licht von unten auf ein Gesicht dicht vor der Kamera. */
+  private faceLight(cam: THREE.Camera, i: number, c: number): void {
+    V.set(0.07, -0.34, 0.05).applyQuaternion(cam.quaternion).add(cam.position);
+    F.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    this.scareL.color.set(c);
+    this.scareL.position.copy(V);
+    this.scareL.target.position.copy(cam.position).addScaledVector(F, 0.5);
+    this.scareL.target.updateMatrixWorld();
+    this.scareL.intensity = i * (0.8 + 0.2 * Math.sin(this.t * 43));
+  }
   /** Entfernung zur angeleuchteten Flaeche (grob): verhindert Ueberstrahlen naher Waende und Plakate. */
   private focusDist(p: THREE.Vector3, d: THREE.Vector3): number {
     const c = this.L.b.col;
@@ -379,28 +451,40 @@ export class GameView {
       this.capYaw = E.y;
       this.capPitch = E.x;
     }
-    const hid = s.captureKind === 'locker',
-      to = hid ? this.L.b.lockers[E2.lockerId >= 0 ? E2.lockerId : 0].yaw + Math.PI : Math.atan2(-(E2.x - p.x), -(E2.z - p.z)),
-      k = smooth(0, hid ? 0.05 : 0.16, u),
+    const how = s.captureVariant,
+      hid = how === 'locker',
+      back = how === 'behind',
+      stairs = how === 'stairs',
       sc = this.set.scare,
-      sh = this.set.shake * sc;
-    const yaw = this.capYaw + angDiff(this.capYaw, to) * k,
-      pitch = lerp(this.capPitch, 0.02, k);
+      sh = this.set.shake * sc,
+      // Von hinten: erst die Hand auf der Schulter, dann herumgerissen
+      t0 = back ? 0.2 : 0,
+      to = hid ? this.L.b.lockers[E2.lockerId >= 0 ? E2.lockerId : 0].yaw + Math.PI : Math.atan2(-(E2.x - p.x), -(E2.z - p.z)),
+      k = smooth(t0, t0 + (hid ? 0.05 : back ? 0.13 : 0.16), u),
+      jerk = stairs ? Math.sin(Math.min(1, u * 5) * Math.PI) : back ? Math.sin(clamp((u - t0) / 0.2, 0, 1) * Math.PI) : 0;
+    const yaw = this.capYaw + angDiff(this.capYaw, to) * k + (stairs ? 0.42 * jerk * sh : 0),
+      pitch = lerp(this.capPitch, 0.02, k) - (back ? 0.16 * smooth(0, 0.08, u) * (1 - k) : 0) - jerk * 0.12 * sh;
     const j = (Math.sin(this.t * 71) + Math.sin(this.t * 53.7)) * 0.008 * sh * (1 - smooth(0.4, 0.8, u));
     cam.position.copy(this.capFrom);
-    cam.position.y -= smooth(0.45, 1, u) * 0.35;
-    E.set(pitch + j, yaw + j * 0.8, Math.sin(this.t * 41) * 0.03 * sh + smooth(0.4, 1, u) * 0.35);
+    cam.position.y -= smooth(0.45, 1, u) * 0.35 + (back ? 0.05 * smooth(0, 0.08, u) * (1 - k) : 0);
+    E.set(
+      pitch + j,
+      yaw + j * 0.8,
+      Math.sin(this.t * 41) * 0.03 * sh +
+        smooth(0.4, 1, u) * 0.35 +
+        (stairs ? 0.42 : 0.3) * jerk * sh +
+        (how === 'front' ? 0.1 * smooth(0.02, 0.16, u) * sh : 0),
+    );
     cam.quaternion.setFromEuler(E);
     this.body.c.root.visible = false;
     F.set(0, 0, -1).applyQuaternion(cam.quaternion);
-    if (u < 0.05 && !hid) this.enemy.update(dt, E2, this.t);
-    else this.enemy.capture(dt, clamp((u - 0.04) / 0.9, 0, 1) * (0.55 + 0.45 * sc), cam.position, F, j * 40, E2.p.knife);
+    if (back && k < 0.35) this.enemy.grab(dt, smooth(0, 0.09, u), cam.position, F);
+    else if (u < 0.05 && !hid && !back) this.enemy.update(dt, E2, this.t);
+    else this.enemy.capture(dt, clamp((u - t0 - 0.04) / (0.9 - t0), 0, 1) * (0.55 + 0.45 * sc), cam.position, F, j * 40, E2.p.knife, how);
     cam.updateMatrixWorld();
-    V.set(0.07, -0.34, 0.05).applyQuaternion(cam.quaternion).add(cam.position);
-    this.scareL.position.copy(V);
-    this.scareL.target.position.copy(cam.position).addScaledVector(F, 0.5);
-    this.scareL.target.updateMatrixWorld();
-    this.scareL.intensity = 5.5 * smooth(0.05, 0.12, u) * (0.75 + 0.25 * Math.sin(this.t * 47)) * (0.5 + 0.5 * sc);
+    // Im Treppenhaus streift das Licht nur Teile des Gesichts
+    const sweep = stairs ? 0.35 + 0.65 * Math.max(0, Math.sin(this.t * 9)) : 1;
+    this.faceLight(cam, 5.5 * smooth(t0 + 0.04, t0 + 0.12, u) * sweep * (0.5 + 0.5 * sc) * (this.set.calm ? 0.7 : 1), 0xdfe8ff);
     this.glitch = Math.max(this.glitch, 0.55 * this.set.glitch * (1 - u));
   }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
@@ -430,7 +514,8 @@ export class GameView {
     T.danger = 0;
     T.retro = 0;
     T.gamma = this.set.gamma;
-    T.fade = 0;
+    T.fade = T.blur = 0;
+    this.haunt.root.visible = false;
     this.level.update(dt, this.t, null, cam, this.pipe.h, this.flash);
   }
   render(): void {
@@ -447,6 +532,7 @@ export class GameView {
       if (l.isLight && l.castShadow) l.shadow.dispose();
     });
     this.chars.forEach((c) => c.dispose());
+    this.haunt.dispose();
     this.level.dispose();
     this.cookie.dispose();
     this.beamM.dispose();

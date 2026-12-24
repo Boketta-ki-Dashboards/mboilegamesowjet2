@@ -1,3 +1,4 @@
+import { dress, type Dress } from '../world/kit-street';
 import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
@@ -51,6 +52,7 @@ export interface LevelDef {
   intro: L10n;
   outro: L10n;
   exitText: L10n;
+  /** Strassenmoebel und Spuren, automatisch neben die Wege gesetzt */ dress?: Dress;
   /** Dichte der Bewohner relativ zu Workuta (1) */ civil?: number;
   mods?: { sight?: number; hearing?: number; speed?: number };
   build: (b: WorldBuilder) => void;
@@ -67,6 +69,7 @@ export function buildLevel(def: LevelDef): BuiltLevel {
   const b = new WB(def.terrain, def.seed);
   def.build(b);
   b.finish();
+  if (def.dress) dress(b, def.seed, { snow: def.env.snowCover > 0.5, ...def.dress });
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;
   for (const n of [b.exit, ...b.patrol, ...b.watch, ...b.batteries]) {

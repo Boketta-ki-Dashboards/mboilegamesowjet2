@@ -16,6 +16,7 @@ export interface PostParams {
   retro: number;
   t: number;
   black: number;
+  /** Weichzeichnung hinter dem Zitat, 0..1 */ blur: number;
 }
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Eigene, schlanke Nachbearbeitung: HDR-Ziel, Bloom, ACES, Farblook, Korn, Vignette, kontrollierte Bildstoerung. */
@@ -45,6 +46,7 @@ export class Pipeline {
     retro: 0,
     t: 0,
     black: 0,
+    blur: 0,
   };
   constructor(
     private r: THREE.WebGLRenderer,
@@ -65,10 +67,10 @@ export class Pipeline {
     this.up.blending = THREE.AdditiveBlending;
     this.up.transparent = true;
     this.fin = S(
-      `${SAFE}varying vec2 u; uniform sampler2D s, bl; uniform vec2 res; uniform float grain, vig, bloom, chroma, glitch, gamma, sat, gain, fade, danger, retro, t, black; uniform vec3 tint;
+      `${SAFE}varying vec2 u; uniform sampler2D s, bl; uniform vec2 res; uniform float grain, vig, bloom, chroma, glitch, gamma, sat, gain, fade, danger, retro, t, black, blur; uniform vec3 tint;
 float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 270.0), 270.0); q = (floor(q * g) + 0.5) / g; } float b1 = floor(q.y * 26.0 + t * 7.0); float tear = step(1.0 - glitch * 0.35, h(vec2(b1, floor(t * 14.0)))); q.x += (h(vec2(b1, floor(t * 20.0))) - 0.5) * 0.055 * tear * glitch + sin(q.y * 90.0 + t * 30.0) * 0.0011 * glitch; vec2 d = q - 0.5; float r2 = dot(d, d); float ca = (chroma * 0.0022 + glitch * 0.007 + danger * 0.0022) * (0.25 + r2 * 3.0); vec3 c; c.r = texture2D(s, q - d * ca).r; c.g = texture2D(s, q).g; c.b = texture2D(s, q + d * ca).b; c = fin(c); c += fin(texture2D(bl, q).rgb) * bloom * 0.11; c *= gain * 1.18; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat * (1.0 - danger * 0.35)) * tint; c = aces(c); c = pow(c, vec3(1.0 / (2.2 * gamma))); float v = 1.0 - smoothstep(0.22, 0.95, r2 * (1.65 + danger * 0.6)); c *= mix(1.0, v, vig * 0.82); c.r += danger * 0.05 * smoothstep(0.12, 0.6, r2); float n = h(q * res * 0.5 + fract(t * 13.7) * 91.0) - 0.5; float lum = dot(c, vec3(0.33)); c += n * grain * 0.075 * (1.0 - lum * 0.65); c += glitch * 0.05 * (h(vec2(floor(q.y * res.y * 0.5), t)) - 0.5); if (retro > 0.5) c = floor(c * 31.0 + h(gl_FragCoord.xy) * 0.9) / 31.0; c = mix(c, vec3(0.0), clamp(fade, 0.0, 1.0)); c = mix(c, vec3(0.0), black); gl_FragColor = vec4(c, 1.0); }`,
+void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 270.0), 270.0); q = (floor(q * g) + 0.5) / g; } float b1 = floor(q.y * 26.0 + t * 7.0); float tear = step(1.0 - glitch * 0.35, h(vec2(b1, floor(t * 14.0)))); q.x += (h(vec2(b1, floor(t * 20.0))) - 0.5) * 0.055 * tear * glitch + sin(q.y * 90.0 + t * 30.0) * 0.0011 * glitch; vec2 d = q - 0.5; float r2 = dot(d, d); float ca = (chroma * 0.0022 + glitch * 0.007 + danger * 0.0022) * (0.25 + r2 * 3.0); vec3 c; c.r = texture2D(s, q - d * ca).r; c.g = texture2D(s, q).g; c.b = texture2D(s, q + d * ca).b; c = fin(c); if (blur > 0.01) { vec3 bs = c; for (int i = 1; i < 13; i++) { float fi = float(i); bs += fin(texture2D(s, q + vec2(cos(fi * 2.4), sin(fi * 2.4) * res.x / res.y) * sqrt(fi / 12.0) * 0.011 * blur).rgb); } c = bs / 13.0; } c += fin(texture2D(bl, q).rgb) * bloom * 0.11; c *= gain * 1.18; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat * (1.0 - danger * 0.35)) * tint; c = aces(c); c = pow(c, vec3(1.0 / (2.2 * gamma))); float v = 1.0 - smoothstep(0.22, 0.95, r2 * (1.65 + danger * 0.6)); c *= mix(1.0, v, vig * 0.82); c.r += danger * 0.05 * smoothstep(0.12, 0.6, r2); float n = h(q * res * 0.5 + fract(t * 13.7) * 91.0) - 0.5; float lum = dot(c, vec3(0.33)); c += n * grain * 0.075 * (1.0 - lum * 0.65); c += glitch * 0.05 * (h(vec2(floor(q.y * res.y * 0.5), t)) - 0.5); if (retro > 0.5) c = floor(c * 31.0 + h(gl_FragCoord.xy) * 0.9) / 31.0; c = mix(c, vec3(0.0), clamp(fade, 0.0, 1.0)); c = mix(c, vec3(0.0), black); gl_FragColor = vec4(c, 1.0); }`,
       {
         s: { value: null },
         bl: { value: null },
@@ -86,6 +88,7 @@ void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 
         retro: { value: 0 },
         t: { value: 0 },
         black: { value: 0 },
+        blur: { value: 0 },
         tint: { value: this.p.tint },
       },
     );
@@ -153,6 +156,7 @@ void main(){ vec2 q = u; if (retro > 0.5) { vec2 g = vec2(floor(res.x / res.y * 
     u.retro.value = p.retro;
     u.t.value = p.t % 1000;
     u.black.value = p.black;
+    u.blur.value = p.blur;
     this.pass(this.fin, null);
   }
   private disposeTargets(): void {

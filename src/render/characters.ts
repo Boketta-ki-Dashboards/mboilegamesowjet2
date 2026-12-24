@@ -5,8 +5,12 @@ import type { Quality } from './quality';
 import { patch, type Shared } from './material';
 import { locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
+import type { CaptureVariant } from '../gameplay/session';
 import { damp, smooth } from '../engine/math';
 
+export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc';
+/** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
+const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
 export class Character {
   readonly root = new THREE.Group();
   readonly rig: Rig;
@@ -14,6 +18,7 @@ export class Character {
   readonly body: THREE.Object3D[] = [];
   private morphs: THREE.SkinnedMesh[] = [];
   private own: { dispose(): void }[] = [];
+  private mats: Record<string, THREE.MeshStandardMaterial> = {};
   private constructor(
     scene: THREE.Object3D,
     readonly name: string,
@@ -30,17 +35,17 @@ export class Character {
     });
     this.rig = new Rig(scene);
   }
-  static async load(A: Assets, name: 'militia' | 'citizen', S: Shared, q: Quality): Promise<Character> {
+  static async load(A: Assets, name: CharName, S: Shared, q: Quality): Promise<Character> {
     const [src, skin, wool, woolN, lea] = await Promise.all([
       A.model('characters/' + name),
-      A.texture('skin_' + name, true),
+      A.texture('skin_' + (name === 'militia' ? name : name === 'woman' || name === 'ghost' ? 'woman' : 'citizen'), true),
       A.texture('poly_wool_herringbone_diff', true),
       A.texture('poly_wool_herringbone_nor', false),
       A.texture('fabric_leather_01_nor', false),
     ]);
     skin.flipY = false;
     const c = new Character(SkeletonUtils.clone(src), name);
-    const mats: Record<string, THREE.Material> = {
+    const mats: Record<string, THREE.MeshStandardMaterial> = {
       skin: new THREE.MeshStandardMaterial({ map: skin, roughness: 0.55, color: name === 'militia' ? 0xb9bcc0 : 0xffffff }),
       cloth: new THREE.MeshStandardMaterial({
         map: wool,
@@ -54,9 +59,13 @@ export class Character {
       eye: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, emissive: name === 'militia' ? 0x11161a : 0 }),
       teeth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
     };
-    (mats.cloth as THREE.MeshStandardMaterial).color.setScalar(name === 'militia' ? 0.95 : 2.2);
+    mats.cloth.color.setScalar(name === 'militia' ? 0.95 : 2.2);
+    if (name === 'miner_npc') mats.skin.color.setRGB(0.5, 0.48, 0.46);
+    else if (name === 'man' || name === 'woman' || name === 'worker') mats.skin.color.setRGB(0.78, 0.76, 0.75);
+    c.mats = mats;
     for (const m of Object.values(mats)) {
-      patch(m, S, { snow: 0.28 });
+      // Schnee liegt auf Schultern und Muetze, nicht auf Handschuhen, Haut und Stiefeln
+      patch(m, S, { snow: m === mats.cloth ? 0.24 : 0 });
       c.own.push(m);
     }
     for (const o of [...c.head, ...c.body] as THREE.SkinnedMesh[]) {
@@ -64,6 +73,28 @@ export class Character {
       o.material = mats[k] ?? mats.cloth;
     }
     return c;
+  }
+  materials(f: (m: THREE.MeshStandardMaterial, kind: string) => void): void {
+    for (const [k, m] of Object.entries(this.mats)) f(m, k);
+  }
+  /** Mantel und Hose einfaerben; Verkaeuferinnen tragen Weiss. */
+  tint(k: number, white = false): void {
+    const c = this.mats.cloth.color.set(white ? 0xd6d2c8 : COATS[Math.floor(k * COATS.length) % COATS.length]);
+    c.multiplyScalar(white ? 4.2 : 3.4 + ((k * 7) % 1) * 1.2);
+  }
+  shadows(v: boolean): void {
+    for (const m of [...this.head, ...this.body]) m.castShadow = v;
+  }
+  /** Bewegte Figuren nicht in den Mondschatten zeichnen: der wird nur alle paar Schritte erneuert und bliebe sonst stehen. */
+  skip(cam: THREE.Camera): void {
+    for (const o of [...this.head, ...this.body]) {
+      o.onBeforeShadow = (_r, _o, _c, sc, _g, dm) => {
+        if (sc === cam) dm.depthWrite = dm.colorWrite = false;
+      };
+      o.onAfterShadow = (_r, _o, _c, _sc, _g, dm) => {
+        dm.depthWrite = dm.colorWrite = true;
+      };
+    }
   }
   morph(n: string, v: number): void {
     for (const m of this.morphs) {
@@ -164,6 +195,8 @@ export class MilitiaView {
   private phase = 0;
   private lastWalk = 0;
   private y = 0;
+  private lean = 0;
+  private v = 0;
   constructor(readonly c: Character) {
     const h = c.rig.bone('hand_r');
     h.add(this.knife);
@@ -194,8 +227,17 @@ export class MilitiaView {
     this.lastWalk = m.walked;
     const S = m.state,
       chase = S === 'CHASE',
-      st = Math.sin(t * 0.9) * 0.02;
-    locomotion(r, this.phase, m.speed, { stiff: chase ? 0 : 0.55, lean: chase ? 0.16 : 0.02 });
+      st = Math.sin(t * 0.9) * 0.02,
+      acc = dt > 0 ? (m.speed - this.v) / dt : 0;
+    this.v = m.speed;
+    // Vorlage beim Antritt, Ruecklage beim Bremsen
+    this.lean = damp(this.lean, Math.max(-0.16, Math.min(0.2, acc * 0.03)) + (m.speed > 2.8 ? 0.14 : 0.02), 7, dt);
+    locomotion(r, this.phase, m.speed, { stiff: chase || m.speed > 2.8 ? 0 : 0.55, lean: this.lean });
+    if (S === 'AMBUSH') {
+      // Lugt um die Ecke
+      r.rot('spine_01', 0.04, 0, 0.12 + st);
+      r.rot('spine_03', 0.02, 0, 0.1);
+    }
     r.rot('neck_01', 0.06 + (chase ? -0.12 : 0), m.headYaw * 0.45, 0);
     r.rot('head', 0.05 + (chase ? -0.1 : 0), m.headYaw * 0.55, S === 'DISTANT_OBSERVE' || S === 'WATCH' ? 0.17 + st : 0.03);
     this.knife.visible = m.knife;
@@ -242,7 +284,7 @@ export class MilitiaView {
       r.rot('head', -0.12, m.headYaw * 0.55, -0.22 * smooth(0, 0.3, m.t));
     }
     if (S === 'STUNNED') {
-      const a = Math.max(0, 1 - m.t / 1.9),
+      const a = Math.max(0, 1 - m.t / Math.max(1.2, m.stunTime * 0.92)),
         w = Math.sin(m.t * 19) * 0.06 * a;
       r.rot('spine_01', -0.24 * a + 0.1, w);
       r.rot('spine_03', -0.18 * a, 0.2 * a);
@@ -265,7 +307,15 @@ export class MilitiaView {
     void V3;
   }
   /** Capture: Figur dringt in den Kamerabereich ein. u = 0..1 */
-  capture(dt: number, u: number, cam: THREE.Vector3, fwd: THREE.Vector3, jitter: number, knife: boolean): void {
+  capture(
+    dt: number,
+    u: number,
+    cam: THREE.Vector3,
+    fwd: THREE.Vector3,
+    jitter: number,
+    knife: boolean,
+    how: CaptureVariant = 'front',
+  ): void {
     const c = this.c,
       r = c.rig,
       k = smooth(0, 0.22, u),
@@ -295,9 +345,34 @@ export class MilitiaView {
     r.aim('lowerarm_l', -0.1, 0.2, 1);
     r.aim('hand_l', -0.2, 0.35, 1);
     r.fingers('l', 0.5, 1.6);
+    if (how === 'stairs') {
+      // Die behandschuhte Hand legt sich ueber das Bild
+      const w = smooth(0.42, 0.62, u);
+      r.aim('upperarm_l', 0.3 - w * 0.25, -0.2 + w * 0.12, 0.9);
+      r.aim('lowerarm_l', -0.12 - w * 0.12, 0.2 + w * 0.12, 1);
+      r.aim('hand_l', -0.25, 0.7, 0.7);
+      r.fingers('l', 0.18, 1.3);
+    }
     c.morph('scream', smooth(0.06, 0.24, u));
     c.morph('grin', 1 - smooth(0.06, 0.2, u));
     r.apply(dt, 30);
+  }
+  /** Griff von hinten: die Hand kommt ueber die Schulter ins Bild, bevor man herumgerissen wird. */
+  grab(dt: number, k: number, cam: THREE.Vector3, fwd: THREE.Vector3): void {
+    const c = this.c,
+      r = c.rig;
+    c.root.visible = true;
+    V1.set(fwd.x, 0, fwd.z).normalize();
+    c.root.position.set(cam.x - V1.x * 0.5, cam.y - 1.72, cam.z - V1.z * 0.5);
+    c.root.rotation.y = Math.atan2(V1.x, V1.z);
+    locomotion(r, 0.4, 0, { arms: false });
+    r.rot('spine_01', 0.12, 0);
+    r.aim('upperarm_l', 0.12, 0.02, 1);
+    r.aim('lowerarm_l', -0.16 - 0.1 * k, -0.02 - 0.1 * k, 1);
+    r.aim('hand_l', -0.3, -0.5 * k, 0.9);
+    r.fingers('l', 0.35 + 0.5 * k, 0.8);
+    r.aim('upperarm_r', -0.2, -0.9, 0.3);
+    r.apply(dt, 34);
   }
 }
 /** Spielerkoerper: gleiches Modell fuer Intro und Ego-Sicht. In der Ego-Sicht ist nur der Kopf verborgen. */

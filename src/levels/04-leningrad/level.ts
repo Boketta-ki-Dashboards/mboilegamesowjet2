@@ -82,6 +82,8 @@ export const level: LevelDef = {
     echo: 0.95,
     vis: 32,
   },
+  civil: 0.8,
+  dress: { news: 2, mail: 3, speakers: 2, laundry: 1 },
   terrain: {
     half: 85,
     drift: 0.02,

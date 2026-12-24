@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SignDef, SignStyle } from '../world/builder';
 import { rng } from '../engine/math';
-import { type C2, drawMosaic, drawMotif, hammerSickle, starPath, wear } from '../posters/art';
+import { type C2, drawMosaic, drawMotif, hammerSickle, starRim, unionEmblem, wear } from '../posters/art';
 
 const cv = (w: number, h: number): [HTMLCanvasElement, C2] => {
   const c = document.createElement('canvas');
@@ -353,29 +353,132 @@ function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
     case 'relief': {
       g.clearRect(0, 0, W, H);
       const s = Math.min(W, H);
-      g.save();
-      g.translate(W / 2, H / 2);
-      g.fillStyle = '#7a1a14';
-      g.beginPath();
-      g.arc(0, 0, s * 0.44, 0, 7);
-      g.fill();
-      g.strokeStyle = '#c9a04a';
-      g.lineWidth = s * 0.03;
-      g.stroke();
-      for (let i = 0; i < 26; i++) {
-        const a = Math.PI * 0.62 + (i / 25) * Math.PI * 1.76;
-        g.save();
-        g.translate(Math.cos(a) * s * 0.4, Math.sin(a) * s * 0.4);
-        g.rotate(a + 1.2);
-        g.fillStyle = i % 2 ? '#d9b055' : '#b1832f';
+      if (d.text === 'star') {
+        starRim(g, W / 2, H / 2 + s * 0.03, s * 0.47, '#a3201c', '#d9b055');
+        hammerSickle(g, W / 2, H / 2 + s * 0.04, s * 0.27, '#f0cf74');
+      } else {
+        g.fillStyle = 'rgba(20,8,6,.5)';
         g.beginPath();
-        g.ellipse(0, 0, s * 0.055, s * 0.02, 0, 0, 7);
+        g.arc(W / 2 + s * 0.012, H / 2 + s * 0.018, s * 0.45, 0, 7);
         g.fill();
-        g.restore();
+        g.fillStyle = '#5c1a14';
+        g.beginPath();
+        g.arc(W / 2, H / 2, s * 0.445, 0, 7);
+        g.fill();
+        unionEmblem(g, W / 2, H / 2, s * 0.98);
       }
-      hammerSickle(g, 0, s * 0.03, s * 0.5, '#e2bd62');
-      starPath(g, 0, -s * 0.34, s * 0.09, '#d8b25a');
-      g.restore();
+      // Russ und Laufspuren
+      for (let i = 0; i < 30; i++) {
+        g.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.07})`;
+        g.globalCompositeOperation = 'source-atop';
+        g.fillRect(W * r(), H * r() * 0.7, 1 + r() * W * 0.02, H * (0.1 + r() * 0.4));
+      }
+      g.globalCompositeOperation = 'source-over';
+      break;
+    }
+    case 'prices': {
+      // Preise von 1976 (staatlich festgesetzt, je nach Zone leicht verschieden)
+      g.fillStyle = '#23352f';
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#b9a878';
+      g.lineWidth = Math.max(2, W * 0.012);
+      g.strokeRect(W * 0.03, W * 0.03, W * 0.94, H - W * 0.06);
+      g.fillStyle = '#efe4c0';
+      g.font = `600 ${H * 0.1}px Oswald`;
+      g.fillText('ЦЕНЫ', W / 2, H * 0.115);
+      const L: [string, string][] = [
+        ['Молоко 0,5 л', '16 к.'],
+        ['Кефир 0,5 л', '15 к.'],
+        ['Ряженка', '18 к.'],
+        ['Сливки 10%', '20 к.'],
+        ['Сметана 200 г', '35 к.'],
+        ['Творог 1 кг', '90 к.'],
+        ['Посуда 0,5 л', '15 к.'],
+      ];
+      const n = H > W ? 7 : 5;
+      for (let i = 0; i < n; i++) {
+        const y = H * (0.25 + (i * 0.7) / n);
+        g.font = `400 ${Math.min((H * 0.52) / n, W * 0.082)}px "PT Serif"`;
+        g.textAlign = 'left';
+        g.fillStyle = i === 4 ? 'rgba(239,228,192,.35)' : '#e6dbb6';
+        g.fillText(L[i][0], W * 0.09, y);
+        g.textAlign = 'right';
+        g.fillText(L[i][1], W * 0.91, y);
+        if (i === 4) {
+          g.strokeStyle = 'rgba(239,228,192,.7)';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(W * 0.08, y);
+          g.lineTo(W * 0.92, y - 3);
+          g.stroke();
+        }
+      }
+      noise(W / 2, 0.14);
+      break;
+    }
+    case 'calendar': {
+      // Wandkalender 1976, aufgeschlagen im Dezember; der 14. war ein Dienstag
+      g.fillStyle = '#e3dcc4';
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#a3201c';
+      g.fillRect(0, 0, W, H * 0.36);
+      starRim(g, W * 0.2, H * 0.18, H * 0.1, '#c22a20', '#efd58a');
+      g.fillStyle = '#f0e2ba';
+      g.font = `700 ${H * 0.2}px Oswald`;
+      g.fillText('1976', W * 0.62, H * 0.19);
+      g.fillStyle = '#23211c';
+      g.font = `600 ${H * 0.075}px Oswald`;
+      g.fillText('ДЕКАБРЬ', W / 2, H * 0.425);
+      const D = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+        cw = W * 0.128;
+      g.font = `400 ${H * 0.045}px "PT Serif"`;
+      D.forEach((q, i) => {
+        g.fillStyle = i > 4 ? '#a3201c' : '#4a463c';
+        g.fillText(q, W * 0.115 + i * cw, H * 0.5);
+      });
+      for (let q = 1; q <= 31; q++) {
+        const k = q + 1, // 1. Dezember 1976 = Mittwoch
+          x = W * 0.115 + (k % 7) * cw,
+          y = H * (0.57 + Math.floor(k / 7) * 0.082);
+        g.fillStyle = k % 7 > 4 ? '#a3201c' : '#23211c';
+        g.fillText(String(q), x, y);
+        if (q < 14) {
+          g.strokeStyle = 'rgba(40,40,60,.6)';
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(x - cw * 0.3, y - H * 0.02);
+          g.lineTo(x + cw * 0.3, y + H * 0.02);
+          g.stroke();
+        } else if (q === 14) {
+          g.strokeStyle = '#a3201c';
+          g.lineWidth = 2.6;
+          g.beginPath();
+          g.arc(x, y, cw * 0.42, 0, 7);
+          g.stroke();
+        }
+      }
+      wear(g, W, H, r, 0.25);
+      break;
+    }
+    case 'timetable': {
+      g.fillStyle = '#d6d0bd';
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#1d3a5f';
+      g.fillRect(0, 0, W, H * 0.2);
+      fit(g, d.text, W * 0.86, H * 0.09, ['Oswald', 600]);
+      g.fillStyle = '#e8edf0';
+      g.fillText(d.text, W / 2, H * 0.105);
+      g.fillStyle = '#23252a';
+      g.font = `400 ${H * 0.04}px "PT Mono"`;
+      for (let i = 0; i < 11; i++) {
+        const y = H * (0.26 + i * 0.062);
+        g.textAlign = 'left';
+        g.fillText(String((6 + i * 1.5) | 0).padStart(2, '0'), W * 0.07, y);
+        g.textAlign = 'right';
+        // Nach 23 Uhr faehrt nichts mehr
+        g.fillText(i > 9 ? '—' : `${10 + Math.floor(r() * 9)}  ${30 + Math.floor(r() * 9)}  ${50 + Math.floor(r() * 9)}`, W * 0.93, y);
+      }
+      noise(W / 2, 0.2);
       break;
     }
     case 'mosaic':
@@ -406,6 +509,10 @@ const PPM: Partial<Record<SignStyle, number>> = {
   honor: 210,
   plate: 260,
   relief: 170,
+  prices: 420,
+  calendar: 520,
+  timetable: 420,
+  paper: 330,
 };
 export interface SignPage {
   tex: THREE.Texture;
@@ -474,20 +581,64 @@ export function buildSigns(signs: SignDef[], maxSize: number, scale: number): Si
   }
   return pages;
 }
+/** Staatsflagge der UdSSR, Seitenverhaeltnis 1:2; Emblem im oberen Eck am Mast. Verwittert: Falten, Naht, Russ, Ausfransung. */
 export function flagTexture(): THREE.Texture {
-  const [c, g] = cv(256, 144);
-  g.fillStyle = '#a81c18';
-  g.fillRect(0, 0, 256, 144);
-  hammerSickle(g, 54, 52, 56, '#e3b24a');
-  starPath(g, 54, 16, 9, '#e3b24a');
-  const v = g.createLinearGradient(0, 0, 256, 0);
-  v.addColorStop(0, 'rgba(0,0,0,.25)');
-  v.addColorStop(0.3, 'rgba(255,255,255,.06)');
-  v.addColorStop(0.6, 'rgba(0,0,0,.2)');
-  v.addColorStop(1, 'rgba(0,0,0,.05)');
+  const W = 512,
+    H = 256,
+    [c, g] = cv(W, H),
+    r = rng(1922),
+    red = '#ab1118';
+  g.fillStyle = red;
+  g.fillRect(0, 0, W, H);
+  // Emblem etwas groesser als das Viertel der Flaggenhoehe, damit es nachts lesbar bleibt
+  const q = H * 0.33,
+    cx = H / 3 + 4;
+  hammerSickle(g, cx, H * 0.36, q, '#e8b93c', red);
+  starRim(g, cx, H * 0.125, H * 0.068, '#c2161c', '#e8b93c');
+  // Gewebe
+  for (let y = 0; y < H; y += 2) {
+    g.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`;
+    g.fillRect(0, y, W, 1);
+  }
+  for (let x = 0; x < W; x += 3) {
+    g.fillStyle = `rgba(255,190,150,${r() * 0.035})`;
+    g.fillRect(x, 0, 1, H);
+  }
+  // Verblichen zum freien Ende, dunkler an Mast und Naht
+  const v = g.createLinearGradient(0, 0, W, 0);
+  v.addColorStop(0, 'rgba(20,0,0,.4)');
+  v.addColorStop(0.05, 'rgba(20,0,0,.05)');
+  v.addColorStop(0.35, 'rgba(0,0,0,.12)');
+  v.addColorStop(0.62, 'rgba(255,170,130,.06)');
+  v.addColorStop(1, 'rgba(60,20,16,.3)');
   g.fillStyle = v;
-  g.fillRect(0, 0, 256, 144);
-  return tex(c);
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#7a0f12';
+  g.fillRect(0, 0, 9, H);
+  g.strokeStyle = 'rgba(40,0,0,.5)';
+  g.lineWidth = 1.4;
+  g.setLineDash([5, 3]);
+  for (const y of [6, H - 6]) {
+    g.beginPath();
+    g.moveTo(10, y);
+    g.lineTo(W, y);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = `rgba(10,6,6,${0.03 + r() * 0.08})`;
+    g.beginPath();
+    g.ellipse(r() * W, r() * H, 10 + r() * 46, 4 + r() * 18, r() * 3, 0, 7);
+    g.fill();
+  }
+  // Ausgefranst
+  g.globalCompositeOperation = 'destination-out';
+  for (let y = 0; y < H; y += 3) {
+    const n = 2 + r() * 9 + (r() < 0.07 ? 16 : 0);
+    g.fillRect(W - n, y, n, 3);
+  }
+  g.globalCompositeOperation = 'source-over';
+  return tex(c, 8);
 }
 export function bannerTexture(text: string, w: number, h: number): THREE.Texture {
   const H = 128,

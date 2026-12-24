@@ -107,6 +107,16 @@ export const level: LevelDef = {
     echo: 0.35,
     vis: 33,
   },
+  civil: 0.7,
+  dress: {
+    news: 1,
+    mail: 2,
+    speakers: 2,
+    props: [
+      ['Barrel_01', 3, [0.6, 0.6, 0.9]],
+      ['old_military_crate', 2, [1.0, 0.6, 0.6]],
+    ],
+  },
   terrain: { half: 95, base, drift: 0.3, berm: 0.2, ground: 'snow', pathSurf: 'stone', roadSurf: 'wet' },
   build(b) {
     b.path('road', 7, [-99, 46], [-20, 44], [40, 45], [99, 48]);

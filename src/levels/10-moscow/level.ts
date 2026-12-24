@@ -140,6 +140,8 @@ export const level: LevelDef = {
     echo: 0.6,
     vis: 34,
   },
+  civil: 0.6,
+  dress: { news: 1, mail: 2, speakers: 3 },
   terrain: { half: 95, drift: 0.24, berm: 0.28, ground: 'snow', pathSurf: 'stone', roadSurf: 'asphalt' },
   mods: { sight: 1.05, speed: 1.02 },
   build(b) {

@@ -130,6 +130,10 @@ export class Militia {
   get visible(): boolean {
     return this.state !== 'DORMANT';
   }
+  /** Dauer der Blendung auf dieser Schwierigkeit. */
+  get stunTime(): number {
+    return this.d.stun;
+  }
   get dangerous(): boolean {
     return this.state === 'CHASE' || this.state === 'ALERT' || this.state === 'LOCKER_INVESTIGATE';
   }

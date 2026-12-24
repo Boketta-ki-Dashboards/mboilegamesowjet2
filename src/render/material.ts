@@ -38,6 +38,11 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
         '#include <fog_vertex>',
         'vec4 wpp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wpp = instanceMatrix * wpp;\n#endif\n vWp = (modelMatrix * wpp).xyz;',
       );
+    // Bei Figuren zaehlt die Normale der tatsaechlichen Pose, nicht die der Ruhehaltung
+    sh.vertexShader = sh.vertexShader.replace(
+      '#include <skinnormal_vertex>',
+      '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n vWn = normalize(mat3(modelMatrix) * objectNormal);\n#endif',
+    );
     sh.vertexShader = sh.vertexShader.includes('#include <beginnormal_vertex>')
       ? sh.vertexShader.replace(
           '#include <beginnormal_vertex>',

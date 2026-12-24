@@ -44,6 +44,13 @@ export class LevelView {
   private batteries: THREE.Object3D[] = [];
   private waves: THREE.IUniform[] = [];
   private swings: THREE.Object3D[] = [];
+  private geos = new Map<string, THREE.BufferGeometry>();
+  private winV: Float32Array = new Float32Array(0);
+  private winC: Float32Array[] = [];
+  /** Mondschattenkamera, damit Figuren sich davon ausnehmen koennen. */
+  get moonCam(): THREE.Camera {
+    return this.moon.shadow.camera;
+  }
   private hemi!: THREE.HemisphereLight;
   moon!: THREE.DirectionalLight;
   private prints!: THREE.InstancedMesh;
@@ -124,6 +131,7 @@ export class LevelView {
     this.root.add(await g);
     for (const q of b.batches.values()) {
       const geo = this.own(new THREE.BufferGeometry());
+      this.geos.set(q.key, geo);
       geo.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
@@ -139,6 +147,11 @@ export class LevelView {
       this.stats.tris += q.idx.length / 3;
       this.stats.batches++;
     }
+    // Ausgangsfarben der beleuchteten Fenster merken
+    this.winV = new Float32Array(b.windows.length).fill(1);
+    this.winC = b.windows.map(
+      (w) => new Float32Array((this.geos.get(w.k)!.getAttribute('color') as THREE.BufferAttribute).array.slice(w.v * 3, w.v * 3 + 12)),
+    );
     for (const list of props.values()) this.instances(models.get(list[0].name)!, list);
     this.signs(b.signs);
     this.buildDoors();
@@ -305,9 +318,15 @@ export class LevelView {
         const a = new Float32Array(geo.getAttribute('position').count * 3);
         for (let i = 0; i < a.length / 3; i++) {
           const v = c ? c.getX(i) : 1;
-          a[i * 3] = 0.42 * v;
-          a[i * 3 + 1] = 0.33 * v;
-          a[i * 3 + 2] = 0.24 * v;
+          // Blankes Braun auf den Hoehen, Gruenspan in den Falten und Laufspuren unter den Kanten
+          const y = geo.getAttribute('position').getY(i),
+            x = geo.getAttribute('position').getX(i),
+            run = 0.5 + 0.5 * Math.sin(x * 46 + Math.sin(y * 9) * 1.7),
+            k = clamp((v - 0.5) * 2.1 - run * 0.22, 0, 1),
+            e = 0.45 + 0.55 * v;
+          a[i * 3] = (0.2 + 0.52 * k) * e;
+          a[i * 3 + 1] = (0.33 + 0.21 * k) * e;
+          a[i * 3 + 2] = (0.27 + 0.06 * k) * e;
         }
         geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
       }
@@ -593,7 +612,9 @@ export class LevelView {
         map = a.kind === 'flag' ? flag : this.own(bannerTexture(a.text ?? '', a.w, a.h)),
         g = this.own(new THREE.PlaneGeometry(a.w, a.h, 14, 5));
       if (a.kind === 'flag') g.translate(a.w / 2, 0, 0);
-      const m = this.own(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.9 }));
+      const m = this.own(
+        new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, alphaTest: a.kind === 'flag' ? 0.5 : 0 }),
+      );
       patch(m, this.shared, { snow: 0 });
       const base = m.onBeforeCompile,
         amp = a.kind === 'flag' ? 0.16 : 0.07;
@@ -748,6 +769,25 @@ export class LevelView {
     this.root.add(this.prints);
     this.disposables.push({ dispose: () => this.prints.dispose() });
   }
+  swell(x: number, z: number): void {
+    for (const g of this.swings) if (Math.hypot(g.position.x - x, g.position.z - z) < 2.6) g.userData.sw = g === this.swings[0] ? 1 : 0.85;
+  }
+  /** Einzelne Fenster an- und ausschalten: aendert nur vier Eckpunktfarben im Stapel. */
+  private dimWindows(dt: number, s: GameSession): void {
+    const W = this.L.b.windows;
+    for (let i = 0; i < W.length; i++) {
+      const to = s.windowOn(i) ? 1 : 0.025;
+      if (Math.abs(this.winV[i] - to) < 0.004) continue;
+      this.winV[i] = damp(this.winV[i], to, 16, dt);
+      if (Math.abs(this.winV[i] - to) < 0.01) this.winV[i] = to;
+      const a = this.geos.get(W[i].k)!.getAttribute('color') as THREE.BufferAttribute,
+        c = this.winC[i],
+        o = W[i].v * 3;
+      for (let k = 0; k < 12; k++) (a.array as Float32Array)[o + k] = c[k] * this.winV[i];
+      a.addUpdateRange(o, 12);
+      a.needsUpdate = true;
+    }
+  }
   /** Fussabdruck im Schnee; Ringpuffer fester Groesse. */
   footprint(x: number, y: number, z: number, yaw: number, left: boolean): void {
     const i = this.printN % this.q.footprints;
@@ -847,7 +887,13 @@ export class LevelView {
     });
     this.rain.update(t, h, flash, this.lightInfo);
     this.waves.forEach((w) => (w.value = t));
-    this.swings.forEach((g) => (g.rotation.x = Math.sin(t * 1.35 + g.userData.ph) * 0.07));
+    // Eine angestossene Schaukel schwingt ohne Wind weiter aus
+    this.swings.forEach((g) => {
+      const u = g.userData as { ph: number; sw?: number };
+      u.sw = damp(u.sw ?? 0, 0, 0.16, dt);
+      g.rotation.x = Math.sin(t * (1.35 + u.sw * 0.6) + u.ph) * (0.07 + u.sw * 0.42);
+    });
+    if (s) this.dimWindows(dt, s);
     const e = this.L.def.env;
     this.hemi.intensity = e.hemi;
     if (V.copy(cp).distanceToSquared(this.moonAt) > 9) {

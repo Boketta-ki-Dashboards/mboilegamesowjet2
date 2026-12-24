@@ -236,7 +236,16 @@ export function monument(
       b.box(f, 'metal', q * 2.0, 0.72, 2.0, 0.35, 0.22, 0.25, { tint: DK, rx: -0.6 });
       b.box(f, 'glow', q * 2.0, 0.78, 1.9, 0.26, 0.12, 0.05, { tint: WHITEL, rx: -0.6 });
     }
-  if (o.light !== false) b.lamp(f, 0, 1.4, 3.0, WHITEL, 22, 13, { kind: 'accent' });
+  if (o.light !== false && p !== 2) {
+    // Scheinwerfer am Mast, wie an grossen Plaetzen ueblich: Gesicht und Haende bleiben auch nachts lesbar
+    const y = top + 1.5;
+    b.cyl(f, 'mpaint', -3.3, 0, 3.7, 0.07, 0.045, y, 8, [0.34, 0.36, 0.36]);
+    b.box(f, 'mpaint', -3.22, y + 0.1, 3.62, 0.42, 0.3, 0.26, { tint: [0.3, 0.33, 0.33], ry: 2.4 });
+    b.box(f, 'glow', -3.1, y + 0.1, 3.49, 0.32, 0.22, 0.03, { tint: WHITEL, ry: 2.4 });
+    b.solid(f, -3.3, 3.7, 0.24, 0.24, 0, y, { see: true });
+    b.lamp(f, -2.95, y + 0.1, 3.3, WHITEL, 30, 11, { kind: 'accent' });
+  }
+  if (o.light !== false) b.lamp(f, 0, 1.3, 3.5, WHITEL, 36, 17, { kind: 'accent' });
 }
 export function obelisk(b: WorldBuilder, f: Frame, h = 11, text = 'СЛАВА ТРУДУ', star = true): void {
   for (let i = 0; i < 3; i++) {
@@ -299,7 +308,7 @@ export function flagpole(b: WorldBuilder, x: number, z: number, yaw = 0, h = 7.5
     6.2832,
     h,
   );
-  b.animated.push({ kind: 'flag', m: mat4(f.sub(0.04, h - 0.75, 0)), w: 1.9, h: 1.05 });
+  b.animated.push({ kind: 'flag', m: mat4(f.sub(0.04, h - 0.75, 0)), w: 2.3, h: 1.15 });
   b.solid(f, 0, 0, 0.2, 0.2, 0, 4, { see: true });
 }
 export function streetBanner(b: WorldBuilder, x: number, z: number, yaw: number, w: number, text: string, y = 5.6): void {
@@ -600,8 +609,16 @@ export function truck(b: WorldBuilder, x: number, z: number, yaw: number, tint: 
   b.box(f, 'flat', -0.4, 0.75, 0, 6, 0.2, 1, { tint: [0.05, 0.05, 0.05] });
   b.solid(f, -0.45, 0, 6.8, 2.3, 0, 2.3);
 }
-export function kiosk(b: WorldBuilder, x: number, z: number, yaw: number, name: string, tint: RGB = [0.35, 0.5, 0.55]): Frame {
-  const f = b.frame(x, z, yaw, b.baseH(x, z));
+export function kiosk(
+  b: WorldBuilder,
+  x: number,
+  z: number,
+  yaw: number,
+  name: string,
+  tint: RGB = [0.35, 0.5, 0.55],
+  y = b.baseH(x, z),
+): Frame {
+  const f = b.frame(x, z, yaw, y);
   b.flatten(f, 0, 0, 4, 3.5, 2);
   b.box(f, 'mpaint', 0, 0.55, 0, 3, 1.1, 2.2, { tint });
   b.box(f, 'mpaint', 0, 1.7, -0.12, 2.9, 1.25, 1.9, { tint });
@@ -647,6 +664,7 @@ export function busStop(
   b.solid(f, 0, -0.95, 4.8, 0.2, 0, 2.7);
   if (o.mosaic) b.sign(f, 'stop', 'mosaic', 1.0, 1.6, -0.86, 2.4, 1.5);
   b.sign(f, name, 'street', 0, 2.72, 1.22, 2.6, 0.3);
+  b.sign(f, name, 'timetable', 2.26, 1.45, -0.35, 0.5, 0.8, -Math.PI / 2);
   b.roofMask(f, 0, 0, 5.2, 2.5, 2.6);
   b.mapRect('building', f, 0, -0.4, 4.8, 1.4);
   b.lamp(f, 0, 2.45, 0.1, COOL, 9, 9);
@@ -1158,8 +1176,8 @@ export function drift(b: WorldBuilder, f: Frame, x: number, z: number, L: number
 }
 
 /** Strassenlautsprecher am Mast («колокольчик»): vier Trichter; Quelle fuer Durchsagen. */
-export function loudspeaker(b: WorldBuilder, x: number, z: number, yaw = 0, h = 5.6): void {
-  const f = b.frame(x, z, yaw, b.baseH(x, z));
+export function loudspeaker(b: WorldBuilder, x: number, z: number, yaw = 0, h = 5.6, y = b.baseH(x, z)): void {
+  const f = b.frame(x, z, yaw, y);
   b.cyl(f, 'woodG', 0, 0, 0, 0.11, 0.09, h + 0.5, 8, [0.42, 0.38, 0.32]);
   for (const a of [0, 1]) {
     const g = f.sub(0, h, 0, a * Math.PI);

@@ -117,24 +117,173 @@ export function starPath(g: C2, x: number, y: number, r: number, c: string, k = 
   }
   poly(g, p, c);
 }
-export function hammerSickle(g: C2, x: number, y: number, s: number, c: string): void {
+/**
+ * Hammer und Sichel nach dem Muster der Staatsflagge: Sichelgriff unten links, Schneide nach rechts oben geschwungen und zur
+ * Spitze hin schmaler; der Hammer liegt darueber, Kopf oben links, Stiel nach unten rechts. s = Seitenlaenge des Quadrats.
+ * `bg` zieht eine feine Trennlinie um den Hammer, wo er die Sichel kreuzt.
+ */
+export function hammerSickle(g: C2, x: number, y: number, s: number, c: string, bg?: string): void {
   g.save();
   g.translate(x, y);
   g.scale(s / 100, s / 100);
-  g.strokeStyle = c;
   g.fillStyle = c;
-  g.lineCap = 'butt';
-  g.lineWidth = 11;
-  g.beginPath();
-  g.arc(2, -4, 34, -1.25, 2.05);
-  g.stroke();
-  poly(g, [12, -37, 20, -44, -6, -52, -22, -44], c);
-  line(g, [-14, 27, -36, 46], 12, c);
+  // Schneide: aeusserer Kreis, innere Kante versetzt; Dicke waechst bis zur Mitte und laeuft in die Spitze aus
+  const N = 44,
+    a0 = -2.12,
+    a1 = 2.28,
+    R = 43,
+    out: number[] = [],
+    inn: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N,
+      a = a0 + (a1 - a0) * t,
+      w = 15.5 * Math.sin(Math.PI * Math.pow(t, 0.72)) ** 0.8 * (1 - 0.18 * t) + 5.2 * t ** 3,
+      ox = 4 + Math.cos(a) * R,
+      oy = -4 + Math.sin(a) * R * 0.98;
+    out.push(ox, oy);
+    inn.push(4 + Math.cos(a) * (R - w), -4 + Math.sin(a) * (R - w) * 0.98);
+  }
+  const P = [...out];
+  for (let i = N; i >= 0; i--) P.push(inn[i * 2], inn[i * 2 + 1]);
+  poly(g, P, c);
+  // Zwinge und Griff
   g.save();
-  g.rotate(Math.PI / 4);
-  g.fillRect(-5, -34, 10, 84);
-  g.fillRect(-20, -48, 40, 20);
+  g.translate(-23.5, 28.5);
+  g.rotate((Math.PI / 4) * 3);
+  g.fillRect(-3, -3.6, 9, 7.2);
+  g.beginPath();
+  g.moveTo(5, -4.6);
+  g.lineTo(23, -6.4);
+  g.quadraticCurveTo(28.5, 0, 23, 6.4);
+  g.lineTo(5, 4.6);
+  g.fill();
   g.restore();
+  // Hammer
+  g.rotate(-Math.PI / 4);
+  const H = (): void => {
+    g.beginPath();
+    g.rect(-4.6, -34, 9.2, 86);
+    g.moveTo(-20, -52);
+    g.lineTo(15, -52);
+    g.lineTo(23, -43);
+    g.lineTo(23, -34);
+    g.lineTo(-20, -34);
+    g.closePath();
+  };
+  if (bg) {
+    H();
+    g.strokeStyle = bg;
+    g.lineWidth = 4.4;
+    g.lineJoin = 'round';
+    g.stroke();
+  }
+  g.fillStyle = c;
+  H();
+  g.fill();
+  g.restore();
+}
+/** Roter Stern mit goldener Einfassung, wie auf der Staatsflagge. */
+export function starRim(g: C2, x: number, y: number, r: number, red: string, gold: string): void {
+  starPath(g, x, y, r, gold, 0.382);
+  starPath(g, x, y, r * 0.68, red, 0.382);
+}
+/** Staatswappen der UdSSR, vereinfacht: Globus vor der aufgehenden Sonne, Aehrenkranz mit rotem Band, Stern. Radius s/2. */
+export function unionEmblem(g: C2, x: number, y: number, s: number, W = '#d9b055', D = '#8a6426', RED = '#a3201c'): void {
+  g.save();
+  g.translate(x, y);
+  g.scale(s / 200, s / 200);
+  // Sonne mit Strahlen
+  g.save();
+  g.beginPath();
+  g.arc(0, 0, 76, 0, 7);
+  g.clip();
+  for (let i = -8; i <= 8; i++) {
+    const a = -Math.PI / 2 + i * 0.155;
+    poly(
+      g,
+      [
+        Math.cos(a - 0.028) * 20,
+        62 + Math.sin(a - 0.028) * 20,
+        Math.cos(a) * 92,
+        62 + Math.sin(a) * 92,
+        Math.cos(a + 0.028) * 20,
+        62 + Math.sin(a + 0.028) * 20,
+      ],
+      W,
+    );
+  }
+  g.restore();
+  g.fillStyle = W;
+  g.beginPath();
+  g.arc(0, 66, 24, Math.PI, 0);
+  g.fill();
+  // Globus
+  const v = g.createRadialGradient(-12, -18, 4, 0, -4, 46);
+  v.addColorStop(0, '#9fb6c2');
+  v.addColorStop(1, '#41606f');
+  g.fillStyle = v;
+  g.beginPath();
+  g.arc(0, -4, 42, 0, 7);
+  g.fill();
+  g.strokeStyle = 'rgba(226,204,140,.75)';
+  g.lineWidth = 1.4;
+  for (const k of [0, 0.42, 0.8, 1]) {
+    g.beginPath();
+    g.ellipse(0, -4, 42 * k + 0.01, 42, 0, 0, 7);
+    g.stroke();
+  }
+  for (const k of [-0.62, -0.3, 0, 0.3, 0.62]) {
+    g.beginPath();
+    g.moveTo(-42 * Math.sqrt(1 - k * k), -4 + 42 * k);
+    g.lineTo(42 * Math.sqrt(1 - k * k), -4 + 42 * k);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(190,158,84,.8)';
+  for (const [a, b, c, d, e] of [
+    [-12, -26, 15, 8, 0.3],
+    [16, -18, 17, 11, -0.2],
+    [-16, 0, 9, 13, 0.5],
+    [14, 8, 9, 14, 0.15],
+  ]) {
+    g.beginPath();
+    g.ellipse(a, b, c, d, e, 0, 7);
+    g.fill();
+  }
+  hammerSickle(g, 0, -4, 66, '#f0cf74', '#5a1712');
+  // Aehrenkranz, je Seite acht Windungen des Bandes
+  for (const q of [-1, 1]) {
+    for (let i = 0; i < 24; i++) {
+      const t = i / 23,
+        a = Math.PI / 2 - q * (0.24 + t * 2.42),
+        r = 76 + Math.sin(t * Math.PI) * 5,
+        px = Math.cos(a) * r,
+        py = Math.sin(a) * r;
+      for (const k of [-1, 0, 1]) {
+        g.save();
+        g.translate(px, py);
+        g.rotate(a - q * (Math.PI / 2 + k * 0.62));
+        g.fillStyle = k ? W : D;
+        g.beginPath();
+        g.ellipse(5, k * 3.4, 8.6, 2.9, 0, 0, 7);
+        g.fill();
+        g.restore();
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI / 2 - q * (0.34 + i * 0.3);
+      g.save();
+      g.translate(Math.cos(a) * 79, Math.sin(a) * 79);
+      g.rotate(a + q * 0.42);
+      g.fillStyle = RED;
+      g.fillRect(-15, -4.6, 30, 9.2);
+      g.fillStyle = 'rgba(255,220,160,.35)';
+      g.fillRect(-15, -4.6, 30, 1.6);
+      g.restore();
+    }
+  }
+  poly(g, [-30, 74, 30, 74, 22, 96, 0, 88, -22, 96], RED);
+  poly(g, [-30, 74, 30, 74, 27, 82, -27, 82], '#c23a2c');
+  starRim(g, 0, -84, 15, '#c22a20', '#f0cf74');
   g.restore();
 }
 /** Motive im Feld -100..100 (x), -100..100 (y). a = Hauptfarbe, d = dunkel, h = hell, k = Akzent. */

@@ -8,7 +8,6 @@ import {
   garages,
   heatPipe,
   honorBoard,
-  kiosk,
   monument,
   mosaicWall,
   mound,
@@ -31,6 +30,7 @@ import {
 } from '../../world/kit-props';
 import { block, hall, portico, row } from '../../world/kit-building';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
+import { breadVan, laundry, milkShop } from '../../world/kit-street';
 import { closedRoad, coats, farBlock, gapAt, headframe, lampRow, lamps, perimeter, terminal, yardBenches } from '../common';
 
 /**
@@ -88,6 +88,16 @@ export const level: LevelDef = {
     ambience: 'amb_snow',
     echo: 0.25,
     vis: 34,
+  },
+  civil: 1,
+  dress: {
+    news: 1,
+    mail: 3,
+    speakers: 3,
+    props: [
+      ['old_tyre', 2, [0.7, 0.7, 0.3]],
+      ['covered_car', 1, [4.4, 1.9, 1.4]],
+    ],
   },
   terrain: { half: 100, drift: 0.55, berm: 0.42, ground: 'snow', pathSurf: 'concrete', roadSurf: 'snow' },
   build(b) {
@@ -147,6 +157,7 @@ export const level: LevelDef = {
       label: 'Дом 9',
     });
     playground(b, -28, 36, 0.4);
+    laundry(b, b.frame(-7, 45, 0.5), 5);
     yardBenches(b, [
       [-41, 47, 2.6],
       [-14, 40, -1.2],
@@ -187,11 +198,11 @@ export const level: LevelDef = {
       label: 'Дом 3',
     });
     void D;
-    roofSlogan(b, D.f.sub(0, 0, 6), D.h + 0.4, 22, 'СЛАВА ШАХТЁРАМ');
-    const K = kiosk(b, 48, 30, -2.0, 'МОЛОКО', [0.4, 0.56, 0.62]);
+    roofSlogan(b, D.f.sub(0, 0, 6), D.h + 0.4, 22, 'СЛАВА ШАХТЁРАМ!');
+    roofSlogan(b, B.f.sub(0, 0, 6), B.h + 0.4, 26, 'НАША РОДИНА — СССР');
+    wallBanner(b, C.front(-9.5, 0.03), 0, 6.1, 0, 6.4, 0.85, 'МИР. ТРУД. МАЙ.');
+    const { K, f: ms } = milkShop(b, 48, 30, -2.0);
     b.poster(3, K, 0.4, 1.5, 0.02, 0, 'Rückwand Milchkiosk');
-    for (const s of [-1, 0]) b.prop('metal_jug', K, -1.2 + s * 0.35, 0, 0.35, s, { s: 1 });
-    b.prop('wooden_crate_01', K, -0.6, 0, 0.5, 0.3, { s: 0.9 });
     heatPipe(
       b,
       [
@@ -369,6 +380,8 @@ export const level: LevelDef = {
       label: 'ул. Ленина, 2',
     });
     b.locker(E1.front(9.6, 0.36), 0, 0, 0);
+    b.sign(E1.front(12.5, 0.04), 'ПОЧТА', 'shop', 0, 2.9, 0, 2.6, 0.5);
+    b.sign(E1.front(-18.4, 0.04), 'УЛ. ЛЕНИНА, 2', 'street', 0, 3.1, 0, 1.9, 0.36);
     busStop(b, 44, -4, -Math.PI / 2 - 0.05, 'ПЛ. ЛЕНИНА', { mosaic: true });
     // ---------- Schachtgasse Nordwest
     headframe(b, -84, -78, 0.6, 32);
@@ -443,6 +456,7 @@ export const level: LevelDef = {
       label: 'Общежитие',
     });
     truck(b, -62, -30, 2.4);
+    breadVan(b, 47.5, -43, -Math.PI / 2 + 0.03);
     b.locker(b.frame(-73.5, -52.5, 0.72 + Math.PI), 0, 0, 0);
     crates(b, b.frame(-40, -36, 0.7), 0, 0);
     streetBanner(b, -38, -14, 0.86, 8, 'УГОЛЬ — РОДИНЕ!', 5.2);
@@ -557,7 +571,12 @@ export const level: LevelDef = {
       [-50, -120, 0.1, 40, 24],
     ] as const)
       farBlock(b, x, z, y, w, h);
-    b.batteries.push({ x: C.front(3, 1.4).x, y: 0.4, z: C.front(3, 1.4).z }, { x: 60, y: 0.4, z: -81 });
+    b.batteries.push(
+      { x: C.front(3, 1.4).x, y: 0.4, z: C.front(3, 1.4).z },
+      { x: 60, y: 0.4, z: -81 },
+      // Unter der Theke des Milchladens
+      { x: ms.px(-0.75, -0.62), y: ms.y + 0.5, z: ms.pz(-0.75, -0.62) },
+    );
     b.patrol = [
       at(b, -34, 38),
       at(b, -54, 30),
