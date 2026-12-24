@@ -9,6 +9,8 @@ export const ASSET_CREDITS = [
   'Metall- und Holzgeräusche: rubberduck (CC0) — OpenGameArt',
   'Sirene: TinyWorlds (CC0) — OpenGameArt',
   'Funkstimmen: erzeugt mit eSpeak NG, Originaltexte',
+  'Milizstimmen: Piper, Stimmen „denis“ und „dmitri“ (Aufnahmen CC0; dmitri auf Grundlage von Hi-Fi TTS, CC BY 4.0)',
+  'Zitate: gemeinfreie Werke von Puschkin, Lermontow, Gogol, Tjuttschew, Dostojewski, Tschechow und Jessenin',
   'Plakate, Mosaike, Gebäude, Monumente, Musik und übrige Klänge: Originalarbeit für dieses Spiel',
 ];
 export const LIB_CREDITS = [

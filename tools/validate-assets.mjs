@@ -56,7 +56,14 @@ await Promise.all(
             .listMeshes()
             .flatMap((m) => m.listPrimitives())
             .reduce((s, p) => s + (p.getIndices()?.getCount() ?? 0) / 3, 0),
-          max = file.startsWith('characters/') ? 70000 : file.startsWith('models/statues/') ? 16000 : 10000;
+          // Das Lenin-Denkmal steht am Hauptplatz und wird aus der Naehe gesehen
+          max = file.startsWith('characters/')
+            ? 70000
+            : file.endsWith('statues/lenin.glb')
+              ? 26000
+              : file.startsWith('models/statues/')
+                ? 16000
+                : 10000;
         if (n === 0 || n > max) E(`${file}: ${n} Dreiecke (erlaubt 1 bis ${max})`);
         const J = new Set(
           d

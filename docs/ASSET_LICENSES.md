@@ -108,10 +108,16 @@ Urheber: MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier. Lizen
 
 | Datei | Bearbeitung |
 | --- | --- |
-| `characters/militia.glb` | MakeHuman-Basisnetz, Kopfform, Kleidung, Muetze, Skelettgewichte und Gesichtsformen eigene Arbeit (01 bis 03, 07) |
+| `characters/militia.glb` | MakeHuman-Basisnetz, Kopfform, Kleidung, Muetze, Handschuhe (0.9.1), Skelettgewichte und Gesichtsformen eigene Arbeit (01 bis 03, 07) |
 | `characters/citizen.glb` | wie oben, eigene Kleidung |
 | `textures/skin_militia.webp` | Hautbild old_lightskinned_male_diffuse, verkleinert |
 | `textures/skin_citizen.webp` | Hautbild middleage_lightskinned_male_diffuse, verkleinert |
+| `characters/ghost.glb` | Geist: Basisnetz gestreckt und geglaettet, Kopftuch und Mantel eigene Arbeit (11) |
+| `characters/man.glb` | Bewohner mit Uschanka, Kleidung eigene Arbeit (11) |
+| `characters/woman.glb` | Bewohnerin mit Kopftuch und Tasche, Kleidung eigene Arbeit (11) |
+| `characters/worker.glb` | Arbeiter und Hausmeister, Kleidung eigene Arbeit (11) |
+| `characters/miner_npc.glb` | Bergmann mit Helmlampe, Kleidung eigene Arbeit (11) |
+| `textures/skin_woman.webp` | Hautbild old_lightskinned_female_diffuse, verkleinert |
 
 ## Geräusche (OpenGameArt)
 
@@ -130,7 +136,7 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 
 | Datei oder Präfix | Beschreibung |
 | --- | --- |
-| `models/statues/` | Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05) |
+| `models/statues/` | Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11) |
 | `ui/` | Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel |
 | `audio/mus_waltz.mp3` | „Вальс полярной ночи“, Komposition Niklas Boketta, aus legacy/original-game.html uebertragen und neu instrumentiert |
 | `audio/mus_` | Musikflaechen, numerisch synthetisiert (08) |
@@ -139,6 +145,9 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | `audio/wh_` | Gefluesterte Saetze, eigener Text, espeak-ng, bearbeitet |
 | `audio/sfx.flac` | Klangsammlung mit 91 Ausschnitten aus den genannten CC0-Sammlungen und eigener Synthese |
 | `audio/sfx.json` | Zeitmarken der Klangsammlung |
+| `audio/sfx2.flac` | Klangpaket 0.9.1 mit 57 Klaengen: eigene Synthese, Metall und Holz aus den genannten CC0-Sammlungen (10). Milizstimmen: Piper mit den Modellen ru_RU-denis und ru_RU-dmitri (Aufnahmen CC0, OHF-Voice; dmitri baut auf Hi-Fi TTS auf, CC BY 4.0), stark bearbeitet (09) |
+| `audio/sfx2.json` | Zeitmarken des Klangpakets 0.9.1 |
+| `audio/sir_` | Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10) |
 | `audio/audio.json` | Metadaten und Untertiteltexte |
 | `audio/siren_far.mp3` | Sirene aus storm-siren (TinyWorlds, CC0), gefiltert und mit Hall versehen |
 | `audio/` | Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08) |
@@ -153,3 +162,5 @@ Statuen, Gebäude, Straßen, Schilder, Banner, Schneefall und alle übrigen Baut
 | Oswald (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/oswald |
 | PT Serif (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-serif |
 | PT Mono (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-mono |
+| Piper (Werkzeug, nicht ausgeliefert) | GPL-3.0 | https://github.com/OHF-Voice/piper1-gpl |
+| Hi-Fi TTS (Trainingsgrundlage der Stimme dmitri) | CC-BY-4.0 | https://www.openslr.org/109/ |

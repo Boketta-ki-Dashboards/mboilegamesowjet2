@@ -1,4 +1,4 @@
-import { CollisionWorld, MAX_DROP } from './collision';
+import { CollisionWorld, MAX_DROP, STEP_UP } from './collision';
 
 export interface NavPoint {
   x: number;
@@ -80,6 +80,11 @@ export class NavGrid {
     else this.cells.set(K(ix, iz), [id]);
     return id;
   }
+  /** Begehbare Stufe: hinab bis 0,5 m; hinauf mit Reserve unter STEP_UP, weil der Schnee vor der Kante tiefer liegen kann. */
+  private step(y: number, n: number): boolean {
+    const d = this.y[n] - y;
+    return d < STEP_UP - 0.1 && d > -0.5;
+  }
   private expand(i: number): void {
     const ix = Math.round(this.x[i] / this.cell),
       iz = Math.round(this.z[i] / this.cell),
@@ -87,14 +92,14 @@ export class NavGrid {
       o = i * 8;
     for (let k = 0; k < 4; k++) {
       const n = this.node(ix + DX[k], iz + DZ[k], y);
-      if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n;
+      if (n >= 0 && this.step(y, n)) this.link[o + k] = n;
     }
     for (let k = 4; k < 8; k++) {
       const a = k - 4,
         b = (k - 3) % 4;
       if (this.link[o + a] < 0 || this.link[o + b] < 0) continue;
       const n = this.node(ix + DX[k], iz + DZ[k], y);
-      if (n >= 0 && Math.abs(this.y[n] - y) < 0.5) this.link[o + k] = n;
+      if (n >= 0 && this.step(y, n)) this.link[o + k] = n;
     }
   }
   nearest(x: number, y: number, z: number, max = 3): number {

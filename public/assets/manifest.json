@@ -216,6 +216,102 @@
   "note": "Zeitmarken der Klangsammlung"
  },
  {
+  "id": "audio.sfx2",
+  "file": "audio/sfx2.flac",
+  "type": "audio/flac",
+  "priority": "boot",
+  "bytes": 3908048,
+  "sha256": "7eb3ae92ec4c3673",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Klangpaket 0.9.1 mit 57 Klaengen: eigene Synthese, Metall und Holz aus den genannten CC0-Sammlungen (10). Milizstimmen: Piper mit den Modellen ru_RU-denis und ru_RU-dmitri (Aufnahmen CC0, OHF-Voice; dmitri baut auf Hi-Fi TTS auf, CC BY 4.0), stark bearbeitet (09)"
+ },
+ {
+  "id": "audio.sfx2.meta",
+  "file": "audio/sfx2.json",
+  "type": "application/json",
+  "priority": "boot",
+  "bytes": 1620,
+  "sha256": "9f5df67f06fc5d9c",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Zeitmarken des Klangpakets 0.9.1"
+ },
+ {
+  "id": "audio.sir_bell",
+  "file": "audio/sir_bell.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 82173,
+  "sha256": "f99a98dccd62c402",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
+  "id": "audio.sir_far",
+  "file": "audio/sir_far.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 144657,
+  "sha256": "4d3826bb7324edb6",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
+  "id": "audio.sir_final",
+  "file": "audio/sir_final.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 270674,
+  "sha256": "0757e6bafb73c387",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
+  "id": "audio.sir_near",
+  "file": "audio/sir_near.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 92621,
+  "sha256": "c4ea5784d9d1a7cc",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
+  "id": "audio.sir_pass",
+  "file": "audio/sir_pass.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 83844,
+  "sha256": "538dc686407b1ca4",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
+  "id": "audio.sir_plant",
+  "file": "audio/sir_plant.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 104533,
+  "sha256": "942718ca5b1844bc",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10)"
+ },
+ {
   "id": "audio.siren_far",
   "file": "audio/siren_far.mp3",
   "type": "audio/mpeg",
@@ -491,12 +587,67 @@
   "license": "CC0-1.0"
  },
  {
+  "id": "characters.ghost",
+  "file": "characters/ghost.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 308884,
+  "sha256": "4c586186c099d38b",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "characters.man",
+  "file": "characters/man.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 132896,
+  "sha256": "2f4e4de8dfedb186",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
   "id": "characters.militia",
   "file": "characters/militia.glb",
   "type": "model/gltf-binary",
   "priority": "level",
-  "bytes": 533936,
-  "sha256": "d6e61992cb38cf90",
+  "bytes": 528744,
+  "sha256": "e77344d6478d49e1",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "characters.miner_npc",
+  "file": "characters/miner_npc.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 135840,
+  "sha256": "5feaff2cfa12c1f6",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "characters.woman",
+  "file": "characters/woman.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 142860,
+  "sha256": "a51cb91b14c1efb5",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "characters.worker",
+  "file": "characters/worker.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 129680,
+  "sha256": "2e003af5271c90e5",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
   "license": "CC0-1.0"
@@ -885,19 +1036,19 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.lenin",
   "file": "models/statues/lenin.glb",
   "type": "model/gltf-binary",
   "priority": "level",
-  "bytes": 103680,
-  "sha256": "15be97679ab20280",
+  "bytes": 179228,
+  "sha256": "7373575ecd2a3e79",
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.miner",
@@ -909,7 +1060,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.rodina",
@@ -921,7 +1072,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.sailor",
@@ -933,7 +1084,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.soldier",
@@ -945,7 +1096,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "models.statues.worker",
@@ -957,7 +1108,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05)"
+  "note": "Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11)"
  },
  {
   "id": "textures.asphalt_02_arm",
@@ -2099,6 +2250,17 @@
   "priority": "level",
   "bytes": 258070,
   "sha256": "d9de317f068e9c56",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
+ },
+ {
+  "id": "textures.skin_woman",
+  "file": "textures/skin_woman.webp",
+  "type": "image/webp",
+  "priority": "level",
+  "bytes": 13212,
+  "sha256": "ea709568efe87756",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
   "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
   "license": "CC0-1.0"

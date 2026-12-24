@@ -8,7 +8,7 @@ Ein sowjetisches 3D-Horrorspiel für den Browser. Spielkonzept: Niklas Boketta.
 
 Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten beobachtet dich jemand. Ab dem dritten jagt er dich.
 
-**Stand: Version 0.9.0.** Alle zehn Kapitel sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
+**Stand: Version 0.9.1 – The Polar Night Update.** Alle zehn Kapitel sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
 
 ## Spielen
 

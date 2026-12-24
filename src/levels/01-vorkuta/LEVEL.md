@@ -11,10 +11,10 @@
 | Wetter | Schneefall |
 | Aufbau | Süden: Wohnhof mit Startblock. Mitte: Platz mit Obelisk. Norden: Kulturhaus der Bergleute. Nordwesten: Schachtgasse. Nordosten: Busterminal. |
 | Besonderheit | Folge der Karte [M]. Drei Plakate zuerst. |
-| Innenräume | Дом 12, подъезд 2, Дом 14, подъезд 1, Дворницкая, Дворец культуры, Busterminal |
-| Verstecke | 12 Schränke |
+| Innenräume | Дом 12, подъезд 2, Дом 14, подъезд 1, Дворницкая, Milchladen, Дворец культуры, Busterminal |
+| Verstecke | 13 Schränke, einer davon hinter der Theke des Milchladens |
 | Ausgang | Zum Busterminal im Nordosten! |
-| Kürzester Weg über alle Plakate | 1000 m |
+| Kürzester Weg über alle Plakate | 1008 m |
 
 ## Plakate
 
@@ -39,7 +39,7 @@
 
 **Nur stilistisch angelehnt:** Plattenbauten, Fernwärmerohre über der Erde, Hof mit Spielgeräten, Kulturhaus im Stil der 1950er Jahre.
 
-**Erfunden:** Straßen, Hausnummern, Obelisk, Denkmal, Schachtnamen und die verschwundene Nachtschicht.
+**Erfunden:** Straßen, Hausnummern, Obelisk, Denkmal, Milchladen, Schachtnamen und die verschwundene Nachtschicht.
 
 Quellen (abgerufen am 23.12.2026, Suchergebnisse, keine Archivrecherche):
 

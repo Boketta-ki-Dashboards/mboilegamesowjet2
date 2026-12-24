@@ -27,15 +27,32 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 - **Schränke:** Sicher sind sie nur, wenn er dich nicht hineingehen sieht.
 - **Türen:** Er öffnet sie, braucht dafür aber einen Moment.
 - **Rennen:** Auf „Erkundung“ und „Standard“ bist du schneller als er, aber nur für kurze Zeit.
+- **Er kommt wieder zu Atem.** Nach einem langen Sprint wird er für einige Sekunden langsamer. Das ist deine Gelegenheit.
+- **Die Gestalt:** Ab dem dritten Plakat steht manchmal eine viel zu große Frau mit Kopftuch da. Sie tötet nicht. Hebt sie den Kopf, sieh sofort weg oder geh hinter eine Wand. Sonst kommt sie, und deine Lampe fällt für einige Sekunden aus.
+- **Bewohner** sind harmlos. Von weitem kann man sie mit der Miliz verwechseln. Laufen sie plötzlich weg, ist sie in der Nähe.
+- **Milchladen** in Workuta: Hinter der Theke steht ein Schrank, durch das Lager führt ein Hinterausgang.
 - **Batterien** liegen in jeder Stadt. Die Lampe lädt sich nicht von selbst auf.
 
 ## Einstellungen, die helfen
 
 - Zu schwer? **Gameplay → Schwierigkeit → Erkundung**. Dort gibt es auch Kontrollpunkte nach drei und sechs Plakaten.
 - Ruckelt es? **Grafik → Qualität → Niedrig** oder die Auflösung senken.
-- Zu heftig? **Barrierearmut** dämpft Kamerawackeln, Bildstörungen und Schreckmomente. Unter **Audio** dämpft „Reduziertes Horror-Audio“ die lauten Stellen.
+- Zu heftig? **Barrierearmut** dämpft Lichtblitze, Kamerabewegung, Bildstörungen und Schreckmomente. Unter **Audio** hat die Miliz zusammen mit dem Geist einen eigenen Regler. Unter **Audio** dämpft „Reduziertes Horror-Audio“ die lauten Stellen.
 
 ## Testplan für den Mac
+
+### Zuerst: neu in 0.9.1
+
+1. Steht unten rechts im Menü **V0.9.1 — THE POLAR NIGHT UPDATE**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+2. Geh nah an eine Laterne, dreh dich langsam, blende die Miliz. Siehst du noch irgendwo Ringe oder Halbkreise?
+3. Sammle ein Plakat. Erscheint die Miliz bald in der Ferne?
+4. Lauf ab dem dritten Plakat absichtlich an ihr vorbei. Sie muss reagieren.
+5. Warte nach dem dritten Plakat auf die Gestalt. Sieh sie einmal an und beim nächsten Mal weg.
+6. Öffne die Taschen und nimm dabei ein Plakat ab. Springt die Zahl sofort um?
+7. Geh in Workuta in den Milchladen, vorn hinein und hinten hinaus.
+8. Hör mit Kopfhörern zu: Kommen Sirenen, Funk und Schritte aus der richtigen Richtung? Ist etwas zu laut?
+
+### Danach: alles Übrige
 
 Bitte einmal in Safari und einmal in Chrome durchgehen. Notiere Browser, macOS-Version und was dir auffällt.
 
