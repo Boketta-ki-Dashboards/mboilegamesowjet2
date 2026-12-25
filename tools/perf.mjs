@@ -1,4 +1,5 @@
 // Misst Downloadmenge, Zeichenaufrufe, Dreiecke und CPU-Zeit je Kapitel im Produktions-Build (npm run preview).
+// Rechenzeiten als Mittelwert / langsamstes Hundertstel (ms). Mit SWITCHES=5 danach: Speicher nach fuenf Kapitelwechseln.
 // Die GPU-Zeit haengt vom Rechner ab und wird hier bewusst nicht als Spielwert ausgegeben. Aufruf: node tools/perf.mjs [low|medium|high]
 import { chromium } from '@playwright/test';
 const q = process.argv[2] ?? 'medium',
@@ -29,9 +30,14 @@ for (const n of only.length ? only : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const G = window.__game,
       A = G.app,
       t = (k, f) => {
-        const a = window.performance.now();
-        for (let i = 0; i < k; i++) f();
-        return (window.performance.now() - a) / k;
+        const T = [];
+        for (let i = 0; i < k; i++) {
+          const a = window.performance.now();
+          f();
+          T.push(window.performance.now() - a);
+        }
+        T.sort((x, y) => x - y);
+        return [T.reduce((x, y) => x + y, 0) / k, T[Math.floor(k * 0.99)]];
       };
     let calls = 0,
       tris = 0;
@@ -52,8 +58,30 @@ for (const n of only.length ? only : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     };
   });
   console.log(
-    `| ${n} | ${(menu / 1048576).toFixed(1)} | ${((bytes - menu) / 1048576).toFixed(1)} | ${r.calls} | ${Math.round(r.tris / 1000)} | ${r.tick.toFixed(2)} | ${r.view.toFixed(2)} | ${r.mem.geometries} / ${r.mem.textures} |`,
+    `| ${n} | ${(menu / 1048576).toFixed(1)} | ${((bytes - menu) / 1048576).toFixed(1)} | ${r.calls} | ${Math.round(r.tris / 1000)} | ${r.tick[0].toFixed(2)} / ${r.tick[1].toFixed(1)} | ${r.view[0].toFixed(2)} / ${r.view[1].toFixed(1)} | ${r.mem.geometries} / ${r.mem.textures} |`,
   );
   await p.close();
+}
+if (process.env.SWITCHES) {
+  const p = await b.newPage({ viewport: { width: 480, height: 300 } });
+  await p.addInitScript(
+    (s) => window.localStorage.setItem('vorkuta1976.save', s),
+    JSON.stringify({ schemaVersion: 3, warned: true, settings: { quality: q } }),
+  );
+  await p.goto(URL_ + '?test=1');
+  await p.waitForSelector('.menu');
+  const cdp = await p.context().newCDPSession(p);
+  await p.evaluate(() => window.__game.freeze(true));
+  for (let i = 0; i <= Number(process.env.SWITCHES); i++) {
+    const n = i % 2 ? 7 : 1;
+    await p.evaluate((k) => void window.__game.play(k), n);
+    await p.waitForFunction((k) => window.__game.state().state === 'PLAYING' && window.__game.state().level === k, n, { timeout: 90000 });
+    await p.evaluate(() => window.__game.step(2));
+    await cdp.send('HeapProfiler.collectGarbage');
+    const h = await cdp.send('Runtime.getHeapUsage'),
+      m = await p.evaluate(() => window.__game.state().mem);
+    console.log(`Wechsel ${i}: Kapitel ${n}, ${(h.usedSize / 1048576).toFixed(1)} MB, ${m.geometries} Geometrien, ${m.textures} Texturen`);
+    await p.evaluate(() => window.__game.app.toMenu());
+  }
 }
 await b.close();

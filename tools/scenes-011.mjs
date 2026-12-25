@@ -142,16 +142,16 @@ const air = (level, cam, look, k = 0.35) => ({
   run: `posters(9); s.exitOpen = true; put(b.exit.x, b.exit.z); draw(8); s.friend.setCount(9, false); const C = v.cam; C.position.set(${cam}); C.lookAt(${look}); C.fov = 62; C.far = 400; C.updateProjectionMatrix(); C.updateMatrixWorld(); v.level.shared.uFogD.value *= ${k}; v.body.c.root.visible = false; v.pipe.p.retro = 0; v.pipe.p.fade = 0; v.render(); A.hud.el.style.display = 'none';`,
 });
 Object.assign(SCENES, {
-  'l01': air(1, [96, 24, -112], [62, 0, -76]),
-  'l02': air(2, [92, 24, -108], [58, 0, -70]),
-  'l03': air(3, [92, 22, -84], [60, 0, -46]),
-  'l04': air(4, [-86, 24, -100], [-54, 0, -60]),
-  'l05': air(5, [98, 24, -112], [62, 0, -76]),
-  'l06': air(6, [112, 24, 34], [72, 0, 12]),
-  'l07': air(7, [98, 26, 104], [62, 0, 62]),
-  'l08': air(8, [94, 24, -106], [62, 0, -70]),
-  'l09': air(9, [-100, 24, 74], [-62, 0, 48]),
-  'l10': air(10, [-84, 24, -30], [-46, 0, -66]),
+  l01: air(1, [96, 24, -112], [62, 0, -76]),
+  l02: air(2, [92, 24, -108], [58, 0, -70]),
+  l03: air(3, [92, 22, -84], [60, 0, -46]),
+  l04: air(4, [-86, 24, -100], [-54, 0, -60]),
+  l05: air(5, [98, 24, -112], [62, 0, -76]),
+  l06: air(6, [112, 24, 34], [72, 0, 12]),
+  l07: air(7, [98, 26, 104], [62, 0, 62]),
+  l08: air(8, [94, 24, -106], [62, 0, -70]),
+  l09: air(9, [-100, 24, 74], [-62, 0, 48]),
+  l10: air(10, [-84, 24, -30], [-46, 0, -66]),
 });
 /** Abfahrt: mehrere Filmzeiten nacheinander aus einem Durchlauf; jedes Bild ist ein eigener Szenenname. */
 const film = (level, t) => ({

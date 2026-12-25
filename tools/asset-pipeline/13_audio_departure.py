@@ -1,7 +1,7 @@
 """Schritt 13: Klaenge fuer 0.11/0.12: Abfahrten, Geist, Zusatzkampagne, Alltagsgegenstaende. Alles original synthetisiert,
 keine Aufnahmen, keine Stimmen. python3 13_audio_departure.py <tmp> <public/assets/audio>"""
 import sys, os, json, subprocess, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 TMP, OUT = sys.argv[1:3]
 os.makedirs(TMP, exist_ok=True)
 SR = 44100
@@ -100,11 +100,20 @@ S['switch'] = norm(mix(.3, (tick(.08, 1500, .006), 0, .7), (tick(.12, 700, .012)
 d = 1.9; t = T(d); S['radio_tune'] = fade(norm(filt(nz(d), 300, 3400) * (.35 + .25 * slow(d, 8, -1, 1)) + .4 * np.sin(ph(600 + 900 * np.sin(t * 3.1) ** 2)) * np.clip(slow(d, 7, -1, 1), 0, 1), .5), .02, .2)
 S['bike_bell'] = fade(norm(mix(1.1, (modes(.9, [(2350, .3, 1, 0), (4760, .18, .5, 1), (7100, .08, .25, 0)]), 0, 1), (modes(.9, [(2350, .3, 1, 0), (4760, .18, .5, 1)]), .13, .8)), .6), .001, .3)
 S['mirror_creak'] = fade(norm(rev(filt(np.sign(np.sin(ph(np.linspace(300, 190, int(.7 * SR)) * (1 + .03 * slow(.7, 30, -1, 1))))), 300, 2600) * np.sin(np.pi * T(.7) / .7) ** .7, .4, IRS, 1.4), .4), .02, .3)
-off = 0; J = {}; buf = []
-for k, x in S.items():
-    x = fade(np.asarray(x, float), .001, .012); J[k] = [round(off / SR, 5), round(len(x) / SR, 5)]; pad = np.zeros(int(.03 * SR)); buf += [x, pad]; off += len(x) + len(pad)
-sf.write(f'{OUT}/sfx4.flac', np.concatenate(buf).astype(np.float32), SR, subtype='PCM_16')
-json.dump(J, open(f'{OUT}/sfx4.json', 'w'), separators=(',', ':'))
+# sfx4 gehoert zu jedem Kapitel, sfx5 laedt nur die Zusatzkampagne. 32 kHz genuegen: ueber 14 kHz liegt hier fast nichts
+BASE = ('gh_inhale', 'gh_thud', 'brake_air', 'door_fold', 'tram_bell', 'hook', 'crate', 'coin', 'water_fill', 'bin_lid', 'switch', 'radio_tune', 'bike_bell')
+
+
+def pack(name, keys):
+    off, J, buf, sr = 0, {}, [], 32000
+    for k in keys:
+        x = resample_poly(fade(np.asarray(S[k], float), .001, .012), 320, 441); J[k] = [round(off / sr, 5), round(len(x) / sr, 5)]; pad = np.zeros(int(.03 * sr)); buf += [x, pad]; off += len(x) + len(pad)
+    sf.write(f'{OUT}/{name}.flac', np.clip(np.concatenate(buf), -.99, .99).astype(np.float32), sr, subtype='PCM_16')
+    json.dump(J, open(f'{OUT}/{name}.json', 'w'), separators=(',', ':')); print(name, len(J), round(off / sr, 1), 's', os.path.getsize(f'{OUT}/{name}.flac') // 1024, 'KB')
+
+
+pack('sfx4', BASE)
+pack('sfx5', [k for k in S if k not in BASE])
 
 
 # --- Abfahrten: je zehn Sekunden vom Anlassen bis in die Ferne. Entfernung = leiser und dumpfer
@@ -165,4 +174,4 @@ loop('loop_crane', crane, d)
 A = json.load(open(f'{OUT}/audio.json'))
 for k in ('loop_winch', 'loop_crane'): A['loops'][k] = {'loop': [3.2, 9.2]}
 json.dump(A, open(f'{OUT}/audio.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-print('sfx4', len(J), round(off / SR, 1), 's', os.path.getsize(f'{OUT}/sfx4.flac') // 1024, 'KB', {k: os.path.getsize(f'{OUT}/{k}.mp3') // 1024 for k in [*C, 'loop_winch', 'loop_crane']})
+print({k: os.path.getsize(f'{OUT}/{k}.mp3') // 1024 for k in [*C, 'loop_winch', 'loop_crane']})

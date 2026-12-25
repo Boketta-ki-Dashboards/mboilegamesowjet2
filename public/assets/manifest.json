@@ -376,24 +376,48 @@
   "file": "audio/sfx4.flac",
   "type": "audio/flac",
   "priority": "boot",
-  "bytes": 1659326,
-  "sha256": "b673c8621186f37d",
+  "bytes": 706323,
+  "sha256": "8dd66028e3222bf7",
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Klangpaket 0.11/0.12 mit 25 Klaengen (Abfahrt, Geist, Zusatzkampagne, Alltagsgegenstaende), vollstaendig synthetisiert (13)"
+  "note": "Klangpaket 0.11 mit 13 Klaengen (Abfahrt, Geist, Alltagsgegenstaende), vollstaendig synthetisiert (13)"
  },
  {
   "id": "audio.sfx4.meta",
   "file": "audio/sfx4.json",
   "type": "application/json",
   "priority": "boot",
-  "bytes": 634,
-  "sha256": "06a38f39fda32d6d",
+  "bytes": 288,
+  "sha256": "ee85504a79c46a85",
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Zeitmarken des Klangpakets 0.11/0.12"
+  "note": "Zeitmarken des Klangpakets 0.11"
+ },
+ {
+  "id": "audio.sfx5",
+  "file": "audio/sfx5.flac",
+  "type": "audio/flac",
+  "priority": "boot",
+  "bytes": 681211,
+  "sha256": "fdd5cd34efde592e",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Klangpaket der Zusatzkampagne mit 12 Klaengen, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.sfx5.meta",
+  "file": "audio/sfx5.json",
+  "type": "application/json",
+  "priority": "boot",
+  "bytes": 266,
+  "sha256": "4479f1889a8959f6",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Zeitmarken des Klangpakets der Zusatzkampagne"
  },
  {
   "id": "audio.sir_bell",

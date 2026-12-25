@@ -174,9 +174,31 @@ export class AudioEngine {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
+      if (this.wantExtra) void this.loadExtra();
     } catch (e) {
       console.warn('Audio nicht verfuegbar', e);
     }
+  }
+  private wantExtra = false;
+  private extra: Promise<void> | null = null;
+  /** Klaenge der Zusatzkampagne; die zehn Kapitel laden sie nie. */
+  loadExtra(): Promise<void> {
+    this.wantExtra = true;
+    if (!this.ctx || !this.ready) return Promise.resolve();
+    return (this.extra ??= (async () => {
+      try {
+        const [q, s] = await Promise.all([
+          fetch(BASE + 'audio/sfx5.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
+          fetch(BASE + 'audio/sfx5.flac')
+            .then((r) => r.arrayBuffer())
+            .then((r) => this.ctx!.decodeAudioData(r)),
+        ]);
+        this.sprites[4] = s;
+        for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], 4];
+      } catch (e) {
+        console.warn('Klangpaket 5 nicht verfuegbar', e);
+      }
+    })());
   }
   apply(): void {
     if (!this.ctx) return;

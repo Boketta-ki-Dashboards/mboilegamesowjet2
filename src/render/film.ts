@@ -63,6 +63,7 @@ export class FilmView {
     const f = this.f,
       p = ride(f, t);
     this.light = p.light;
+    if (t >= 0) this.root.visible = true;
     this.cars[0].update(dt, clock, p, this.ground, f.y);
     if (this.cars[1]) {
       // Zweiter Wagen: derselbe Weg, eine Wagenlaenge dahinter
@@ -74,6 +75,9 @@ export class FilmView {
       this.gate.l.rotation.y = p.gate * 1.45;
       this.gate.r.rotation.y = -p.gate * 1.45;
     }
+  }
+  near(x: number, z: number, vis: number): void {
+    this.root.visible = Math.hypot(x - this.f.board[0], z - this.f.board[1]) < vis + RIDE[this.f.kind].L;
   }
   /** Punkt im Wagen in Weltkoordinaten. */
   inside(x: number, y: number, z: number, o: THREE.Vector3): THREE.Vector3 {

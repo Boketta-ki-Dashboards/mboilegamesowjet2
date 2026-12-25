@@ -629,6 +629,7 @@ export class App {
       }
     });
     b.on('exitUnlocked', () => {
+      void this.audio.preload(['ride_' + this.built!.def.night.film.kind]);
       H.objective(t('hint.exit'), this.built!.def.exitText[lang()], 7);
     });
     b.on('fx', ({ fx }) => {

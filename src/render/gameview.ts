@@ -253,6 +253,8 @@ export class GameView {
     this.reach = damp(this.reach, 0, 3.2, dt);
     this.kick = damp(this.kick, 0, 7, dt);
     this.glitch = damp(this.glitch, 0, 1.5, dt);
+    // Das wartende Fahrzeug steht hinter dem Ausgang: weiter weg verdeckt es der Nebel, dann wird es nicht gezeichnet
+    this.film.near(p.x, p.z, this.L.def.env.vis);
     this.hitV = damp(this.hitV, 0, 2.4, dt);
     this.hitT += dt;
     const G = s.ghost,
