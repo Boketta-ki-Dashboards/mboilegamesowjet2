@@ -12,6 +12,7 @@ import { lang, t } from '../i18n/strings';
 import { QUOTES } from '../story/quotes';
 import { answer, answerRu, line } from '../story/lines';
 import type { Talk } from '../gameplay/talk';
+import { ruleGlyph } from './glyph';
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -533,6 +534,7 @@ export class Hud {
     st.style.width = `${p.stamina * 100}%`;
     this.slit.classList.toggle('on', s.hidden >= 0 && s.lockerPhase === 'in');
     const f = s.focus,
+      later = f || !set.hints ? null : s.section,
       stun = s.light.stunReady && s.enemy.dangerous && s.stunTarget();
     this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none';
     this.dot.classList.toggle('hot', !!f);
@@ -545,6 +547,14 @@ export class Hud {
       const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)),
         y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
       this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y);
+    } else if (later) {
+      // Nur ein Hinweis, keine Fehlermeldung: roemische Ziffer wie auf dem Streifen
+      this.v.set(later.x, later.y, later.z).project(cam);
+      const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)),
+        y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9)),
+        r = ['I', 'II', 'III'][later.n - 1];
+      this.prompt(r, t('prompt.section', { n: r, k: later.need }), true, x, y);
+      this.prm.classList.add('sec');
     } else this.prm.style.opacity = '0';
     const sg = s.sign;
     this.signEl.classList.toggle('on', !!sg);
@@ -626,6 +636,8 @@ export class Hud {
       });
     }
     this.shown = [];
+    ruleGlyph(g, this.L.def.night.rule, S * 0.5, -S * 0.043, S * 0.03);
+    if (s.stage >= 6) this.risks(g, S, k);
     for (const m of markers(s, this.P)) {
       if (m.kind !== 'friend') this.shown.push(m.id);
       if (m.kind === 'friend') {
@@ -793,7 +805,43 @@ export class Hud {
       f = Math.max(0, Math.round((this.s.player.y - z.y0 - 1.1) / 2.8));
     return `${f + 1}. эт.`;
   }
+  /** Beide Fluchtwege mit ihrem Risiko und der Laenge ab dem letzten Fundort. */
+  private risks(g: G, S: number, k: number): void {
+    const f = S * 0.0235 * (k > 1 ? 1.2 : 1),
+      R = this.L.def.night.routes,
+      y0 = S * 0.03,
+      l = lang();
+    R.forEach((r, i) => {
+      const w = this.ways[i] ?? [];
+      let m = 0;
+      for (let j = 1; j < w.length; j++) m += Math.hypot(w[j][0] - w[j - 1][0], w[j][1] - w[j - 1][1]);
+      const x = S * 0.05,
+        y = y0 + i * f * 1.75 + f,
+        tx = `${r.name[l]} · ${Math.round(m / 5) * 5} m`;
+      g.font = `600 ${f}px Oswald, sans-serif`;
+      g.textBaseline = 'middle';
+      const q = g.measureText(tx).width;
+      g.fillStyle = 'rgba(222,212,182,.94)';
+      g.fillRect(x - f * 0.3, y - f * 0.8, q + f * 2.6, f * 1.6);
+      g.fillStyle = i ? '#34465c' : '#96541a';
+      g.fillRect(x - f * 0.3, y - f * 0.8, f * 1.5, f * 1.6);
+      g.fillStyle = '#f6efd6';
+      g.textAlign = 'center';
+      g.fillText(i ? 'Б' : 'А', x + f * 0.45, y + f * 0.05);
+      g.fillStyle = '#26211a';
+      g.textAlign = 'left';
+      g.fillText(tx, x + f * 1.65, y + f * 0.05);
+    });
+  }
   private poster(g: G, x: number, y: number, r: number, dh: number): void {
+    // Geknickter roter Papierstreifen: dasselbe Zeichen haengt am wirklichen Plakat
+    g.fillStyle = '#7c1a15';
+    g.beginPath();
+    g.moveTo(x + r * 0.35, y - r * 1.5);
+    g.lineTo(x + r * 1.75, y - r * 0.55);
+    g.lineTo(x + r * 1.35, y - r * 0.1);
+    g.lineTo(x + r * 0.1, y - r * 1.02);
+    g.fill();
     g.fillStyle = '#b3241d';
     g.strokeStyle = '#f6efd6';
     g.lineWidth = r * 0.3;

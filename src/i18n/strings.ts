@@ -98,7 +98,7 @@ export const STR = {
   'hud.cooldown': ['Lampe erloschen', 'Torch dead', 'Фонарь погас'],
   'hud.stun': ['Blitz bereit', 'Flash ready', 'Вспышка готова'],
   'prompt.poster': ['Plakat abnehmen', 'Take poster', 'Снять плакат'],
-  'prompt.posterLocked': ['Noch nicht dieses', 'Not this one yet', 'Ещё не этот'],
+  'prompt.section': ['Abschnitt {n} · ab {k} Funden', 'Section {n} · from {k} finds', 'Участок {n} · после {k} находок'],
   'prompt.locker': ['Verstecken', 'Hide', 'Спрятаться'],
   'prompt.leave': ['Hinaus', 'Leave', 'Выйти'],
   'prompt.doorOpen': ['Öffnen', 'Open', 'Открыть'],

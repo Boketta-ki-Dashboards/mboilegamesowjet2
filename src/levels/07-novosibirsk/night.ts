@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'When the buses change, go along. On your own, better take the underpass.',
     ru: 'Когда люди пересаживаются, иди с ними. Один — лучше через переход.',
   },
-  motto: {
-    de: 'Geh im Takt der Schicht.',
-    en: 'Walk in step with the shift.',
-    ru: 'Иди в такт смене.',
-  },
   demo: {
     // Die Schicht geht geschlossen an ihm vorbei; dem einen, der rennt, sieht er nach
     at: [-16, -42],

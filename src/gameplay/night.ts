@@ -42,7 +42,6 @@ export interface NightDef {
   /** Mischas Platz in Startnaehe (4 bis 8 begehbare Meter) */ start: { x: number; z: number; yaw: number };
   /** Sein Treffpunkt auf der Ausgangsseite ab dem siebten Fund */ friend: { x: number; z: number; yaw: number };
   /** Kurzer ortsbezogener Rat, wenn man Mischa ein zweites Mal anspricht */ tip: L10n;
-  /** Der eine Satz auf dem Kapitelblatt */ motto: L10n;
   /** Vorfuehrung der Regel in den ersten Sekunden */ demo: Demo;
   routes: [Route, Route];
   variants: Variant[];

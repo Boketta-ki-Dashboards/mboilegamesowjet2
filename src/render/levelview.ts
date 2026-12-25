@@ -593,8 +593,39 @@ export class LevelView {
       o.receiveShadow = true;
       this.zone(p.zone).add(o);
       this.posters.set(id, o);
+      // Roter Streifen, einmal geknickt, ueber der oberen rechten Ecke: nur an den Plakaten, die jetzt zaehlen
+      const st = new THREE.Mesh(this.stripG, this.stripM);
+      st.position.set(p.w / 2 - 0.045, p.h / 2 - 0.055, 0.012);
+      st.rotation.z = -0.72 + ((p.n * 37) % 7) * 0.03;
+      st.castShadow = false;
+      st.visible = false;
+      o.add(st);
+      this.strips.set(id, st);
     }
   }
+  private strips = new Map<string, THREE.Mesh>();
+  private stripM = new THREE.MeshStandardMaterial({
+    color: 0xb3241d,
+    roughness: 0.8,
+    side: THREE.DoubleSide,
+    emissive: 0x5a0f0a,
+    emissiveIntensity: 0.55,
+  });
+  private stripG = ((): THREE.BufferGeometry => {
+    // Zwei Papierflaechen mit einem Knick dazwischen; das untere Ende steht vom Plakat ab
+    const g = new THREE.BufferGeometry(),
+      w = 0.026;
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(
+        [-0.12, w, 0, -0.12, -w, 0, 0.02, w, 0.012, 0.02, -w, 0.012, 0.15, w * 1.25, 0.052, 0.14, -w * 1.1, 0.06],
+        3,
+      ),
+    );
+    g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5]);
+    g.computeVertexNormals();
+    return g;
+  })();
   private buildBatteries(): void {
     for (const p of this.L.b.batteries) {
       const g = new THREE.Group(),
@@ -969,6 +1000,8 @@ export class LevelView {
         this.slitM.color.setRGB(1.25, 0.86, 0.42).multiplyScalar(0.8 + Math.sin(t * 2.3) * 0.12);
       }
       for (const [id, m] of this.posters) m.visible = !s.collected.has(id);
+      const act = s.active;
+      for (const [id, m] of this.strips) m.visible = act.includes(id);
       this.batteries.forEach((m, i) => (m.visible = !s.batteriesTaken.has(i)));
     }
   }
@@ -976,6 +1009,8 @@ export class LevelView {
   private slitM = new THREE.MeshBasicMaterial({ color: 0xffc070 });
   private slit = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 1.7), this.slitM);
   dispose(): void {
+    this.stripG.dispose();
+    this.stripM.dispose();
     this.slit.geometry.dispose();
     this.slitM.dispose();
     this.root.removeFromParent();

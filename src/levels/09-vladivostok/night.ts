@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'A lane behind warehouse 7 leads to the gate. The quay is faster.',
     ru: 'За складом 7 есть проход до ворот. По причалу быстрее.',
   },
-  motto: {
-    de: 'Verwechsle Nähe nicht mit derselben Etage.',
-    en: 'Don’t mistake nearness for the same level.',
-    ru: 'Рядом — ещё не значит на том же этаже.',
-  },
   demo: {
     // Seine Schritte sind ganz nah, aber eine Ebene tiefer; eine Frau sieht ueber die Bruestung und zeigt hinunter
     at: [-14, -46],

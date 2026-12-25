@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'Open the valve and walk through. Or take the service lane behind hall 2.',
     ru: 'Открой вентиль и иди сквозь пар. Или по проходу за вторым цехом.',
   },
-  motto: {
-    de: 'Dreh das Ventil auf und verschwinde aus dem Dampf.',
-    en: 'Open the valve and vanish from the steam.',
-    ru: 'Открой вентиль и исчезни из пара.',
-  },
   demo: {
     // Ein Arbeiter oeffnet eine Leitung: die Sicht reisst ab, Stiefel kommen zum Geraeusch, er selbst ist laengst weg
     at: [-60, 49],

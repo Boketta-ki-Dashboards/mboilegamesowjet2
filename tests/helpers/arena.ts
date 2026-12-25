@@ -42,6 +42,8 @@ export function buildArena(night: Partial<NightDef> = {}, extra: (b: WorldBuilde
         },
       ],
       haunts: [],
+      // Die Vorfuehrung hat eigene Tests auf den echten Karten
+      demo: { at: [999, 999], wait: 1e9, beats: [], away: [0, 0] },
       foreign: undefined,
       ...night,
     },

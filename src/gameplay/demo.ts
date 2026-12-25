@@ -85,12 +85,7 @@ export class DemoPlay {
     this.actors.clear();
   }
   private release(a: Actor): void {
-    a.c.role = 'resident';
-    a.c.path = [];
-    a.c.i = 0;
-    a.c.t = 2 + (a.c.id % 5);
-    a.c.pose = 'stand';
-    a.c.gesture = undefined;
+    this.h.civ.dismiss(a.c, this.h.level.b.spawn);
   }
   private route(from: { x: number; y: number; z: number }, P: Beat['path']): { x: number; y: number; z: number }[] {
     const N = this.h.level.nav,

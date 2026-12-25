@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'The yard is short, but the light sweeps it. The registry is the long way round.',
     ru: 'Через двор коротко, но там ходит луч. Через регистратуру — в обход.',
   },
-  motto: {
-    de: 'Finde heraus, wer heute Dienst hat.',
-    en: 'Find out who is on duty tonight.',
-    ru: 'Узнай, кто сегодня на посту.',
-  },
   demo: {
     // Er bewacht die Durchfahrt; das Diensttelefon klingelt, er geht hin, und jemand nutzt die Luecke
     at: [-70, 40],

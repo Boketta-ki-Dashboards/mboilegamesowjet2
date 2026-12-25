@@ -1,4 +1,6 @@
 import { PROBES } from '../gameplay/probe';
+import { ruleGlyph } from './glyph';
+import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { LEVELS, LEVEL_COUNT } from '../levels';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
@@ -16,6 +18,12 @@ export const VERSION = __APP_VERSION__;
 export const EDITION = { de: 'ZEHN STÄDTE, ZEHN NÄCHTE', en: 'TEN CITIES, TEN NIGHTS', ru: 'ДЕСЯТЬ ГОРОДОВ, ДЕСЯТЬ НОЧЕЙ' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
+const glyph = (id: RuleId): HTMLElement => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 144;
+  ruleGlyph(c.getContext('2d')!, id, 72, 72, 62, '#e8dfc6', '#d0402f');
+  return c;
+};
 const pic = (n: number): string => `background-image:url(${BASE}ui/ch${String(n).padStart(2, '0')}.webp)`;
 /** Alle Menueseiten. Jede liefert ein Element; die Navigation (zurueck, Fokus) steuert die App zentral. */
 export class Screens {
@@ -235,6 +243,7 @@ export class Screens {
         h('div', { class: 'pic', style: pic(n) }),
         h('b', {}, `${n}. ${L.city[lang()]}`),
         h('i', {}, lang() === 'ru' ? L.city.en : L.city.ru),
+        h('em', {}, L.motto[lang()]),
         h(
           'div',
           { class: 'st' },
@@ -603,6 +612,7 @@ export class Screens {
       h('div', { style: 'position:absolute;right:3vw;bottom:3vh' }, btn(t('ui.skip'), done)),
     );
   }
+  /** Kapitelblatt: Stadt, der eine Satz und die kleine Zeichnung dazu. */
   loading(n: number): { el: HTMLElement; set: (f: number, s?: string) => void } {
     const L = LEVELS[n - 1],
       i = h('i'),
@@ -616,6 +626,7 @@ export class Screens {
         { class: 'c' },
         h('h3', {}, L.city.ru),
         h('h2', {}, L.city[lang()]),
+        h('div', { class: 'motto' }, glyph(L.rule), h('p', {}, L.motto[lang()])),
         h('div', { class: 'bar' }, i),
         s,
         h('p', { class: 'txt', style: 'margin-top:1.4rem' }, t('tip.' + ((n + Math.floor(Math.random() * 5)) % 5))),

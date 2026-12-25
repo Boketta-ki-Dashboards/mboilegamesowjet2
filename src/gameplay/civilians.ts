@@ -218,6 +218,11 @@ export class Civilians {
     Object.assign(c, { kind, role: 'actor', trait: 'quiet', walked: 0, bag: false, x: at.x, y: at.y, z: at.z });
     return c;
   }
+  /** Die Vorfuehrung ist zu Ende: er geht seiner Wege. */
+  dismiss(c: Civilian, p: P3): void {
+    Object.assign(c, { role: 'resident', gesture: undefined, path: [], i: 0, pose: 'stand', t: 2 });
+    if (this.list.includes(c)) this.goHome(c, p);
+  }
   /** Ein eiliger Passant taucht ausser Sicht auf und laeuft auf den Spieler zu. */
   hurry(p: P3 & { yaw: number; eye: number }, E: Militia): Civilian | null {
     const N = this.L.nav,

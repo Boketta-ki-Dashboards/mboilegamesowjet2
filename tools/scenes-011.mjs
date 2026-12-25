@@ -78,3 +78,11 @@ Object.assign(SCENES, {
   'd09-etage': demo(9, 11, 'foe', [-9.5, -43.4]),
   'd10-telefon': demo(10, 14, 'foe'),
 });
+Object.assign(SCENES, {
+  'k1-streifen': { level: 1, fresh: true, run: `${up} posters(1); const q = b.posters.find((o) => o.n === 2); put(q.x + q.nx * 1.7, q.z + q.nz * 1.7); look(q.x, q.y, q.z); up(6); show(0);` },
+  'k2-abschnitt': { level: 1, run: `${up} posters(1); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 4.2, q.z + q.nz * 4.2); look(q.x, q.y, q.z); up(6); show(0);` },
+  'k3-karte-9': { level: 1, run: `${up} posters(9); s.exitOpen = true; s.friend.setCount(9, false); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 2, q.z + q.nz * 2); up(6); A.hud.toggleMap(true); show(1);` },
+  'k4-dienstplan': { level: 10, fresh: true, run: `${up} posters(6); const d = b.devices.find((o) => o.kind === 'plan'); put(d.x + Math.sin(d.yaw) * 1.25, d.z + Math.cos(d.yaw) * 1.25, 0, 0, d.y); look(d.x, d.y, d.z); up(8); show(0); return s.rule.quiet;` },
+  'k5-milchglas': { level: 10, run: `${up} posters(9); put(-9, -71, 0, 0, 1.5); look(-16.6, 3.2, -75); up(8); show(0); return s.rule.quiet;` },
+  'k6-kapitelblatt': { level: 3, fresh: true, run: `const l = A.scr.loading(3); l.set(0.62); window.document.body.append(l.el); l.el.style.zIndex = 99; l.el.style.position = 'fixed'; l.el.style.inset = 0;` },
+});

@@ -504,10 +504,12 @@ export class GameSession {
       if (this.collected.has(id)) continue;
       if ((p.x - q.x) * q.nx + (p.z - q.z) * q.nz < 0.1) continue;
       const ok = canCollect(this.num, this.collected, id);
+      // Spaetere Plakate sagen schon beim Naeherkommen, wann sie an der Reihe sind; E tut dort nichts
+      if (!ok) continue;
       put(this.aim(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06, 2.7, 0.62), {
         kind: 'poster',
         id: q.n,
-        key: ok ? 'prompt.poster' : 'prompt.posterLocked',
+        key: 'prompt.poster',
         ok,
         x: q.x,
         y: q.y,
@@ -583,6 +585,22 @@ export class GameSession {
           z: q.z,
         });
     });
+    return best;
+  }
+  /** Ein Plakat, das noch nicht zaehlt: Abschnitt und noetige Funde, sobald man es aus der Naehe ansieht. */
+  get section(): { n: number; need: number; x: number; y: number; z: number } | null {
+    const p = this.player;
+    if (this.hidden >= 0 || this.state !== 'playing') return null;
+    let best: { n: number; need: number; x: number; y: number; z: number } | null = null,
+      bd = 7;
+    for (const q of this.level.b.posters) {
+      const id = posterId(this.num, q.n),
+        d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d >= bd || this.collected.has(id) || canCollect(this.num, this.collected, id)) continue;
+      if ((p.x - q.x) * q.nx + (p.z - q.z) * q.nz < 0.1 || !this.inView(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06)) continue;
+      bd = d;
+      best = { n: Math.ceil(q.n / 3), need: Math.floor((q.n - 1) / 3) * 3, x: q.x, y: q.y, z: q.z };
+    }
     return best;
   }
   private interact(): void {

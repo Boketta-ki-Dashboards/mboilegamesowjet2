@@ -345,7 +345,7 @@ describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
     let most = 0;
     for (let i = 0; i < 60 * 45; i++) {
       s.tick(DT, NO_INPUT);
-      most = Math.max(most, s.civ.list.filter((q) => q.role === 'resident').length);
+      most = Math.max(most, s.civ.list.filter((q) => q.role === 'resident' && !q.leaving).length);
       if (i % 15) continue;
       for (const q of s.civ.list) {
         expect(c.clear(q.x, q.z, 0.18, q.y).ok, `in Wand ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBe(true);

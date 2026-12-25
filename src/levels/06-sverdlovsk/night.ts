@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'Lure him off with the time clock. And don’t run on metal.',
     ru: 'Отвлеки его табельными часами. И не бегай по металлу.',
   },
-  motto: {
-    de: 'Schick ihn zum falschen Werkstor.',
-    en: 'Send him to the wrong works gate.',
-    ru: 'Отправь его не к тем воротам.',
-  },
   demo: {
     // Jemand stoesst im Vorbeigehen an ein Blech, der Beamte geht zur Quelle statt zu ihm
     at: [-46, 50],

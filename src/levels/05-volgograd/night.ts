@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'Count when the light turns at the top. The way past the pavilion is longer but dark.',
     ru: 'Считай, когда луч поворачивает. Мимо павильона дольше, но темно.',
   },
-  motto: {
-    de: 'Überquere den Platz hinter dem Licht.',
-    en: 'Cross the square behind the light.',
-    ru: 'Пересеки площадь вслед за лучом.',
-  },
   demo: {
     // Der Lichtkreis erfasst einen Passanten, der Posten dreht sich sichtbar zu ihm; im Schatten der Mauer geschieht nichts
     at: [-48, 24],

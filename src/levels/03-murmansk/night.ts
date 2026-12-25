@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'Wait for the light, then run along the quay during the horn. Behind the sheds you stay covered.',
     ru: 'Дождись огня и беги по причалу под гудок. За складами ты скрыт.',
   },
-  motto: {
-    de: 'Lauf, wenn das Horn ertönt.',
-    en: 'Run when the horn sounds.',
-    ru: 'Беги, когда гудит гудок.',
-  },
   demo: {
     // Ein Matrose laeuft mit dem Horn den Aufgang hinauf und bleibt stehen, sobald es verstummt; der Beamte unten horcht dann
     at: [-7, 26],

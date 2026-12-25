@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'Follow the handrail with the red marks. You can find it even in the dark.',
     ru: 'Иди вдоль поручня с красными метками. Его и в темноте найдёшь.',
   },
-  motto: {
-    de: 'Lies den Wind an den Leitungen.',
-    en: 'Read the wind in the wires.',
-    ru: 'Читай ветер по проводам.',
-  },
   demo: {
     // Die Kabel singen, Schnee zieht quer, dann gehen hier die Lampen aus; er bleibt stehen und horcht
     at: [-46, 50],

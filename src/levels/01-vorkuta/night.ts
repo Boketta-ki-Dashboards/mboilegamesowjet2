@@ -15,11 +15,6 @@ export const night: NightDef = {
     en: 'He can’t see you between the buses. The forecourt is faster.',
     ru: 'Между автобусами он тебя не увидит. Через площадь быстрее.',
   },
-  motto: {
-    de: 'Lass deine Spur auf dem Asphalt enden.',
-    en: 'Let your tracks end on the asphalt.',
-    ru: 'Пусть твой след оборвётся на асфальте.',
-  },
   demo: {
     // Eine Frau kreuzt den Neuschnee, auf der geraeumten Strasse endet ihre Spur; er folgt ihr und kniet am letzten Abdruck
     at: [-24, 50],

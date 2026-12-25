@@ -106,6 +106,7 @@ export class RuleView {
       };
     if (n.rule === 'valve') for (let i = 0; i < 2; i++) this.clouds.push(own(new Cloud(lv, q.particles > 5000 ? 84 : 48, 11 + i)));
     this.clouds.forEach((c) => this.root.add(c.m));
+    if (n.rule === 'archive') this.buildRoster(own);
     if (n.beams?.length) {
       const tx = own(
           radial(128, [
@@ -192,9 +193,108 @@ export class RuleView {
       this.res.push({ dispose: () => this.flag!.dispose() });
     }
   }
+  private roster: { tex: THREE.CanvasTexture; cv: HTMLCanvasElement; panes: THREE.MeshBasicMaterial[]; drawn: number } | null = null;
+  /** Moskau: Dienstplan mit zwei Schichten und Milchglas ueber beiden Ausgaengen. */
+  private buildRoster(own: <T extends { dispose(): void }>(o: T) => T): void {
+    const d = this.L.b.devices.find((q) => q.kind === 'plan');
+    if (!d) return;
+    const cv = document.createElement('canvas');
+    cv.width = 768;
+    cv.height = 592;
+    const tex = own(new THREE.CanvasTexture(cv));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const m = new THREE.Mesh(
+      own(new THREE.PlaneGeometry(0.98, 0.755)),
+      own(
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          color: 0x6e6a60,
+          roughness: 1,
+          emissive: 0xffffff,
+          emissiveMap: tex,
+          emissiveIntensity: 0.05,
+        }),
+      ),
+    );
+    m.position.set(d.x + Math.sin(d.yaw) * 0.012, d.y, d.z + Math.cos(d.yaw) * 0.012);
+    m.rotation.y = d.yaw;
+    this.root.add(m);
+    // Milchglas ueber den Tueren zum Hof und zur Registratur: hinter der besetzten Seite brennt Licht
+    const g = own(new THREE.PlaneGeometry(1.5, 0.62)),
+      panes = this.L.b.doors
+        .filter((q) => q.locked === 'exit')
+        .sort((a, b) => a.z - b.z)
+        .map((q) => {
+          const mat = own(new THREE.MeshBasicMaterial({ color: 0x101418 })),
+            o = new THREE.Mesh(g, mat);
+          o.position.set(q.x + 0.62, q.y + 2.56, q.z);
+          o.rotation.y = Math.PI / 2;
+          this.root.add(o);
+          return mat;
+        });
+    this.roster = { tex, cv, panes, drawn: -1 };
+  }
+  private drawRoster(quiet: number): void {
+    const R = this.roster!,
+      g = R.cv.getContext('2d')!,
+      W = R.cv.width,
+      H = R.cv.height;
+    R.drawn = quiet;
+    g.fillStyle = '#d8d0b8';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#26211a';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '600 46px Oswald, sans-serif';
+    g.fillText('ГРАФИК ДЕЖУРСТВ · ДЕКАБРЬ', W / 2, 44);
+    g.strokeStyle = '#4a4436';
+    g.lineWidth = 2.5;
+    const X = [26, 150, 446, 742],
+      row = 74;
+    g.font = '500 32px "PT Serif", serif';
+    ['Число', 'Двор', 'Регистратура'].forEach((t, i) => g.fillText(t, (X[i] + X[i + 1]) / 2, 104));
+    // Zwei Schichten: heute (rot umrandet) ist die eine Seite gestrichen und handschriftlich umbesetzt
+    ['11', '12', '13', '14', '15'].forEach((day, i) => {
+      const y = 134 + i * row;
+      g.strokeStyle = '#4a4436';
+      for (let c = 0; c < 3; c++) g.strokeRect(X[c], y, X[c + 1] - X[c], row);
+      g.fillStyle = '#26211a';
+      g.font = '600 38px Oswald, sans-serif';
+      g.fillText(day, (X[0] + X[1]) / 2, y + row / 2);
+      g.font = '400 34px "PT Mono", monospace';
+      g.fillText(i % 2 ? 'II · 23–07' : 'I · 15–23', (X[1] + X[2]) / 2, y + row / 2);
+      g.fillText(i % 2 ? 'I · 15–23' : 'II · 23–07', (X[2] + X[3]) / 2, y + row / 2);
+    });
+    const y = 134 + 3 * row,
+      c = quiet === 0 ? 1 : 2;
+    g.strokeStyle = '#a3271d';
+    g.lineWidth = 7;
+    g.strokeRect(X[0] - 4, y - 2, X[3] - X[0] + 8, row + 4);
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(X[c] + 18, y + row - 16);
+    g.lineTo(X[c + 1] - 18, y + 16);
+    g.stroke();
+    g.fillStyle = '#a3271d';
+    g.font = 'italic 700 34px "PT Serif", serif';
+    g.save();
+    g.translate((X[c] + X[c + 1]) / 2, y + row + 30);
+    g.rotate(-0.05);
+    g.fillText('поста нет!', 0, 0);
+    g.restore();
+    g.font = 'italic 700 30px "PT Serif", serif';
+    g.fillText('сегодня →', X[0] + 62, y - 16);
+    R.tex.needsUpdate = true;
+    R.panes.forEach((m, i) => {
+      if (i === quiet) m.color.setRGB(0.05, 0.065, 0.08);
+      else m.color.setRGB(1.5, 1.12, 0.66);
+    });
+  }
   update(dt: number, s: GameSession, cam: THREE.Camera): void {
     const R = s.rule,
       p = cam.position;
+    if (this.roster && R instanceof Archive && this.roster.drawn !== R.quiet) this.drawRoster(R.quiet);
     if (R instanceof Valve) {
       let inside = 0;
       this.clouds.forEach((c, i) => {
