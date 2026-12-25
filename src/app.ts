@@ -963,6 +963,7 @@ export class App {
   }
   private tick(f: InputFrame): void {
     if (this.session) this.view?.snap(this.session);
+    if (this.session) this.session.covered = !!this.hud?.mapOpen;
     this.session?.tick(STEP, this.bot && this.state === 'PLAYING' ? this.bot.step() : f);
   }
   /** Lernweg in Kapitel 1: umsehen, Licht, Karte. */

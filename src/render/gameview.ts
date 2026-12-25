@@ -1,3 +1,4 @@
+import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import { CAPTURE_TIME, type GameSession } from '../gameplay/session';
@@ -41,6 +42,7 @@ export class GameView {
   readonly haunt: HauntView;
   readonly rules: RuleView;
   private hitV = 0;
+  private hitT = 99;
   private aimless = 0;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
   private fill = new THREE.PointLight(0xffe2b8, 0, 3.4, 1.6);
@@ -202,11 +204,11 @@ export class GameView {
         }
       }
     s.bus.on('ghost', (e) => {
-      if (e.e === 'notice') this.glitch = Math.max(this.glitch, 0.6);
+      if (e.e === 'snap') this.glitch = Math.max(this.glitch, 0.5);
       else if (e.e === 'hit') {
         this.hitV = 1;
+        this.hitT = 0;
         this.kick = 1;
-        this.glitch = Math.max(this.glitch, 1.1);
       }
     });
     s.bus.on('stun', () => {
@@ -247,8 +249,9 @@ export class GameView {
     this.kick = damp(this.kick, 0, 7, dt);
     this.glitch = damp(this.glitch, 0, 1.5, dt);
     this.hitV = damp(this.hitV, 0, 2.4, dt);
+    this.hitT += dt;
     const G = s.ghost,
-      stare = G.state === 'NOTICE' ? smooth(0, 1.4, G.t) : G.state === 'RUSH' || G.state === 'HIT' ? 1 : 0;
+      stare = G.state === 'NOTICE' ? smooth(0.1, 1, G.gaze) * 0.8 : G.state === 'SNAP' || G.state === 'RUSH' || G.state === 'HIT' ? 1 : 0;
     let fov = st.fov;
     if (s.state === 'capture' || s.state === 'gameover') this.capture(dt, s);
     else if (o.intro > 0 && o.intro < 1) {
@@ -316,7 +319,7 @@ export class GameView {
     // Was als sichtbar gilt, richtet sich nach dem wirklichen Bildausschnitt
     s.fov.h = (cam.fov * Math.PI) / 360;
     s.fov.w = Math.atan(Math.tan(s.fov.h) * cam.aspect);
-    if (G.state === 'HIT' && s.state === 'playing') this.faceLight(cam, 3.4 * st.scare * (st.calm ? 0.6 : 1), 0xb9ccd6);
+    if (G.state === 'HIT' && s.state === 'playing') this.faceLight(cam, 3.4 * st.scare * (st.calm ? 0.6 : 1), 0xb9ccd6, true);
     this.torch(dt, s, o.intro > 0 && o.intro < 1);
     const e = this.L.def.env;
     T.t = this.t;
@@ -341,6 +344,11 @@ export class GameView {
     T.edge = this.edge * (angDiff(p.yaw, Math.atan2(-(G.x - p.x), -(G.z - p.z))) > 0 ? -1 : 1);
     const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
     T.blur = dz ? 0.8 * smooth(0, 3.4, dz) : 0;
+    // Aufprall: erst das Gesicht mit versetzten Bildspuren, dann reisst der Film und gibt den Weg von den Raendern her frei
+    const ht = this.hitT;
+    T.trace = ht < 1.2 ? (st.calm ? 0.35 : 1) * (ht < HIT_TIME ? 1 : 1 - smooth(HIT_TIME, 1.1, ht)) : 0;
+    // 1,02 deckt rund vier Fuenftel; danach zieht sich der Riss zur Mitte zusammen und verschwindet dort
+    T.rip = ht < HIT_TIME - 0.02 ? (G.state === 'HIT' ? -0.27 * smooth(0, 0.06, ht) : 0) : ht < 1 ? 1.02 * (1 - smooth(HIT_TIME, 0.98, ht) ** 1.3) : 0;
     if (s.state === 'capture') {
       // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
       T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
@@ -413,11 +421,13 @@ export class GameView {
   private adapt = 1;
   private lampWas = false;
   /** Schwaches Licht von unten auf ein Gesicht dicht vor der Kamera. */
-  private faceLight(cam: THREE.Camera, i: number, c: number): void {
-    V.set(0.07, -0.34, 0.05).applyQuaternion(cam.quaternion).add(cam.position);
+  private faceLight(cam: THREE.Camera, i: number, c: number, near = false): void {
+    // Der Geist kommt so nah, dass nur ein Licht knapp hinter der Kamera das ganze Gesicht erreicht
+    V.set(near ? 0.05 : 0.07, near ? -0.14 : -0.34, near ? 0.16 : 0.05).applyQuaternion(cam.quaternion).add(cam.position);
     F.set(0, 0, -1).applyQuaternion(cam.quaternion);
     this.scareL.color.set(c);
     this.scareL.position.copy(V);
+    this.scareL.angle = near ? 0.95 : 0.46;
     this.scareL.target.position.copy(cam.position).addScaledVector(F, 0.5);
     this.scareL.target.updateMatrixWorld();
     this.scareL.intensity = i * (0.8 + 0.2 * Math.sin(this.t * 43));

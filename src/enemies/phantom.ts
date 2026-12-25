@@ -5,14 +5,27 @@ import type { NavGrid } from '../world/navgrid';
 /**
  * Der Geist: eine menschliche Erinnerung, unabhaengig von der Miliz und nie toedlich.
  *
- * NONE -> STAND (steht still, wartet auf den Blick) -> NOTICE (hebt den Kopf, die Stadt verstummt)
- *      -> RUSH (kommt) -> HIT (Schreck) -> NONE
+ * NONE -> STAND (steht still, wartet auf den Blick)
+ *      -> SNAP (direkt angesehen: der Kopf schnellt hoch, der Raumton reisst ab) -> RUSH (kommt) -> HIT (Schreck) -> NONE
+ *      -> NOTICE (am Bildrand bemerkt: er holt Luft und dreht den Kopf; Abwenden rettet) -> SNAP ...
  *
- * Blickkontakt: Sichtlinie, Entfernung, Bildausschnitt und Winkel werden getrennt geprueft. Waagerecht zaehlt bis 18 Grad
- * schnell, bis 45 Grad langsamer; Herunterschauen bis 35 Grad schwaecht kaum. Was nicht im Bild ist, loest nie aus.
- * Vor dem Ansturm rettet bewusstes Abwenden (70 Grad) oder Deckung fuer 0,4 s. Im Ansturm hilft nur noch Deckung.
+ * Was nicht im Bild ist, loest nie aus. Nach der Entscheidung hilft kein Wegsehen mehr, nur eine geschlossene Tuer oder Wand.
  */
-export type PState = 'NONE' | 'STAND' | 'NOTICE' | 'RUSH' | 'HIT' | 'FADE';
+export type PState = 'NONE' | 'STAND' | 'NOTICE' | 'SNAP' | 'RUSH' | 'HIT' | 'FADE';
+/** Alle Zeiten (Sekunden) und Winkel (Bogenmass) des Blickkontakts an einer Stelle. */
+export const GAZE = {
+  /** bis hier gilt ein Blick als direkt (12 Grad) */ centre: 0.2094,
+  /** bis hier wirkt er vom Rand (45 Grad) */ far: 0.785,
+  /** direkter Blick bis zur Entscheidung */ decide: 0.13,
+  /** Kopf schnellt hoch, der Raumton reisst ab */ snap: 0.08,
+  /** Weg bis ins Gesicht: ganz nah und an der Sichtgrenze */ reach: [0.2, 0.4],
+  /** Blick vom Rand: nah der Mitte und ganz aussen */ edge: [0.65, 1.1],
+  /** Abwenden: ab diesem Winkel zaehlt es, darunter haelt der Zaehler */ turn: 1.222,
+  back: 1.047,
+  hold: 0.28,
+  /** Aufprall */ hit: 0.35,
+} as const;
+export const HIT_TIME = GAZE.hit;
 export interface Eye {
   x: number;
   y: number;
@@ -23,6 +36,7 @@ export interface Eye {
   zone: number;
   vx: number;
   vz: number;
+  /** Gespraech, Karte oder Blende: der Spieler kann ihn gerade nicht ansehen */ blind?: boolean;
   /** Halbe Oeffnungswinkel des Bildes (Bogenmass); schmale Anzeigen sehen weniger */ hw?: number;
   hh?: number;
 }
@@ -40,13 +54,8 @@ export interface PhantomWorld {
   /** Punkte, die frei bleiben muessen (Plakate, Schraenke, Ausgang). */ keep: { x: number; z: number; r: number }[];
   closed(node: number): boolean;
   militia(): { x: number; z: number } | null;
-  emit(e: 'appear' | 'notice' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'): void;
+  emit(e: 'appear' | 'notice' | 'snap' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'): void;
 }
-export const NOTICE_TIME = 1.7;
-/** Laengste Fuehrung der Kamera nach einem Treffer. */
-export const HIT_TIME = 0.45;
-export const GAZE = { near: 0.314, far: 0.785, turn: 1.222, back: 1.047, hold: 0.4 };
-export const RUSH_SPEED = 13.5;
 const HEIGHT = 2.24;
 export class Phantom {
   state: PState = 'NONE';
@@ -65,6 +74,8 @@ export class Phantom {
   private life = 0;
   private lost = 0;
   private edge = 0;
+  /** Sekunden zusammenhaengenden direkten Blicks */ direct = 0;
+  private from = { x: 0, y: 0, z: 0, T: 0.3 };
   private hidT = 0;
   constructor(private w: PhantomWorld) {}
   get active(): boolean {
@@ -106,21 +117,29 @@ export class Phantom {
       hi = Math.atan2(this.y + HEIGHT - p.ey, d);
     return this.side(p) < hw * 0.96 + 0.3 / d && hi > p.pitch - hh * 0.96 && lo < p.pitch + hh * 0.96;
   }
-  /**
-   * Staerke des Blickkontakts je Sekunde (1 = ausgeloest). Fast geradeaus 0,35 bis 0,55 s, am Bildrand 0,9 bis 1,3 s,
-   * jeweils laenger auf Entfernung. Steil auf den Boden gerichtet laesst der Kontakt nach.
-   */
+  /** Kopf oder Oberkoerper wirklich im Bild und frei zu sehen? Beine allein zaehlen nicht als direkter Blick. */
+  private upper(p: Eye): boolean {
+    const d = Math.max(0.6, this.dist(p)),
+      hh = (p.hh ?? 0.62) * 0.94,
+      c = this.w.col;
+    return [HEIGHT - 0.2, 1.45].some(
+      (h) => Math.abs(Math.atan2(this.y + h - p.ey, d) - p.pitch) < hh && c.los(p.x, p.ey, p.z, this.x, this.y + h, this.z),
+    );
+  }
+  /** Blickt der Spieler ihn direkt an? */
+  centred(p: Eye): boolean {
+    return !p.blind && this.side(p) <= GAZE.centre && this.onScreen(p) && this.upper(p);
+  }
+  /** Blick vom Rand: Anteil je Sekunde, 1 = er kommt. Den Blick zu senken hilft wenig, solange er im Bild ist. */
   contact(p: Eye): number {
     const a = this.side(p);
-    if (a > GAZE.far || !this.onScreen(p)) return 0;
-    const d = this.dist(p),
-      far = clamp((d - 4) / 18, 0, 1),
-      // Der Rand schmaler Anzeigen ist naeher an der Mitte
-      k = clamp((a - GAZE.near) / (Math.min(GAZE.far, (p.hw ?? 0.9) * 0.95) - GAZE.near || 1), 0, 1),
-      T = a <= GAZE.near ? 0.35 + 0.2 * far : 0.9 + 0.4 * Math.max(far, k),
-      down = Math.atan2(this.y + 1.3 - p.ey, d) - p.pitch,
-      tilt = 1 - 0.75 * clamp((Math.abs(down) - 0.61) / 0.5, 0, 1);
-    return tilt / T;
+    if (p.blind || a > GAZE.far || !this.onScreen(p)) return 0;
+    // Der Rand schmaler Anzeigen ist naeher an der Mitte
+    const lim = Math.min(GAZE.far, (p.hw ?? 0.9) * 0.95),
+      k = Math.max(clamp((a - GAZE.centre) / (lim - GAZE.centre || 1), 0, 1), clamp((this.dist(p) - 8) / 16, 0, 1) * 0.6),
+      down = Math.atan2(this.y + 1.3 - p.ey, Math.max(0.6, this.dist(p))) - p.pitch,
+      tilt = 1 - 0.3 * clamp((Math.abs(down) - 0.61) / 0.5, 0, 1);
+    return tilt / (GAZE.edge[0] + (GAZE.edge[1] - GAZE.edge[0]) * k);
   }
   /** Winkel zwischen Kamerablick und Richtung Kamera -> Gesicht. */
   angle(p: Eye): number {
@@ -199,7 +218,7 @@ export class Phantom {
     this.z = N.z[best];
     this.yaw = Math.atan2(p.x - this.x, p.z - this.z);
     this.lamp = lamp;
-    this.lift = this.perceived = this.gaze = this.lost = this.edge = this.hidT = 0;
+    this.lift = this.perceived = this.gaze = this.lost = this.edge = this.hidT = this.direct = 0;
     this.life = 15 + rng() * 8;
     this.set('STAND');
     this.w.emit('appear');
@@ -228,15 +247,17 @@ export class Phantom {
     switch (this.state) {
       case 'STAND': {
         this.yaw += angDiff(this.yaw, to) * (1 - Math.exp(-1.2 * dt));
-        const k = inView && this.t > 1.2 ? this.contact(p) : 0;
+        // Er muss sich erst sichtbar verdichtet haben
+        const there = inView && this.t > 1;
+        if (there && this.stared(dt, p, d)) break;
+        const k = there ? this.contact(p) : 0;
         if (k > 0) this.gaze += k * dt;
         else {
           this.gaze = Math.max(0, this.gaze - dt * 0.7);
           if (!los) this.hidT += dt;
           else if (inView) this.edge += dt;
         }
-        if (this.gaze >= 1 || (d < 3 && inView)) {
-          this.gaze = 1;
+        if (this.gaze >= 0.12) {
           this.lost = 0;
           this.set('NOTICE');
           this.w.emit('notice');
@@ -251,47 +272,63 @@ export class Phantom {
         break;
       }
       case 'NOTICE': {
-        // Aufgebauter Kontakt bleibt bestehen, auch wenn der Spieler auf den Boden sieht
-        this.yaw += angDiff(this.yaw, to) * (1 - Math.exp(-6 * dt));
-        this.lift = clamp(this.t / (NOTICE_TIME * 0.8), 0, 1);
+        // Er dreht den Kopf und holt Luft. Wer jetzt direkt hinsieht, loest ihn sofort aus; wer sich abwendet, entkommt
+        this.yaw += angDiff(this.yaw, to) * (1 - Math.exp(-4 * dt));
+        this.lift = Math.max(this.lift, clamp(this.gaze * 0.75, 0, 0.75));
+        if (inView && this.stared(dt, p, d)) break;
         if (this.shaken(dt, los, a)) break;
-        if (this.t >= NOTICE_TIME) {
+        // Aufgebauter Kontakt waechst weiter, auch wenn der Spieler nur auf den Boden sieht
+        const k = p.blind ? 0 : Math.max(this.contact(p), los && a < GAZE.far ? 0.55 / GAZE.edge[1] : 0);
+        this.gaze = k > 0 ? this.gaze + k * dt : Math.max(0, this.gaze - dt * 0.3);
+        if (this.gaze >= 1 && inView) this.decide();
+        break;
+      }
+      case 'SNAP':
+        this.yaw = to;
+        this.lift = clamp(this.t / GAZE.snap, this.lift, 1);
+        if (this.t >= GAZE.snap) {
+          this.from = {
+            x: this.x,
+            y: this.y,
+            z: this.z,
+            T: GAZE.reach[0] + (GAZE.reach[1] - GAZE.reach[0]) * clamp(d / 22, 0, 1),
+          };
           this.set('RUSH');
-          this.lost = 0;
           this.w.emit('rush');
         }
         break;
-      }
       case 'RUSH': {
         this.lift = 1;
         this.yaw = to;
-        this.lost = los ? 0 : this.lost + dt;
-        if (this.lost > 0.16) {
+        // Er wirft sich koerperlich nach vorn und wird schneller; das Ziel bleibt das Gesicht, auch wenn der Spieler laeuft
+        const u = clamp(this.t / this.from.T, 0, 1),
+          s = u ** 1.55,
+          near = Math.max(0, d - 0.5) / Math.max(d, 0.01),
+          tx = this.x + (p.x - this.x) * near,
+          tz = this.z + (p.z - this.z) * near,
+          nx = this.from.x + (tx - this.from.x) * s,
+          nz = this.from.z + (tz - this.from.z) * s,
+          c = this.w.col,
+          ny = this.from.y + (p.y - this.from.y) * s;
+        // Nur Waende und geschlossene Tueren halten ihn auf: er loest sich an der Deckung auf
+        if (
+          !c.los(this.x, this.y + 1.3, this.z, nx, ny + 1.3, nz) ||
+          (!c.los(this.x, this.y + 1.5, this.z, p.x, p.ey, p.z) && !c.los(this.x, this.y + 0.9, this.z, p.x, p.ey - 0.5, p.z))
+        ) {
           this.note('Deckung', p);
           this.fade();
           break;
         }
-        const s = Math.min(d, RUSH_SPEED * Math.min(1, 0.25 + this.t * 2.2) * dt),
-          nx = this.x + (Math.sin(to) * s * d) / Math.max(d, 0.01),
-          nz = this.z + (Math.cos(to) * s * d) / Math.max(d, 0.01),
-          c = this.w.col;
-        // Feste Waende halten ihn auf: er loest sich an der Deckung auf, statt hindurchzugleiten
-        if (!c.los(this.x, this.y + 1, this.z, nx + Math.sin(to) * 0.2, this.y + 1, nz + Math.cos(to) * 0.2, '', false)) {
-          this.note('Weg versperrt', p);
-          this.fade();
-          break;
-        }
         this.x = nx;
+        this.y = ny;
         this.z = nz;
-        const g = c.ground(this.x, this.z, Math.max(this.y, p.y) + 0.4, 1.2).y;
-        this.y += (g - this.y) * Math.min(1, dt * 14);
-        if (d < 1.35) {
+        if (u >= 1) {
           this.misses = 0;
           this.seenEver = true;
           this.note('Treffer', p);
           this.set('HIT');
           this.w.emit('hit');
-        } else if (this.t > 3.5) this.fade();
+        }
         break;
       }
       case 'HIT':
@@ -310,6 +347,19 @@ export class Phantom {
         }
         break;
     }
+  }
+  /** Direkter Blick: nach GAZE.decide ohne Unterbrechung ist die Entscheidung gefallen. */
+  private stared(dt: number, p: Eye, d: number): boolean {
+    this.direct = this.centred(p) ? this.direct + dt : 0;
+    if (this.direct < GAZE.decide - 1e-6 && !(d < 2.2 && this.direct > 0)) return false;
+    this.decide();
+    return true;
+  }
+  private decide(): void {
+    this.gaze = 1;
+    this.lost = 0;
+    this.set('SNAP');
+    this.w.emit('snap');
   }
   private fade(): void {
     this.misses = 0;

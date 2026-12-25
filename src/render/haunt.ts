@@ -6,6 +6,7 @@ import type { HorrorEvent } from '../gameplay/horror';
 import { locomotion } from '../animations/rig';
 import { damp, lerp, smooth, clamp } from '../engine/math';
 import type { Friend } from '../gameplay/friend';
+import { HIT_TIME } from '../enemies/phantom';
 import type { Ending } from '../gameplay/night';
 import type { Assets } from './assets';
 import type { Quality } from './quality';
@@ -108,6 +109,8 @@ function shade(c: Character, S: Shared, base: number, eye: number): { value: num
   return u;
 }
 
+/** Abstand des Gesichts beim Aufprall: fuellt rund vier Fuenftel des Bildes und bleibt vor der nahen Schnittebene. */
+const FACE_DIST = 0.235;
 class GhostView {
   private body: { value: number };
   private lift = 0;
@@ -125,7 +128,7 @@ class GhostView {
         c.rig
           .restPos('head')
           .clone()
-          .add(V.set(0, 0.085, 0.1))
+          .add(V.set(0, 0.0, 0.1))
           .applyMatrix4(c.root.matrixWorld),
       ),
     );
@@ -144,11 +147,14 @@ class GhostView {
       return;
     }
     this.body.value = G.body;
-    this.lift = damp(this.lift, G.lift, 7, dt);
+    this.lift = damp(this.lift, G.lift, G.state === 'SNAP' ? 48 : 7, dt);
     const rush = G.state === 'RUSH',
       hit = G.state === 'HIT',
       L = this.lift,
-      tw = Math.sin(t * 37) * (G.state === 'NOTICE' ? 0.05 * L : 0);
+      snap = G.state === 'SNAP',
+      tw = Math.sin(t * 37) * (snap ? 0.09 : G.state === 'NOTICE' ? 0.03 * L : 0),
+      // Greifen: die Arme schlagen abwechselnd nach vorn, der Kopf stoesst mit
+      gr = rush ? Math.sin(G.t * 26) : 0;
     if (hit) {
       // Kommt aus der Hoehe herab, bis das Gesicht das Bild fuellt
       V.set(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -161,11 +167,11 @@ class GhostView {
       c.root.rotation.y = G.yaw;
     }
     // Gleitet: die Beine bleiben unter dem Mantel still
-    locomotion(r, t * (rush ? 9 : 0), rush ? 1.1 : 0, { arms: false });
+    locomotion(r, rush ? G.t * 24 : 0, rush ? 2.6 : 0, { arms: false });
     const f = rush || hit ? 1 : 0;
     r.rot('spine_01', 0.08 + f * 0.26, 0);
     r.rot('spine_03', 0.16 * (1 - L) + f * 0.12, 0);
-    r.rot('neck_01', 0.42 * (1 - L) - f * 0.3, 0, 0.16 + tw);
+    r.rot('neck_01', 0.42 * (1 - L) - f * (0.3 + gr * 0.14), 0, 0.16 + tw + gr * 0.12);
     r.rot(
       'head',
       0.42 * (1 - L) - f * 0.16 + (hit ? Math.sin(t * 51) * 0.05 * scare : 0),
@@ -178,10 +184,10 @@ class GhostView {
     ] as const) {
       const w = Math.sin(t * 0.8 + q) * 0.03;
       if (f) {
-        r.aim('upperarm_' + e, q * 0.34, -0.12 + w, 0.9);
-        r.aim('lowerarm_' + e, q * (hit ? -0.12 : 0.1), 0.16, 1);
+        r.aim('upperarm_' + e, q * 0.34, -0.12 + w + gr * q * 0.3, 0.9);
+        r.aim('lowerarm_' + e, q * (hit ? -0.12 : 0.1), 0.16 + gr * q * 0.42, 1);
         r.aim('hand_' + e, q * (hit ? -0.3 : 0), 0.24, 1);
-        r.fingers(e, 0.35, 1.2);
+        r.fingers(e, 0.35 + (rush ? 0.3 * Math.max(0, gr * q) : 0), 1.2);
       } else {
         r.aim('upperarm_' + e, q * 0.1, -1, 0.05 + w);
         r.aim('lowerarm_' + e, q * 0.02, -1, 0.12 + L * 0.12);
@@ -189,17 +195,17 @@ class GhostView {
         r.fingers(e, 0.22 + 0.5 * L);
       }
     }
-    c.morph('scream', f ? smooth(0, 0.3, hit ? G.t + 0.2 : G.t) : 0.12 * L);
-    r.apply(dt, f ? 22 : 9);
+    c.morph('scream', f ? smooth(0, 0.16, hit ? G.t + 0.2 : G.t) : snap ? 0.3 : 0.12 * L);
+    r.apply(dt, f || snap ? 40 : 9);
     if (hit) {
       // Am Kopfknochen ausrichten: das Gesicht sitzt unabhaengig von der Pose genau vor der Kamera
-      const k = smooth(0, 0.18, G.t),
-        d = lerp(1.05, 0.44, k) - smooth(0.2, 0.9, G.t) * 0.07;
+      const k = smooth(0, 0.07, G.t),
+        d = lerp(0.5, FACE_DIST, k) - smooth(0.07, HIT_TIME, G.t) * 0.015;
       c.root.updateMatrixWorld(true);
       H.setFromMatrixPosition(this.face.matrixWorld);
       V.set(0, 0, -1).applyQuaternion(cam.quaternion);
       c.root.position.x += cam.position.x + V.x * d - H.x;
-      c.root.position.y += cam.position.y + V.y * d - 0.012 + (1 - k) * 0.2 - H.y;
+      c.root.position.y += cam.position.y + V.y * d - 0.004 + (1 - k) * 0.1 - H.y;
       c.root.position.z += cam.position.z + V.z * d - H.z;
       c.root.updateMatrixWorld(true);
     }

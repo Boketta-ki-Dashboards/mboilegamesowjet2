@@ -8,7 +8,7 @@ import { Bot } from '../../src/gameplay/bot';
 import { DENSITY } from '../../src/gameplay/civilians';
 import { HorrorDirector } from '../../src/gameplay/horror';
 import { STAGES } from '../../src/gameplay/difficulty';
-import { HIT_TIME, NOTICE_TIME } from '../../src/enemies/phantom';
+import { HIT_TIME } from '../../src/enemies/phantom';
 import { CONTACT } from '../../src/enemies/militia';
 import { QuoteDeck, QUOTES } from '../../src/story/quotes';
 import { rng } from '../../src/engine/math';
@@ -158,13 +158,13 @@ describe('Geist', () => {
   it('16: Ansehen loest Kopfheben und Ansturm aus, Wegsehen rettet', () => {
     const s = show();
     lookAt(s, 0, 2, -9);
-    run(s, 2, () => s.ghost.state === 'NOTICE');
-    expect(s.ghost.state).toBe('NOTICE');
-    run(s, NOTICE_TIME + 0.2, () => s.ghost.state === 'RUSH');
+    run(s, 2, () => s.ghost.state === 'RUSH');
     expect(s.ghost.state).toBe('RUSH');
+    // Vom Bildrand her bleibt Zeit, sich abzuwenden
     const q = show();
-    lookAt(q, 0, 2, -9);
+    q.player.yaw = 0.6;
     run(q, 2, () => q.ghost.state === 'NOTICE');
+    expect(q.ghost.state).toBe('NOTICE');
     q.player.yaw = Math.PI;
     run(q, 0.4);
     expect(q.ghost.state).toBe('FADE');

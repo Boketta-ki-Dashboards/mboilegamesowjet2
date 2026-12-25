@@ -4,7 +4,7 @@ import { DT, idle, press } from '../helpers/run';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
 import { compose, MOMENTS, type NightDef } from '../../src/gameplay/night';
 import { Archive, Crowd, Cutoff, Gusts, Horn, HORN, Prints, STEAM, Sweep, Valve, trackLife } from '../../src/gameplay/rules';
-import { GAZE, HIT_TIME, NOTICE_TIME } from '../../src/enemies/phantom';
+import { GAZE, HIT_TIME } from '../../src/enemies/phantom';
 import { gain } from '../../src/gameplay/friend';
 import { ANSWER_TIME } from '../../src/gameplay/talk';
 import { parseSave, SaveStore, freshSave } from '../../src/gameplay/save';
@@ -427,63 +427,112 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
     Object.assign(s.ghost, { state: 'STAND', x: 0, y: 0, z, t: 2, gaze: 0, perceived: 0, life: 60 });
     return s;
   };
-  const notice = (s: GameSession, max = 4): number => run(s, max, () => s.ghost.state === 'NOTICE');
-  it('fast geradeaus loest der Kontakt in 0,35 bis 0,55 s aus', () => {
-    for (const a of [0, 8, 17]) {
-      const t = notice(face(a));
-      expect(t).toBeGreaterThan(0.33);
-      expect(t).toBeLessThan(0.58);
+  const until = (s: GameSession, st: string, max = 4): number => run(s, max, () => s.ghost.state === st);
+  it('direkter Blick: nach 0,10 bis 0,16 s entschieden, nach 0,4 bis 0,65 s im Gesicht', () => {
+    for (const z of [-3, -6, -9, -14, -18])
+      for (const a of [0, 6, 11]) {
+        const s = face(a, 0, z),
+          t = until(s, 'SNAP');
+        expect(t).toBeGreaterThan(0.1);
+        expect(t).toBeLessThan(0.165);
+        const u = t + until(s, 'HIT');
+        expect(u, `${z} m, ${a} Grad`).toBeGreaterThanOrEqual(0.4);
+        expect(u, `${z} m, ${a} Grad`).toBeLessThanOrEqual(0.65);
+      }
+  });
+  it('die Zeiten haengen nicht von der Bildrate ab: 30, 60 und 120 Bilder je Sekunde', () => {
+    for (const fps of [30, 60, 120]) {
+      const s = face(3);
+      let acc = 0,
+        frames = 0;
+      // Wie in der Anwendung: gezeichnet wird je Bild, gerechnet in festen Schritten
+      while (s.ghost.state !== 'HIT' && frames < 400) {
+        acc += 1 / fps;
+        while (acc >= DT - 1e-9) {
+          s.tick(DT, NO_INPUT);
+          acc -= DT;
+        }
+        frames++;
+      }
+      expect(frames / fps).toBeGreaterThan(0.38);
+      expect(frames / fps).toBeLessThan(0.67);
     }
   });
-  it('am Rand bis 45 Grad langsamer, in 0,9 bis 1,3 s; dahinter gar nicht', () => {
-    for (const a of [22, 34, 43]) {
-      const t = notice(face(a));
-      expect(t).toBeGreaterThan(0.88);
-      expect(t).toBeLessThan(1.35);
+  it('nach der Entscheidung hilft Wegsehen nicht mehr, eine Wand oder geschlossene Tuer schon', () => {
+    const s = face(0);
+    until(s, 'SNAP');
+    s.player.yaw = Math.PI;
+    until(s, 'HIT', 1);
+    expect(s.ghost.state).toBe('HIT');
+    // Hinter der Rueckwand (z = -20) steht er im Freien nicht mehr
+    const c = face(0);
+    until(c, 'RUSH');
+    c.player.place(0, 0, -21.6, Math.PI);
+    run(c, 1);
+    expect(c.ghost.notes.at(-1)?.why).toBe('Deckung');
+    expect(c.daze).toBe(0);
+  });
+  it('vom Rand 0,65 bis 1,1 s mit Warnung; hinter 45 Grad gar nicht', () => {
+    for (const a of [14, 22, 34, 43]) {
+      const s = face(a),
+        t = until(s, 'NOTICE');
+      expect(t, 'die Warnung kommt frueh').toBeLessThan(0.2);
+      const u = t + until(s, 'SNAP');
+      expect(u, `${a} Grad`).toBeGreaterThan(0.62);
+      expect(u, `${a} Grad`).toBeLessThan(1.15);
     }
-    expect(notice(face(58), 6)).toBeGreaterThan(5.9);
+    expect(until(face(58), 'NOTICE', 6)).toBeGreaterThan(5.9);
   });
-  it('Herunterschauen um 20 bis 35 Grad schwaecht den Kontakt kaum', () => {
-    const t0 = notice(face(0));
-    for (const p of [-20, -28, -35]) expect(notice(face(0, p)) - t0).toBeLessThan(0.12);
+  it('vom Rand in die Mitte geblickt gilt sofort die kurze Frist', () => {
+    const s = face(40);
+    until(s, 'NOTICE');
+    s.player.yaw = 0;
+    expect(until(s, 'SNAP')).toBeLessThan(0.165);
   });
-  it('unsichtbar hinter der Kamera oder ausserhalb eines schmalen Bildes loest er nie aus', () => {
-    expect(notice(face(180), 6)).toBeGreaterThan(5.9);
+  it('den Blick leicht zu senken hilft wenig; nur die Beine im Bild ist kein direkter Blick', () => {
+    for (const p of [-15, -25]) expect(until(face(0, p), 'SNAP')).toBeLessThan(0.2);
+    const t = until(face(0, -38), 'SNAP');
+    expect(t).toBeGreaterThan(0.5);
+    expect(t).toBeLessThan(1.4);
+  });
+  it('hinter der Kamera, ausserhalb eines schmalen Hochformats, hinter Tuer oder Wand geschieht nichts', () => {
+    expect(until(face(180), 'NOTICE', 6)).toBeGreaterThan(5.9);
     const s = face(38);
     s.fov.w = 0.45;
-    expect(notice(s, 6)).toBeGreaterThan(5.9);
-  });
-  it('hinter einer geschlossenen Tuer sieht man ihn nicht', () => {
-    const s = face(180, 0, 16);
+    expect(until(s, 'NOTICE', 6)).toBeGreaterThan(5.9);
+    // Im Hochformat wirkt die Mitte unveraendert
+    const h = face(4);
+    h.fov.w = 0.3;
+    h.fov.h = 0.62;
+    expect(until(h, 'SNAP')).toBeLessThan(0.165);
     // Tuer 0 liegt bei z = 12, seitlich schliessen Waende an
-    expect(notice(s, 3)).toBeGreaterThan(2.9);
-    expect(s.ghost.state).toBe('STAND');
+    expect(until(face(180, 0, 16), 'SNAP', 3)).toBeGreaterThan(2.9);
   });
-  it('aufgebauter Kontakt haelt, auch wenn man auf den Boden sieht', () => {
+  it('waehrend Karte oder Gespraech laeuft keine Frist', () => {
     const s = face(0);
-    notice(s);
-    s.player.pitch = -1.3;
-    run(s, NOTICE_TIME + 0.1, () => s.ghost.state === 'RUSH');
-    expect(s.ghost.state).toBe('RUSH');
+    s.covered = true;
+    expect(until(s, 'SNAP', 3)).toBeGreaterThan(2.9);
+    s.covered = false;
+    expect(until(s, 'SNAP')).toBeLessThan(0.165);
   });
-  it('70 Grad abwenden oder 0,4 s Deckung verhindert den Ansturm; kurzes Zucken reicht nicht', () => {
-    const s = face(0);
-    notice(s);
+  it('am Rand bewusst abgewandt oder in Deckung: er loest sich auf; kurzes Zucken reicht nicht', () => {
+    const s = face(40);
+    until(s, 'NOTICE');
     s.player.yaw = GAZE.turn + 0.05;
-    run(s, 0.25);
-    s.player.yaw = 0;
-    run(s, 0.2);
+    run(s, 0.12);
+    s.player.yaw = (40 * Math.PI) / 180;
+    run(s, 0.05);
     expect(s.ghost.state).toBe('NOTICE');
     s.player.yaw = GAZE.turn + 0.05;
-    expect(run(s, 1, () => s.ghost.state === 'FADE')).toBeLessThan(0.5);
-    const c = face(0);
-    notice(c);
+    expect(until(s, 'FADE', 1)).toBeLessThan(0.4);
+    const c = face(40);
+    until(c, 'NOTICE');
     c.player.place(0, 0, -21.5, Math.PI);
-    expect(run(c, 1, () => c.ghost.state === 'FADE')).toBeLessThan(0.5);
+    expect(until(c, 'FADE', 1)).toBeLessThan(0.4);
   });
   it('an der Grenze bleiben die Zustaende ruhig (Hysterese)', () => {
-    const s = face(0);
-    notice(s);
+    const s = face(40);
+    until(s, 'NOTICE');
     let flips = 0,
       was = s.ghost.state;
     for (let i = 0; i < 90; i++) {
@@ -492,32 +541,22 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
       if (s.ghost.state !== was) flips++;
       was = s.ghost.state;
     }
-    expect(flips).toBeLessThanOrEqual(1);
+    // Hoechstens einmal: er loest sich auf und verschwindet dann
+    expect(flips).toBeLessThanOrEqual(2);
   });
-  it('im Ansturm haelt ihn eine feste Wand auf', () => {
+  it('waehrend des Treffers bleiben Blick, Lauf und Sprint beim Spieler', () => {
     const s = face(0);
-    s.ghost.state = 'RUSH';
-    s.ghost.t = 0;
-    s.player.place(0, 0, -21.6, Math.PI);
-    s.ghost.z = -16;
-    run(s, 1.5);
-    expect(s.ghost.state).not.toBe('HIT');
-    expect(s.ghost.z).toBeGreaterThan(-19.9);
-  });
-  it('nach dem Treffer gehoert die Kamera nach 0,45 s wieder dem Spieler, Sprint sofort', () => {
-    const s = face(0);
-    run(s, 8, () => s.ghost.state === 'HIT');
-    expect(s.ghost.state).toBe('HIT');
-    run(s, HIT_TIME + DT);
-    expect(s.ghost.active).toBe(false);
-    const x = s.player.x,
-      z = s.player.z,
-      y = s.player.yaw;
+    until(s, 'HIT');
+    const y = s.player.yaw,
+      x = s.player.x,
+      z = s.player.z;
     s.tick(DT, { ...NO_INPUT, mz: -1, sprint: true, lookX: 0.1 });
-    expect(s.player.sprinting).toBe(true);
     expect(Math.abs(s.player.yaw - y)).toBeCloseTo(0.1, 2);
-    run(s, 0.8, () => false, { mz: -1, sprint: true });
-    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(2.6);
+    expect(s.player.sprinting).toBe(true);
+    run(s, HIT_TIME);
+    expect(s.ghost.active).toBe(false);
+    run(s, 0.5, () => false, { mz: -1, sprint: true });
+    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(2);
     // Bild und Atem klingen in wenigen Sekunden ab, die Lampe kommt gleich wieder
     run(s, 5);
     expect([s.daze, s.lampOut <= 0]).toEqual([0, true]);
@@ -525,7 +564,7 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
   it('ein Treffer nahe der Miliz endet nicht in einer Kette aus Schreck und Festnahme', () => {
     const s = empty(arena({ collected: have(6) }));
     s.player.place(0, 0, 0, 0);
-    Object.assign(s.ghost, { state: 'RUSH', x: 0, y: 0, z: -4, t: 0.5 });
+    Object.assign(s.ghost, { state: 'SNAP', x: 0, y: 0, z: -4, t: 0 });
     setEnemy(s, 0, 5, 'CHASE', Math.PI);
     run(s, 2, () => s.ghost.state === 'HIT' || !s.ghost.active);
     let ghosts = 0;

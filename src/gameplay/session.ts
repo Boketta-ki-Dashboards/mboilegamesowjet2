@@ -76,7 +76,7 @@ export interface SessionEvents {
   battery: { id: number };
   fx: { fx: Fx; x: number; y: number; z: number };
   /** Ereignis der Regie (Kategorien A bis C) */ horror: HorrorEvent;
-  ghost: { e: 'appear' | 'notice' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'; x: number; y: number; z: number };
+  ghost: { e: 'appear' | 'notice' | 'snap' | 'rush' | 'hit' | 'escaped' | 'missed' | 'gone'; x: number; y: number; z: number };
   /** Nach einem Geist: Nummer in QUOTES */ quote: { i: number };
   siren: { kind: SirenKind; x0: number; z0: number; x1: number; z1: number; cx: number; cz: number; dur: number; gain: number };
   /** Ereignis der Stadtregel, siehe rules.ts */ rule: RuleEvent;
@@ -358,7 +358,7 @@ export class GameSession {
     }
     const p = this.player,
       b = this.level.b;
-    i = this.seize(dt, i);
+    this.quoteDue();
     this.light.update(dt);
     if (this.lampOut > 0) this.lampOut -= dt;
     this.lookCd = Math.max(0, this.lookCd - dt);
@@ -392,7 +392,7 @@ export class GameSession {
     // --- Gegner
     this.rule.update(dt);
     this.canSee = this.enemyVisible();
-    if (this.daze > 0 || this.ghost.state === 'NOTICE' || this.ghost.state === 'RUSH' || this.ghost.state === 'HIT')
+    if (this.daze > 0 || this.ghosting)
       this.enemy.grace = Math.max(this.enemy.grace, 1);
     this.enemy.update(dt, this.view(), this.canSee);
     if (this.state !== 'playing') return;
@@ -696,11 +696,15 @@ export class GameSession {
       E.dangerous ||
       (E.visible && E.dist(this.player) < 11) ||
       this.daze > 0 ||
-      this.ghost.state === 'NOTICE' ||
-      this.ghost.state === 'RUSH' ||
-      this.ghost.state === 'HIT'
+      this.ghosting
     );
   }
+  /** Der Geist handelt gerade (vom ersten Blick bis zum Treffer). */
+  private get ghosting(): boolean {
+    const g = this.ghost.state;
+    return g === 'NOTICE' || g === 'SNAP' || g === 'RUSH' || g === 'HIT';
+  }
+  /** Karte offen oder Bild geblendet: der Spieler kann gerade nichts deutlich sehen (setzt die Anwendung). */ covered = false;
   private speak(id: string, who: 'friend' | 'civ' | 'miliz', q: { x: number; y: number; z: number }): void {
     this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z });
   }
@@ -1207,6 +1211,7 @@ export class GameSession {
       vz: p.vz,
       hw: this.fov.w,
       hh: this.fov.h,
+      blind: this.covered || !!this.talk,
     };
     // Rangfolge: Zugriff und Jagd vor Gespraech vor Geist. Optionales zieht sich zurueck, statt um die Kamera zu streiten
     if (G.state === 'STAND' && (hunted || this.hidden >= 0 || this.talk)) {
@@ -1253,33 +1258,24 @@ export class GameSession {
   private ghostEvent(e: SessionEvents['ghost']['e']): void {
     const G = this.ghost;
     this.bus.emit('ghost', { e, x: G.x, y: G.y, z: G.z });
-    if (e === 'notice') this.enemy.grace = Math.max(this.enemy.grace, 4);
+    if (e === 'notice' || e === 'snap') this.enemy.grace = Math.max(this.enemy.grace, 4);
     else if (e === 'hit') {
       // Nicht toedlich: kurzer Lampenaussetzer, der Koerper bleibt sofort beweglich. `daze` steuert nur noch Bild und Atem;
       // der Schutz vor einer Festnahme laeuft getrennt davon
       this.daze = 4.6;
       this.lampOut = Math.max(this.lampOut, 1.1);
       this.enemy.grace = Math.max(this.enemy.grace, 8.5);
-      this.queueQuote = this.time + HIT_TIME + 0.15;
+      this.queueQuote = this.time + HIT_TIME;
       this.dir.ghostDone('hit', this.stage);
     } else if (e === 'escaped') this.dir.ghostDone('escaped', this.stage);
     else if (e === 'missed') this.dir.ghostDone('missed', this.stage);
   }
   private queueQuote = Infinity;
-  /** Der Geisterschreck fuehrt den Blick hoechstens HIT_TIME lang; danach gehoeren Blick, Lauf und Sprint wieder dem Spieler. */
-  private seize(dt: number, i: InputFrame): InputFrame {
-    if (this.time >= this.queueQuote) {
-      this.queueQuote = Infinity;
-      this.bus.emit('quote', { i: this.deck.next() });
-    }
-    const G = this.ghost,
-      p = this.player;
-    if (G.state !== 'HIT') return i;
-    const a = Math.atan2(-(G.x - p.x), -(G.z - p.z)),
-      k = 1 - Math.exp(-13 * dt);
-    p.yaw += angDiff(p.yaw, a) * k;
-    p.pitch += (Math.atan2(G.face - p.eye, Math.max(0.6, G.dist(p))) * 0.8 - p.pitch) * k;
-    return NO_INPUT;
+  /** Nach dem Treffer folgt das Zitat. Blick, Lauf und Sprint gehoeren die ganze Zeit dem Spieler. */
+  private quoteDue(): void {
+    if (this.time < this.queueQuote) return;
+    this.queueQuote = Infinity;
+    this.bus.emit('quote', { i: this.deck.next() });
   }
   /** Sirene mit Weg: Bogen um den Spieler, weit ausserhalb der Sichtweite. */
   private siren(kind: SirenKind, gain: number): void {

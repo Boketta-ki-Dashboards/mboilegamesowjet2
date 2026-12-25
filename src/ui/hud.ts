@@ -475,7 +475,7 @@ export class Hud {
       h(
         'div',
         {},
-        h('p', { class: 'q' }, `«${q.ru}»`),
+        h('p', { class: 'q', 'data-q': `«${q.ru}»` }, `«${q.ru}»`),
         lang() === 'ru' || !this.set.subtitles ? null : h('p', { class: 'tr', lang: lang() }, q[lang() as 'de' | 'en']),
         h('p', { class: 'by' }, `${q.author} · ${q.work}, ${q.year}`),
       ),
