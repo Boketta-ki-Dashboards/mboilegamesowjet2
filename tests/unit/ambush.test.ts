@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arena, have, lookAt, setEnemy } from '../helpers/arena';
+import { arena, have, lookAt } from '../helpers/arena';
 import { DT } from '../helpers/run';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { levelIds } from '../../src/gameplay/progress';
@@ -243,7 +243,6 @@ describe('Rueckzug und Spindschreck', () => {
     tick(s, 3);
     expect(s.enemy.closed).toBe(true);
     s.daze = 0;
-    setEnemy;
     tick(s, 3, () => !s.enemy.closed);
     expect(s.enemy.closed).toBe(false);
   });

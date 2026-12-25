@@ -180,8 +180,10 @@ test('Spieltest-Szenen: starten aus der Kapitelauswahl und lassen den Spielstand
   for (const [name, level, n] of [
     ['Norilsk: Tor 4', 2, 8],
     ['Wolgograd', 5, 8],
-    ['Nowosibirsk', 7, 2],
-    ['Workuta: die Gestalt', 1, 4],
+    ['Workuta: der direkte Blick', 1, 4],
+    ['Swerdlowsk: Hinterhalt', 6, 5],
+    ['Nowosibirsk: im Takt', 7, 2],
+    ['Nowosibirsk: gemeinsam', 7, 9],
   ] as const) {
     if (!(await page.locator('.probes').isVisible())) await page.getByRole('button', { name: /Kapitel auswählen/ }).click();
     await page.locator('.probes').getByRole('button', { name }).click();

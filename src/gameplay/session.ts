@@ -497,6 +497,8 @@ export class GameSession {
       });
     }
     for (const l of b.lockers) {
+      // Waehrend er aus diesem Spind kommt, ist er kein Versteck
+      if (this.enemy.state === 'CLOSET' && this.enemy.lurk === 'turn' && this.enemy.lockerId === l.id) continue;
       const s = Math.sin(l.yaw),
         c = Math.cos(l.yaw);
       if ((p.x - l.x) * s + (p.z - l.z) * c < 0.25 || Math.abs(p.y - l.y) > 1) continue;
@@ -762,6 +764,8 @@ export class GameSession {
         this.clock.done();
         this.tally.talks++;
         this.openTalk({ who: 'commuter', id: r.id, line: this.clock.pick() < 0.6 ? 'PENDLER_01' : 'PENDLER_03', a: 'A', b: 'B' });
+        // Ein lauter Zuruf auf der Strasse: hoert ihn der Beamte, geht er nachsehen
+        this.enemy.hear(r.x, r.y, r.z, 26, this.view());
       } else if (this.runT > 14) {
         this.civ.start(r, 'bye');
         this.runner = null;
@@ -1138,6 +1142,7 @@ export class GameSession {
       this.sayT = 12;
       this.rule.lost();
     } else if (e === 'told' && E.lead === 'alarm') this.say('dvor', 'radio');
+    else if (e === 'told' && E.lead === 'sound' && this.talk) this.speak('MILIZ_03', 'miliz', E);
     else if (e === 'burst' && q?.id !== undefined) this.peek = { id: q.id, t: 2.4 };
     else if (e === 'climb' && q?.id !== undefined) this.peek = { id: q.id, t: 0.7 };
     if (e === 'startle' || e === 'burst') this.ambushed = this.lastPlan;

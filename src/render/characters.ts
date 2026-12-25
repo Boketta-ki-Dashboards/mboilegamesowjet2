@@ -309,15 +309,16 @@ export class MilitiaView {
     }
     if (S === 'WITHDRAW') {
       // Arm vor den Augen, gebeugt hinaus; draussen stuetzt er sich auf die Knie und atmet durch
-      const rest = m.speed < 0.3 ? 1 : 0,
+      const rest = m.resting ? 1 : 0,
         br = Math.sin(t * 3.4) * 0.05;
-      r.rot('spine_01', 0.24 + rest * (0.42 + br), Math.sin(t * 7) * 0.05 * (1 - rest));
-      r.rot('spine_03', 0.14 + rest * 0.12, 0.12);
-      r.rot('neck_01', 0.22, 0);
-      r.rot('head', 0.26, 0.3 * (1 - rest), 0.1);
-      r.aim('upperarm_r', -0.3, 0.12, 0.88);
-      r.aim('lowerarm_r', 0.86, 0.42, 0.06);
-      r.aim('hand_r', 0.9, 0.1, 0.05);
+      r.rot('spine_01', 0.14 + rest * (0.42 + br), Math.sin(t * 7) * 0.05 * (1 - rest));
+      r.rot('spine_03', 0.08 + rest * 0.12, 0.12);
+      r.rot('neck_01', 0.1, 0);
+      r.rot('head', 0.12, 0.34 * (1 - rest), 0.1);
+      // Der Unterarm liegt quer vor den Augen
+      r.aim('upperarm_r', -0.22, 0.42, 0.86);
+      r.aim('lowerarm_r', 0.95, 0.3, 0.02);
+      r.aim('hand_r', 0.95, -0.05, -0.1);
       r.fingers('r', 0.5, 0.4);
       if (rest) {
         for (const [s, e] of [

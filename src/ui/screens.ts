@@ -256,7 +256,18 @@ export class Screens {
           { class: 'probes' },
           h('h3', {}, t('probe.title')),
           h('p', {}, t('probe.note')),
-          h('div', { class: 'row' }, ...PROBES.map((p) => btn(t('probe.' + p.id), () => a.probe(p.id)))),
+          h(
+            'div',
+            { class: 'list' },
+            ...PROBES.map((p) =>
+              h(
+                'div',
+                {},
+                btn(p.name[lang()], () => a.probe(p.id)),
+                h('span', {}, p.todo[lang()]),
+              ),
+            ),
+          ),
         ),
       ),
     );

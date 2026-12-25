@@ -16,3 +16,46 @@ export const SCENES = {
   'g7-nach-1s': { level: 1, fresh: true, run: after(66) },
   'm1-start': { level: 1, fresh: true, run: `const F = s.friend; look(F.x, F.y + 1.2, F.z); draw(16);` },
 };
+const up = `const up = (n = 1) => { for (let i = 0; i < n; i++) { sim(1); v.update(1 / 60, s, { map: false, intro: 0, paused: false }); } }; const hud = () => { v.render(); A.hud.update(0.02, v.cam, 'kb'); };`,
+  room = `${up} posters(3); s.collected.add('l06-p04'); s.collected.add('l06-p06'); s.stage = 5; E.stage = 5; window.__game.setup('zimmer');`;
+Object.assign(SCENES, {
+  'z1-vorzeichen': {
+    level: 6,
+    fresh: true,
+    run: `${room} { const D = E.plan.door, a = Math.atan2(D.x - E.x, D.z - E.z); put(D.x + Math.sin(a) * 3.4, D.z + Math.cos(a) * 3.4); look(D.x, P.y + 0.7, D.z); } s.enemy.grace = 9; up(90); hud(); return [E.state, E.lurk, E.dist(P)];`,
+  },
+  'z2-wartet': {
+    level: 6,
+    run: `${room} const D = E.plan.door; put(D.x, D.z); look(E.x, E.y + 1.3, E.z); s.enemy.grace = 9; up(30); hud(); return [E.state, E.lurk, E.dist(P)];`,
+  },
+  'z3-schreck': {
+    level: 6,
+    run: `${room} const D = E.plan.door; put(D.x + (E.x - D.x) * 0.45, D.z + (E.z - D.z) * 0.45); look(E.x, E.y + 1.3, E.z); s.enemy.grace = 0; up(26); hud(); return [E.state, E.lurk, E.dist(P)];`,
+  },
+  'z4-taumeln': {
+    level: 6,
+    run: `${room} const D = E.plan.door; put(D.x + (E.x - D.x) * 0.45, D.z + (E.z - D.z) * 0.45); look(E.x, E.y + 1.3, E.z); s.enemy.grace = 0; up(26); look(E.x, E.y + 1.45, E.z); sim(1, { stun: true }); up(66 + 34); look(E.x, E.y + 1.2, E.z); up(3); hud(); return [E.state, E.lurk, E.dist(P), s.tally.stuns];`,
+  },
+  'z5-hinaus': {
+    level: 6,
+    fresh: true,
+    run: `${room} const D = E.plan.door; put(D.x + (E.x - D.x) * 0.45, D.z + (E.z - D.z) * 0.45); look(E.x, E.y + 1.3, E.z); s.enemy.grace = 0; up(26); look(E.x, E.y + 1.45, E.z); sim(1, { stun: true }); sim(66 + 130); look(E.x, E.y + 1.2, E.z); up(3); hud(); return [E.state, E.lurk, E.dist(P), s.tally.stuns];`,
+  },
+  's1-spind': {
+    level: 6,
+    run: `${up} posters(4); window.__game.setup('spind'); const l = b.lockers[5]; put(l.x + Math.sin(l.yaw) * 2.6, l.z + Math.cos(l.yaw) * 2.6); s.enemy.grace = 9; look(l.x, l.y + 1.1, l.z); s.light.on = false; up(40); hud(); return [E.state, E.lurk, E.closed];`,
+  },
+  's2-heraus': {
+    level: 6,
+    run: `${up} posters(4); window.__game.setup('spind'); const l = b.lockers[5]; put(l.x + Math.sin(l.yaw) * 1.9, l.z + Math.cos(l.yaw) * 1.9); look(l.x, l.y + 1.3, l.z); E.burst(s.view()); up(22); hud(); return [E.state, E.lurk, E.closed];`,
+  },
+  'm2-karte-unterwegs': {
+    level: 7,
+    fresh: true,
+    run: `${up} posters(6); s.collected.add('l07-p07'); s.stage = 7; s.friend.setCount(7, false); up(240); A.hud.toggleMap(true); show(1); return s.friend.phase;`,
+  },
+  'm3-begleitet': {
+    level: 7,
+    run: `${up} posters(9); window.__game.setup('bus'); s.exitOpen = true; s.friend.setCount(9, false); sim(300); look(s.friend.x, s.friend.y + 1.2, s.friend.z); up(12); hud(); return [s.friend.phase, s.friend.dist(P)];`,
+  },
+});

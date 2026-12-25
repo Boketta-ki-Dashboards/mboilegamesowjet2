@@ -245,10 +245,6 @@ export const STR = {
     'Короткие сцены для проверки. Сохранение не меняется.',
   ],
   'probe.tag': ['SPIELTEST · wird nicht gespeichert', 'PLAYTEST · not saved', 'ПРОВЕРКА · не сохраняется'],
-  'probe.tor4': ['Norilsk: Tor 4 und das Ventil', 'Norilsk: gate 4 and the valve', 'Норильск: ворота 4 и вентиль'],
-  'probe.licht': ['Wolgograd: das wandernde Licht', 'Volgograd: the moving light', 'Волгоград: движущийся луч'],
-  'probe.pendler': ['Nowosibirsk: die Pendler', 'Novosibirsk: the commuters', 'Новосибирск: пассажиры'],
-  'probe.geist': ['Workuta: die Gestalt', 'Vorkuta: the figure', 'Воркута: фигура'],
   'fin.title': ['Neunzig', 'Ninety', 'Девяносто'],
   'fin.text': [
     'Die letzte Tür im Archiv führte in einen Hof. Schnee fiel, obwohl es Moskau war.\n\nAn einem Haken hing ein Mantel. Er passte.\n\nIn der Ferne, unter einer Laterne, stand jemand mit einer Taschenlampe und las ein Plakat.\n\nIch blieb stehen und sah ihm zu.',

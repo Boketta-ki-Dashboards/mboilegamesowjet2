@@ -292,7 +292,7 @@ export class Friend {
       return false;
     }
     let L = 0,
-      a: P3 = this;
+      a: P3 = { x: this.x, y: this.y, z: this.z };
     for (const q of T) {
       L += Math.hypot(q.x - a.x, q.z - a.z);
       a = q;

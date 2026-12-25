@@ -664,8 +664,9 @@ export class HauntView {
         const D = E.plan.door,
           a = Math.atan2(D.x - E.x, D.z - E.z),
           sway = Math.sin(t * 0.7) * 0.16 + Math.sin(t * 0.23) * 0.1;
-        this.omen.position.set(D.x + Math.sin(a) * 0.25 + Math.cos(a) * sway, D.y + 0.035, D.z + Math.cos(a) * 0.25 - Math.sin(a) * sway);
+        this.omen.position.set(D.x + Math.sin(a) * 0.9 + Math.cos(a) * sway, D.y + 0.035, D.z + Math.cos(a) * 0.9 - Math.sin(a) * sway);
         this.omen.rotation.set(-Math.PI / 2, a + Math.PI, 0);
+        // Der Kopf des Schattens zeigt vom Zimmer weg
         this.omen.scale.set(0.95, 2.1 + Math.sin(t * 0.9) * 0.12, 1);
         m.opacity = 0.62 * this.omenK;
       }

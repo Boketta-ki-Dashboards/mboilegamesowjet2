@@ -206,6 +206,10 @@ export class Militia {
   get closed(): boolean {
     return this.state === 'CLOSET' && this.lurk === 'wait';
   }
+  /** Er steht nach dem Blenden draussen und atmet durch. */
+  get resting(): boolean {
+    return this.state === 'WITHDRAW' && this.outT > 0;
+  }
   /** Er wartet still an seinem Platz; nur Vorzeichen verraten ihn. */
   get lurking(): boolean {
     return (this.state === 'LURK' || this.state === 'CLOSET') && this.lurk === 'wait';

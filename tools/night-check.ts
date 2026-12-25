@@ -25,11 +25,17 @@ export function checkNight(L: BuiltLevel): NightReport {
       if (k < 0) E.push(`${what} (${x}, ${z}): kein begehbarer Punkt`);
       else if (!N.path(b.spawn.x, b.spawn.y, b.spawn.z, N.x[k], N.y[k], N.z[k], 400000)) E.push(`${what} (${x}, ${z}): nicht erreichbar`);
     };
-  const M = new Friend(L, n.start, n.friend, { closed: () => false, doorOpen: () => true, doorLocked: () => false, openDoor: () => undefined }),
+  const M = new Friend(L, n.start, n.friend, {
+      closed: () => false,
+      doorOpen: () => true,
+      doorLocked: () => false,
+      openDoor: () => undefined,
+    }),
     F = M.meetAt,
     A = M.start,
     toStart = N.distance(b.spawn.x, b.spawn.y, b.spawn.z, A.x, b.spawn.y, A.z);
-  if (Math.hypot(A.x - n.start.x, A.z - n.start.z) > 0.25) E.push(`Mischas Startplatz liegt in einem Hindernis (${A.x.toFixed(1)}, ${A.z.toFixed(1)})`);
+  if (Math.hypot(A.x - n.start.x, A.z - n.start.z) > 0.25)
+    E.push(`Mischas Startplatz liegt in einem Hindernis (${A.x.toFixed(1)}, ${A.z.toFixed(1)})`);
   if (toStart < 4 || toStart > 8.2) E.push(`Mischas Startplatz: ${toStart.toFixed(1)} m Laufweg, Ziel 4 bis 8`);
   if (!b.col.los(b.spawn.x, b.spawn.y + 1.64, b.spawn.z, A.x, M.y + 1.5, A.z)) E.push('Mischa ist vom Start aus nicht zu sehen');
   if (Math.abs(M.y - b.spawn.y) > 1.2) E.push('Mischas Startplatz liegt auf einer anderen Hoehe');

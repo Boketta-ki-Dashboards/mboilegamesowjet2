@@ -567,7 +567,10 @@ export class App {
     const b = s.bus,
       H = this.hud,
       d = this.built!.def;
-    if (P) H.el.append(h('div', { class: 'probe' }, t('probe.tag')));
+    if (P) {
+      H.el.append(h('div', { class: 'probe' }, t('probe.tag')));
+      H.caption(P.todo[lang()], 9);
+    }
     if (this.input.free) H.note(t('hint.freeMouse'), 14);
     this.tut = this.level === 1 && !cp ? 1 : 0;
     this.tutT = 0;
@@ -1063,6 +1066,12 @@ export class App {
       for (let i = 0; i < 6; i++) this.view.outro(0.05, u, this.session, false);
       this.view.render();
     },
+    /** Aufbau einer Spieltest-Szene in der laufenden Sitzung (fuer Bildnachweise) */
+    setup: (id: string) =>
+      beginProbe(
+        PROBES.find((q) => q.id === id)!,
+        this.session!,
+      ),
     probe: (id: string) => {
       this.dev = true;
       this.probe(id as Probe['id']);

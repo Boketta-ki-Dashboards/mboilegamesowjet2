@@ -347,9 +347,7 @@ export class Hud {
       this.stam,
       this.prm,
       this.obj,
-      this.cap,
-      h('div', { class: 'dlg' }, this.talkEl, this.voiceEl),
-      this.cue,
+      h('div', { class: 'dlg' }, this.talkEl, this.voiceEl, this.cap, this.cue),
       this.fps,
     );
   }

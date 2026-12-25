@@ -100,6 +100,21 @@ export function rooms(L: BuiltLevel): Plan[] {
         best = k;
       }
     }
+    if (best < 0) continue;
+    // Grosse Hallen: die Vorzeichen gehoeren dorthin, wo der Weg ihm nahe kommt, nicht an das ferne Tor
+    let near = door as { x: number; y: number; z: number };
+    if (Math.hypot(door.x - N.x[best], door.z - N.z[best]) > 9)
+      search: for (let i = 1; i < way.length; i++) {
+        const a = way[i - 1],
+          c = way[i],
+          n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 0.5));
+        for (let j = 1; j <= n; j++) {
+          const q = { x: a.x + ((c.x - a.x) * j) / n, y: a.y + ((c.y - a.y) * j) / n, z: a.z + ((c.z - a.z) * j) / n };
+          if (Math.hypot(q.x - N.x[best], q.z - N.z[best]) > 7) continue;
+          near = q;
+          break search;
+        }
+      }
     if (best >= 0)
       R.push({
         kind: 'room',
@@ -107,7 +122,7 @@ export function rooms(L: BuiltLevel): Plan[] {
         x: N.x[best],
         y: N.y[best],
         z: N.z[best],
-        door: { x: door.x, y: door.y, z: door.z },
+        door: { x: near.x, y: near.y, z: near.z },
         zone: p.zone,
         key: 'room' + p.n,
       });
