@@ -553,6 +553,7 @@ export class App {
               batteries: cp?.batteries,
               energy: cp?.energy,
               misha: cp?.misha,
+              avoid: this.save.data.ambush[this.level],
               tally: cp?.tally,
             },
       );
@@ -624,6 +625,10 @@ export class App {
       if (!this.scene) this.save.helped(this.level, s.light.energy, s.friend.save());
       H.caption(t('hint.helped', { n: e.gain }), 4);
       this.input.rumble(0.3, 120);
+    });
+    b.on('enemy', (e) => {
+      if ((e.e === 'startle' || e.e === 'burst') && !this.scene) this.save.ambushed(this.level, s.ambushed);
+      if (e.e === 'burst') this.input.rumble(0.9, 260);
     });
     b.on('witness', () => H.sound('hint.witness'));
     b.on('routes', () => {

@@ -220,8 +220,8 @@ export class MilitiaView {
   update(dt: number, m: Militia, t: number): void {
     const c = this.c,
       r = c.rig;
-    c.root.visible = m.visible;
-    if (!m.visible) return;
+    c.root.visible = m.visible && !m.closed;
+    if (!c.root.visible) return;
     this.y = Math.abs(this.y - m.y) > 1 ? m.y : damp(this.y, m.y, 14, dt);
     c.root.position.set(m.x, this.y, m.z);
     c.root.rotation.y = m.yaw;
@@ -306,6 +306,59 @@ export class MilitiaView {
       c.morph('grin', 0);
       this.knife.visible = false;
       k = 13;
+    }
+    if (S === 'WITHDRAW') {
+      // Arm vor den Augen, gebeugt hinaus; draussen stuetzt er sich auf die Knie und atmet durch
+      const rest = m.speed < 0.3 ? 1 : 0,
+        br = Math.sin(t * 3.4) * 0.05;
+      r.rot('spine_01', 0.24 + rest * (0.42 + br), Math.sin(t * 7) * 0.05 * (1 - rest));
+      r.rot('spine_03', 0.14 + rest * 0.12, 0.12);
+      r.rot('neck_01', 0.22, 0);
+      r.rot('head', 0.26, 0.3 * (1 - rest), 0.1);
+      r.aim('upperarm_r', -0.3, 0.12, 0.88);
+      r.aim('lowerarm_r', 0.86, 0.42, 0.06);
+      r.aim('hand_r', 0.9, 0.1, 0.05);
+      r.fingers('r', 0.5, 0.4);
+      if (rest) {
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * 0.2, -0.86, 0.5);
+          r.aim('lowerarm_' + e, -s * 0.06, -0.9, 0.36);
+          r.aim('hand_' + e, 0, -0.6, 0.6);
+          r.fingers(e, 0.5);
+        }
+      }
+      c.morph('grin', 0);
+      c.morph('scream', rest ? 0.12 : 0.25);
+      k = 12;
+    }
+    if ((S === 'LURK' || S === 'CLOSET') && m.lurk !== 'go') {
+      if (m.lurk === 'wait') {
+        // Halb abgewandt an der Wand, die Schultern hochgezogen
+        r.rot('spine_01', 0.05, 0.1 + st);
+        r.rot('neck_01', 0.14, -0.1);
+        r.rot('head', 0.1 + Math.sin(t * 1.3) * 0.03, -0.2, 0.08);
+      } else {
+        // Er faehrt zusammen: Schultern hoch, Haende hoch, dann greift er vor
+        const j = 1 - smooth(0, 0.55, m.t),
+          g = smooth(0.4, 1, m.t);
+        r.rot('spine_01', -0.16 * j + 0.1 * g, 0);
+        r.rot('head', -0.12 * j, 0, 0.18 * j);
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * (0.5 - 0.2 * g), -0.3 + 0.3 * j, 0.75);
+          r.aim('lowerarm_' + e, -s * 0.12, 0.7 * j + 0.1, 0.75);
+          r.aim('hand_' + e, 0, 0.6 * j, 0.8);
+          r.fingers(e, 0.2, 1);
+        }
+        c.morph('scream', 0.5 * j);
+        c.morph('grin', 0.75 * g);
+        k = 22;
+      }
     }
     r.apply(dt, k);
     void this.reach;

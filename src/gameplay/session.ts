@@ -15,6 +15,7 @@ import { makeRule, type CityRule, type RuleEvent, type RuleSign } from './rules'
 import { ANSWER_TIME, TalkClock, type Talk } from './talk';
 import { Friend, gain, type FriendSave } from './friend';
 import type { HintSrc } from '../enemies/militia';
+import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent } from './horror';
 import { HIT_TIME, Phantom } from '../enemies/phantom';
 import { QuoteDeck } from '../story/quotes';
@@ -103,6 +104,8 @@ export interface SessionOpts {
   energy?: number;
   misha?: Partial<FriendSave>;
   tally?: Partial<Tally>;
+  /** Stelle des letzten Hinterhalts in dieser Stadt; sie kommt nicht zweimal hintereinander vor */ avoid?: string;
+  /** Nur fuer Tests und Spieltest-Szenen: Hinterhalt vorgeben oder ausschliessen */ plan?: Plan | null;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
 /** Gemessene Werte eines Versuchs fuer den Dienstschein. */
@@ -228,6 +231,10 @@ export class GameSession {
         closed: (n) => !this.exitOpen && level.sealed[n] === 1,
         veil: (ax, ay, az, bx, by, bz) => this.rule.veil(ax, ay, az, bx, by, bz),
         beat: () => this.beat(),
+        portals: (z) => portals(level, z),
+        base: (x, z) => b.baseH(x, z),
+        open: (P) => P.kind === 'locker' || this.active.includes(posterId(def.num, P.ref)),
+        flash: () => this.light.stunReady,
         first: this.variant.first.map(([x, z]) => ({ x, z })),
         openDoor: (i) => this.setDoor(i, true, 'enemy'),
         emit: (e, q) => this.enemyEvent(e, q),
@@ -235,6 +242,7 @@ export class GameSession {
       STAGES[this.stage],
       d,
     );
+    this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
     this.civ.onSay = (c, id, seen) => {
       this.speak(id, 'civ', c);
@@ -392,8 +400,7 @@ export class GameSession {
     // --- Gegner
     this.rule.update(dt);
     this.canSee = this.enemyVisible();
-    if (this.daze > 0 || this.ghosting)
-      this.enemy.grace = Math.max(this.enemy.grace, 1);
+    if (this.daze > 0 || this.ghosting) this.enemy.grace = Math.max(this.enemy.grace, 1);
     this.enemy.update(dt, this.view(), this.canSee);
     if (this.state !== 'playing') return;
     this.pursuit();
@@ -692,12 +699,7 @@ export class GameSession {
   /** Unmittelbare Gefahr: dann weicht jedes Gespraech. */
   get danger(): boolean {
     const E = this.enemy;
-    return (
-      E.dangerous ||
-      (E.visible && E.dist(this.player) < 11) ||
-      this.daze > 0 ||
-      this.ghosting
-    );
+    return E.dangerous || (E.visible && E.dist(this.player) < 11) || this.daze > 0 || this.ghosting;
   }
   /** Der Geist handelt gerade (vom ersten Blick bis zum Treffer). */
   private get ghosting(): boolean {
@@ -908,6 +910,11 @@ export class GameSession {
   }
   // ---------------------------------------------------------------- Schrank
   private enterLocker(l: LockerDef): void {
+    // Besetzt: er schnellt heraus. Danach bleibt Zeit zu blenden oder zu laufen
+    if (this.enemy.closed && this.enemy.lockerId === l.id) {
+      this.enemy.burst(this.view());
+      return;
+    }
     const p = this.player,
       inSight = this.enemy.visible && this.enemy.sees(this.view());
     this.lockerFrom = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch };
@@ -1028,7 +1035,7 @@ export class GameSession {
   private enemyVisible(): boolean {
     const E = this.enemy,
       p = this.player;
-    if (!E.visible) return false;
+    if (!E.visible || E.closed) return false;
     const dx = E.x - p.x,
       dz = E.z - p.z,
       d = Math.hypot(dx, dz);
@@ -1069,6 +1076,7 @@ export class GameSession {
     const E = this.enemy,
       p = this.player;
     if (!E.visible || this.hidden >= 0 || Math.abs(E.y - p.y) > 1.3) return;
+    if (E.closed) return;
     const R = E.state === 'STUNNED' ? 0.5 : BODY + 0.3,
       dx = p.x - E.x,
       dz = p.z - E.z,
@@ -1076,8 +1084,17 @@ export class GameSession {
     if (d >= R) return;
     const nx = d > 1e-3 ? dx / d : Math.sin(E.yaw),
       nz = d > 1e-3 ? dz / d : Math.cos(E.yaw),
-      c = this.level.b.col,
-      q = c.resolve(E.x + nx * R, E.z + nz * R, 0.3, p.y, p.height),
+      c = this.level.b.col;
+    if (E.state === 'WITHDRAW') {
+      // Beim Rueckzug hat der Spieler Vorrang: der Beamte weicht, nicht er
+      const q = c.resolve(p.x - nx * R, p.z - nz * R, 0.27, E.y, 1.8);
+      if (Math.abs(c.ground(q.x, q.z, E.y).y - E.y) < 0.4) {
+        E.x = q.x;
+        E.z = q.z;
+      }
+      return;
+    }
+    const q = c.resolve(E.x + nx * R, E.z + nz * R, 0.3, p.y, p.height),
       g = c.ground(q.x, q.z, p.y);
     if (Math.abs(g.y - p.y) > 0.5 || Math.hypot(q.x - p.x, q.z - p.z) > R + 0.1) return;
     p.x = q.x;
@@ -1121,7 +1138,14 @@ export class GameSession {
       this.sayT = 12;
       this.rule.lost();
     } else if (e === 'told' && E.lead === 'alarm') this.say('dvor', 'radio');
+    else if (e === 'burst' && q?.id !== undefined) this.peek = { id: q.id, t: 2.4 };
+    else if (e === 'climb' && q?.id !== undefined) this.peek = { id: q.id, t: 0.7 };
+    if (e === 'startle' || e === 'burst') this.ambushed = this.lastPlan;
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
+  }
+  /** Stelle, an der in diesem Versuch wirklich ein Hinterhalt stattfand. */ ambushed = '';
+  private get lastPlan(): string {
+    return this.enemy.plan?.key ?? '';
   }
   private captureHow(): CaptureVariant {
     if (this.captureKind === 'locker') return 'locker';

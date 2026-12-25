@@ -133,6 +133,29 @@ export class AudioDirector {
       } else if (e.e === 'lost') this.cue({ key: 'cue.lost' });
       else if (e.e === 'told' && near() && E.lead !== 'sound') this.cue({ key: 'cue.told', dir });
       else if (e.e === 'listen' && near()) this.cue({ key: 'cue.listen', dir });
+      else if (e.e === 'tell') {
+        // Vorzeichen eines Hinterhalts: Atem oder Funkknacken, immer mit sichtbarem Hinweis
+        const radio = this.tells++ % 3 === 2;
+        A.play(radio ? 'rad_static_' + r(4) : 'breath_enemy_' + r(2), {
+          ...q,
+          gain: radio ? 0.8 : 1.25,
+          ref: 2.4,
+          roll: 1.2,
+          limit: 1,
+          id: 'tell',
+        });
+        if (E.state === 'CLOSET') A.play('locker_creak', { ...q, gain: 0.55, rate: 1.25, ref: 2, limit: 1, id: 'telldoor' });
+        this.cue({ key: E.state === 'CLOSET' ? 'cue.tremble' : radio ? 'cue.radio' : 'cue.breathing', dir });
+      } else if (e.e === 'startle' || e.e === 'burst') {
+        if (e.e === 'burst') A.play('locker_rip', { ...q, gain: 1.2 });
+        A.play('look_close', { gain: 0.95 * A.s.scareVol * (A.s.softHorror ? 0.6 : 1), limit: 1, id: 'look' });
+        this.shaken = Math.max(this.shaken, 2);
+        this.cue({ key: e.e === 'burst' ? 'cue.burst' : 'cue.startle', dir });
+      } else if (e.e === 'withdraw') {
+        A.play('mil_pant_' + r(3), { ...q, gain: 1.4 });
+        this.pant = 9;
+        this.cue({ key: 'cue.withdraw', dir });
+      } else if (e.e === 'climb' && near()) A.play('locker_open', { ...q, gain: 0.7 });
     });
     b.on('look', (e) => {
       const n = { first: 'look_first', turn: 'look_turn', close: 'look_close', again: 'look_again' }[e.kind],
@@ -323,6 +346,7 @@ export class AudioDirector {
   /** Schritte der Menschen in der Naehe: je ein Klang je Bodenkontakt, nie im Stand. */
   private feet = new Map<number, number>();
   private pal = { x: 0, z: 0, w: 0, k: 0 };
+  private tells = 0;
   private walkers(): void {
     const P = this.s.player,
       live = new Set<number>();

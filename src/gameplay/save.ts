@@ -34,6 +34,7 @@ export interface SaveData {
   finished: boolean;
   warned: boolean;
   /** Hinweis zum Geist schon gezeigt (seit 0.9.1) */ warnedGhost: boolean;
+  /** Stelle des letzten Hinterhalts je Stadt (seit 0.11) */ ambush: Record<number, string>;
   settings: Settings;
 }
 export interface StorageLike {
@@ -53,6 +54,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   finished: false,
   warned: false,
   warnedGhost: false,
+  ambush: {},
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -108,6 +110,9 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   d.finished = o.finished === true && d.completed.includes(LEVELS_TOTAL);
   d.warned = o.warned === true;
   d.warnedGhost = o.warnedGhost === true;
+  if (o.ambush && typeof o.ambush === 'object')
+    for (const [k, v] of Object.entries(o.ambush as Record<string, unknown>))
+      if (/^\d+$/.test(k) && typeof v === 'string' && /^(room|locker)\d{1,2}$/.test(v)) d.ambush[Number(k)] = v;
   if (o.stats && typeof o.stats === 'object')
     for (const [k, v] of Object.entries(o.stats as Record<string, unknown>)) {
       const n = Number(k);
@@ -214,6 +219,11 @@ export class SaveStore {
     if (!c || c.level !== level) return;
     c.misha = { ...c.misha, first: m.first, second: m.second, met: true };
     c.energy = Math.max(c.energy, energy);
+    this.write();
+  }
+  ambushed(level: number, key: string): void {
+    if (!key || this.data.ambush[level] === key) return;
+    this.data.ambush[level] = key;
     this.write();
   }
   checkpoint(c: Checkpoint | null): void {

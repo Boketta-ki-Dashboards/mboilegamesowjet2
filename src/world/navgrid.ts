@@ -52,6 +52,16 @@ export class NavGrid {
   get size(): number {
     return this.x.length;
   }
+  /** Nachbarknoten von k. */
+  each(k: number, fn: (n: number) => void): void {
+    for (let i = 0; i < 8; i++) if (this.link[k * 8 + i] >= 0) fn(this.link[k * 8 + i]);
+  }
+  /** Zahl der Knoten im Umkreis r auf derselben Hoehe. */
+  around(x: number, y: number, z: number, r: number): number {
+    let n = 0;
+    for (let i = 0; i < this.x.length; i++) if (Math.abs(this.y[i] - y) < 0.8 && Math.hypot(this.x[i] - x, this.z[i] - z) < r) n++;
+    return n;
+  }
   private seed(x: number, y: number, z: number): void {
     const ix = Math.round(x / this.cell),
       iz = Math.round(z / this.cell);

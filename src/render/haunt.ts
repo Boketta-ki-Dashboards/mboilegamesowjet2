@@ -411,6 +411,8 @@ export class HauntView {
   private res: { dispose(): void }[] = [];
   private steamT: number[] = [];
   private foeBreath = 1;
+  /** Schatten im Eingang eines Zimmers, in dem er wartet */ private omen!: THREE.Mesh;
+  private omenK = 0;
   private prints = 0;
   private printN = 0;
   private frame = 0;
@@ -456,6 +458,23 @@ export class HauntView {
       o.visible = false;
       this.root.add(o);
       this.sil.push({ m: o, t: 0, dur: 0, gaze: 0 });
+    }
+    {
+      const m = new THREE.MeshBasicMaterial({
+        color: 0x020304,
+        alphaMap: tx,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -5,
+      });
+      this.omen = new THREE.Mesh(pg, m);
+      this.omen.visible = false;
+      this.omen.rotation.order = 'YXZ';
+      this.res.push(m);
+      this.root.add(this.omen);
     }
     // Weiche Kontaktschatten; der Mondschatten der Welt wird nur beim Gehen erneuert und passt nicht zu Laufenden
     const bt = canvas(64, 64),
@@ -632,6 +651,23 @@ export class HauntView {
             Math.cos(E.yaw + E.headYaw) * (0.2 + i * 0.05),
             0.17 + i * 0.045,
           );
+      }
+    }
+    // Er wartet in einem Zimmer: sein Schatten faellt durch den Eingang und bewegt sich leicht
+    {
+      const P = E.lurking && E.plan?.kind === 'room' ? E.plan : null,
+        near = P ? Math.hypot(P.door.x - p.x, P.door.z - p.z) : 99,
+        m = this.omen.material as THREE.MeshBasicMaterial;
+      this.omenK = damp(this.omenK, P && near < 16 ? 1 : 0, 2.5, dt);
+      this.omen.visible = this.omenK > 0.02 && !!E.plan;
+      if (this.omen.visible && E.plan) {
+        const D = E.plan.door,
+          a = Math.atan2(D.x - E.x, D.z - E.z),
+          sway = Math.sin(t * 0.7) * 0.16 + Math.sin(t * 0.23) * 0.1;
+        this.omen.position.set(D.x + Math.sin(a) * 0.25 + Math.cos(a) * sway, D.y + 0.035, D.z + Math.cos(a) * 0.25 - Math.sin(a) * sway);
+        this.omen.rotation.set(-Math.PI / 2, a + Math.PI, 0);
+        this.omen.scale.set(0.95, 2.1 + Math.sin(t * 0.9) * 0.12, 1);
+        m.opacity = 0.62 * this.omenK;
       }
     }
     // Fernwaerme: Dampf an den undichten Stellen

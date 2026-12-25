@@ -43,7 +43,13 @@ const found = (s: GameSession, n: number): void => {
 
 describe('Mischas zwei Batterien', () => {
   it('0, 6: Start; 7: Treffpunkt; 8, 9: beim Spieler', () => {
-    expect([0, 6, 7, 8, 9].map((n) => near(n, 50).friend.phase.replace('follow', 'join'))).toEqual(['start', 'start', 'meet', 'join', 'join']);
+    expect([0, 6, 7, 8, 9].map((n) => near(n, 50).friend.phase.replace('follow', 'join'))).toEqual([
+      'start',
+      'start',
+      'meet',
+      'join',
+      'join',
+    ]);
     expect([0, 6, 7].map((n) => near(n, 50).friend.offer)).toEqual([1, 1, 2]);
   });
   it.each([

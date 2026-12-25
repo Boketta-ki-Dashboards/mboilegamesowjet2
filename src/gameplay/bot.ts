@@ -48,7 +48,7 @@ export class Bot {
     if (
       this.fight &&
       s.enemy.visible &&
-      (s.enemy.state === 'CHASE' || s.enemy.state === 'ALERT') &&
+      (s.enemy.state === 'CHASE' || s.enemy.state === 'ALERT' || this.startled) &&
       s.light.stunReady &&
       s.enemy.dist(p) < 6 &&
       s.hidden < 0
@@ -157,6 +157,11 @@ export class Bot {
     return f;
   }
   private stuck = 0;
+  /** Er ist gerade aus seinem Versteck hochgefahren: ein Mensch blendet oder laeuft jetzt. */
+  private get startled(): boolean {
+    const E = this.s.enemy;
+    return (E.state === 'LURK' || E.state === 'CLOSET') && E.lurk === 'turn';
+  }
   private goal = '';
   private fleeT = 0;
   private hideT = 0;
@@ -179,7 +184,9 @@ export class Bot {
       return true;
     }
     this.hideT = 0;
-    const hot = E.visible && (E.state === 'CHASE' || E.state === 'ALERT' || (E.state === 'STUNNED' && E.dist(p) < 14));
+    const hot =
+      E.visible &&
+      (E.state === 'CHASE' || E.state === 'ALERT' || this.startled || (E.state === 'STUNNED' && E.dist(p) < 14 && p.zone === 0));
     if (hot) {
       if (this.fleeT <= 0) this.pickFlee();
       this.fleeT = 2.5;

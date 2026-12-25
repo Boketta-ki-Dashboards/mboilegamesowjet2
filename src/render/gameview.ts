@@ -348,7 +348,14 @@ export class GameView {
     const ht = this.hitT;
     T.trace = ht < 1.2 ? (st.calm ? 0.35 : 1) * (ht < HIT_TIME ? 1 : 1 - smooth(HIT_TIME, 1.1, ht)) : 0;
     // 1,02 deckt rund vier Fuenftel; danach zieht sich der Riss zur Mitte zusammen und verschwindet dort
-    T.rip = ht < HIT_TIME - 0.02 ? (G.state === 'HIT' ? -0.27 * smooth(0, 0.06, ht) : 0) : ht < 1 ? 1.02 * (1 - smooth(HIT_TIME, 0.98, ht) ** 1.3) : 0;
+    T.rip =
+      ht < HIT_TIME - 0.02
+        ? G.state === 'HIT'
+          ? -0.27 * smooth(0, 0.06, ht)
+          : 0
+        : ht < 1
+          ? 1.02 * (1 - smooth(HIT_TIME, 0.98, ht) ** 1.3)
+          : 0;
     if (s.state === 'capture') {
       // Umgebung versinkt, nur das Gesicht bleibt im Licht von unten
       T.gain *= lerp(1, 0.5, smooth(0.02, 0.16, s.captureT / CAPTURE_TIME));
@@ -423,7 +430,9 @@ export class GameView {
   /** Schwaches Licht von unten auf ein Gesicht dicht vor der Kamera. */
   private faceLight(cam: THREE.Camera, i: number, c: number, near = false): void {
     // Der Geist kommt so nah, dass nur ein Licht knapp hinter der Kamera das ganze Gesicht erreicht
-    V.set(near ? 0.05 : 0.07, near ? -0.14 : -0.34, near ? 0.16 : 0.05).applyQuaternion(cam.quaternion).add(cam.position);
+    V.set(near ? 0.05 : 0.07, near ? -0.14 : -0.34, near ? 0.16 : 0.05)
+      .applyQuaternion(cam.quaternion)
+      .add(cam.position);
     F.set(0, 0, -1).applyQuaternion(cam.quaternion);
     this.scareL.color.set(c);
     this.scareL.position.copy(V);

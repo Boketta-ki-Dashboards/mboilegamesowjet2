@@ -542,6 +542,10 @@ export class LevelView {
         door.push(h);
       }
       this.zone(d.zone).add(g);
+      if (!this.slit.parent) {
+        this.slit.visible = false;
+        this.root.add(this.slit);
+      }
       this.lockers.push({ d, door, g });
     }
   }
@@ -948,15 +952,32 @@ export class LevelView {
         if (d.leaves[1]) d.leaves[1].rotation.y = -a;
       });
       this.lockers.forEach((l, i) => {
-        const a = clamp(s.lockerOpen[i], 0, 1) * 1.7;
+        let a = clamp(s.lockerOpen[i], 0, 1) * 1.7;
+        const E = s.enemy,
+          inside = E.closed && E.lockerId === i;
+        // Besetzt: die Tuer bebt in kurzen Stoessen, dazwischen bleibt ein schmaler Spalt mit Licht offen
+        if (inside) a = 0.055 + (Math.sin(t * 1.9 + i) > 0.35 ? Math.abs(Math.sin(t * 43)) * 0.035 : 0);
         l.door[0].rotation.y = -a;
         l.door[1].rotation.y = a;
       });
+      const E = s.enemy;
+      this.slit.visible = E.closed;
+      if (E.closed) {
+        const l = s.level.b.lockers[E.lockerId];
+        this.slit.position.set(l.x + Math.sin(l.yaw) * 0.2, l.y + 1.02, l.z + Math.cos(l.yaw) * 0.2);
+        this.slit.rotation.y = l.yaw;
+        this.slitM.color.setRGB(1.25, 0.86, 0.42).multiplyScalar(0.8 + Math.sin(t * 2.3) * 0.12);
+      }
       for (const [id, m] of this.posters) m.visible = !s.collected.has(id);
       this.batteries.forEach((m, i) => (m.visible = !s.batteriesTaken.has(i)));
     }
   }
+  /** Lichtspalt im besetzten Spind: Vorzeichen auch ohne Ton. */
+  private slitM = new THREE.MeshBasicMaterial({ color: 0xffc070 });
+  private slit = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 1.7), this.slitM);
   dispose(): void {
+    this.slit.geometry.dispose();
+    this.slitM.dispose();
     this.root.removeFromParent();
     this.disposables.forEach((d) => d.dispose());
     this.disposables.length = 0;
