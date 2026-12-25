@@ -14,17 +14,17 @@ Auftrag: `docs/auftraege/AUFTRAG_0.11-0.12.txt`, Dialoge: `docs/auftraege/DIALOG
 - [x] A2 Geist: direkter Blick entscheidet nach 0,13 s, Gesicht nach 0,41–0,61 s (`GAZE` in `src/enemies/phantom.ts`)
 - [x] A3 Miliz: Zimmerhinterhalt, Rückzug ins Freie nach dem Blenden im Raum, Spindschreck, Hinterausgang (`src/enemies/plan.ts`, `militia.ts`)
 - [x] A Spieltest-Szenen: 12 Einstiege (`src/gameplay/probe.ts`)
-- [ ] B Zehn Städte: Vormachen, Entscheidung, Finale; Plakatstreifen, Abschnittshinweis, Risiko an den Fluchtwegen
-- [ ] C1 Bewohner ansprechbar, alle 78 Zeilen
-- [ ] C2 Hörraum, Trockenläufe, geschützter Workflow
-- [ ] C3 Ausrüstungstasche
-- [ ] C4 Sichtbare Flucht, Linie 8 → **0.11**
-- [ ] D Zusatzkampagne „Fünf Nächte außer Plan“
-- [ ] E 50 Alltagsgegenstände → **0.12**
+- [x] B Zehn Städte: Vormachen (`src/gameplay/demo.ts`), Leitsatz, Plakatstreifen, Abschnittshinweis, Risiko an den Fluchtwegen
+- [x] C1 Bewohner ansprechbar, alle 78 Zeilen (`src/story/chat.ts`)
+- [x] C2 Hörraum, Trockenläufe, geschützter Workflow
+- [x] C3 Ausrüstungstasche (`src/gameplay/gear.ts`)
+- [x] C4 Sichtbare Flucht, Linie 8 (`src/gameplay/film.ts`, `src/render/film.ts`, `vehicle.ts`) → **0.11.0, private Vorschau aktualisiert**
+- [ ] D Zusatzkampagne „Fünf Nächte außer Plan“ (Kapitelnummern 11 bis 15, `src/gameplay/mission.ts`)
+- [ ] E 50 Alltagsgegenstände → **0.12.0**
 
 ## Nächster konkreter Schritt
 
-Etappe B: kurze Vorführung je Stadt (`src/gameplay/demo.ts`, noch anzulegen), danach Plakatstreifen und Hinweise.
+Etappe D: gemeinsame Schnittstelle `Mission` (Ziel, Zähler, Karte, Zwischenstand, Mischas Phasen), dann die fünf Karten einzeln.
 
 ## Prüfen
 
