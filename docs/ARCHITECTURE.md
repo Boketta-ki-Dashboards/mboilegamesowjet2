@@ -74,7 +74,12 @@ Bis 0.9.1 spielte jede Stadt nach demselben Plakat dieselbe Folge ab. Jetzt besc
 - **Hinweise statt Allwissen:** Die Miliz speichert genau einen `Hint` mit Ort, Alter und Quelle (Sicht, Geräusch, Licht, Spur, Zeuge, Alarm, Funk). Sie läuft dorthin und sucht. Sie springt nie an einen anderen Ort und bewacht den Ausgang nicht dauerhaft.
 
 - **Miliz:** `urgent()` prüft in jedem Zustand Nähe, Sicht, Erreichbarkeit und Höhe. Eine Abklingzeit verlangsamt nur die Reaktion, sie macht nie blind. Nach dem Blenden bleibt die Sicht 3,5 s lang eingeschränkt.
-- **Geist:** `Phantom` läuft unabhängig: warten, bemerken, anstürmen, treffen oder verblassen. Blick in die Mitte (18°) löst nach 0,35 bis 0,55 s aus, am Rand (45°) nach 0,9 bis 1,3 s. Auf den Boden sehen schwächt den Blick kaum. Abbrechen geht mit 70° Drehung oder 0,4 s Deckung. Wände halten ihn auf. `Phantom.notes` hält fest, warum ein Geist nie gesehen wurde.
+- **Hinterhalt:** `src/enemies/plan.ts` kennt Räume, Durchgänge und Spinde jeder Stadt. Der Beamte wählt einen Platz nur, wenn er weiß, dass jemand im Gebäude ist, und läuft wirklich hin. Zwischen Erschrecken und Zugriff liegen mindestens 1,15 s.
+- **Geist:** `Phantom` läuft unabhängig. Die Werte stehen in `GAZE`: direkter Blick (12°) entscheidet nach 0,13 s, am Rand (45°) nach 0,65 bis 1,1 s. Eine offene Karte und Wände halten den Blick auf.
+- **Begleiter:** `Friend` in `src/gameplay/friend.ts` mit den Phasen `start`, `moving`, `meet`, `join`, `follow`. Er nutzt dasselbe Wegenetz wie die Miliz.
+- **Gespräche:** `src/story/chat.ts`. Jede Aussage über die Welt hat eine Bedingung in `FACTS`; ist sie nicht erfüllt, fällt der Satz nicht.
+- **Vorführung:** `src/gameplay/demo.ts` spielt je Stadt die Regel einmal vor. Die Schritte stehen als `demo` in `night.ts`.
+- **Ausrüstung:** `src/gameplay/gear.ts`. `mods()` rechnet immer vom Grundwert, nichts stapelt sich.
 - **Regie:** `HorrorDirector` wählt Ereignisse nach Stufe, Ort und Zeitabstand. Jagt die Miliz, schweigt die Regie und lässt danach 7 s Ruhe.
 - **Vorrang:** Miliz vor Geist vor allem anderen. Nach einem Geistertreffer kann die Miliz 8,5 s lang nicht zugreifen.
 - **Eigene Zufallsreihen:** Regie, Geist und Bewohner verändern den Ablauf der Miliz nicht.
@@ -87,7 +92,18 @@ Bis 0.9.1 spielte jede Stadt nach demselben Plakat dieselbe Folge ab. Jetzt besc
 
 ## Abschluss
 
-`GameSession.finish()` läuft genau einmal. Die App speichert sofort, zeigt dann den Zustand `OUTRO` (4 bis 7 s aus der Spielwelt, Kamera aus `night.ending`) und danach den Fahrschein. Bestätigungen in der ersten halben Sekunde zählen nicht, damit der letzte Tastendruck aus der Flucht nichts auslöst.
+`GameSession.finish()` läuft genau einmal. Die App speichert sofort, zeigt dann den Zustand `OUTRO` und danach den Fahrschein. Bestätigungen in der ersten halben Sekunde zählen nicht, damit der letzte Tastendruck aus der Flucht nichts auslöst.
+
+Die Abfahrt dauert 13 s und ist reine Ausgabe, sie ändert am Ergebnis nichts:
+
+| Zeit | Bild |
+| --- | --- |
+| 0–2 s | Gang zur offenen Tür, Mischa winkt und steigt ein |
+| 2–5 s | Blick von der Rückbank, ein Beamter tritt ins Licht, letzter Satz, Tür zu |
+| 5–11 s | Fahrzeug fährt eine Kurve, Kamera steigt über die Dächer, dünnerer Nebel |
+| 11–13 s | Innenlicht aus, Schwarzblende |
+
+`src/gameplay/film.ts` rechnet Weg, Tür und Räder aus der Filmzeit, `src/render/vehicle.ts` baut die sechs Fahrzeuge, `src/render/film.ts` führt die Kamera. Die Daten je Stadt stehen in `night.film`. `film.test.ts` prüft in jeder Stadt, dass der Weg durch kein Haus und kein Wasser führt.
 
 ## Leistung
 

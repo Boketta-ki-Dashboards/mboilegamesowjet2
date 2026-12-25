@@ -88,8 +88,8 @@
   "file": "audio/audio.json",
   "type": "application/json",
   "priority": "boot",
-  "bytes": 3439,
-  "sha256": "0035f231cf5dc56e",
+  "bytes": 3309,
+  "sha256": "b46b20c5dc2842c6",
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
@@ -142,6 +142,30 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
+ },
+ {
+  "id": "audio.loop_crane",
+  "file": "audio/loop_crane.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 96592,
+  "sha256": "9a2377353c8b2dd6",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Hafenkran als Schleife, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.loop_winch",
+  "file": "audio/loop_winch.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 96592,
+  "sha256": "c7b2f8de848e7769",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Seilbahnwinde als Schleife, vollstaendig synthetisiert (13)"
  },
  {
   "id": "audio.mus_chase",
@@ -202,6 +226,78 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "„Вальс полярной ночи“, Komposition Niklas Boketta, aus legacy/original-game.html uebertragen und neu instrumentiert"
+ },
+ {
+  "id": "audio.ride_bus",
+  "file": "audio/ride_bus.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "f255b319a46c95a0",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.ride_car",
+  "file": "audio/ride_car.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "f2e73110e9f94c42",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.ride_ferry",
+  "file": "audio/ride_ferry.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "a5da62195b9d3f1a",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.ride_train",
+  "file": "audio/ride_train.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "180bf24e9bbbbe18",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.ride_tram",
+  "file": "audio/ride_tram.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "eeb5d4a435021068",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.ride_truck",
+  "file": "audio/ride_truck.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 80501,
+  "sha256": "953cb87e24b03df9",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13)"
  },
  {
   "id": "audio.sfx",
@@ -274,6 +370,30 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Zeitmarken des Klangpakets 0.10.0"
+ },
+ {
+  "id": "audio.sfx4",
+  "file": "audio/sfx4.flac",
+  "type": "audio/flac",
+  "priority": "boot",
+  "bytes": 1659326,
+  "sha256": "b673c8621186f37d",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Klangpaket 0.11/0.12 mit 25 Klaengen (Abfahrt, Geist, Zusatzkampagne, Alltagsgegenstaende), vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.sfx4.meta",
+  "file": "audio/sfx4.json",
+  "type": "application/json",
+  "priority": "boot",
+  "bytes": 634,
+  "sha256": "06a38f39fda32d6d",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Zeitmarken des Klangpakets 0.11/0.12"
  },
  {
   "id": "audio.sir_bell",

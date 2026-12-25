@@ -1,5 +1,48 @@
 # Änderungen
 
+## 0.11.0 – Bleib dicht hinter mir (25. Dezember 2026)
+
+Grundlage: 0.10.0, Commit `0be62a4`.
+
+### Begleiter, Geist, Miliz
+
+- **Mischa** trifft dich zweimal. Kurz nach dem Start gibt er bis zu 25 % Energie und zeigt mit der Hand die Richtung. Ab 7 von 9 Plakaten läuft er zu einem Treffpunkt, ab 8 von 9 kommt er zu dir und geht bis zur Abfahrt mit. Er kann nicht gefangen werden und verrät dich nicht.
+- **Geist:** Ein direkter Blick (12° um die Bildmitte) genügt nach 0,13 Sekunden, das Gesicht folgt nach 0,4 bis 0,6 Sekunden. Vom Bildrand hast du 0,65 bis 1,1 Sekunden, um dich abzuwenden. Davor hörst du ein Einatmen.
+- **Hinterhalt im Zimmer:** Hört oder sieht die Miliz dich in ein Gebäude gehen, kann sie dort warten: am Durchgang, in einem Spind oder am Hinterausgang. Atem, Schatten und Lichtspalt verraten sie.
+- **Blenden im Raum:** Sie muss danach wirklich hinaus und kommt erst nach einer Pause wieder.
+
+### Zehn Städte
+
+- Jede Stadt **macht ihre Regel einmal vor**, bevor sie für dich gefährlich wird.
+- Ein Leitsatz und eine Zeichnung auf dem Ladeblatt, ein roter Streifen an den Plakaten, die gerade zählen, ein Hinweis zu jedem Abschnitt und das Risiko beider Fluchtwege auf der Karte.
+- Neue Bedienpunkte: drittes Ventil in Norilsk, lose Bleche in Swerdlowsk, Wandtelefon in Moskau, zweiter Lichtkegel in Wolgograd.
+
+### Bewohner und Stimmen
+
+- **Bewohner antworten.** E spricht sie an. Hinweise auf die Miliz, Wege oder Batterien fallen nur, wenn sie in diesem Augenblick stimmen.
+- Alle **78 Zeilen** aus dem Dialogauftrag sind im Spiel, mit Untertitel, Sprecher und Richtung. **Aufnahmen gibt es noch keine.**
+- **Hörraum** im Hauptmenü: jede Zeile mit Figur, Regieanweisung und Stand der Aufnahme.
+- Der Export nach ElevenLabs ist für alle 78 Zeilen vorbereitet, siehe [docs/STIMMEN.md](docs/STIMMEN.md). Gesendet wurde nichts.
+
+### Ausrüstung
+
+- Für jede geschaffte Stadt gibt es einen Gegenstand, zum Beispiel Laufschuhe, Kompass oder Schutzweste. Zwei Plätze, gewählt wird vor dem Start. Bestzeiten mit Ausrüstung sind gekennzeichnet.
+
+### Abfahrt
+
+- Mischa winkt, hält die Tür und steigt mit ein. Du siehst durch die beschlagene Scheibe zurück, dann fährt das Fahrzeug wirklich ab, und die Kamera steigt über die Dächer.
+- **Sechs Arten:** Bus, Lastwagen, Fähre, Vorortbahn, Straßenbahn, Taxi. In Nowosibirsk ist es die Linie 8.
+- Der Erfolg wird vor dem Film gespeichert. Überspringen geht jederzeit, ein gehaltenes E startet nichts.
+
+### Geändert
+
+- Mischa gibt zweimal bis zu 25 % statt einmal bis zu 50 %.
+- Der Test für Menschen in der Kapitelauswahl hat jetzt zwölf Szenen, jede mit einer Aufgabe in einem Satz.
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Speicherschlüssel, Steuerung, Schwierigkeitsgrade, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Alte Spielstände werden übernommen.
+
 ## 0.10.0 – Zehn Städte, zehn Nächte (24. Dezember 2026)
 
 Grundlage: 0.9.1, Commit `a8b1c81`.

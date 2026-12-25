@@ -18,7 +18,7 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-export const EDITION = { de: 'ZEHN STÄDTE, ZEHN NÄCHTE', en: 'TEN CITIES, TEN NIGHTS', ru: 'ДЕСЯТЬ ГОРОДОВ, ДЕСЯТЬ НОЧЕЙ' };
+export const EDITION = { de: 'BLEIB DICHT HINTER MIR', en: 'STAY CLOSE BEHIND ME', ru: 'ДЕРЖИСЬ ЗА МНОЙ' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const glyph = (id: RuleId): HTMLElement => {

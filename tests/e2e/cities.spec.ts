@@ -77,18 +77,10 @@ test('Passant: Frage mit zwei Antworten, Taste 1, danach Ruhe; ohne Antwort laeu
   await expect(box).not.toHaveClass(/on/);
 });
 
-test('Mischa: zeigt den wirklichen Gewinn, hilft einmal je Versuch und bleibt es nach dem Laden', async ({ page }) => {
+test('Mischa: zwei Begegnungen, zeigt jedes Mal den wirklichen Gewinn, Neustart gibt beide wieder frei', async ({ page }) => {
   await open(page, { seed: 2, save: all });
-  for (const [energy, gain] of [
-    [18, 50],
-    [80, 20],
-  ] as const) {
-    await play(page, 1);
-    await page.evaluate(() => {
-      const s = window.__game.app.session!;
-      for (const i of [1, 2, 3]) s.collected.add(`l01-p0${i}`);
-      s.stage = 3;
-    });
+  /** Beide Vorraete nacheinander: am Start und nach dem siebten Plakat am Treffpunkt. */
+  const take = async (energy: number, gain: number): Promise<void> => {
     await toMisha(page, energy);
     await step(page, 2);
     await expect(page.locator('.prm')).toContainText('Mit Mischa sprechen');
@@ -100,24 +92,41 @@ test('Mischa: zeigt den wirklichen Gewinn, hilft einmal je Versuch und bleibt es
     expect(s.talk).toBeNull();
     expect(Math.round(s.energy)).toBeGreaterThanOrEqual(energy + gain - 1);
     expect(s.energy).toBeLessThanOrEqual(100);
-    // Zweite Anfrage: nur noch ein Rat, keine zweite Batterie
-    await page.evaluate(() => (window.__game.app.session!.light.energy = 40));
-    await step(page, 60);
-    const q = await step(page, 1, { interact: true });
-    expect(q.talk).toBeNull();
-    expect(q.energy).toBeLessThan(41);
-    await page.evaluate(() => window.__game.app.restart());
-    expect(await page.evaluate(() => window.__game.app.session!.friend.first)).toBe(false);
-    await page.evaluate(() => window.__game.app.toMenu());
-  }
+  };
+  const met = (): Promise<[boolean, boolean]> =>
+    page.evaluate(() => {
+      const F = window.__game.app.session!.friend;
+      return [F.first, F.second] as [boolean, boolean];
+    });
+  await play(page, 1);
+  await take(18, 25);
+  expect(await met()).toEqual([true, false]);
+  // Zweite Anfrage am selben Ort: nur noch ein Rat
+  await page.evaluate(() => (window.__game.app.session!.light.energy = 40));
+  await step(page, 60);
+  const q = await step(page, 1, { interact: true });
+  expect(q.talk).toBeNull();
+  expect(q.energy).toBeLessThan(41);
+  // Ab 7/9 steht er am Treffpunkt und hat genau noch einen Vorrat
+  await page.evaluate(() => {
+    const s = window.__game.app.session!;
+    for (let i = 1; i <= 7; i++) s.collected.add(`l01-p0${i}`);
+    s.friend.setCount(7, false);
+  });
+  await take(90, 10);
+  expect(await met()).toEqual([true, true]);
+  await page.evaluate(() => window.__game.app.restart());
+  expect(await met()).toEqual([false, false]);
+  await page.evaluate(() => window.__game.app.toMenu());
   // Volle Lampe: er hebt die Batterie auf, es bleibt nur eine Antwort
   await play(page, 1);
   await toMisha(page, 100);
   await step(page, 2);
+  await page.evaluate(() => (window.__game.app.session!.light.energy = 100));
   await step(page, 1, { interact: true });
   await step(page, 170);
   await expect(page.locator('.talk button')).toHaveCount(1);
-  expect(await page.evaluate(() => window.__game.app.session!.friend.first)).toBe(false);
+  expect(await met()).toEqual([false, false]);
 });
 
 test('Abschluss mit offener Karte und gehaltenem E: genau einmal, Schein bleibt stehen, Wiederholen beginnt frisch', async ({ page }) => {
@@ -230,7 +239,7 @@ test('Defekte Sprachdatei: Untertitel erscheint, das Spiel laeuft weiter', async
   await toMisha(page, 30);
   await step(page, 2);
   await step(page, 1, { interact: true });
-  await expect(page.locator('.voice')).toContainText('Миша');
+  await expect(page.locator('.voice')).toContainText('Mischa');
   const s = await step(page, 200);
   expect([s.state, s.errors]).toEqual(['PLAYING', []]);
 });

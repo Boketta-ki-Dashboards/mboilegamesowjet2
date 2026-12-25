@@ -26,7 +26,9 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 | --- | --- | --- | --- |
 | Antwort im Gespräch | 1 oder 2, E nimmt die erste | Steuerkreuz links oder rechts, A nimmt die erste | Antwort antippen |
 | Ventil, Glocke, Telefon, Wachplan | E | A oder ✕ | Benutzen |
-| Schlussbild überspringen | E, Esc oder Knopf | A oder B | Knopf |
+| Bewohner ansprechen | E | A oder ✕ | Benutzen |
+| Reservebatterie einlegen | B | Steuerkreuz unten | Benutzen in den Taschen |
+| Abfahrt überspringen | E, Esc oder Knopf | A oder B | Knopf |
 
 ## Jede Stadt hat ihre Regel
 
@@ -50,10 +52,13 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 - **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 10 % Energie. Danach bleibt die Lampe 5 Sekunden aus.
 - **Schränke:** Sicher sind sie nur, wenn er dich nicht hineingehen sieht.
 - **Rennen:** Auf „Erkundung“ und „Standard“ bist du schneller als er, aber nur für kurze Zeit. Nach einem langen Sprint muss auch er verschnaufen.
-- **Mischa** trägt eine dunkelblaue Jacke und einen weinroten Schal. Er wartet vor dem Ausgang. Einmal je Versuch gibt er bis zu 50 % Energie. Er zeigt dir vorher, wie viel es wirklich ist.
+- **Mischa** trägt eine dunkelblaue Jacke und einen weinroten Schal. Er wartet kurz nach dem Start und gibt bis zu 25 % Energie. Ab dem siebten Plakat läuft er zu einem Treffpunkt auf der Karte und gibt noch einmal so viel. Ab dem achten geht er mit dir bis zur Abfahrt.
+- **Bewohner** kannst du mit E ansprechen. Was sie über die Miliz sagen, stimmt in diesem Augenblick.
+- **In Gebäuden** kann jemand auf dich warten. Achte auf Atem, Schatten im Türrahmen und einen Spind, der bebt oder Licht durchlässt. Blende ihn, dann muss er hinaus.
 - **Ab dem sechsten Plakat** zeigt die Karte zwei Fluchtwege, А und Б.
 - **Zeugen:** Reiß Plakate möglichst nicht vor den Augen anderer ab. Manche warnen dich, manche zeigen auf dich.
-- **Die Gestalt:** Ab dem dritten Plakat steht manchmal eine viel zu große Frau mit Kopftuch da. Sie tötet nicht. Hebt sie den Kopf, dreh dich deutlich weg oder geh in Deckung. Auf den Boden sehen genügt nicht.
+- **Die Gestalt:** Ab dem dritten Plakat steht manchmal eine viel zu große Frau mit Kopftuch da. Sie tötet nicht. Sieh sie nicht direkt an: Das genügt schon. Bemerkst du sie am Bildrand, hörst du ein Einatmen und hast noch etwa eine Sekunde, um dich wegzudrehen.
+- **Ausrüstung:** Jede geschaffte Stadt bringt einen Gegenstand. Zwei davon wählst du vor dem Start.
 - **Milchladen** in Workuta: Hinter der Theke steht ein Schrank, durch das Lager führt ein Hinterausgang.
 - **Batterien** liegen in jeder Stadt. Die Lampe lädt sich nicht von selbst auf.
 
@@ -65,16 +70,17 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.10.0 (etwa zehn Minuten)
+### Zuerst: neu in 0.11.0 (etwa fünf Minuten)
 
-Steht unten rechts im Menü **V0.10.0 — ZEHN STÄDTE, ZEHN NÄCHTE**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.11.0 — BLEIB DICHT HINTER MIR**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
-Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert.
+Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 
-1. **Norilsk: Tor 4 und das Ventil.** Du hast 8 von 9 Plakaten und stehst am letzten. Nimm es, öffne die Karte mit M und wähle Weg А oder Б. Dreh unterwegs mit E das rote Ventil auf und lauf durch den Dampf. Mischa wartet am Tor.
-2. **Wolgograd: das wandernde Licht.** Bleib im Dunkeln stehen, bis der Lichtkreis vorbei ist, und lauf dann. Links unten steht, ob du im Licht bist.
-3. **Nowosibirsk: die Pendler.** Nach wenigen Sekunden steigen Leute um. Geh mit ihnen, Lampe aus, nicht rennen. Kurz darauf läuft jemand auf dich zu und fragt nach dem Bus. Antworte mit 1 oder 2, oder geh einfach weiter.
-4. **Workuta: die Gestalt.** Warte einige Sekunden und sieh dich um. Sieh sie einmal an. Hebt sie den Kopf, dreh dich beim nächsten Mal deutlich weg.
+1. **Workuta: der direkte Blick.** Sieh die Gestalt an. Kommt das Gesicht sofort und ohne Ruckeln?
+2. **Swerdlowsk: Hinterhalt im Werk.** Achte im Eingang auf Atem und Schatten. Blende ihn mit F. Geht er wirklich hinaus?
+3. **Swerdlowsk: besetzter und freier Spind.** Findest du heraus, welcher leer ist?
+4. **Nowosibirsk: Mischa ab 7/9.** Nimm das Plakat und öffne die Karte. Findest du ihn?
+5. **Nowosibirsk: gemeinsam zur Linie 8.** Lauf mit Mischa zum Bus und sieh dir die Abfahrt an.
 
 Achte dabei auf drei Dinge: Rutschen Füße? Ist etwas zu laut? Hängt irgendwo etwas in der Luft?
 
@@ -89,7 +95,7 @@ Bitte einmal in Safari und einmal in Chrome durchgehen. Notiere Browser, macOS-V
 5. Warte, bis er dich jagt. Blende ihn mit F. Bleibt er stehen? Sinkt die Energie um 10 %? Ist die Lampe 5 Sekunden aus?
 6. Verstecke dich einmal rechtzeitig und einmal vor seinen Augen. Beim zweiten Mal muss er dich herausziehen.
 7. Lass dich fangen. Funktioniert „Wiederholen“?
-8. Sammle neun Plakate und erreiche den Ausgang. Kommt erst das Schlussbild, dann der gestempelte Fahrschein, und startet von dort die nächste Stadt?
+8. Sammle neun Plakate und erreiche den Ausgang. Kommt erst die Abfahrt, dann der gestempelte Fahrschein, und startet von dort die nächste Stadt?
 9. Seite neu laden. Führt „Fortsetzen“ in die richtige Stadt?
 10. Controller verbinden, Menü und Spiel damit bedienen. Vibriert er?
 11. **Grafik → FPS anzeigen** einschalten. Welche Werte siehst du in Leningrad und Moskau?

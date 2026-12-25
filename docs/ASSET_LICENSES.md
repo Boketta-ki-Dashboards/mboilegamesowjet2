@@ -150,6 +150,11 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | `audio/sfx2.json` | Zeitmarken des Klangpakets 0.9.1 |
 | `audio/sfx3.flac` | Klangpaket 0.10.0 mit 15 Klaengen der Stadtregeln (Ventil, Dampf, Glocke, Stempeluhr, Leitung, Tor), vollstaendig synthetisiert (12) |
 | `audio/sfx3.json` | Zeitmarken des Klangpakets 0.10.0 |
+| `audio/sfx4.flac` | Klangpaket 0.11/0.12 mit 25 Klaengen (Abfahrt, Geist, Zusatzkampagne, Alltagsgegenstaende), vollstaendig synthetisiert (13) |
+| `audio/sfx4.json` | Zeitmarken des Klangpakets 0.11/0.12 |
+| `audio/ride_` | Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13) |
+| `audio/loop_winch.mp3` | Seilbahnwinde als Schleife, vollstaendig synthetisiert (13) |
+| `audio/loop_crane.mp3` | Hafenkran als Schleife, vollstaendig synthetisiert (13) |
 | `audio/horn_ship.mp3` | Schiffshorn, vollstaendig synthetisiert (12) |
 | `audio/voice.json` | Verzeichnis der vorhandenen Sprachaufnahmen; ohne Aufnahme zeigt das Spiel nur den Untertitel |
 | `audio/sir_` | Sechs Sirenen, Lochscheibenmodell, vollstaendig synthetisiert (10) |
