@@ -552,7 +552,7 @@ export class App {
               collected: cp?.collected,
               batteries: cp?.batteries,
               energy: cp?.energy,
-              helped: cp?.helped,
+              misha: cp?.misha,
               tally: cp?.tally,
             },
       );
@@ -621,7 +621,7 @@ export class App {
       H.voice(e.id, Math.atan2(-(e.x - p.x), -(e.z - p.z)) - p.yaw);
     });
     b.on('helped', (e) => {
-      if (!this.scene) this.save.helped(this.level, s.light.energy);
+      if (!this.scene) this.save.helped(this.level, s.light.energy, s.friend.save());
       H.caption(t('hint.helped', { n: e.gain }), 4);
       this.input.rumble(0.3, 120);
     });

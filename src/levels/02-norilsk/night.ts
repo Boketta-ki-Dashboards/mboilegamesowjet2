@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'The valve makes steam. Nobody sees you inside it, but the hiss draws him in.',
     ru: 'Вентиль даёт пар. В нём тебя не видно, но шипение его привлечёт.',
   },
+  start: { x: -64, z: 53, yaw: -2.37 },
   friend: { x: 62.6, z: -78.6, yaw: 0.7 },
   tip: {
     de: 'Dreh das Ventil auf und geh hindurch. Oder nimm den Wartungsgang hinter Halle 2.',

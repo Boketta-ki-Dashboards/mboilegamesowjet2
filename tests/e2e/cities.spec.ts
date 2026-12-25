@@ -107,7 +107,7 @@ test('Mischa: zeigt den wirklichen Gewinn, hilft einmal je Versuch und bleibt es
     expect(q.talk).toBeNull();
     expect(q.energy).toBeLessThan(41);
     await page.evaluate(() => window.__game.app.restart());
-    expect(await page.evaluate(() => window.__game.app.session!.friend.used)).toBe(false);
+    expect(await page.evaluate(() => window.__game.app.session!.friend.first)).toBe(false);
     await page.evaluate(() => window.__game.app.toMenu());
   }
   // Volle Lampe: er hebt die Batterie auf, es bleibt nur eine Antwort
@@ -117,7 +117,7 @@ test('Mischa: zeigt den wirklichen Gewinn, hilft einmal je Versuch und bleibt es
   await step(page, 1, { interact: true });
   await step(page, 170);
   await expect(page.locator('.talk button')).toHaveCount(1);
-  expect(await page.evaluate(() => window.__game.app.session!.friend.used)).toBe(false);
+  expect(await page.evaluate(() => window.__game.app.session!.friend.first)).toBe(false);
 });
 
 test('Abschluss mit offener Karte und gehaltenem E: genau einmal, Schein bleibt stehen, Wiederholen beginnt frisch', async ({ page }) => {

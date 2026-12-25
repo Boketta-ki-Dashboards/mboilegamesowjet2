@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'In the moving light he sees you from afar. Wait behind a plinth until it has passed.',
     ru: 'В движущемся луче тебя видно издалека. Пережди за постаментом.',
   },
+  start: { x: -61.5, z: 27.5, yaw: 1.08 },
   friend: { x: 66.4, z: -73.8, yaw: 0.9 },
   tip: {
     de: 'Zähl mit, wann das Licht oben kehrtmacht. Der Weg am Pavillon ist länger, aber dunkel.',

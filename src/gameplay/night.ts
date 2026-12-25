@@ -37,7 +37,8 @@ export interface Haunt {
 export interface NightDef {
   rule: RuleId;
   /** Satz, der erscheint, wenn man die Regel zum ersten Mal im Raum erlebt */ learn: L10n;
-  friend: { x: number; z: number; yaw: number };
+  /** Mischas Platz in Startnaehe (4 bis 8 begehbare Meter) */ start: { x: number; z: number; yaw: number };
+  /** Sein Treffpunkt auf der Ausgangsseite ab dem siebten Fund */ friend: { x: number; z: number; yaw: number };
   /** Kurzer ortsbezogener Rat, wenn man Mischa ein zweites Mal anspricht */ tip: L10n;
   routes: [Route, Route];
   variants: Variant[];

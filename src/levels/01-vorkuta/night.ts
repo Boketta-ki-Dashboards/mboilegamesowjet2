@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'Running through fresh snow leaves deep tracks. Slow steps soon blow away. On asphalt he finds none.',
     ru: 'Бежишь по свежему снегу — остаются глубокие следы. Медленные шаги скоро заметёт. На асфальте следов нет.',
   },
+  start: { x: -30.5, z: 49.0, yaw: -2.19 },
   friend: { x: 67.2, z: -77.4, yaw: 0.5 },
   tip: {
     de: 'Zwischen den Bussen sieht er dich nicht. Über den Vorplatz bist du schneller.',

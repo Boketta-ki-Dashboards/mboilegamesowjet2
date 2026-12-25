@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'The works bell draws him to its entrance. Use the same trick twice and he checks the junction first.',
     ru: 'Заводской звонок уводит его ко входу. Второй раз он сперва проверит развилку.',
   },
+  start: { x: -54, z: 43, yaw: 2.71 },
   friend: { x: 78.4, z: 8.2, yaw: -1.2 },
   tip: {
     de: 'Lock ihn mit der Stempeluhr weg. Und lauf nicht über Metall.',

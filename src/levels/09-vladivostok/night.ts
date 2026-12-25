@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'He takes up position at the foot of the stairs. Look over the parapet before you go down.',
     ru: 'Он встаёт у подножия лестницы. Глянь через парапет, прежде чем спускаться.',
   },
+  start: { x: -16, z: -57, yaw: 0.38 },
   friend: { x: -66.6, z: 50.6, yaw: 1.4 },
   tip: {
     de: 'Hinter Lager 7 führt ein Gang bis zum Tor. Über den Kai bist du schneller.',

@@ -1,6 +1,7 @@
 import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
 import type { Difficulty } from './difficulty';
+import type { FriendSave, Phase } from './friend';
 export const SCHEMA = 3;
 export const SAVE_KEY = 'vorkuta1976.save';
 export const LEVELS_TOTAL = 10;
@@ -18,7 +19,7 @@ export interface Checkpoint {
   /** Seit 0.10.0; aeltere Kontrollpunkte erhalten sichere Standardwerte */
   seed: number | null;
   energy: number;
-  /** Mischas Hilfe in diesem Versuch schon angenommen */ helped: boolean;
+  /** Mischa: Phase und beide Vorraete (seit 0.11). Aeltere Staende mit helped=true gelten als vollstaendig verbraucht */ misha: FriendSave;
   tally: { stuns: number; escapes: number; talks: number };
 }
 export interface SaveData {
@@ -63,6 +64,17 @@ const lvls = (v: unknown): number[] =>
 const tally = (v: unknown): Checkpoint['tally'] => {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
   return { stuns: num(o.stuns, 0, 1e4, 0), escapes: num(o.escapes, 0, 1e4, 0), talks: num(o.talks, 0, 1e4, 0) };
+};
+const misha = (c: Record<string, unknown>): FriendSave => {
+  const o = c.misha && typeof c.misha === 'object' ? (c.misha as Record<string, unknown>) : null,
+    old = c.helped === true,
+    ph = o?.phase as Phase;
+  return {
+    phase: ['start', 'moving', 'meet', 'join', 'follow'].includes(ph) ? ph : 'start',
+    first: o ? o.first === true : old,
+    second: o ? o.second === true : old,
+    met: o ? o.met === true : old,
+  };
 };
 /** Validiert und migriert beliebige gespeicherte Daten (v1: unlockedLevelIds "l01".., v2: ohne checkpoint). */
 export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 'new' | 'corrupt' | 'migrated' } {
@@ -123,7 +135,7 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
           difficulty: c.difficulty === 'easy' ? 'easy' : 'normal',
           seed: typeof c.seed === 'number' && isFinite(c.seed) ? Math.floor(c.seed) : null,
           energy: num(c.energy, 0, 100, 100),
-          helped: c.helped === true,
+          misha: misha(c),
           tally: tally(c.tally),
         };
     }
@@ -196,11 +208,11 @@ export class SaveStore {
     this.data.playTime += time;
     this.write();
   }
-  /** Mischas Hilfe sofort festhalten: auch wer danach neu laedt, bekommt sie in diesem Versuch nicht zweimal. */
-  helped(level: number, energy: number): void {
+  /** Mischas Hilfe sofort festhalten: auch wer danach neu laedt, bekommt denselben Vorrat in diesem Versuch nicht zweimal. */
+  helped(level: number, energy: number, m: FriendSave): void {
     const c = this.data.checkpoint;
     if (!c || c.level !== level) return;
-    c.helped = true;
+    c.misha = { ...c.misha, first: m.first, second: m.second, met: true };
     c.energy = Math.max(c.energy, energy);
     this.write();
   }

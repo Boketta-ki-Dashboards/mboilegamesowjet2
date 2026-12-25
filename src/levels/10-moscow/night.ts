@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'The telephone in the lobby calls him away. And the guard schedule hangs in the office.',
     ru: 'Телефон в вестибюле его уведёт. А в кабинете висит график обхода.',
   },
+  start: { x: -62.5, z: 49.5, yaw: -0.23 },
   friend: { x: -10, z: -68.4, yaw: 3.0 },
   tip: {
     de: 'Durch den Hof ist es kurz, aber da wandert das Licht. Die Registratur ist der Umweg.',

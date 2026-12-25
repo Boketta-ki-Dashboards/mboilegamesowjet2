@@ -322,6 +322,7 @@ export class AudioDirector {
   }
   /** Schritte der Menschen in der Naehe: je ein Klang je Bodenkontakt, nie im Stand. */
   private feet = new Map<number, number>();
+  private pal = { x: 0, z: 0, w: 0, k: 0 };
   private walkers(): void {
     const P = this.s.player,
       live = new Set<number>();
@@ -355,6 +356,27 @@ export class AudioDirector {
           });
         if (c.speed > 2.4 && d < 17 && k % 4 === 0) this.cue({ key: 'cue.running', dir: this.dir(c.x, c.z) });
       }
+    }
+    // Mischas Schritte: leicht und leise, damit man ihn hinter sich hoert, ohne ihn mit der Miliz zu verwechseln
+    const F = this.s.friend,
+      m = Math.hypot(F.x - this.pal.x, F.z - this.pal.z);
+    this.pal.x = F.x;
+    this.pal.z = F.z;
+    if (m < 1) this.pal.w += m;
+    if (F.speed > 0.4 && F.dist(P) < 14 && Math.abs(F.y - P.y) < 4) {
+      const k = Math.floor(this.pal.w / (F.speed > 2.8 ? 1.3 : 0.75));
+      if (k !== this.pal.k) {
+        const [p, n] = STEP[this.L.b.col.ground(F.x, F.z, F.y).surface];
+        this.A.play(p + (k % n), {
+          ...this.src(F.x, F.y + 0.1, F.z),
+          gain: F.speed > 2.8 ? 0.38 : 0.24,
+          rate: 1.12,
+          ref: 1.8,
+          id: 'palstep',
+          limit: 2,
+        });
+      }
+      this.pal.k = k;
     }
     for (const id of this.feet.keys()) if (!live.has(id)) this.feet.delete(id);
   }

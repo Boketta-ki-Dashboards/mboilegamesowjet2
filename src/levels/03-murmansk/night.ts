@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'While the horn sounds he can barely hear your steps. The harbour light flashes just before.',
     ru: 'Пока гудит гудок, твоих шагов почти не слышно. Перед ним мигает портовый огонь.',
   },
+  start: { x: -4.5, z: 35, yaw: -0.74 },
   friend: { x: 66.6, z: -45.6, yaw: 0.3 },
   tip: {
     de: 'Warte auf das Licht, dann lauf beim Horn über die Kaikante. Hinter den Schuppen bleibst du gedeckt.',

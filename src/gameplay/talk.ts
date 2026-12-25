@@ -3,7 +3,7 @@ import { rng, type Rng } from '../engine/math';
 
 /** Hoechstens eine Ansprache gleichzeitig; der Spieler behaelt dabei Blick und Bewegung. */
 export interface Talk {
-  who: 'commuter' | 'woman' | 'friend';
+  who: 'commuter' | 'woman' | 'friend' | 'civ';
   /** Bewohner-Nummer, bei Mischa -1 */ id: number;
   line: string;
   /** Folgezeile nach dieser vielen Sekunden (Begruessung, dann Angebot) */ then?: { line: string; at: number };

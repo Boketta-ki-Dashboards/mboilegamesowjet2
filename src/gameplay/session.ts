@@ -13,7 +13,7 @@ import { Civilians, type Civilian } from './civilians';
 import { compose, type NightDef, type Variant } from './night';
 import { makeRule, type CityRule, type RuleEvent, type RuleSign } from './rules';
 import { ANSWER_TIME, TalkClock, type Talk } from './talk';
-import { Friend, gain } from './friend';
+import { Friend, gain, type FriendSave } from './friend';
 import type { HintSrc } from '../enemies/militia';
 import { HorrorDirector, type HorrorEvent } from './horror';
 import { HIT_TIME, Phantom } from '../enemies/phantom';
@@ -44,6 +44,7 @@ export const NO_INPUT: InputFrame = {
 };
 /** Inszenierung des toedlichen Zugriffs. Genau eine je Tod. */
 export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
+export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
   kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend';
@@ -70,7 +71,7 @@ export interface SessionEvents {
   /** Neuer Sichtkontakt mit der Miliz: first = zum ersten Mal, turn = beim Umdrehen, close = sehr nah, again = wieder entdeckt. */
   look: { k: number; kind: 'first' | 'turn' | 'close' | 'again' };
   locker: { id: number; phase: 'enter' | 'in' | 'exit' };
-  door: { id: number; open: boolean; by: 'player' | 'enemy' };
+  door: { id: number; open: boolean; by: Opener };
   doorLocked: object;
   battery: { id: number };
   fx: { fx: Fx; x: number; y: number; z: number };
@@ -82,7 +83,7 @@ export interface SessionEvents {
   /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
-  /** Mischas Batterie angenommen */ helped: { gain: number };
+  /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
   /** Ein Zeuge hat den Beamten verstaendigt */ witness: { x: number; y: number; z: number };
   /** Hinweis auf die beiden Fluchtwege (ab 6/9) */ routes: object;
   /** Knapp entkommen */ escape: { n: number };
@@ -100,7 +101,7 @@ export interface SessionOpts {
   batteries?: Iterable<number>;
   /** Stand eines geladenen Versuchs; fehlende Werte gelten als unbenutzt */
   energy?: number;
-  helped?: boolean;
+  misha?: Partial<FriendSave>;
   tally?: Partial<Tally>;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
@@ -196,9 +197,13 @@ export class GameSession {
     this.night = def.night;
     this.variant = def.night.variants[Math.floor(rng(seed ^ 0x1f35)() * def.night.variants.length)];
     this.script = compose(def.night, rng(seed ^ 0x52a7));
-    this.friend = new Friend(level, def.night.friend);
-    this.friend.used = !!o.helped;
-    this.friend.met = !!o.helped;
+    this.friend = new Friend(level, def.night.start, def.night.friend, {
+      closed: (n) => !this.exitOpen && level.sealed[n] === 1,
+      doorOpen: (i) => this.doorOn[i],
+      doorLocked: (i) => b.doors[i].locked === 'exit' && !this.exitOpen,
+      openDoor: (i) => this.setDoor(i, true, 'friend'),
+    });
+    this.friend.restore(o.misha, this.collected.size);
     this.friend.say = (id) => this.speak(id, 'friend', this.friend);
     this.clock = new TalkClock(seed);
     this.clock.left = Math.max(0, 2 - this.tally.talks);
@@ -287,7 +292,8 @@ export class GameSession {
         ...b.posters.map((q) => ({ x: q.x, z: q.z, r: 2.6 })),
         ...b.lockers.map((q) => ({ x: q.x, z: q.z, r: 1.6 })),
         { x: b.exit.x, z: b.exit.z, r: 8 },
-        { x: this.friend.x, z: this.friend.z, r: 6 },
+        { x: this.friend.start.x, z: this.friend.start.z, r: 6 },
+        { x: this.friend.meetAt.x, z: this.friend.meetAt.z, r: 6 },
       ],
       closed: (n) => !this.exitOpen && level.sealed[n] === 1,
       militia: () => (this.enemy.visible ? this.enemy : null),
@@ -512,8 +518,10 @@ export class GameSession {
       });
     }
     const F = this.friend;
-    if (!this.talk && Math.abs(p.y - F.y) < 1.5)
-      put(this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8), {
+    // Unterwegs nur, wenn er noch etwas hat; Plakat, Tuer und Schrank gehen immer vor
+    if (!this.talk && Math.abs(p.y - F.y) < 1.5 && (F.offer || !F.following)) {
+      const q = this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8);
+      put(q < 0 ? q : q + 0.7, {
         kind: 'friend',
         id: 0,
         key: 'prompt.friend',
@@ -522,6 +530,7 @@ export class GameSession {
         y: F.y + 1.45,
         z: F.z,
       });
+    }
     for (const q of b.devices) {
       if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
       const ok = this.rule.ready(q);
@@ -599,6 +608,7 @@ export class GameSession {
     this.stage = this.collected.size;
     this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage });
     this.enemy.setStage(this.stage, STAGES[this.stage]);
+    this.friend.setCount(this.stage, this.friend.dist(this.player) < 14);
     if (!this.fired.has(this.stage)) {
       this.fired.add(this.stage);
       for (const fx of this.script[this.stage - 1]) this.queue.push({ t: this.time + fx.at, fx });
@@ -698,7 +708,22 @@ export class GameSession {
     const p = this.player,
       F = this.friend,
       T = this.talk;
-    F.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye }, this.enemy);
+    F.update(
+      dt,
+      {
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        eye: p.eye,
+        yaw: p.yaw,
+        vx: p.vx,
+        vz: p.vz,
+        hidden: this.hidden >= 0,
+        seen: (x, y, z) => this.inView(x, y, z),
+      },
+      this.enemy,
+      T?.who === 'friend' ? 'talk' : 'none',
+    );
     if (T) {
       T.t += dt;
       if (T.then && T.t >= T.then.at) {
@@ -771,6 +796,16 @@ export class GameSession {
     this.runT = this.runR = 0;
     if (!this.runner) this.clock.retry();
   }
+  /** Liegt ein Punkt wirklich im Bild (Bildausschnitt und freie Sicht)? */
+  inView(x: number, y: number, z: number): boolean {
+    const p = this.player,
+      dx = x - p.x,
+      dz = z - p.z,
+      d = Math.hypot(dx, dz);
+    if (d < 0.5) return true;
+    if (Math.abs(angDiff(p.yaw, Math.atan2(-dx, -dz))) > this.fov.w + 0.25 / d) return false;
+    return Math.abs(Math.atan2(y - p.eye, d) - p.pitch) < this.fov.h + 1 / d && this.level.b.col.los(p.x, p.eye, p.z, x, y, z);
+  }
   runner: Civilian | null = null;
   private runT = 0;
   private runR = 0;
@@ -784,11 +819,18 @@ export class GameSession {
     const T = this.talk;
     if (!T || T.t < 0.2) return;
     if (T.who === 'friend') {
-      if (i === 1 && T.a === 'help' && !this.friend.used) {
+      const F = this.friend,
+        which = F.offer;
+      if (i === 1 && T.a === 'help' && which) {
         const g = gain(this.light.energy);
         this.light.energy = Math.min(100, this.light.energy + g);
-        this.friend.used = true;
-        this.bus.emit('helped', { gain: g });
+        if (which === 1) F.first = true;
+        else F.second = true;
+        this.bus.emit('helped', { gain: g, which });
+        this.endTalk('a');
+        // Am Start verspricht er den zweiten Vorrat; am Treffpunkt gibt es nichts mehr zu versprechen
+        if (which === 1) this.speak('BEG_02', 'friend', F);
+        return;
       }
       this.endTalk(i === 1 ? 'a' : 'b');
       return;
@@ -809,32 +851,32 @@ export class GameSession {
     }
     this.bus.emit('talk', { open: null, how });
   }
-  /** Mischa ansprechen: beim ersten Mal stellt er sich vor, dann bietet er seine Hilfe an, danach nur noch einen Rat. */
+  /** Mischa ansprechen: Er bietet den Vorrat dieser Phase an. Ist keiner mehr da, gibt er seinen Rat zur Stadt. */
   private meet(): void {
     const F = this.friend,
+      which = F.offer,
       g = gain(this.light.energy);
     if (this.talk) return;
     F.wave = 1.2;
-    if (F.used) {
+    if (!which) {
       this.bus.emit('hint', { key: 'friend.tip', dur: 5 });
       return;
     }
-    const first = !F.met;
+    if (!F.met) this.bus.emit('hint', { key: 'friend.hello', dur: 5 });
     F.met = true;
-    if (first) this.bus.emit('hint', { key: 'friend.hello', dur: 5 });
-    const l = g > 0 ? 'MISCHA_01' : 'MISCHA_05',
-      hi = first ? { line: 'MISCHA_04', then: { line: l, at: 2.6 } } : { line: l };
+    // BEG_04 spricht von der zweiten Batterie: nur wahr, wenn es die erste wirklich gab
+    const line = g <= 0 ? 'MISCHA_05' : which === 2 && F.first ? 'BEG_04' : 'MISCHA_01';
     this.openTalk(
       g > 0
-        ? { who: 'friend', id: -1, ...hi, a: 'help', b: 'later', gain: g, dur: 1e9 }
-        : { who: 'friend', id: -1, ...hi, a: null, b: 'later', dur: first ? 7 : 5 },
+        ? { who: 'friend', id: -1, line, a: 'help', b: 'later', gain: g, dur: F.following ? 6 : 1e9 }
+        : { who: 'friend', id: -1, line, a: null, b: 'later', dur: 5 },
     );
   }
   /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */
   get sign(): RuleSign | null {
     return this.state === 'playing' && this.hidden < 0 ? this.rule.sign() : null;
   }
-  setDoor(id: number, open: boolean, by: 'player' | 'enemy'): void {
+  setDoor(id: number, open: boolean, by: Opener): void {
     const q = this.level.b.doors[id];
     if (this.doorOn[id] === open || (q.locked === 'exit' && !this.exitOpen)) return;
     if (!open) {
@@ -1272,14 +1314,14 @@ export class GameSession {
     } else this.sayT = 3;
   }
   /** Fuer Kontrollpunkte (leichter Modus). Nie waehrend einer Capture-Sequenz aufrufen. */
-  snapshot(): { collected: string[]; batteries: number[]; seed: number; energy: number; helped: boolean; tally: Tally } | null {
+  snapshot(): { collected: string[]; batteries: number[]; seed: number; energy: number; misha: FriendSave; tally: Tally } | null {
     return this.state === 'playing'
       ? {
           collected: [...this.collected],
           batteries: [...this.batteriesTaken],
           seed: this.seed,
           energy: Math.round(this.light.energy * 10) / 10,
-          helped: this.friend.used,
+          misha: this.friend.save(),
           tally: { ...this.tally },
         }
       : null;

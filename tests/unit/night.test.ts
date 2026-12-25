@@ -716,14 +716,14 @@ describe('Mischa', () => {
     press(s, 'interact');
     run(s, 0.4);
   };
-  it('gibt bis zu 50 Punkte und zeigt den wirklichen Zugewinn vorher', () => {
-    expect([gain(18), gain(80), gain(100), gain(49.6)]).toEqual([50, 20, 0, 50]);
+  it('gibt am Start bis zu 25 Punkte und zeigt den wirklichen Zugewinn vorher', () => {
+    expect([gain(18), gain(80), gain(100), gain(49.6)]).toEqual([25, 20, 0, 25]);
     const s = near(18);
     ask(s);
-    expect(s.talk).toMatchObject({ who: 'friend', a: 'help', gain: 50 });
+    expect(s.talk).toMatchObject({ who: 'friend', a: 'help', gain: 25 });
     s.tick(DT, { ...NO_INPUT, answer: 1 });
-    expect(Math.round(s.light.energy)).toBe(68);
-    expect(s.friend.used).toBe(true);
+    expect(Math.round(s.light.energy)).toBe(43);
+    expect([s.friend.first, s.friend.second]).toEqual([true, false]);
     const t = near(80);
     ask(t);
     expect(t.talk).toMatchObject({ gain: 20 });
@@ -733,20 +733,17 @@ describe('Mischa', () => {
   it('bei 100 bleibt die Hilfe erhalten, bei „Später“ auch', () => {
     const s = near(100);
     ask(s);
-    // Erst stellt er sich vor, dann erklaert er, dass er die Batterie aufhebt
-    expect(s.talk).toMatchObject({ line: 'MISCHA_04', a: null });
-    run(s, 2.6);
     expect(s.talk).toMatchObject({ line: 'MISCHA_05', a: null });
     s.tick(DT, { ...NO_INPUT, answer: 1 });
     run(s, 6);
-    expect([s.friend.used, s.light.energy]).toEqual([false, 100]);
+    expect([s.friend.first, s.light.energy]).toEqual([false, 100]);
     s.light.energy = 30;
     ask(s);
     s.tick(DT, { ...NO_INPUT, answer: 2 });
-    expect([s.friend.used, Math.round(s.light.energy)]).toEqual([false, 30]);
+    expect([s.friend.first, Math.round(s.light.energy)]).toEqual([false, 30]);
     ask(s);
     s.tick(DT, { ...NO_INPUT, answer: 1 });
-    expect([s.friend.used, Math.round(s.light.energy)]).toEqual([true, 80]);
+    expect([s.friend.first, Math.round(s.light.energy)]).toEqual([true, 55]);
   });
   it('keine doppelte Belohnung: beim zweiten Mal nur ein Rat', () => {
     const s = near(10),
@@ -772,13 +769,13 @@ describe('Mischa', () => {
     ask(s);
     s.tick(DT, { ...NO_INPUT, answer: 1 });
     const q = s.snapshot()!;
-    expect(q).toMatchObject({ helped: true, seed: 99 });
+    expect(q).toMatchObject({ misha: { phase: 'start', first: true, second: false, met: true }, seed: 99 });
     const raw = JSON.stringify({ ...freshSave(), checkpoint: { level: 1, ...q, time: 12, difficulty: 'easy' } }),
       cp = parseSave(raw).data.checkpoint!;
-    expect(cp).toMatchObject({ helped: true, seed: 99 });
+    expect(cp).toMatchObject({ misha: { phase: 'start', first: true, second: false, met: true }, seed: 99 });
     const L = new GameSession(buildArena(), { ...cp, seed: cp.seed! });
-    expect([L.friend.used, L.variant.id, Math.round(L.light.energy)]).toEqual([true, s.variant.id, 90]);
-    expect(arena({ seed: 100 }).friend.used).toBe(false);
+    expect([L.friend.first, L.friend.second, L.variant.id, Math.round(L.light.energy)]).toEqual([true, false, s.variant.id, 65]);
+    expect(arena({ seed: 100 }).friend.first).toBe(false);
   });
   it('alte Spielstaende ohne die neuen Felder laden mit sicheren Standardwerten', () => {
     const old = JSON.stringify({
@@ -790,9 +787,13 @@ describe('Mischa', () => {
       level: 2,
       seed: null,
       energy: 100,
-      helped: false,
+      misha: { phase: 'start', first: false, second: false, met: false },
       tally: { stuns: 0, escapes: 0, talks: 0 },
     });
+    // Bis 0.10.0 gab es einen Vorrat zu 50 Punkten: war er verbraucht, gilt das fuer beide neuen
+    const used = JSON.parse(old) as { checkpoint: Record<string, unknown> };
+    used.checkpoint.helped = true;
+    expect(parseSave(JSON.stringify(used)).data.checkpoint!.misha).toMatchObject({ first: true, second: true, met: true });
   });
   it('wer nach der Hilfe den aelteren Kontrollpunkt laedt, bekommt sie nicht zweimal', () => {
     const m = new Map<string, string>(),
@@ -805,11 +806,11 @@ describe('Mischa', () => {
       difficulty: 'easy',
       seed: 1,
       energy: 40,
-      helped: false,
+      misha: { phase: 'start', first: false, second: false, met: false },
       tally: { stuns: 0, escapes: 0, talks: 0 },
     });
-    st.helped(1, 90);
-    expect(st.data.checkpoint).toMatchObject({ helped: true, energy: 90 });
+    st.helped(1, 65, { phase: 'start', first: true, second: false, met: true });
+    expect(st.data.checkpoint).toMatchObject({ misha: { first: true, second: false }, energy: 65 });
   });
   it('steht nie im Weg und ist kein Schutz', () => {
     const s = near(50),

@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'Walk with the commuters, torch off, no running: he will overlook you. But one of them may give you away.',
     ru: 'Иди с толпой, без фонаря, не беги — и он тебя не заметит. Но кто-то может выдать.',
   },
+  start: { x: -24.5, z: -61, yaw: -1.77 },
   friend: { x: 73.6, z: 63.6, yaw: 3.6 },
   tip: {
     de: 'Wenn die Busse wechseln, geh mit. Allein nimmst du besser die Unterführung.',

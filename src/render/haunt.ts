@@ -4,7 +4,7 @@ import type { GameSession } from '../gameplay/session';
 import type { Civilian, CivKind } from '../gameplay/civilians';
 import type { HorrorEvent } from '../gameplay/horror';
 import { locomotion } from '../animations/rig';
-import { damp, lerp, smooth } from '../engine/math';
+import { damp, lerp, smooth, clamp } from '../engine/math';
 import type { Friend } from '../gameplay/friend';
 import type { Ending } from '../gameplay/night';
 import type { Assets } from './assets';
@@ -222,6 +222,7 @@ class FriendView {
   private wave = 0;
   private actK = 0;
   private lantern = new THREE.Group();
+  private v = 0;
   private glow: THREE.MeshBasicMaterial;
   private res: { dispose(): void }[] = [];
   constructor(readonly c: Character) {
@@ -249,14 +250,16 @@ class FriendView {
       r = c.rig,
       v = dt > 0 ? Math.min(3, Math.hypot(f.x - this.x, f.z - this.z) / dt) : 0;
     if (this.x === 0 && this.z === 0) this.phase = 0;
-    else this.phase += (Math.min(0.3, Math.hypot(f.x - this.x, f.z - this.z)) / 0.75) * Math.PI;
+    else this.phase += (Math.min(0.3, Math.hypot(f.x - this.x, f.z - this.z)) / (0.75 + clamp((v - 2.2) / 2.2, 0, 1) * 0.62)) * Math.PI;
     this.x = f.x;
     this.z = f.z;
     c.root.visible = true;
     c.root.position.set(f.x, f.y, f.z);
     c.root.rotation.y = f.yaw;
     const sw = Math.sin(t * 0.85) * 0.02;
-    locomotion(r, this.phase, v > 0.15 && v < 2.9 ? v : 0, { lean: 0.04, step: 0.75 });
+    this.v = damp(this.v, v > 0.15 ? Math.min(v, 5) : 0, 12, dt);
+    const u = this.v;
+    locomotion(r, this.phase, u, { lean: 0.04, step: 0.75 + clamp((u - 2.2) / 2.2, 0, 1) * 0.62, crouch: f.duck * 0.8 });
     r.rot('neck_01', 0.06, f.head * 0.4, 0);
     r.rot(
       'head',
@@ -265,7 +268,7 @@ class FriendView {
       sw,
     );
     // Haende in den Jackentaschen, Gewicht von einem Bein aufs andere
-    if (v <= 0.15) {
+    if (u <= 0.4) {
       for (const [k, e] of [
         [1, 'l'],
         [-1, 'r'],

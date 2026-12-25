@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'Where the snow whips up, the lamps go out next. Then he sees badly, but he listens.',
     ru: 'Где взвился снег, там погаснет свет. Он плохо видит, но слушает.',
   },
+  start: { x: -58, z: 52.5, yaw: 0.38 },
   friend: { x: 67.4, z: -69.8, yaw: 0.4 },
   tip: {
     de: 'Folg dem Handlauf mit den roten Marken. Den findest du auch im Dunkeln.',

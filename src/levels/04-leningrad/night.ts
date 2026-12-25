@@ -8,6 +8,7 @@ export const night: NightDef = {
     en: 'He runs for the bridge you were heading to. Turn into a courtyard and take the other one.',
     ru: 'Он бежит к мосту, к которому бежал ты. Сверни во двор и иди к другому.',
   },
+  start: { x: -23.5, z: 48, yaw: 0.79 },
   friend: { x: -69.6, z: -61.6, yaw: 0.6 },
   tip: {
     de: 'Durch die Einfahrt und den Hinterhof kommst du ungesehen zum Bahnhof.',

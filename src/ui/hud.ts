@@ -633,6 +633,20 @@ export class Hud {
       if (m.kind === 'friend') {
         // Weinroter Schal als Zeichen: M im blauen Feld
         const r = S * 0.016 * k;
+        if (m.to) {
+          g.strokeStyle = '#2b3d63';
+          g.lineWidth = S * 0.0034;
+          g.setLineDash([S * 0.007, S * 0.008]);
+          g.lineDashOffset = -this.pulse * S * 0.012;
+          g.beginPath();
+          g.moveTo(m.x, m.y);
+          g.lineTo(m.to.x, m.to.y);
+          g.stroke();
+          g.setLineDash([]);
+          g.beginPath();
+          g.arc(m.to.x, m.to.y, r * 0.8, 0, 7);
+          g.stroke();
+        }
         g.fillStyle = '#2b3d63';
         g.strokeStyle = '#8a1d2c';
         g.lineWidth = r * 0.42;
@@ -751,7 +765,7 @@ export class Hud {
         },
         `Выход · ${t('map.exit')}`,
       );
-    else if (s.stage >= 6 || s.friend.met)
+    else if (s.stage >= 6 || !s.player.zone)
       it(
         (c) => {
           g.fillStyle = '#2b3d63';
@@ -762,7 +776,7 @@ export class Hud {
           g.fill();
           g.stroke();
         },
-        `Миша · ${t('map.friend')}`,
+        `Миша · ${t(s.friend.phase === 'moving' ? 'map.friendMoving' : s.friend.following ? 'map.friendWith' : 'map.friend')}`,
       );
     else if (s.player.zone)
       it(
