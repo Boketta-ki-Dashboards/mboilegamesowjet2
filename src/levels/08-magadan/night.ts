@@ -15,6 +15,64 @@ export const night: NightDef = {
     en: 'Follow the handrail with the red marks. You can find it even in the dark.',
     ru: 'Иди вдоль поручня с красными метками. Его и в темноте найдёшь.',
   },
+  motto: {
+    de: 'Lies den Wind an den Leitungen.',
+    en: 'Read the wind in the wires.',
+    ru: 'Читай ветер по проводам.',
+  },
+  demo: {
+    // Die Kabel singen, Schnee zieht quer, dann gehen hier die Lampen aus; er bleibt stehen und horcht
+    at: [-46, 50],
+    wait: 2.5,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'miner',
+        speed: 1.3,
+        path: [
+          [-34, 40],
+          [-41.5, 47.5],
+        ],
+        act: 'brace',
+        hold: 11,
+        face: [-50, 56],
+      },
+      {
+        t: 1,
+        who: 'foe',
+        speed: 1.6,
+        path: [
+          [-29, 28],
+          [-31.5, 37],
+        ],
+        act: 'look',
+        hold: 9,
+      },
+      {
+        t: 3.5,
+        who: 1,
+        kind: 'man',
+        path: [
+          [-60, 60],
+          [-58.5, 60],
+        ],
+        speed: 1,
+        fx: 'dark',
+        face: [-46, 52],
+      },
+      {
+        t: 17,
+        who: 0,
+        speed: 1.4,
+        path: [
+          [-52, 57],
+          [-64, 59],
+        ],
+      },
+    ],
+    away: [-24, 12],
+  },
   routes: [
     {
       name: { de: 'Die Straße hinauf: kurz, Laternen', en: 'Up the road: short, lamps', ru: 'По дороге: коротко, фонари' },

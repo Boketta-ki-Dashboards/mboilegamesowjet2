@@ -11,9 +11,10 @@ import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } 
 import { SIRENS, type Fx, type SirenKind } from './stages';
 import { Civilians, type Civilian } from './civilians';
 import { compose, type NightDef, type Variant } from './night';
-import { makeRule, type CityRule, type RuleEvent, type RuleSign } from './rules';
+import { Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleSign } from './rules';
 import { ANSWER_TIME, TalkClock, type Talk } from './talk';
 import { Friend, gain, type FriendSave } from './friend';
+import { DemoPlay, type DemoFx } from './demo';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent } from './horror';
@@ -85,6 +86,7 @@ export interface SessionEvents {
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
   /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
+  /** Abdruck eines Vorfuehrenden im Schnee */ track: { x: number; y: number; z: number; yaw: number; left: boolean };
   /** Ein Zeuge hat den Beamten verstaendigt */ witness: { x: number; y: number; z: number };
   /** Hinweis auf die beiden Fluchtwege (ab 6/9) */ routes: object;
   /** Knapp entkommen */ escape: { n: number };
@@ -161,6 +163,7 @@ export class GameSession {
   private readonly script: Fx[][];
   exitOpen = false;
   readonly civ: Civilians;
+  /** Vorfuehrung der Stadtregel in den ersten Sekunden; null nach dem Laden und in Tests ohne Regie */ readonly demo: DemoPlay | null;
   readonly dir: HorrorDirector;
   readonly ghost: Phantom;
   private readonly deck: QuoteDeck;
@@ -287,6 +290,20 @@ export class GameSession {
       this.variant,
       seed,
     );
+    this.demo =
+      o.quiet || this.stage > 0 || o.plan !== undefined
+        ? null
+        : new DemoPlay(
+            {
+              level,
+              enemy: this.enemy,
+              civ: this.civ,
+              fx: (k, x, y, z) => this.demoFx(k, x, y, z),
+              print: (x, y, z, yaw, left) => this.bus.emit('track', { x, y, z, yaw, left }),
+              signal: () => (this.rule instanceof Horn ? this.rule.phase() : ''),
+            },
+            def.night.demo,
+          );
     this.dir = new HorrorDirector(level, seed);
     this.deck = new QuoteDeck(rng(seed ^ 0x3b9));
     const street = b.lamps.map((l) => (l.kind === 'street' && l.group === '' ? l : { x: 1e9, z: 1e9 }));
@@ -399,6 +416,7 @@ export class GameSession {
     }
     // --- Gegner
     this.rule.update(dt);
+    this.demo?.update(dt, this.time, p);
     this.canSee = this.enemyVisible();
     if (this.daze > 0 || this.ghosting) this.enemy.grace = Math.max(this.enemy.grace, 1);
     this.enemy.update(dt, this.view(), this.canSee);
@@ -615,6 +633,7 @@ export class GameSession {
   }
   private onCollected(id: string): void {
     this.stage = this.collected.size;
+    this.demo?.end();
     this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage });
     this.enemy.setStage(this.stage, STAGES[this.stage]);
     this.friend.setCount(this.stage, this.friend.dist(this.player) < 14);
@@ -881,6 +900,13 @@ export class GameSession {
         ? { who: 'friend', id: -1, line, a: 'help', b: 'later', gain: g, dur: F.following ? 6 : 1e9 }
         : { who: 'friend', id: -1, line, a: null, b: 'later', dur: 5 },
     );
+  }
+  private demoFx(k: DemoFx, x: number, y: number, z: number): void {
+    const R = this.rule;
+    if (k === 'steam' && R instanceof Valve) R.puff(x, z);
+    else if (k === 'dark' && R instanceof Gusts) R.burst(x, z);
+    else if (k === 'crowd') this.civ.shift([-35, -44], [16, -41], 6);
+    else if (k === 'clank' || k === 'ring' || k === 'whistle') this.bus.emit('rule', { k, x, y: y + 1.2, z });
   }
   /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */
   get sign(): RuleSign | null {

@@ -105,7 +105,7 @@ export interface DoorDef {
   zone: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
-export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan';
+export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet';
 export interface DeviceDef {
   id: number;
   kind: DeviceKind;

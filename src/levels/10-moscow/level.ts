@@ -625,6 +625,9 @@ export const level: LevelDef = {
       3,
     );
     lightMast(b, -43, -91.4, 10.4, 0);
+    // Diensttelefon am ersten Haus: es ruft den Posten aus der Durchfahrt weg
+    wallPhone(b, b.frame(-78.9, 46.5, Math.PI / 2), [-76.6, 46.4], [-70, 36]);
+    b.lamp(b.frame(-78.9, 46.5, Math.PI / 2), 0, 2.4, 0.5, [1, 0.78, 0.5], 6, 6);
     // Deckung vor der Westtuer: Aktenkisten und ein abgestellter Lieferwagen
     crates(b, b.frame(-24.6, -60.4, 0.4), 0, 0);
     crates(b, b.frame(-28.4, -57.4, 1.2), 0, 0);

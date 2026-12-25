@@ -17,6 +17,7 @@ export type RuleEvent =
   | { k: 'trail' | 'trailLost'; x: number; y: number; z: number }
   | { k: 'steam'; x: number; y: number; z: number; dur: number; r: number }
   | { k: 'signal' | 'horn' | 'hornEnd'; x: number; y: number; z: number; dur: number }
+  | { k: 'clank' | 'ring' | 'whistle'; x: number; y: number; z: number }
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
@@ -209,6 +210,15 @@ export class Valve extends CityRule {
     this.h.enemy.tell('alarm', d.at.x, d.at.y, d.at.z);
     return true;
   }
+  /** Vorfuehrung: Dampf aus der naechsten Leitung, ohne den Beamten zu verstaendigen; er kommt dort von selbst. */
+  puff(x: number, z: number): void {
+    const d = [...this.h.level.b.devices].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+    if (!d) return;
+    this.cool[d.id] = STEAM.cool * 0.7;
+    this.clouds.push({ x: d.at.x, y: d.at.y, z: d.at.z, t0: this.h.time });
+    this.h.emit({ k: 'use', x: d.x, y: d.y, z: d.z, id: d.id });
+    this.h.emit({ k: 'steam', x: d.at.x, y: d.at.y, z: d.at.z, dur: STEAM.dur, r: STEAM.r });
+  }
   update(dt: number): void {
     super.update(dt);
     this.clouds = this.clouds.filter((c) => this.h.time - c.t0 < STEAM.dur);
@@ -317,7 +327,7 @@ export class Sweep extends CityRule {
   beam(i: number): { x: number; z: number; r: number; src: [number, number, number] } {
     const B = this.n.beams![i],
       N = B.pts.length - 1,
-      u = (((this.t / B.period) % 1) + 1) % 1,
+      u = ((((B.sync ? this.h.time : this.t) / B.period) % 1) + 1) % 1,
       // Hin und zurueck, an den Enden kurz verweilend
       w = smooth(0.03, 0.47, u) - smooth(0.53, 0.97, u),
       s = clamp(w, 0, 0.9999) * N,
@@ -423,6 +433,7 @@ export class Crowd extends CityRule {
 /** 08 Magadan: Die Boe kuendigt an, welche Lampengruppe ausfaellt. Im Dunkeln sieht er schlecht, horcht aber. */
 export class Gusts extends CityRule {
   static readonly GROUPS = 3;
+  private localDone = false;
   private was = '';
   phase(): { f: 'calm' | 'sign' | 'dark'; g: number; u: number } {
     const t = this.t + GUST.period * 40,
@@ -443,6 +454,11 @@ export class Gusts extends CityRule {
   }
   update(dt: number): void {
     super.update(dt);
+    if (this.local && this.localPhase() === 2 && !this.localDone) {
+      this.localDone = true;
+      this.h.emit({ k: 'gust', x: this.local.x, y: this.h.level.b.baseH(this.local.x, this.local.z) + 5, z: this.local.z, group: -1 });
+      this.learn();
+    }
     const q = this.phase(),
       k = q.f + q.g;
     if (k === this.was) return;
@@ -457,7 +473,30 @@ export class Gusts extends CityRule {
       this.h.enemy.listen(4);
     }
   }
-  lamp(_k: number, group: string, v: number): number {
+  /** Vorfuehrung: eine einzelne Boe um einen Punkt, unabhaengig vom Takt. */
+  private local: { x: number; z: number; t0: number; set: Set<number> } | null = null;
+  burst(x: number, z: number): void {
+    const y = this.h.level.b.baseH(x, z) + 5,
+      set = new Set<number>();
+    this.h.level.b.lamps.forEach((l, k) => {
+      if (l.kind === 'street' && Math.hypot(l.x - x, l.z - z) < 26) set.add(k);
+    });
+    this.local = { x, z, t0: this.h.time, set };
+    this.h.emit({ k: 'gustSign', x, y, z, group: -1 });
+  }
+  /** 0 = nichts, 1 = kuendigt sich an, 2 = dunkel */
+  private localPhase(): 0 | 1 | 2 {
+    const u = this.local ? this.h.time - this.local.t0 : 99;
+    return u < GUST.sign * 0.8 ? 1 : u < GUST.sign * 0.8 + 7.5 ? 2 : 0;
+  }
+  lamp(k: number, group: string, v: number): number {
+    const L = this.local;
+    if (L?.set.has(k)) {
+      const f = this.localPhase(),
+        u = this.h.time - L.t0;
+      if (f === 1) return Math.sin(u * 23) + Math.sin(u * 41) > -0.3 ? v : 0.35;
+      if (f === 2) return 0;
+    }
     if (!group.startsWith('gust')) return v;
     const q = this.phase();
     if (group !== 'gust' + q.g) return v;

@@ -15,6 +15,54 @@ export const night: NightDef = {
     en: 'Count when the light turns at the top. The way past the pavilion is longer but dark.',
     ru: 'Считай, когда луч поворачивает. Мимо павильона дольше, но темно.',
   },
+  motto: {
+    de: 'Überquere den Platz hinter dem Licht.',
+    en: 'Cross the square behind the light.',
+    ru: 'Пересеки площадь вслед за лучом.',
+  },
+  demo: {
+    // Der Lichtkreis erfasst einen Passanten, der Posten dreht sich sichtbar zu ihm; im Schatten der Mauer geschieht nichts
+    at: [-48, 24],
+    wait: 2.5,
+    beats: [
+      {
+        t: 0,
+        who: 'foe',
+        speed: 1.4,
+        path: [
+          [-36, 30],
+          [-38.5, 29],
+        ],
+        act: 'look',
+        hold: 2,
+      },
+      {
+        t: 0.5,
+        who: 0,
+        kind: 'man',
+        speed: 1.35,
+        path: [
+          [-45, 9],
+          [-50, 14],
+          [-47.5, 24],
+        ],
+        act: 'brace',
+        hold: 4.5,
+        fx: 'whistle',
+      },
+      { t: 5, who: 'foe', speed: 2.3, path: [[-43.5, 27.5]], act: 'point', hold: 3, face: [-47.5, 24] },
+      {
+        t: 15,
+        who: 0,
+        speed: 1.6,
+        path: [
+          [-44, 32],
+          [-30, 34],
+        ],
+      },
+    ],
+    away: [-22, 34],
+  },
   routes: [
     {
       name: {
@@ -99,6 +147,19 @@ export const night: NightDef = {
       ],
       period: 26,
       r: 6,
+    },
+    // Kleiner Suchscheinwerfer ueber dem ersten Hof: hier lernt man die Regel, bevor es auf den grossen Platz geht
+    {
+      src: [-34.5, 8.4, 20.5],
+      pts: [
+        [-51, 12],
+        [-47.5, 24],
+        [-52, 38],
+        [-54, 52],
+      ],
+      period: 21,
+      r: 4.2,
+      sync: true,
     },
   ],
   haunts: [

@@ -15,6 +15,55 @@ export const night: NightDef = {
     en: 'Open the valve and walk through. Or take the service lane behind hall 2.',
     ru: 'Открой вентиль и иди сквозь пар. Или по проходу за вторым цехом.',
   },
+  motto: {
+    de: 'Dreh das Ventil auf und verschwinde aus dem Dampf.',
+    en: 'Open the valve and vanish from the steam.',
+    ru: 'Открой вентиль и исчезни из пара.',
+  },
+  demo: {
+    // Ein Arbeiter oeffnet eine Leitung: die Sicht reisst ab, Stiefel kommen zum Geraeusch, er selbst ist laengst weg
+    at: [-60, 49],
+    wait: 3,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'worker',
+        speed: 1.5,
+        path: [
+          [-70.5, 45],
+          [-60.2, 50.9],
+        ],
+        act: 'work',
+        hold: 1.4,
+        face: [-58.4, 50.4],
+        fx: 'steam',
+      },
+      {
+        t: 6.2,
+        who: 0,
+        speed: 2.9,
+        path: [
+          [-64, 54.6],
+          [-73, 53.5],
+          [-79, 50],
+        ],
+      },
+      {
+        t: 4.5,
+        who: 'foe',
+        speed: 2.5,
+        path: [
+          [-40, 38],
+          [-48, 41],
+          [-55.6, 47.6],
+        ],
+        act: 'look',
+        hold: 3,
+      },
+    ],
+    away: [-30, 34],
+  },
   routes: [
     {
       name: { de: 'Werkstraße: kurz, offen', en: 'Works road: short, open', ru: 'Заводская улица: коротко, открыто' },

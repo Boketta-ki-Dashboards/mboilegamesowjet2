@@ -509,6 +509,7 @@ export const level: LevelDef = {
     const tb = board(b, -12.4, -49.6, 0, 'МЕМОРИАЛ', 2.4);
     b.poster(9, tb, 0, 1.5, 0.01, 0, 'Tafel am Fuß der Freitreppe');
     lightMast(b, 0, -92, 17, 0);
+    lightMast(b, -34.5, 20.5, 7, 1.2);
     b.within(t.zone, () => {
       shelfRow(b, t.f, 3, 7.6, 0.12, -4.2, 0, 3);
     });

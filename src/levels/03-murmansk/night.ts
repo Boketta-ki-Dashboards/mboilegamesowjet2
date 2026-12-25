@@ -15,6 +15,50 @@ export const night: NightDef = {
     en: 'Wait for the light, then run along the quay during the horn. Behind the sheds you stay covered.',
     ru: 'Дождись огня и беги по причалу под гудок. За складами ты скрыт.',
   },
+  motto: {
+    de: 'Lauf, wenn das Horn ertönt.',
+    en: 'Run when the horn sounds.',
+    ru: 'Беги, когда гудит гудок.',
+  },
+  demo: {
+    // Ein Matrose laeuft mit dem Horn den Aufgang hinauf und bleibt stehen, sobald es verstummt; der Beamte unten horcht dann
+    at: [-7, 26],
+    wait: 'horn',
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'worker',
+        path: [
+          [-6.5, 5.5],
+          [-6.6, 7],
+        ],
+        speed: 1,
+      },
+      {
+        t: 0.2,
+        who: 'foe',
+        speed: 1.5,
+        path: [
+          [9, 0],
+          [-1, 1.5],
+        ],
+        act: 'look',
+        hold: 6,
+      },
+      { t: 3.3, who: 0, speed: 3.7, path: [[-6.4, 27.5]], act: 'stop', hold: 5 },
+      {
+        t: 12.5,
+        who: 0,
+        speed: 1.8,
+        path: [
+          [-6, 40],
+          [6, 42.6],
+        ],
+      },
+    ],
+    away: [-34, 0],
+  },
   routes: [
     {
       name: { de: 'Kaikante: offen', en: 'Quay edge: open', ru: 'Кромка причала: открыто' },
@@ -50,7 +94,7 @@ export const night: NightDef = {
         [40, -46],
       ],
       folk: ['quiet', 'report', 'warn'],
-      phase: 4,
+      phase: 19,
     },
     {
       id: 'b',
@@ -67,7 +111,7 @@ export const night: NightDef = {
         [-60, -46],
       ],
       folk: ['report', 'warn', 'quiet'],
-      phase: 21,
+      phase: 15,
     },
   ],
   moments: ['bell', 'sirenPass', 'steps', 'windows', 'clank', 'drone', 'radio', 'curfew'],

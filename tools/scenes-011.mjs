@@ -59,3 +59,22 @@ Object.assign(SCENES, {
     run: `${up} posters(9); window.__game.setup('bus'); s.exitOpen = true; s.friend.setCount(9, false); sim(300); look(s.friend.x, s.friend.y + 1.2, s.friend.z); up(12); hud(); return [s.friend.phase, s.friend.dist(P)];`,
   },
 });
+// Vorfuehrungen: nach n Sekunden Spielzeit, Blick auf den Vorfuehrenden oder den Beamten
+const demo = (level, sec, at, from) => ({
+  level,
+  fresh: true,
+  folk: true,
+  run: `${up} for (let k = 0; k < ${Math.round(sec * 60)}; k++) { sim(1); if (k % 3 === 0) v.update(0.05, s, { map: false, intro: 0, paused: false }); } ${from ? `P.place(${from[0]}, c.ground(${from[0]}, ${from[1]}, b.baseH(${from[0]}, ${from[1]}) + 0.8, 0.9).y, ${from[1]}, 0);` : ''} const q = ${at === 'foe' ? 'E' : `(s.civ.list.find((o) => o.role === 'actor') ?? E)`}; look(q.x, q.y + 1.0, q.z); for (let i = 0; i < 10; i++) v.update(0.05, s, { map: false, intro: 0, paused: false }); v.render(); A.hud.update(0.02, v.cam, 'kb'); window.document.querySelectorAll('.obj').forEach((o) => (o.style.display = 'none')); return [E.state, E.gesture, s.demo.log.join(' ')];`,
+});
+Object.assign(SCENES, {
+  'd01-spur': demo(1, 18, 'foe'),
+  'd02-ventil': demo(2, 9, 'foe'),
+  'd03-horn': demo(3, 16, 'civ'),
+  'd04-bruecke': demo(4, 8, 'foe'),
+  'd05-licht': demo(5, 12, 'civ'),
+  'd06-blech': demo(6, 14.5, 'civ'),
+  'd07-schicht': demo(7, 9, 'foe'),
+  'd08-boe': demo(8, 11, 'civ'),
+  'd09-etage': demo(9, 11, 'foe', [-9.5, -43.4]),
+  'd10-telefon': demo(10, 14, 'foe'),
+});

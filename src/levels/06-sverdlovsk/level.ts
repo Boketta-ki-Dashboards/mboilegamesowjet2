@@ -1,6 +1,6 @@
 import { gateBadge, planBanner } from '../../world/kit-street';
 import type { LevelDef } from '../types';
-import { timeClock, worksBell } from '../../world/kit-devices';
+import { looseSheet, timeClock, worksBell } from '../../world/kit-devices';
 import { night } from './night';
 import { at } from '../types';
 import {
@@ -582,6 +582,9 @@ export const level: LevelDef = {
     // Glocke am Eingang der Giesserei, Stempeluhr an der Verwaltung, zweite Glocke am Klub
     worksBell(b, H.R.sub(-5.4, 0, 0.02), [H.R.px(-5.4, 2), H.R.pz(-5.4, 2)], [34, 40]);
     timeClock(b, Ad.F.sub(3.2, 0, 0.03), [Ad.F.px(1, 2.4), Ad.F.pz(1, 2.4)], [62, 16]);
+    // Zwei lose Bleche: an das erste stoesst jemand zum Einstieg, das zweite kann man vor dem zweiten Plakat selbst schlagen
+    looseSheet(b, -59.6, 48.4, 0.72, [-58.4, 49.8], [-46, 52]);
+    looseSheet(b, -40.4, 14.2, -0.6, [-41, 15.4], [-34, 20]);
     worksBell(b, DK.F.sub(-6.4, 0, 0.03), [DK.F.px(-6.4, 2.4), DK.F.pz(-6.4, 2.4)], [D(-4, 14)[0], D(-4, 14)[1]]);
     b.label('ВОРОТА 1', 78, 10, 10);
     fence(

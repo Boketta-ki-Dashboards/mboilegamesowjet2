@@ -15,6 +15,52 @@ export const night: NightDef = {
     en: 'The yard is short, but the light sweeps it. The registry is the long way round.',
     ru: 'Через двор коротко, но там ходит луч. Через регистратуру — в обход.',
   },
+  motto: {
+    de: 'Finde heraus, wer heute Dienst hat.',
+    en: 'Find out who is on duty tonight.',
+    ru: 'Узнай, кто сегодня на посту.',
+  },
+  demo: {
+    // Er bewacht die Durchfahrt; das Diensttelefon klingelt, er geht hin, und jemand nutzt die Luecke
+    at: [-70, 40],
+    wait: 2.5,
+    beats: [
+      {
+        t: 0,
+        who: 'foe',
+        speed: 1.2,
+        path: [
+          [-68.8, 31.5],
+          [-69.4, 33.6],
+        ],
+        act: 'look',
+        hold: 2.4,
+      },
+      {
+        t: 3.2,
+        who: 1,
+        kind: 'clerk',
+        speed: 1.2,
+        path: [
+          [-60, 41],
+          [-61.5, 40],
+        ],
+        fx: 'ring',
+        face: [-77.4, 46.5],
+      },
+      { t: 4.4, who: 'foe', speed: 2, path: [[-76.6, 46.4]], act: 'phone', hold: 5, face: [-79, 46.5] },
+      {
+        t: 9.6,
+        who: 1,
+        speed: 2.6,
+        path: [
+          [-69.6, 32],
+          [-69.8, 20],
+        ],
+      },
+    ],
+    away: [-60, 14],
+  },
   routes: [
     {
       name: { de: 'Durch den Hof: kurz, im Licht', en: 'Across the yard: short, in the light', ru: 'Через двор: коротко, на свету' },

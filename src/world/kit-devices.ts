@@ -123,6 +123,19 @@ export function wallPhone(b: WorldBuilder, f: Frame, at: P2, fork: P2): void {
   b.sign(f, 'ДЕЖУРНЫЙ', 'plate', 0, 1.86, 0.02, 0.4, 0.12);
   b.device('phone', f, 0, 1.46, 0.16, 0, at, fork);
 }
+/** Lose Blechtafel an einem Pfahl: schlaegt man dagegen, hallt es weit. `yaw` zeigt zu dem, der davorsteht. */
+export function looseSheet(b: WorldBuilder, x: number, z: number, yaw: number, at: P2, fork: P2, use = true): void {
+  const f = b.frame(x, z, yaw, b.baseH(x, z));
+  for (const s of [-1, 1]) b.box(f, 'woodD', s * 0.62, 0.85, -0.08, 0.09, 1.7, 0.09, { tint: [0.42, 0.34, 0.26] });
+  b.box(f, 'sheet', 0.03, 0.98, 0, 1.42, 1.12, 0.018, { tint: [0.62, 0.6, 0.54] });
+  for (let i = 0; i < 6; i++) b.box(f, 'sheet', -0.6 + i * 0.25, 0.98, 0.014, 0.05, 1.1, 0.02, { tint: [0.5, 0.42, 0.34] });
+  b.box(f, 'enamel', 0, 1.12, 0.03, 0.5, 0.2, 0.012, { tint: RED });
+  b.sign(f, 'НЕ СТУЧАТЬ', 'plate', 0, 1.12, 0.04, 0.48, 0.17);
+  // Eine herausgebrochene Ecke haengt an einem Nagel
+  b.box(f, 'sheet', 0.52, 0.34, 0.06, 0.4, 0.3, 0.012, { tint: [0.55, 0.45, 0.36] });
+  b.solid(f, 0, 0, 1.45, 0.16, 0, 1.6, { see: true });
+  if (use) b.device('sheet', f, 0, 1.1, 0.05, 0, at, fork);
+}
 /** Aushang des Wachplans mit Leselampe. */
 export function guardPlan(b: WorldBuilder, f: Frame): void {
   b.box(f, 'woodD', 0, 1.6, 0.02, 1.1, 0.86, 0.04, { tint: [0.55, 0.4, 0.3] });

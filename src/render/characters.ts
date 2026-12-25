@@ -307,6 +307,36 @@ export class MilitiaView {
       this.knife.visible = false;
       k = 13;
     }
+    if (m.gesture && m.speed < 0.6) {
+      const G = m.gesture;
+      if (G === 'kneel') {
+        // Er geht in die Hocke und legt die Hand an den Abdruck
+        locomotion(r, 0.4, 0, { arms: false, crouch: 1.05 });
+        r.rot('spine_01', 0.5, 0.1);
+        r.rot('neck_01', 0.2, 0);
+        r.rot('head', 0.3, Math.sin(t * 1.1) * 0.25, 0);
+        r.aim('upperarm_r', -0.1, -0.72, 0.7);
+        r.aim('lowerarm_r', 0.05, -0.92, 0.4);
+        r.aim('hand_r', 0, -0.7, 0.7);
+        r.fingers('r', 0.15);
+        r.aim('upperarm_l', 0.3, -0.6, 0.7);
+        r.aim('lowerarm_l', -0.3, -0.2, 0.9);
+        k = 7;
+      } else if (G === 'point') {
+        r.aim('upperarm_r', -0.12, 0.02, 1);
+        r.aim('lowerarm_r', 0.03, 0.05, 1);
+        r.aim('hand_r', 0, 0, 1);
+        r.fingers('r', 0.35);
+        k = 9;
+      } else if (G === 'phone') {
+        r.aim('upperarm_r', -0.4, -0.4, 0.5);
+        r.aim('lowerarm_r', 0.3, 0.9, 0.12);
+        r.aim('hand_r', 0.5, 0.6, 0);
+        r.fingers('r', 1.1);
+        r.rot('head', 0.1, 0.1, -0.2);
+        k = 9;
+      }
+    }
     if (S === 'WITHDRAW') {
       // Arm vor den Augen, gebeugt hinaus; draussen stuetzt er sich auf die Knie und atmet durch
       const rest = m.resting ? 1 : 0,

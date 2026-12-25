@@ -2,6 +2,7 @@ import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { Militia } from '../enemies/militia';
 import type { Haunt, Pt2, Trait } from './night';
+import type { DemoAct } from './demo';
 
 /**
  * Zivile Bewohner. Keine Gegner und nie ein Hindernis: sie weichen aus, blockieren keine Tueren und verschwinden nur ungesehen.
@@ -10,7 +11,7 @@ import type { Haunt, Pt2, Trait } from './night';
 export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk';
 export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait';
 /** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
-export type CivRole = 'resident' | 'crowd' | 'commuter';
+export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor';
 /** Laufende Handlung mit Anfang und Ende: hinsehen, zeigen, abwenden, warnen, fragen. */
 export type CivAct = 'none' | 'notice' | 'point' | 'away' | 'warn' | 'ask' | 'bye';
 export interface Civilian {
@@ -42,6 +43,7 @@ export interface Civilian {
   /** Koerperneigung in Kurven, folgt der Drehung verzoegert */ lean: number;
   delay: number;
   haunt?: Haunt | null;
+  /** Handlung einer Vorfuehrung oder Geste im Gespraech */ gesture?: DemoAct | 'nod' | 'shrug' | 'shake';
 }
 export interface Sighting {
   x: number;
@@ -209,6 +211,13 @@ export class Civilians {
     }
     return ok >= 3;
   }
+  /** Jemand fuer eine Vorfuehrung; bewegt wird er von demo.ts. */
+  actor(kind: CivKind, at: P3): Civilian {
+    const k = this.L.nav.nearest(at.x, at.y, at.z, 2),
+      c = this.spawn(k);
+    Object.assign(c, { kind, role: 'actor', trait: 'quiet', walked: 0, bag: false, x: at.x, y: at.y, z: at.z });
+    return c;
+  }
   /** Ein eiliger Passant taucht ausser Sicht auf und laeuft auf den Spieler zu. */
   hurry(p: P3 & { yaw: number; eye: number }, E: Militia): Civilian | null {
     const N = this.L.nav,
@@ -259,7 +268,7 @@ export class Civilians {
   witness(p: P3 & { eye: number; vx: number; vz: number }, blind: (c: Civilian) => boolean = () => false): Civilian | null {
     const col = this.L.b.col,
       W = this.list
-        .filter((c) => !c.flee && !c.leaving && c.act === 'none' && c.role !== 'commuter')
+        .filter((c) => !c.flee && !c.leaving && c.act === 'none' && c.role !== 'commuter' && c.role !== 'actor')
         .map((c) => ({ c, d: Math.hypot(c.x - p.x, c.z - p.z) }))
         .filter(
           ({ c, d }) =>
@@ -344,6 +353,7 @@ export class Civilians {
     }
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {
+      if (c.role === 'actor') continue;
       const dp = Math.hypot(c.x - p.x, c.z - p.z),
         de = E.visible ? E.dist(c) : 99;
       if (hunt && de < 20 && !c.flee) {

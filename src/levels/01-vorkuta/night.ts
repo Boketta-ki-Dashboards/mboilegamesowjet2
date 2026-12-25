@@ -8,12 +8,52 @@ export const night: NightDef = {
     en: 'Running through fresh snow leaves deep tracks. Slow steps soon blow away. On asphalt he finds none.',
     ru: 'Бежишь по свежему снегу — остаются глубокие следы. Медленные шаги скоро заметёт. На асфальте следов нет.',
   },
-  start: { x: -30.5, z: 49.0, yaw: -2.19 },
+  start: { x: -37.6, z: 50.6, yaw: 2.42 },
   friend: { x: 67.2, z: -77.4, yaw: 0.5 },
   tip: {
     de: 'Zwischen den Bussen sieht er dich nicht. Über den Vorplatz bist du schneller.',
     en: 'He can’t see you between the buses. The forecourt is faster.',
     ru: 'Между автобусами он тебя не увидит. Через площадь быстрее.',
+  },
+  motto: {
+    de: 'Lass deine Spur auf dem Asphalt enden.',
+    en: 'Let your tracks end on the asphalt.',
+    ru: 'Пусть твой след оборвётся на асфальте.',
+  },
+  demo: {
+    // Eine Frau kreuzt den Neuschnee, auf der geraeumten Strasse endet ihre Spur; er folgt ihr und kniet am letzten Abdruck
+    at: [-24, 50],
+    wait: 3,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'woman',
+        speed: 1.75,
+        path: [
+          [-12, 42],
+          [-19.5, 46.5],
+          [-27.5, 52.6],
+          [-36, 54],
+          [-52, 53],
+        ],
+      },
+      {
+        t: 5.5,
+        who: 'foe',
+        speed: 2.1,
+        path: [
+          [-6, 41],
+          [-14, 43.4],
+          [-26.4, 51.7],
+        ],
+        act: 'kneel',
+        hold: 3,
+        face: [-29, 54],
+      },
+      { t: 6, who: 'foe', path: [], act: 'look', hold: 2.6 },
+    ],
+    away: [8, 57],
   },
   routes: [
     {

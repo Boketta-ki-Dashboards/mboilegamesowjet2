@@ -15,6 +15,45 @@ export const night: NightDef = {
     en: 'A lane behind warehouse 7 leads to the gate. The quay is faster.',
     ru: 'За складом 7 есть проход до ворот. По причалу быстрее.',
   },
+  motto: {
+    de: 'Verwechsle Nähe nicht mit derselben Etage.',
+    en: 'Don’t mistake nearness for the same level.',
+    ru: 'Рядом — ещё не значит на том же этаже.',
+  },
+  demo: {
+    // Seine Schritte sind ganz nah, aber eine Ebene tiefer; eine Frau sieht ueber die Bruestung und zeigt hinunter
+    at: [-14, -46],
+    wait: 2.5,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'woman',
+        speed: 1.3,
+        path: [
+          [-7, -49],
+          [-9.5, -44.2],
+        ],
+        act: 'point',
+        hold: 12,
+        face: [-11, -36],
+      },
+      {
+        t: 0.5,
+        who: 'foe',
+        speed: 1.6,
+        path: [
+          [-27, 10.1, -37.5],
+          [-15, 10.1, -38.6],
+          [-6, 10.1, -38.6],
+        ],
+        act: 'look',
+        hold: 3,
+      },
+      { t: 13, who: 'foe', speed: 1.7, path: [[14, 10.1, -38]], act: 'look', hold: 1 },
+    ],
+    away: [30, -20],
+  },
   routes: [
     {
       name: { de: 'Über den Kai: schnell, offen', en: 'Along the quay: fast, open', ru: 'По причалу: быстро, открыто' },

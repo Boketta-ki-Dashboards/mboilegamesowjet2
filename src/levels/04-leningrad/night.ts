@@ -15,6 +15,47 @@ export const night: NightDef = {
     en: 'Through the archway and the back court you reach the station unseen.',
     ru: 'Через арку и двор к вокзалу пройдёшь незаметно.',
   },
+  motto: {
+    de: 'Zeig ihm die falsche Brücke.',
+    en: 'Show him the wrong bridge.',
+    ru: 'Покажи ему не тот мост.',
+  },
+  demo: {
+    // Ein Mann laeuft die Strasse hinunter und biegt in die Einfahrt; der Beamte laeuft in der alten Richtung weiter
+    at: [-26, 48],
+    wait: 3,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'man',
+        speed: 3.5,
+        path: [
+          [2, 55],
+          [-20, 53.5],
+          [-28.2, 48],
+          [-28.5, 36],
+          [-26, 25],
+        ],
+        act: 'stop',
+        hold: 5,
+      },
+      {
+        t: 2.6,
+        who: 'foe',
+        speed: 3.6,
+        path: [
+          [8, 61],
+          [-16, 60],
+          [-40, 56],
+          [-58, 53],
+        ],
+        act: 'look',
+        hold: 3,
+      },
+    ],
+    away: [-80, 50],
+  },
   routes: [
     {
       name: { de: 'Über die Straße: kurz und hell', en: 'Across the street: short and bright', ru: 'Через улицу: коротко и светло' },

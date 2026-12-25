@@ -203,6 +203,7 @@ export class GameView {
           this.level.footprint(x, this.L.b.col.height(x, z), z, yaw, k % 2 === 0, 420);
         }
       }
+    s.bus.on('track', (e) => this.level.footprint(e.x, e.y, e.z, e.yaw, e.left, 90));
     s.bus.on('ghost', (e) => {
       if (e.e === 'snap') this.glitch = Math.max(this.glitch, 0.5);
       else if (e.e === 'hit') {

@@ -295,9 +295,22 @@ export class AudioDirector {
         else if (k === 'bell') A.play('works_bell', { ...q, muffle: 0, gain: 1.2, ref: 9, echo: 1.4 });
         else if (k === 'clock') A.play('clock_punch', { ...q, gain: 1.1, ref: 5 });
         else if (k === 'phone') A.play('phone', { ...q, gain: 1.2, ref: 6 });
+        else if (k === 'sheet') this.clank(e.x, e.y, e.z);
         else A.play('map_open', { gain: 0.5, dry: true });
         break;
       }
+      case 'clank':
+        this.clank(e.x, e.y, e.z);
+        this.cue({ key: 'cue.clank', dir });
+        break;
+      case 'ring':
+        for (let i = 0; i < 2; i++) this.later.push({ t: i * 2.6, f: () => A.play('phone', { ...q, gain: 1.3, ref: 7 }) });
+        this.cue({ key: 'cue.phone', dir });
+        break;
+      case 'whistle':
+        A.play('whistle', { ...q, gain: 0.9, ref: 9 });
+        this.cue({ key: 'cue.whistle', dir });
+        break;
       case 'steam':
         this.later.push({ t: 1.1, f: () => A.play('steam_burst', { ...q, gain: 1.5, ref: 5 }) });
         for (let i = 0; i < Math.floor(e.dur / 2.4) - 1; i++)
@@ -342,6 +355,12 @@ export class AudioDirector {
       default:
         break;
     }
+  }
+  /** Schlag gegen ein Blech: hart, nah und mit langem Nachklang. */
+  private clank(x: number, y: number, z: number): void {
+    const q = this.src(x, y, z);
+    this.A.play('step_metal_' + Math.floor(Math.random() * 6), { ...q, gain: 2.2, rate: 0.62, ref: 8, echo: 1.6 });
+    this.A.play('far_clank_' + Math.floor(Math.random() * 4), { ...q, muffle: 0, gain: 1.7, rate: 1.1, ref: 12, echo: 1.6 });
   }
   /** Schritte der Menschen in der Naehe: je ein Klang je Bodenkontakt, nie im Stand. */
   private feet = new Map<number, number>();

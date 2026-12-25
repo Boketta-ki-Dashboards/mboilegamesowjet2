@@ -809,6 +809,66 @@ export class HauntView {
         r.aim('lowerarm_l', -0.25, lerp(-1, 0.72, k), lerp(0.14, 0.5, k));
         r.aim('hand_l', -0.2, 0.9, 0.2);
         r.fingers('l', 0.1);
+      } else if (c.gesture === 'point') {
+        const sw2 = Math.sin(t * 1.7) * 0.06;
+        r.aim('upperarm_r', -0.12, -0.12 + sw2, 1);
+        r.aim('lowerarm_r', 0.04, -0.1 + sw2, 1);
+        r.aim('hand_r', 0, -0.1, 1);
+        r.fingers('r', 0.3);
+        r.rot('spine_01', 0.1, 0);
+      } else if (c.gesture === 'work') {
+        // Beide Haende am Rad oder am Blech
+        const w = Math.sin(t * 5.2);
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * 0.2, -0.55 + s * w * 0.18, 0.8);
+          r.aim('lowerarm_' + e, -s * 0.12, 0.12 + s * w * 0.24, 1);
+          r.aim('hand_' + e, -s * 0.2, 0.1, 1);
+          r.fingers(e, 1.1);
+        }
+        r.rot('spine_01', 0.18, w * 0.1);
+      } else if (c.gesture === 'stop') {
+        // Vornuebergebeugt, die Haende auf den Knien, ausser Atem
+        const b = Math.sin(t * 5.4) * 0.05;
+        r.rot('spine_01', 0.42 + b, 0);
+        r.rot('spine_03', 0.16, 0);
+        r.rot('head', -0.35, c.head * 0.6, 0);
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * 0.2, -0.84, 0.5);
+          r.aim('lowerarm_' + e, -s * 0.05, -0.92, 0.3);
+          r.fingers(e, 0.5);
+        }
+      } else if (c.gesture === 'brace') {
+        // Arm vor dem Gesicht gegen Wind oder Licht, die andere Hand haelt die Muetze
+        r.rot('spine_01', 0.2, 0.18);
+        r.rot('head', 0.2, 0.2, 0);
+        r.aim('upperarm_l', 0.34, 0.2, 0.9);
+        r.aim('lowerarm_l', -0.85, 0.5, 0.1);
+        r.fingers('l', 0.2);
+        r.aim('upperarm_r', -0.5, 0.35, 0.6);
+        r.aim('lowerarm_r', 0.4, 0.9, -0.1);
+        r.fingers('r', 0.9);
+      } else if (c.gesture === 'nod' || c.gesture === 'shake' || c.gesture === 'shrug') {
+        const w = Math.sin(t * 6.4);
+        if (c.gesture === 'nod') r.rot('head', 0.08 + Math.max(0, w) * 0.24, c.head * 0.6, 0);
+        else if (c.gesture === 'shake') r.rot('head', 0.06, c.head * 0.6 + w * 0.3, 0);
+        else {
+          r.rot('head', 0, c.head * 0.6, 0.16);
+          for (const [s, e] of [
+            [1, 'l'],
+            [-1, 'r'],
+          ] as const) {
+            r.aim('upperarm_' + e, s * 0.36, -0.92, 0.16);
+            r.aim('lowerarm_' + e, s * 0.62, -0.05, 0.75);
+            r.aim('hand_' + e, s * 0.8, 0.2, 0.5);
+            r.fingers(e, 0.1, 0.8);
+          }
+        }
       } else if (c.freeze > 0 || c.act === 'notice') {
         // Erstarrt: Arme eng, Kopf ruhig
       } else if (c.pose === 'smoke') {
@@ -844,7 +904,7 @@ export class HauntView {
       q.broom.position.set(-0.3, 1.0, 0.12);
       q.broom.rotation.set(-0.5, 0, 0.1);
     }
-    r.apply(dt, c.speed > 0.2 ? 14 : c.act !== 'none' ? 9 : 6);
+    r.apply(dt, c.speed > 0.2 ? 14 : c.act !== 'none' || c.gesture ? 9 : 6);
     if (q.bag.visible) {
       r.current('middle_01_l', H);
       q.bag.position.copy(H);

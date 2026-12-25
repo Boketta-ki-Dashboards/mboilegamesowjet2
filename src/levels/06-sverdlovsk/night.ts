@@ -15,6 +15,53 @@ export const night: NightDef = {
     en: 'Lure him off with the time clock. And don’t run on metal.',
     ru: 'Отвлеки его табельными часами. И не бегай по металлу.',
   },
+  motto: {
+    de: 'Schick ihn zum falschen Werkstor.',
+    en: 'Send him to the wrong works gate.',
+    ru: 'Отправь его не к тем воротам.',
+  },
+  demo: {
+    // Jemand stoesst im Vorbeigehen an ein Blech, der Beamte geht zur Quelle statt zu ihm
+    at: [-46, 50],
+    wait: 3,
+    beats: [
+      {
+        t: 0,
+        who: 0,
+        kind: 'man',
+        speed: 1.7,
+        path: [
+          [-46, 60],
+          [-58, 50.2],
+        ],
+        act: 'work',
+        hold: 0.7,
+        face: [-59.6, 48.4],
+        fx: 'clank',
+      },
+      {
+        t: 11,
+        who: 0,
+        speed: 2.7,
+        path: [
+          [-66, 60],
+          [-74, 68],
+        ],
+      },
+      {
+        t: 9,
+        who: 'foe',
+        speed: 2.5,
+        path: [
+          [-40, 56],
+          [-57.2, 51],
+        ],
+        act: 'look',
+        hold: 3.4,
+      },
+    ],
+    away: [-34, 70],
+  },
   routes: [
     {
       name: { de: 'Werkstraße an der Bahn: schnell, laut', en: 'Works road by the tram: fast, loud', ru: 'Вдоль трамвая: быстро, шумно' },

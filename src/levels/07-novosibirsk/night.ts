@@ -15,6 +15,53 @@ export const night: NightDef = {
     en: 'When the buses change, go along. On your own, better take the underpass.',
     ru: 'Когда люди пересаживаются, иди с ними. Один — лучше через переход.',
   },
+  motto: {
+    de: 'Geh im Takt der Schicht.',
+    en: 'Walk in step with the shift.',
+    ru: 'Иди в такт смене.',
+  },
+  demo: {
+    // Die Schicht geht geschlossen an ihm vorbei; dem einen, der rennt, sieht er nach
+    at: [-16, -42],
+    wait: 3,
+    beats: [
+      {
+        t: 0,
+        who: 'foe',
+        speed: 1.2,
+        path: [
+          [-10, -37.5],
+          [-11, -38.5],
+        ],
+        act: 'look',
+        hold: 4,
+      },
+      {
+        t: 0.5,
+        who: 0,
+        kind: 'clerk',
+        speed: 1.4,
+        path: [
+          [-36, -44],
+          [-35, -44],
+        ],
+        fx: 'crowd',
+      },
+      {
+        t: 9,
+        who: 1,
+        kind: 'man',
+        speed: 3.4,
+        path: [
+          [-36, -30],
+          [-20, -29],
+          [10, -24],
+        ],
+      },
+      { t: 10.5, who: 'foe', speed: 2.2, path: [[-6, -31]], act: 'point', hold: 2.6, face: [8, -24] },
+    ],
+    away: [30, -34],
+  },
   routes: [
     {
       name: { de: 'Mit den Pendlern über den Platz', en: 'With the commuters across the square', ru: 'С толпой через площадь' },

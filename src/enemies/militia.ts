@@ -4,6 +4,7 @@ import type { NavGrid, NavPoint } from '../world/navgrid';
 import type { DiffMods, StageParams } from '../gameplay/difficulty';
 import type { LockerDef, Node3 } from '../world/builder';
 import type { Plan, Portal } from './plan';
+import type { DemoAct } from '../gameplay/demo';
 
 /**
  * Zustaende der Verfolgergestalt. CAPTURE ist endgueltig; STUNNED unterbricht alles ausser CAPTURE.
@@ -30,6 +31,8 @@ export type MState =
   | 'CLOSET'
   /** im Zimmer geblendet: er muss hinaus ins Freie */
   | 'WITHDRAW'
+  /** Vorfuehrung vor dem ersten Fund: sichtbar, aber noch ohne Wahrnehmung des Spielers */
+  | 'SHOW'
   | 'CAPTURE';
 export interface PlayerView {
   x: number;
@@ -106,7 +109,8 @@ export interface MWorld {
       | 'burst'
       | 'withdraw'
       | 'outside'
-      | 'climb',
+      | 'climb'
+      | 'kneel',
     d?: { kind?: 'touch' | 'locker'; id?: number },
   ): void;
 }
@@ -153,6 +157,7 @@ export class Militia {
   private plannedAt = 0;
   /** Zone, aus der er nach dem Blenden hinausmuss */ private outOf = 0;
   private outT = 0;
+  private knelt = false;
   private slip = 1;
   private legs: Node3[] = [];
   private pause = 0;
@@ -199,6 +204,7 @@ export class Militia {
       this.state !== 'STUNNED' &&
       this.state !== 'DISTANT_OBSERVE' &&
       this.state !== 'WITHDRAW' &&
+      this.state !== 'SHOW' &&
       !this.closed
     );
   }
@@ -219,6 +225,7 @@ export class Militia {
   }
   private set(s: MState): void {
     if (this.state === 'CAPTURE') return;
+    if (s !== 'SHOW' && s !== this.state) this.gesture = '';
     this.state = s;
     this.t = 0;
   }
@@ -244,6 +251,13 @@ export class Militia {
     this.stage = n;
     this.p = p;
     // Jede Stufe wirkt sofort, auch auf eine bereits anwesende Figur
+    if (n >= 1 && this.state === 'SHOW') {
+      // Aus der Vorfuehrung wird Ernst: er ist schon da und hat aufgehorcht
+      this.script = null;
+      this.gesture = '';
+      this.set('DISTANT_OBSERVE');
+      this.unseen = 0;
+    }
     if (n >= 1 && this.state === 'DORMANT') this.dormantT = Math.min(this.dormantT, n === 1 ? 2.5 : 1.2);
     if (n === 2 && (this.state === 'DISTANT_OBSERVE' || this.state === 'RETREAT')) {
       this.set('WATCH');
@@ -318,6 +332,8 @@ export class Militia {
       return true;
     }
     this.legs = via ? [via, { x, y, z }] : [{ x, y, z }];
+    this.knelt = false;
+    this.gesture = '';
     this.lead = src;
     this.pause = src === 'alarm' || src === 'witness' ? 0.9 : src === 'prints' ? 0.35 : 0.2;
     this.set('FOLLOW');
@@ -494,6 +510,85 @@ export class Militia {
     const was = Math.floor(this.gait - 0.5);
     this.gait += m / this.pace;
     if (Math.floor(this.gait - 0.5) > was) w.emit('step');
+  }
+  // ---------------------------------------------------------------- Vorfuehrung und Gesten
+  /** Sichtbare Geste: knien, zeigen, umsehen, telefonieren. */ gesture: DemoAct | '' = '';
+  private script: {
+    legs: Node3[];
+    speed: number;
+    act?: DemoAct;
+    hold: number;
+    face?: [number, number];
+    then?: () => void;
+    leave?: boolean;
+  } | null = null;
+  /** Wartet auf die naechste Anweisung der Vorfuehrung. */
+  get idle(): boolean {
+    return !this.script;
+  }
+  appear(at: Node3, face: ArrayLike<number>): void {
+    this.x = at.x;
+    this.y = at.y;
+    this.z = at.z;
+    this.yaw = Math.atan2(face[0] - at.x, face[face.length - 1] - at.z);
+    this.speed = this.aware = this.stuck = this.doorT = 0;
+    this.path = [];
+    this.set('SHOW');
+  }
+  show(
+    legs: Node3[],
+    o: { speed: number; act?: DemoAct; hold?: number; face?: [number, number]; then?: () => void; leave?: boolean },
+  ): void {
+    if (this.state !== 'SHOW') return;
+    this.script = { ...o, legs: [...legs], hold: o.hold ?? 0 };
+    this.path = [];
+    this.gesture = '';
+    if (legs[0]) this.go(legs[0].x, legs[0].y, legs[0].z);
+  }
+  private showing(dt: number, p: PlayerView, playerSees: boolean): void {
+    const S = this.script;
+    this.headYaw = damp(this.headYaw, this.gesture === 'look' ? Math.sin(this.t * 1.5) * 0.9 : 0, 5, dt);
+    if (playerSees) this.seenByPlayer += dt;
+    if (!S) {
+      this.speed = damp(this.speed, 0, 8, dt);
+      return;
+    }
+    if (S.legs.length) {
+      this.gesture = '';
+      this.walk(S.speed, dt);
+      if (this.arrived(0.45)) {
+        S.legs.shift();
+        const n = S.legs[0];
+        if (n) this.go(n.x, n.y, n.z);
+        else if (S.leave) this.script = { ...S, act: undefined, hold: 1e9 };
+        else S.then?.();
+      }
+      // Ausser Sicht verlaesst er die Szene; spaeter tritt er an anderer Stelle wieder auf
+      if (S.leave && !playerSees && this.dist(p) > 24 && !this.w.col.los(p.x, p.y + 1.5, p.z, this.x, this.y + 1.5, this.z))
+        this.offstage();
+      return;
+    }
+    this.speed = damp(this.speed, 0, 9, dt);
+    if (S.leave) {
+      if (!playerSees) this.offstage();
+      return;
+    }
+    if (S.face) this.face(Math.atan2(S.face[0] - this.x, S.face[1] - this.z), 5, dt);
+    this.gesture = S.act ?? '';
+    S.hold -= dt;
+    if (S.hold <= 0) {
+      this.gesture = '';
+      this.script = null;
+    }
+  }
+  private offstage(): void {
+    this.script = null;
+    this.gesture = '';
+    this.path = [];
+    this.speed = 0;
+    this.seenByPlayer = 0;
+    this.set('DORMANT');
+    this.dormantT = 1;
   }
   /** Platzierung ausserhalb des Blickfelds, mit Mindestabstand, nie am Ausgang. */
   private place(p: PlayerView, min: number, max: number, wantLos: boolean, lit = false): boolean {
@@ -828,6 +923,10 @@ export class Militia {
     this.ear = Math.max(0, this.ear - dt);
     if (this.hint) this.hint.age += dt;
     if (this.state !== 'STUNNED') this.dazzle = Math.max(0, this.dazzle - dt);
+    if (this.state === 'SHOW') {
+      this.showing(dt, p, playerSees);
+      return;
+    }
     if (this.stage < 1) return;
     const sees = this.visible && this.state !== 'STUNNED' && this.state !== 'WITHDRAW' && !this.lurking && this.grace <= 0 && this.sees(p);
     if (sees) {
@@ -1043,6 +1142,16 @@ export class Militia {
             this.w.emit('doubt');
             break;
           }
+          if (this.lead === 'prints' && !this.knelt) {
+            // Am letzten Abdruck kniet er nieder und liest die Richtung
+            this.knelt = true;
+            this.gesture = 'kneel';
+            this.pause = 1.9;
+            this.legs = [{ x: this.x + Math.sin(this.yaw) * 0.2, y: this.y, z: this.z + Math.cos(this.yaw) * 0.2 }];
+            this.w.emit('kneel');
+            break;
+          }
+          this.gesture = '';
           this.w.emit('arrive');
           this.lead = null;
           if (this.stage >= 3) this.beginSearch(false);

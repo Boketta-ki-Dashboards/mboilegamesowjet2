@@ -617,6 +617,8 @@ export const level: LevelDef = {
     valve(b, 56.2, -61.4, 1.2, [62.4, -68]);
     valve(b, -50.4, 26.4, 2.6, [-45.4, 22]);
     valve(b, 44.6, -20.4, -1.2, [47.6, -26]);
+    // Die Leitung der Vorfuehrung; danach laesst sie sich genauso benutzen
+    valve(b, -58.4, 50.4, -2.0, [-54.4, 46.4]);
     void E;
     b.label('ВОРОТА 4', 68, -80, 11);
     lampRow(b, [-94, 38], [-40, 34], 3, 5, { group: '' });
