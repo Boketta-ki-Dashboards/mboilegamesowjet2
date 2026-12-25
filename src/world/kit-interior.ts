@@ -29,6 +29,7 @@ export interface PlanOpt {
   dado?: RGB;
   light?: RGB;
   int?: number;
+  /** Hoehenbereich der Mauern (mehrere Geschosse uebereinander) */ solid?: [number, number];
 }
 export const DADO = {
   green: [0.33, 0.52, 0.42] as RGB,
@@ -91,7 +92,15 @@ export function floorPlan(
         k++;
       }
       for (let a = j; a <= k; a++) for (let q = i; q <= e; q++) done.add(a * nx + q);
-      b.solid(f, (xs[i] + xs[e + 1]) / 2, (zs[j] + zs[k + 1]) / 2, xs[e + 1] - xs[i], zs[k + 1] - zs[j], -1, fp.solidH);
+      b.solid(
+        f,
+        (xs[i] + xs[e + 1]) / 2,
+        (zs[j] + zs[k + 1]) / 2,
+        xs[e + 1] - xs[i],
+        zs[k + 1] - zs[j],
+        o.solid?.[0] ?? -1,
+        o.solid?.[1] ?? fp.solidH,
+      );
     }
   b.within(zone, () => {
     const wall = (r: (typeof all)[number], x0: number, z0: number, x1: number, z1: number, y0: number, y1: number): void => {
@@ -162,7 +171,7 @@ export function floorPlan(
         y,
         def(own.floor ?? 'lino').surf ?? 'concrete',
       );
-      if (y > 0.4) b.solid(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, -1.5, y - 0.04, { see: true });
+      if (y > 0.4 && !o.solid) b.solid(f, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, -1.5, y - 0.04, { see: true });
     }
     if (o.lamps !== false)
       for (const r of rooms) {

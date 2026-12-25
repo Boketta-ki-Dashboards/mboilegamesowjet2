@@ -6,7 +6,8 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { SCENES as S100, stage } from './scenes-100.mjs';
 import { SCENES as S011 } from './scenes-011.mjs';
-const SCENES = { ...S100, ...S011 };
+import { SCENES as S012 } from './scenes-012.mjs';
+const SCENES = { ...S100, ...S011, ...S012 };
 const [out = 'docs/evidence', prefix = 'v100-', ...only] = process.argv.slice(2),
   URL_ = process.env.GAME_URL ?? 'http://localhost:4173/';
 const [width, height] = (process.env.SIZE ?? '1280x800').split('x').map(Number);
@@ -33,6 +34,7 @@ await page.addInitScript(
     warned: true,
     warnedGhost: true,
     archive: [],
+    extra: { completed: [11, 12, 13, 14, 15], stats: {}, checkpoint: null, charm: 0 },
     stats: { 2: { best: 815, runs: 1, deaths: 1 } },
     settings: { lang: 'de', quality: process.env.QUALITY ?? 'high', difficulty: 'normal', retro: process.env.RETRO !== '0' },
   }),

@@ -286,10 +286,20 @@ export class AudioDirector {
     if (Math.abs(y - P.eye) > 3.2) m += 0.12;
     return { at: { x, y, z }, muffle: m };
   }
+  private motor = '';
   /** Klaenge der Stadtregeln. Der Ort ist immer der wirkliche Ort des Geschehens. */
   private rule(e: RuleEvent): void {
     const A = this.A;
-    if (e.k === 'learn') return;
+    if (e.k === 'learn' || e.k === 'note') return;
+    if (e.k === 'paper') {
+      A.play('map_open', { gain: 0.5, dry: true });
+      return;
+    }
+    if (e.k === 'act') {
+      if (e.id) A.play(e.id, { ...this.src(e.x, e.y, e.z), gain: e.gain, ref: 5 });
+      if (e.cue) this.cue({ key: 'cue.' + e.cue, dir: this.dir(e.x, e.z) });
+      return;
+    }
     const q = this.src(e.x, e.y, e.z),
       dir = this.dir(e.x, e.z);
     switch (e.k) {
@@ -545,6 +555,16 @@ export class AudioDirector {
     this.later = this.later.filter((q) => q.t > 0);
     A.muffle(hid ? 0.42 : 0);
     this.walkers();
+    // Winde und Kran: ein laufender Motor, leiser mit der Entfernung und hinter Mauern
+    const M = s.goal?.motor;
+    if (M) {
+      this.motor = M.id;
+      const q = Math.hypot(M.x - p.x, M.y - p.eye, M.z - p.z);
+      A.loop(M.id, clamp(1.1 - q / 60, 0.05, 0.8) * (p.zone ? 0.5 : 1), 'sfx', 0.5);
+    } else if (this.motor) {
+      A.loop(this.motor, 0, 'sfx', 0.6);
+      this.motor = '';
+    }
     const wind = s.stage >= 6 ? 1.25 : 1;
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
     if (e.amb2) A.loop(e.amb2, inside ? 0.15 : 0.45);

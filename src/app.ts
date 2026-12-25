@@ -9,7 +9,7 @@ import { Bot } from './gameplay/bot';
 import { SHOT, type RideKind } from './gameplay/film';
 import { GEAR, geared, type GearId } from './gameplay/gear';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
-import { LEVELS, LEVEL_COUNT } from './levels';
+import { entry, isExtra, LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
 import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
@@ -61,7 +61,7 @@ const DOORS: Cue[] = [
       [3.8, 'ride_car', 0.85, true],
     ],
   };
-type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'pause';
+type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'extra' | 'pause';
 const STEP = 1 / 60;
 const MENU_CAM = { x: -30.5, y: 2.35, z: 40, lx: -33.5, ly: 5.4, lz: 58 };
 /** localStorage kann fehlen oder gesperrt sein (privater Modus): dann Spielstand nur im Speicher. */
@@ -313,6 +313,7 @@ export class App {
     scare: number;
     grain: number;
     calm: boolean;
+    charm: number;
     vignette: boolean;
     bloom: boolean;
     retro: boolean;
@@ -325,6 +326,7 @@ export class App {
       shake: s.shake * (s.calmCam ? 0.2 : 1),
       glitch: s.glitch * (s.calmFlash ? 0.4 : 1),
       calm: s.calmFlash,
+      charm: this.save.data.extra.charm,
       scare: s.softHorror ? Math.min(s.scare, 0.6) : s.scare,
       grain: s.grain ? s.grainAmt : 0,
       vignette: s.vignette,
@@ -495,8 +497,8 @@ export class App {
   }
   // ---------------------------------------------------------------- Kapitel
   play(n: number, checkpoint = false): void {
-    if (!Number.isInteger(n) || n < 1 || n > LEVEL_COUNT || !LEVELS[n - 1]) return;
-    if (!this.dev && !this.save.data.unlocked.includes(n)) return;
+    if (!Number.isInteger(n) || !entry(n)) return;
+    if (!this.dev && !this.save.open(n)) return;
     const go = (): void => {
       void this.start(n, checkpoint);
     };
@@ -532,7 +534,8 @@ export class App {
       this.A.reset();
       this.A.onProgress = (f) => L.set(0.1 + f * 0.75);
       await new Promise((r) => setTimeout(r, 30));
-      const def = await LEVELS[n - 1].load();
+      const def = await entry(n)!.load();
+      if (isExtra(n)) void this.audio.loadExtra();
       L.set(0.06, t('load.world'));
       await new Promise((r) => setTimeout(r, 20));
       if (!this.built || this.built.def.num !== n) this.built = buildLevel(def);
@@ -546,11 +549,17 @@ export class App {
       this.view = v;
       L.set(0.92);
       await new Promise((r) => setTimeout(r, 20));
-      const cp = checkpoint ? this.save.data.checkpoint : null;
+      const cp = checkpoint ? this.save.book(n).checkpoint : null;
       this.newSession(cp && cp.level === n ? cp : null);
       if (!this.test) await v.warm(this.r);
       void this.audio
-        .preload([def.env.ambience, 'amb_indoor', 'mus_tension', 'mus_chase', 'vo_intro' + String(n).padStart(2, '0')])
+        .preload([
+          def.env.ambience,
+          'amb_indoor',
+          'mus_tension',
+          'mus_chase',
+          ...(isExtra(n) ? [] : ['vo_intro' + String(n).padStart(2, '0')]),
+        ])
         .then(() => this.audio.preload(['sir_far', 'siren_far', 'sir_near', 'siren_near', 'sir_pass']));
       if (id !== this.loadId) return;
       L.set(1);
@@ -593,6 +602,7 @@ export class App {
               // Vor dem Start gewaehlt; ein geladener Stand behaelt die Ausruestung seines Laufs
               gear: cp ? cp.gear : this.save.data.gear,
               spent: cp?.spent,
+              mission: cp?.mission ?? null,
             },
       );
     if (cp) s.time = cp.time;
@@ -628,9 +638,22 @@ export class App {
         }
       }
     });
+    b.on('goal', (e) => {
+      const g = s.goal!;
+      if (this.state !== 'INTRO') H.objective(g.unit[lang()] + ' ' + g.count.join('/'), g.task[lang()], 7);
+      if (e.phase > 0) {
+        this.input.rumble(0.25, 90);
+        this.audio.play('stamp', { gain: 0.35, dry: true });
+      }
+      const q = this.scene || this.settings.difficulty !== 'easy' || e.phase === 0 || s.done ? null : s.snapshot();
+      if (q) {
+        this.save.checkpoint({ level: this.level, ...q, time: s.time, difficulty: 'easy' });
+        H.sound('hint.checkpoint');
+      }
+    });
     b.on('exitUnlocked', () => {
       void this.audio.preload(['ride_' + this.built!.def.night.film.kind]);
-      H.objective(t('hint.exit'), this.built!.def.exitText[lang()], 7);
+      H.objective(t(s.goal ? 'hint.extraExit' : 'hint.exit'), this.built!.def.exitText[lang()], 7);
     });
     b.on('fx', ({ fx }) => {
       if (fx.type === 'voice') this.voice('vo_' + fx.id, fx.id);
@@ -691,6 +714,8 @@ export class App {
       // Der erklaerende Satz kommt genau dann, wenn man die Regel im Raum erlebt
       if (e.k === 'learn') H.caption(d.night.learn[lang()], 6.5);
       else if (e.k === 'plan') H.caption(t('hint.plan' + e.route), 6);
+      else if (e.k === 'note') H.caption(e.text[lang()], e.dur);
+      else if (e.k === 'paper') H.paper(e.id);
     });
     b.on('gameover', () => this.gameOver());
     b.on('complete', () => this.complete());
@@ -731,12 +756,15 @@ export class App {
       first &&
       !this.settings.skipIntro &&
       !this.test &&
-      !(this.save.data.stats[this.level]?.deaths || this.save.data.stats[this.level]?.runs);
+      !(this.save.book(this.level).stats[this.level]?.deaths || this.save.book(this.level).stats[this.level]?.runs);
     this.state = intro ? 'INTRO' : 'PLAYING';
     this.introT = 0;
     const d = this.built!.def;
     this.hud!.el.classList.toggle('off', intro);
-    if (first) {
+    if (first && isExtra(this.level)) {
+      // Keine Roboterstimme: der Vorspann der Zusatznaechte ist nur zu lesen
+      setTimeout(() => (this.state === 'PLAYING' || this.state === 'INTRO') && this.hud?.caption(d.intro[lang()], 6), 700);
+    } else if (first) {
       void this.audio.clip('vo_' + d.id.replace('l', 'intro'), { gain: 0.85, dry: true });
       this.voice('', d.id.replace('l', 'intro'));
       if (!intro) this.hud!.objective(d.city[lang()], d.date, 4);
@@ -773,7 +801,7 @@ export class App {
     this.modal = null;
     this.stack = [];
     this.closeSession();
-    if (!this.scene) this.save.checkpoint(null);
+    if (!this.scene) this.save.checkpoint(null, this.level);
     this.attempt++;
     this.newSession(null);
     this.begin(!this.scene);
@@ -842,13 +870,14 @@ export class App {
     this.input.unlock();
     if (!this.scene) this.save.death(this.level, s.time);
     this.audio.stopLoops([], 0.6);
-    const cp = this.scene ? null : this.save.data.checkpoint;
+    const cp = this.scene ? null : this.save.book(this.level).checkpoint;
     this.swap(
       this.scr.over({
         level: this.level,
         posters: s.collected.size,
         time: s.time,
         kind: s.captureKind,
+        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count } : undefined,
         cp: !!cp && cp.level === this.level,
       }),
     );
@@ -858,17 +887,21 @@ export class App {
     if (this.state === 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      was = this.save.data.stats[this.level]?.best ?? 0,
-      had = this.save.data.completed.includes(this.level),
+      B = this.save.book(this.level),
+      was = B.stats[this.level]?.best ?? 0,
+      had = B.completed.includes(this.level),
       loud = geared(s.gear),
-      was2 = this.save.data.stats[this.level]?.geared ?? 0,
+      was2 = B.stats[this.level]?.geared ?? 0,
       next = this.scene ? null : this.save.complete(this.level, s.time, s.gear),
       still = this.settings.calmCam || this.settings.reducedMotion;
     this.result = {
       next,
       newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
       item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
+      charm: !this.scene && !had && isExtra(this.level) ? this.level : 0,
     };
+    // Das erste Andenken haengt sofort an der Lampe
+    if (this.result.charm && !this.save.data.extra.charm) this.save.charm(this.level);
     this.state = 'OUTRO';
     this.finishes++;
     this.outroT = 0;
@@ -883,7 +916,12 @@ export class App {
     this.cues = [...(RIDE_CUES[d.night.film.kind] ?? RIDE_CUES.bus)];
     this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], still }, () => this.skipOutro()));
   }
-  private result: { next: number | null; newBest: boolean; item: GearId | null } = { next: null, newBest: false, item: null };
+  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: number } = {
+    next: null,
+    newBest: false,
+    item: null,
+    charm: 0,
+  };
   private outroT = 0;
   /** Klaenge der Abfahrt mit ihrer Filmzeit; jeder erklingt einmal */ private cues: Cue[] = [];
   /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;
@@ -901,8 +939,8 @@ export class App {
     if (this.state !== 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      { next, newBest, item } = this.result,
-      st = this.save.data.stats[this.level],
+      { next, newBest, item, charm } = this.result,
+      st = this.save.book(this.level).stats[this.level],
       kit = geared(s.gear);
     this.guard = performance.now() + 650;
     this.cues = [];
@@ -934,6 +972,8 @@ export class App {
         next,
         outro: d.outro[lang()],
         probe: !!this.scene,
+        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count } : undefined,
+        charm,
       }),
     );
   }
@@ -993,7 +1033,8 @@ export class App {
           this.swap(null);
           this.hud!.el.classList.remove('off');
           const d = this.built!.def;
-          this.hud!.objective(d.title[lang()], d.mechanicText[lang()], 6);
+          const g = s.goal;
+          this.hud!.objective(d.title[lang()], g ? g.task[lang()] : d.mechanicText[lang()], 6);
           this.input.release();
         }
       }

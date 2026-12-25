@@ -5,6 +5,8 @@ import type { Quality } from './quality';
 import { patch, type Shared } from './material';
 import { locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
+import type { Guise } from '../gameplay/night';
+import type { Charm } from '../gameplay/charm';
 import type { CaptureVariant } from '../gameplay/session';
 import { angDiff, damp, smooth } from '../engine/math';
 
@@ -76,6 +78,11 @@ export class Character {
       o.material = mats[k] ?? mats.cloth;
     }
     return c;
+  }
+  /** Zusaetzliches Teil dieser Figur; wird mit ihr freigegeben. */
+  keep<T extends { dispose(): void }>(o: T): T {
+    this.own.push(o);
+    return o;
   }
   materials(f: (m: THREE.MeshStandardMaterial, kind: string) => void): void {
     for (const [k, m] of Object.entries(this.mats)) f(m, k);
@@ -189,11 +196,129 @@ export function makeTorch(): { g: THREE.Group; lens: THREE.MeshBasicMaterial } {
   return { g, lens };
 }
 
+/** Andenken einer Zusatznacht: haengt an einer kurzen Kette am Ring der Lampe und schwingt mit. */
+export function makeCharm(c: Charm): THREE.Group {
+  const g = new THREE.Group(),
+    m = new THREE.MeshStandardMaterial({
+      color: c.tint,
+      roughness: c.shape === 'tile' ? 0.25 : 0.4,
+      metalness: c.shape === 'tile' || c.shape === 'leaf' ? 0.15 : 0.75,
+      side: THREE.DoubleSide,
+    }),
+    st = new THREE.MeshStandardMaterial({ color: 0x8b9094, metalness: 0.85, roughness: 0.4 }),
+    add = (q: THREE.BufferGeometry, mt: THREE.Material = m): void => void g.add(new THREE.Mesh(q, mt));
+  for (let i = 0; i < 5; i++)
+    add(new THREE.TorusGeometry(0.0032, 0.0008, 5, 9).rotateY(i % 2 ? 1.57 : 0).translate(0, -0.004 - i * 0.0052, 0), st);
+  const y = -0.045;
+  if (c.shape === 'tag') {
+    const s = new THREE.Shape([
+      new THREE.Vector2(-0.011, -0.017),
+      new THREE.Vector2(0.011, -0.017),
+      new THREE.Vector2(0.011, 0.01),
+      new THREE.Vector2(0.004, 0.017),
+      new THREE.Vector2(-0.004, 0.017),
+      new THREE.Vector2(-0.011, 0.01),
+    ]);
+    add(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }).translate(0, y, -0.001));
+  } else if (c.shape === 'bell') {
+    const P = [
+      [0.001, 0.014],
+      [0.006, 0.013],
+      [0.009, 0.004],
+      [0.011, -0.008],
+      [0.015, -0.013],
+    ].map(([r, h]) => new THREE.Vector2(r, h));
+    add(new THREE.LatheGeometry(P, 16).translate(0, y, 0));
+  } else if (c.shape === 'leaf')
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.quadraticCurveTo(0.006, 0.012, 0, 0.022);
+      s.quadraticCurveTo(-0.006, 0.012, 0, 0);
+      add(new THREE.ShapeGeometry(s).rotateZ((i - 2) * 0.62 + Math.PI).translate(0, y + 0.014, i * 0.0003));
+    }
+  else if (c.shape === 'anchor') {
+    add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.03, 7).translate(0, y, 0));
+    add(new THREE.CylinderGeometry(0.0015, 0.0015, 0.016, 7).rotateZ(1.57).translate(0, y + 0.009, 0));
+    add(new THREE.TorusGeometry(0.012, 0.002, 6, 14, 2.7).rotateZ(-2.92).translate(0, y - 0.003, 0));
+  } else {
+    add(new THREE.BoxGeometry(0.024, 0.024, 0.004).translate(0, y, 0));
+    const w = new THREE.MeshStandardMaterial({ color: 0xe8e6dc, roughness: 0.3 });
+    for (const r of [0, 0.785]) add(new THREE.BoxGeometry(0.011, 0.011, 0.0052).rotateZ(r).translate(0, y, 0), w);
+  }
+  g.position.set(0, -0.011, 0.112);
+  return g;
+}
 const V1 = new THREE.Vector3(),
   V2 = new THREE.Vector3(),
   V3 = new THREE.Vector3(),
   P0 = new THREE.Vector3();
 /** Miliz: ordnet jedem KI-Zustand eine Pose zu; Phase folgt der tatsaechlich gelaufenen Strecke. */
+/** Arbeitskleidung der Zusatznaechte: Kittel, Weste, Dienstmuetze oder Kappe und ein Gegenstand in der Hand. */
+function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
+  const m = (col: number, rough = 0.8, metal = 0): THREE.MeshStandardMaterial =>
+      c.keep(new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: metal })),
+    mesh = (geo: THREE.BufferGeometry, mt: THREE.Material): THREE.Mesh => {
+      const o = new THREE.Mesh(c.keep(geo), mt);
+      o.castShadow = true;
+      return o;
+    },
+    tool = new THREE.Group(),
+    head = c.rig.bone('head'),
+    cap = new THREE.Group();
+  c.materials((q, k) => {
+    if (k === 'cloth')
+      if (g === 'porter') q.color.setRGB(6.2, 6, 5.4);
+      else if (g === 'lineman') q.color.setRGB(3.4, 1.7, 0.7);
+      else if (g === 'inspector') q.color.setRGB(0.7, 1.05, 2.1);
+      else q.color.setRGB(1.6, 2.1, 1.5);
+  });
+  // Kopfbedeckung im Raum des Kopfknochens: Lage aus der Ruhehaltung
+  head.updateWorldMatrix(true, false);
+  const inv = head.matrixWorld.clone().invert(),
+    top = new THREE.Vector3().setFromMatrixPosition(head.matrixWorld);
+  if (g === 'inspector') {
+    const navy = m(0x1a2338),
+      red = m(0x9c2a1e);
+    cap.add(
+      mesh(new THREE.CylinderGeometry(0.125, 0.102, 0.05, 20), navy),
+      mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.045, 20).translate(0, -0.045, 0), red),
+    );
+    cap.add(mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.012, 20, 1, false, -1.1, 2.2).translate(0, -0.068, 0.035), m(0x0c0c0e, 0.3)));
+  } else if (g === 'overseer') {
+    // Tjubeteika: schwarz mit weissem Muster
+    cap.add(mesh(new THREE.CylinderGeometry(0.088, 0.103, 0.075, 4, 1).rotateY(0.785), m(0x131417)));
+    for (let i = 0; i < 4; i++)
+      cap.add(mesh(new THREE.BoxGeometry(0.03, 0.04, 0.006).translate(0, 0, 0.071).rotateY(i * 1.5708), m(0xd8d4c4)));
+  } else if (g === 'lineman')
+    cap.add(
+      mesh(new THREE.SphereGeometry(0.115, 18, 8, 0, 6.3, 0, 1.5).scale(1, 0.95, 1.12), m(0xd7a52a, 0.45)),
+      mesh(new THREE.CylinderGeometry(0.13, 0.135, 0.012, 20), m(0xc49322, 0.45)),
+    );
+  if (g !== 'porter') {
+    cap.position.copy(top).add(new THREE.Vector3(0, g === 'lineman' ? 0.125 : 0.175, 0.012));
+    cap.updateMatrix();
+    cap.applyMatrix4(inv);
+    head.add(cap);
+  }
+  if (g === 'porter') {
+    const br = m(0xb59245, 0.35, 0.8);
+    tool.add(mesh(new THREE.TorusGeometry(0.045, 0.004, 6, 20), br));
+    for (let i = 0; i < 6; i++)
+      tool.add(mesh(new THREE.BoxGeometry(0.012, 0.075, 0.004).translate(0, -0.08, 0).rotateZ((i - 2.5) * 0.24), br));
+  } else if (g === 'inspector') {
+    const st = m(0x9aa0a4, 0.3, 0.85);
+    for (const s of [-1, 1])
+      tool.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 7).rotateZ(s * 0.14).translate(s * 0.014, -0.02, 0), st));
+    tool.add(mesh(new THREE.BoxGeometry(0.035, 0.05, 0.02).translate(0, 0.08, 0), st));
+  } else if (g === 'lineman')
+    tool.add(
+      mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), m(0x8a8f92, 0.4, 0.7)),
+      mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 14, 4.6).translate(0, 0.19, 0), m(0x8a8f92, 0.4, 0.7)),
+    );
+  else tool.add(mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.05, 8).translate(0, -0.3, 0), m(0x5b4024)));
+  return tool;
+}
 export class MilitiaView {
   readonly knife = makeKnife();
   private reach = 0;
@@ -203,8 +328,15 @@ export class MilitiaView {
   private v = 0;
   private bank = 0;
   private wasYaw = 0;
-  constructor(readonly c: Character) {
+  /** Was er statt des Messers traegt */ private tool: THREE.Object3D | null = null;
+  constructor(
+    readonly c: Character,
+    guise: Guise = 'militia',
+  ) {
     const h = c.rig.bone('hand_r');
+    if (guise !== 'militia') {
+      this.tool = dressUp(c, guise);
+    }
     h.add(this.knife);
     this.knife.visible = false;
     c.root.visible = false;
@@ -216,6 +348,11 @@ export class MilitiaView {
     this.knife.quaternion.setFromUnitVectors(V2.set(0, 1, 0), V1);
     this.knife.position.copy(f.applyQuaternion(inv).multiplyScalar(0.085));
     this.knife.position.addScaledVector(V1, 0.02);
+    if (this.tool) {
+      this.tool.quaternion.copy(this.knife.quaternion);
+      this.tool.position.copy(this.knife.position);
+      h.add(this.tool);
+    }
   }
   update(dt: number, m: Militia, t: number): void {
     const c = this.c,
@@ -245,7 +382,7 @@ export class MilitiaView {
     }
     r.rot('neck_01', 0.06 + (chase ? -0.12 : 0), m.headYaw * 0.45, 0);
     r.rot('head', 0.05 + (chase ? -0.1 : 0), m.headYaw * 0.55, S === 'DISTANT_OBSERVE' || S === 'WATCH' ? 0.17 + st : 0.03);
-    this.knife.visible = m.knife;
+    this.knife.visible = m.knife && !this.tool;
     c.morph('grin', chase || S === 'ALERT' ? 0.75 : 0);
     c.morph('scream', 0);
     let k = 16;
@@ -473,6 +610,36 @@ export class MilitiaView {
 /** Spielerkoerper: gleiches Modell fuer Intro und Ego-Sicht. In der Ego-Sicht ist nur der Kopf verborgen. */
 export class PlayerBody {
   readonly torch = makeTorch();
+  private charmO: THREE.Group | null = null;
+  private swing = 0;
+  /** Andenken wechseln; null = keins. */
+  charm(c: Charm | null): void {
+    this.charmO?.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    });
+    this.charmO?.removeFromParent();
+    this.charmO = c ? makeCharm(c) : null;
+    if (this.charmO) this.torch.g.add(this.charmO);
+  }
+  /** Haengt immer nach unten, egal wie die Lampe liegt, und pendelt beim Gehen. */
+  dangle(t: number, speed: number): void {
+    const o = this.charmO;
+    if (!o) return;
+    this.swing += (Math.min(1, speed / 3) - this.swing) * 0.05;
+    this.torch.g.getWorldQuaternion(o.quaternion).invert();
+    o.quaternion.multiply(
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(
+          Math.sin(t * 7) * 0.35 * this.swing,
+          t * 0.3 * 0 + Math.sin(t * 1.1) * 0.5,
+          Math.sin(t * 5.3 + 1) * 0.25 * this.swing,
+        ),
+      ),
+    );
+  }
   private sh = new THREE.Vector3();
   private tgt = new THREE.Vector3();
   private pole = new THREE.Vector3();

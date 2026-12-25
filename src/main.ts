@@ -12,6 +12,7 @@ import '@fontsource/pt-serif/latin-400.css';
 import '@fontsource/pt-serif/latin-700.css';
 import '@fontsource/pt-mono/cyrillic-400.css';
 import '@fontsource/pt-mono/latin-400.css';
+import '@fontsource/noto-sans-georgian/georgian-600.css';
 import './ui/style.css';
 import { App } from './app';
 const test = new URLSearchParams(location.search).has('test');

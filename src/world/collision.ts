@@ -12,6 +12,7 @@ export interface Box {
   y0: number;
   y1: number;
   see: boolean;
+  /** Umgekehrt: nimmt die Sicht, haelt aber niemanden auf (Vorhang, Planen) */ soft: boolean;
   on: boolean;
   tag: string;
   door: number;
@@ -62,7 +63,7 @@ export class CollisionWorld {
     yaw: number,
     y0: number,
     y1: number,
-    o: { see?: boolean; tag?: string; door?: number } = {},
+    o: { see?: boolean; tag?: string; door?: number; soft?: boolean } = {},
   ): Box {
     const b: Box = {
       x,
@@ -74,6 +75,7 @@ export class CollisionWorld {
       y0,
       y1,
       see: !!o.see,
+      soft: !!o.soft,
       on: true,
       tag: o.tag ?? '',
       door: o.door ?? -1,
@@ -136,7 +138,7 @@ export class CollisionWorld {
     for (let it = 0; it < 4; it++) {
       let moved = false;
       for (const b of this.near(this.bh, x, z) as readonly Box[]) {
-        if (!b.on || b.y1 <= y + STEP_UP * 0.6 || b.y0 >= y + h) continue;
+        if (!b.on || b.soft || b.y1 <= y + STEP_UP * 0.6 || b.y0 >= y + h) continue;
         const dx = x - b.x,
           dz = z - b.z;
         if (dx * dx + dz * dz > (b.r + r) * (b.r + r)) continue;
@@ -195,7 +197,7 @@ export class CollisionWorld {
     const B = this.bounds;
     if (x < B.x0 + r || x > B.x1 - r || z < B.z0 + r || z > B.z1 - r) return { ok: false, door };
     for (const b of this.near(this.bh, x, z) as readonly Box[]) {
-      if (b.y1 <= y + STEP_UP * 0.6 || b.y0 >= y + h) continue;
+      if (b.soft || b.y1 <= y + STEP_UP * 0.6 || b.y0 >= y + h) continue;
       const dx = x - b.x,
         dz = z - b.z,
         lx = dx * b.c - dz * b.s,

@@ -368,6 +368,22 @@ export class Militia {
     return true;
   }
   private haste = 1.5;
+  /** Auf Funkspruch ein Tor sichern: er laeuft wirklich hin, wartet dort und sieht in die gemeldete Richtung. */
+  hold(q: Node3, from: { x: number; y: number; z: number }): boolean {
+    if (!['PATROL', 'SEARCH', 'WATCH', 'FOLLOW', 'RETREAT', 'DISTANT_OBSERVE'].includes(this.state)) return false;
+    this.lx = from.x;
+    this.ly = from.y;
+    this.lz = from.z;
+    if (Math.hypot(q.x - this.x, q.z - this.z) > 2) {
+      this.go(q.x, q.y, q.z);
+      if (this.path.length < 2) return false;
+    }
+    this.set('AMBUSH');
+    this.guard = Math.atan2(from.x - q.x, from.z - q.z);
+    this.wait = 0;
+    this.haste = 2.1;
+    return true;
+  }
   stun(): void {
     if (this.state === 'CAPTURE') return;
     const k = this.w.nav.nearest(this.x, this.y, this.z, 1.5);
@@ -418,6 +434,7 @@ export class Militia {
     return 'safe';
   }
   private go(x: number, y: number, z: number): void {
+    if (this.state !== 'SHOW') this.gesture = '';
     this.goal = { x, y, z };
     this.pi = 1;
     this.repath = 0;
@@ -706,6 +723,38 @@ export class Militia {
       this.y = g.y;
       break;
     }
+  }
+  /** Zusatznaechte: er ist von Anfang an im Dienst und geht seine Runde, statt erst aus der Ferne aufzutauchen. */
+  duty(at: Node3): void {
+    if (this.state !== 'DORMANT' && this.state !== 'DISTANT_OBSERVE') return;
+    this.x = at.x;
+    this.y = this.w.col.ground(at.x, at.z, at.y + 0.3, 0.8).y;
+    this.z = at.z;
+    this.sighted = true;
+    this.dormantT = 0;
+    this.path = [];
+    this.set('PATROL');
+    this.w.emit('spawn');
+  }
+  /** Er bleibt stehen und zeigt auf einen Ort (Aufseher am Rollgitter). */
+  point(x: number, z: number, sec: number): void {
+    this.set('PATROL');
+    this.path = [];
+    this.speed = 0;
+    this.wait = sec;
+    this.yaw = Math.atan2(x - this.x, z - this.z);
+    this.gesture = 'point';
+  }
+  /** Er laesst den Spieler ziehen (gueltige Fahrkarte) und beachtet ihn `sec` Sekunden lang nicht. */
+  pardon(sec: number): void {
+    if (this.state === 'CAPTURE') return;
+    this.set('PATROL');
+    this.path = [];
+    this.hint = this.lead = null;
+    this.aware = 0;
+    this.speed = 0;
+    this.wait = 1.6;
+    this.grace = Math.max(this.grace, sec);
   }
   private capture(kind: 'touch' | 'locker'): void {
     if (this.state === 'CAPTURE') return;

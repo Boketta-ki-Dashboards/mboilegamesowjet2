@@ -3,12 +3,13 @@ import { along, doorAt, ride, RIDE, SHOT, travel, type RideKind } from '../../sr
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { levelIds } from '../../src/gameplay/progress';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { EXTRA, LEVELS } from '../../src/levels';
 import { DT } from '../helpers/run';
 
 const L: BuiltLevel[] = [];
-const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await LEVELS[i].load()));
-const cities = Array.from({ length: 10 }, (_, i) => i);
+const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await [...LEVELS, ...EXTRA][i].load()));
+const cities = Array.from({ length: 10 }, (_, i) => i),
+  every = Array.from({ length: 15 }, (_, i) => i);
 describe('Abfahrtsfilm', () => {
   it('mindestens vier verschiedene Abfahrten, jede Stadt mit eigener Zieltafel', async () => {
     const F = await Promise.all(cities.map(async (i) => (await get(i)).def.night.film));
@@ -34,7 +35,7 @@ describe('Abfahrtsfilm', () => {
     // Tuer zu, bevor es losgeht
     for (let t = 0; t < 13; t += 0.05) if (ride(f, t).d > 0.05) expect(ride(f, t).door).toBeLessThan(0.05);
   });
-  it.each(cities)('Stadt %i: der Weg ist frei, fuehrt nicht durch Haeuser und nicht uebers Wasser', async (i) => {
+  it.each(every)('Stadt %i: der Weg ist frei, fuehrt nicht durch Haeuser und nicht uebers Wasser', async (i) => {
     const B = await get(i),
       f = B.def.night.film,
       R = RIDE[f.kind as RideKind],
@@ -65,10 +66,15 @@ describe('Abfahrtsfilm', () => {
     if (f.kind === 'ferry') expect(f.y).toBeLessThan(0);
     else expect(f.y).toBeUndefined();
   });
-  it.each(cities)('Stadt %i: die Tuer ist vom Ausgang aus zu erreichen, der Film laeuft ohne Fehler durch', async (i) => {
+  it.each(every)('Stadt %i: die Tuer ist vom Ausgang aus zu erreichen, der Film laeuft ohne Fehler durch', async (i) => {
     const B = await get(i),
       f = B.def.night.film,
-      s = new GameSession(B, { seed: 2, collected: levelIds(i + 1), quiet: true }),
+      s = new GameSession(B, {
+        seed: 2,
+        collected: i < 10 ? levelIds(i + 1) : [],
+        quiet: true,
+        mission: i < 10 ? null : { step: i === 11 ? 5 : 4, v: { line: 0, seen: 3 } },
+      }),
       e = B.b.exit;
     expect(s.exitOpen).toBe(true);
     s.player.place(e.x, e.y, e.z, 0);
@@ -90,7 +96,8 @@ describe('Abfahrtsfilm', () => {
       if (s.enemy.visible) {
         foe++;
         expect(t).toBeGreaterThanOrEqual(SHOT.inside - 0.02);
-        expect(t).toBeLessThan(SHOT.out + 0.05);
+        // In Odessa stehen am Ende beide Beamte am Kai
+        if (i !== 13) expect(t).toBeLessThan(SHOT.out + 0.05);
       }
     }
     expect(said).toEqual(['BEG_08']);

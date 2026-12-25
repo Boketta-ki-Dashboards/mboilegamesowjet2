@@ -6,6 +6,8 @@ import { MapProjection, markers } from '../gameplay/mapmodel';
 import { STUN_LOCK } from '../gameplay/flashlight';
 import { posterById } from '../posters/registry';
 import { drawPoster, starPath } from '../posters/art';
+import { numberOf } from '../levels';
+import { paperCard } from './papers';
 import { vnoise } from '../engine/math';
 import { h, time } from './dom';
 import { lang, t } from '../i18n/strings';
@@ -235,6 +237,7 @@ export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
 export class Hud {
   readonly el: HTMLElement;
   private cnt: HTMLElement;
+  private cntOf!: HTMLElement;
   private pips: HTMLElement[] = [];
   private cell: HTMLElement;
   private fill: HTMLElement;
@@ -281,6 +284,7 @@ export class Hud {
   private cueT = 0;
   private objT = 0;
   private n = -1;
+  private unit = '';
   private pulse = 0;
   private touch: HTMLElement;
   private route: [number, number][] | null = null;
@@ -293,8 +297,9 @@ export class Hud {
     private set: Settings,
     private input: Input,
   ) {
-    const pip = h('div', { class: 'pips' });
-    for (let i = 0; i < 9; i++) {
+    const pip = (this.pipBox = h('div', { class: 'pips' + (s.goal ? ' goal' : '') }));
+    // Zusatzkampagne: so viele Marken wie wirkliche Teilziele
+    for (let i = 0; i < (s.goal ? s.goal.count[1] : 9); i++) {
       const e = h('i');
       this.pips.push(e);
       pip.append(e);
@@ -343,7 +348,12 @@ export class Hud {
       h(
         'div',
         { class: 'bl' },
-        h('div', { class: 'cnt' }, ic, h('span', {}, this.cnt, h('small', {}, ' / 9'))),
+        h(
+          'div',
+          { class: 'cnt' + (s.goal ? ' goal' : '') },
+          s.goal ? null : ic,
+          h('span', {}, this.cnt, (this.cntOf = h('small', {}, ' / 9'))),
+        ),
         pip,
         h('div', { class: 'bat' }, this.cell, this.pct),
       ),
@@ -421,7 +431,8 @@ export class Hud {
   private plotWays(): void {
     const N = this.L.nav,
       b = this.L.b,
-      q = b.posters.find((p) => p.n === 9)!,
+      last = this.L.def.night.from,
+      q = last ? { x: last.x, y: (last.y ?? b.baseH(last.x, last.z)) + 1.7, z: last.z, nx: 0, nz: 0 } : b.posters.find((p) => p.n === 9)!,
       e = b.exit;
     this.ways = this.L.def.night.routes.map((r) => {
       const out: [number, number][] = [];
@@ -457,6 +468,18 @@ export class Hud {
     this.cap.textContent = txt;
     this.cap.classList.add('on');
     this.capT = dur;
+  }
+  private paperEl: HTMLElement | null = null;
+  private paperT = 0;
+  /** Ein Papier gross am Rand zeigen, waehrend man weitergehen kann. Danach liegt es in den Taschen. */
+  paper(id: string, sec = 9): void {
+    const p = this.s.goal?.papers.find((q) => q.id === id);
+    this.paperEl?.remove();
+    this.paperEl = null;
+    if (!p) return;
+    this.paperEl = h('div', { class: 'peek', 'aria-live': 'polite' }, paperCard(p));
+    this.el.append(this.paperEl);
+    this.paperT = sec;
   }
   /** Technischer Hinweis oben im Bild; wird von Durchsagen nicht ueberschrieben. */
   note(text: string, sec: number): void {
@@ -509,10 +532,15 @@ export class Hud {
     const s = this.s,
       set = this.set,
       p = s.player;
-    if (this.n !== s.collected.size) {
-      const was = this.n;
-      this.n = s.collected.size;
-      this.cnt.textContent = String(this.n);
+    const [have, all] = s.goal ? s.goal.count : [s.collected.size, 9],
+      unit = s.goal ? s.goal.unit[lang()] : '';
+    if (this.n !== have || unit !== this.unit) {
+      const was = unit === this.unit ? this.n : -1;
+      this.n = have;
+      this.unit = unit;
+      if (s.goal) this.recount(all);
+      this.cnt.textContent = s.goal ? `${unit} ${have}` : String(have);
+      this.cntOf.textContent = ` / ${all}`;
       this.pips.forEach((e, i) => {
         e.classList.toggle('on', i < this.n);
         e.classList.toggle('new', was >= 0 && i === this.n - 1);
@@ -540,7 +568,7 @@ export class Hud {
     this.slit.classList.toggle('on', s.hidden >= 0 && s.lockerPhase === 'in');
     const f = s.focus,
       later = f || !set.hints ? null : s.section,
-      stun = s.light.stunReady && s.enemy.dangerous && s.stunTarget();
+      stun = s.light.stunReady && s.foes.some((E) => E.dangerous) && s.stunTarget();
     this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none';
     this.dot.classList.toggle('hot', !!f);
     if (stun) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
@@ -551,7 +579,7 @@ export class Hud {
       this.v.set(f.x, f.y, f.z).project(cam);
       const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)),
         y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
-      this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', t(f.key), f.ok, x, y);
+      this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', f.text ? f.text[lang()] : t(f.key), f.ok, x, y);
     } else if (later) {
       // Nur ein Hinweis, keine Fehlermeldung: roemische Ziffer wie auf dem Streifen
       this.v.set(later.x, later.y, later.z).project(cam);
@@ -573,11 +601,29 @@ export class Hud {
     if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
     if (this.inv) this.refreshInv();
+    if (this.paperT > 0) {
+      this.paperT -= dt;
+      if (this.paperT <= 0 || this.mapOpen || this.inv) {
+        this.paperT = 0;
+        this.paperEl?.remove();
+        this.paperEl = null;
+      }
+    }
     if (this.quoteT > 0) {
       this.quoteT -= dt;
       if (this.quoteT <= 0) this.quoteEl.classList.remove('on');
     }
     this.touch.classList.toggle('on', dev === 'touch' || set.touch === 'on');
+  }
+  private pipBox!: HTMLElement;
+  /** Neue Phase, neue Einheit: die Marken folgen der wirklichen Zahl der Teilziele. */
+  private recount(n: number): void {
+    while (this.pips.length > n) this.pips.pop()!.remove();
+    while (this.pips.length < n) {
+      const e = h('i');
+      this.pips.push(e);
+      this.pipBox.append(e);
+    }
   }
   private prompt(k: string, x: string, ok: boolean, px: number, py: number): void {
     const H = this.s.hold;
@@ -615,8 +661,9 @@ export class Hud {
         g.setLineDash([]);
       }
     }
-    // Zwei Fluchtwege, zum Vorbereiten ab dem sechsten Plakat
-    if (s.stage >= 6) {
+    // Zwei Fluchtwege, zum Vorbereiten ab dem sechsten Plakat (Zusatznaechte: ab der letzten Phase)
+    const two = s.stage >= (s.goal ? 7 : 6);
+    if (two) {
       this.routes();
       this.ways.forEach((w, i) => {
         if (w.length < 2) return;
@@ -645,7 +692,7 @@ export class Hud {
     }
     this.shown = [];
     ruleGlyph(g, this.L.def.night.rule, S * 0.5, -S * 0.043, S * 0.03);
-    if (s.stage >= 6) this.risks(g, S, k);
+    if (two) this.risks(g, S, k);
     for (const m of markers(s, this.P)) {
       if (m.kind !== 'friend') this.shown.push(m.id);
       if (m.kind === 'friend') {
@@ -772,9 +819,9 @@ export class Hud {
       },
       `Вы · ${t('map.you')}`,
     );
-    it((c) => this.poster(g, c, y, fz * 0.42, 0), `Плакат · ${t('map.poster')}`);
+    it((c) => this.poster(g, c, y, fz * 0.42, 0), s.goal ? `Цель · ${t('map.goal')}` : `Плакат · ${t('map.poster')}`);
     it((c) => starPath(g, c, y, fz * 0.5, '#b3241d'), `Ориентир · ${t('map.landmark')}`);
-    if (s.exitOpen || s.collected.size >= 9)
+    if (s.done)
       it(
         (c) => {
           g.strokeStyle = '#b3241d';
@@ -818,7 +865,7 @@ export class Hud {
   /** Kompass: ab 9/9 eine kleine Marke in Richtung des naechsten Wegpunkts auf dem gewaehlten Weg. */
   private compass(dt: number, dev: Device): void {
     const s = this.s;
-    if (!s.mods.compass || s.collected.size < 9 || s.state !== 'playing') return;
+    if (!s.mods.compass || !s.done || s.state !== 'playing') return;
     void dt;
     this.routes();
     if (!this.compassEl) {
@@ -910,10 +957,12 @@ export class Hud {
       bd = 1e9;
     const T = s.exitOpen
       ? [this.L.b.exit]
-      : s.active.map((i) => {
-          const q = s.spot(i);
-          return { x: q.x + q.nx * 0.9, y: q.y - 1.5, z: q.z + q.nz * 0.9 };
-        });
+      : s.goal
+        ? s.goal.marks.map((q) => ({ x: q.x, y: q.y - 1.2, z: q.z }))
+        : s.active.map((i) => {
+            const q = s.spot(i);
+            return { x: q.x + q.nx * 0.9, y: q.y - 1.5, z: q.z + q.nz * 0.9 };
+          });
     for (const q of T) {
       const r = N.path(p.x, p.y, p.z, q.x, q.y, q.z, 150000);
       if (!r) continue;
@@ -999,11 +1048,28 @@ export class Hud {
     put(v.lamp, `${Math.round(L.energy)} % · ${state}`);
     put(v.bat, `${t('inv.batteries')}: ${s.batteriesTaken.size} / ${this.L.b.batteries.length}`);
     put(v.gear, this.gearText());
-    put(v.cnt, `${t('inv.posters')}: ${s.collected.size} / 9`);
+    put(
+      v.cnt,
+      s.goal
+        ? `${s.goal.unit[lang()]}: ${s.goal.count.join(' / ')} · ${s.goal.task[lang()]}`
+        : `${t('inv.posters')}: ${s.collected.size} / 9`,
+    );
     put(
       v.stat,
-      `${t('inv.chapter')} ${this.L.def.num}: ${this.L.def.city[lang()]} · ${t('inv.time')} ${time(s.time)} · ${t('inv.next')}: ${s.exitOpen ? t('map.exit') : s.active.length}`,
+      `${t('inv.chapter')} ${numberOf(this.L.def.num).replace(/ \/ .*/, '')}: ${this.L.def.city[lang()]} · ${t('inv.time')} ${time(s.time)} · ${t('inv.next')}: ${s.exitOpen ? t('map.exit') : s.goal ? s.goal.marks.length : s.active.length}`,
     );
+    if (s.goal) {
+      // Papiere dieser Nacht statt der Plakate; sie bleiben bis zum Schluss lesbar
+      const key = s.goal.papers.map((q) => q.id + q.rows.join()).join(';');
+      v.none.style.display = s.goal.papers.length ? 'none' : '';
+      put(v.none, t('inv.noPapers'));
+      if (v.ids[0] !== key) {
+        v.ids[0] = key;
+        v.pp.replaceChildren(...s.goal.papers.map((q) => paperCard(q)));
+        v.pp.classList.add('papers');
+      }
+      return;
+    }
     v.none.style.display = s.collected.size ? 'none' : '';
     for (const id of s.collected) {
       if (v.ids.includes(id)) continue;

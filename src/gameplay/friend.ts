@@ -208,7 +208,20 @@ export class Friend {
     }
     return !this.path.length;
   }
+  /** In der Kabine: Ort und Blick kommen von dort, der eigene Weg ruht. */ ride: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    speed: number;
+  } | null = null;
   update(dt: number, p: FriendEye, E: Militia, pose: 'none' | 'talk' = 'none'): void {
+    if (this.ride) {
+      const r = this.ride;
+      Object.assign(this, { x: r.x, y: r.y, z: r.z, yaw: r.yaw, speed: r.speed, head: 0, duck: 0 });
+      this.passed = [{ x: r.x, y: r.y, z: r.z }];
+      return;
+    }
     const c = this.L.b.col,
       d = this.dist(p),
       level = Math.abs(p.y - this.y) < 2.2,

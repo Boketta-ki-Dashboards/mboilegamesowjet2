@@ -1,5 +1,5 @@
 import { clamp, rng, segDist, smooth, type Rng } from '../engine/math';
-import type { BuiltLevel } from '../levels/types';
+import type { BuiltLevel, L10n } from '../levels/types';
 import type { DeviceDef, Node3 } from '../world/builder';
 import type { Surface } from '../world/collision';
 import type { HintSrc, Militia } from '../enemies/militia';
@@ -23,7 +23,11 @@ export type RuleEvent =
   | { k: 'crowd'; x: number; y: number; z: number }
   | { k: 'gustSign' | 'gust'; x: number; y: number; z: number; group: number }
   | { k: 'plan'; x: number; y: number; z: number; route: number }
-  | { k: 'learn' };
+  | { k: 'learn' }
+  /** Klang, Satz oder Papier aus einer Aufgabe der Zusatzkampagne */
+  | { k: 'act'; id: string; x: number; y: number; z: number; gain: number; cue: string }
+  | { k: 'note'; text: L10n; dur: number }
+  | { k: 'paper'; id: string };
 export interface RuleHost {
   readonly level: BuiltLevel;
   readonly player: Player;
@@ -565,7 +569,7 @@ export class Archive extends Alarm {
 }
 
 export function makeRule(h: RuleHost, n: NightDef, v: Variant, seed: number): CityRule {
-  const K = {
+  const K: Partial<Record<NightDef['rule'], typeof CityRule>> = {
     prints: Prints,
     valve: Valve,
     horn: Horn,
@@ -576,7 +580,7 @@ export function makeRule(h: RuleHost, n: NightDef, v: Variant, seed: number): Ci
     crowd: Crowd,
     gusts: Gusts,
     archive: Archive,
-  }[n.rule];
-  return new K(h, n, v, seed);
+  };
+  return new (K[n.rule] ?? CityRule)(h, n, v, seed);
 }
 export type { HintSrc };

@@ -22,7 +22,7 @@ export class FilmView {
     lv: LevelView,
   ) {
     const f = (this.f = L.def.night.film);
-    this.cars.push(new Vehicle(f.kind, f.tint, f.plate, f.side, lv.shared));
+    this.cars.push(new Vehicle(f.kind, f.tint, f.plate, f.side, lv.shared, false, f.poles));
     if (f.kind === 'train') this.cars.push(new Vehicle('train', f.tint, '', f.side, lv.shared, true));
     this.cars.forEach((c) => this.root.add(c.root));
     if (f.gate) {

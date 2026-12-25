@@ -3,9 +3,14 @@ import { levelIds, sanitize } from './progress';
 import type { Difficulty } from './difficulty';
 import type { FriendSave, Phase } from './friend';
 import { cleanLoadout, geared, NONE, type Loadout } from './gear';
+import { cleanMission, type MissionSave } from './mission';
 export const SCHEMA = 3;
 export const SAVE_KEY = 'vorkuta1976.save';
 export const LEVELS_TOTAL = 10;
+/** Zusatzkampagne: Kapitel 11 bis 15 mit eigenem Fortschritt */
+export const EXTRA_FIRST = 11,
+  EXTRA_LAST = 15;
+const extra = (n: number): boolean => n >= EXTRA_FIRST && n <= EXTRA_LAST;
 export interface LevelStat {
   /** Bestzeit ohne Ausruestung (bis 0.10.0: die einzige) */ best: number;
   /** Bestzeit mit Ausruestung, getrennt gefuehrt; 0 = keine */ geared: number;
@@ -26,6 +31,14 @@ export interface Checkpoint {
   tally: { stuns: number; escapes: number; talks: number; feat: number };
   /** Ausruestung dieses Laufs und was davon schon verbraucht ist (seit 0.11) */ gear: Loadout;
   spent: { spare: boolean; vest: boolean };
+  /** Stand der Aufgabe in der Zusatzkampagne (seit 0.12) */ mission?: MissionSave;
+}
+/** Eigener Fortschritt der fuenf Zusatznaechte; der Stand der zehn Kapitel bleibt davon unberuehrt. */
+export interface ExtraSave {
+  completed: number[];
+  stats: Record<number, LevelStat>;
+  checkpoint: Checkpoint | null;
+  /** Angehaengtes Andenken: Kapitelnummer oder 0 */ charm: number;
 }
 export interface SaveData {
   schemaVersion: number;
@@ -41,6 +54,7 @@ export interface SaveData {
   /** Hinweis zum Geist schon gezeigt (seit 0.9.1) */ warnedGhost: boolean;
   /** Stelle des letzten Hinterhalts je Stadt (seit 0.11) */ ambush: Record<number, string>;
   /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
+  /** Zusatzkampagne (seit 0.12) */ extra: ExtraSave;
   settings: Settings;
 }
 export interface StorageLike {
@@ -62,6 +76,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   warnedGhost: false,
   ambush: {},
   gear: { ...NONE },
+  extra: { completed: [], stats: {}, checkpoint: null, charm: 0 },
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -90,6 +105,39 @@ const misha = (c: Record<string, unknown>): FriendSave => {
     met: o ? o.met === true : old,
   };
 };
+const stats = (v: unknown, a: number, b: number): Record<number, LevelStat> => {
+  const r: Record<number, LevelStat> = {};
+  if (v && typeof v === 'object')
+    for (const [k, q] of Object.entries(v as Record<string, unknown>)) {
+      const n = Number(k);
+      if (Number.isInteger(n) && n >= a && n <= b && q && typeof q === 'object') {
+        const s = q as Record<string, unknown>;
+        r[n] = {
+          best: num(s.best, 0, 1e6, 0),
+          geared: num(s.geared, 0, 1e6, 0),
+          badge: s.badge === true,
+          runs: num(s.runs, 0, 1e6, 0),
+          deaths: num(s.deaths, 0, 1e6, 0),
+        };
+      }
+    }
+  return r;
+};
+/** Felder eines Kontrollpunkts, die beide Kampagnen teilen. */
+const common = (c: Record<string, unknown>, completed: number[]): Omit<Checkpoint, 'level' | 'collected'> => ({
+  batteries: Array.isArray(c.batteries) ? c.batteries.filter((q): q is number => Number.isInteger(q)) : [],
+  time: num(c.time, 0, 1e6, 0),
+  difficulty: c.difficulty === 'easy' ? 'easy' : 'normal',
+  seed: typeof c.seed === 'number' && isFinite(c.seed) ? Math.floor(c.seed) : null,
+  energy: num(c.energy, 0, 100, 100),
+  misha: misha(c),
+  tally: tally(c.tally),
+  gear: cleanLoadout(c.gear, completed),
+  spent: {
+    spare: (c.spent as Record<string, unknown> | undefined)?.spare === true,
+    vest: (c.spent as Record<string, unknown> | undefined)?.vest === true,
+  },
+});
 /** Validiert und migriert beliebige gespeicherte Daten (v1: unlockedLevelIds "l01".., v2: ohne checkpoint). */
 export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 'new' | 'corrupt' | 'migrated' } {
   if (!raw) return { data: freshSave(), status: 'new' };
@@ -127,20 +175,7 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   if (o.ambush && typeof o.ambush === 'object')
     for (const [k, v] of Object.entries(o.ambush as Record<string, unknown>))
       if (/^\d+$/.test(k) && typeof v === 'string' && /^(room|locker)\d{1,2}$/.test(v)) d.ambush[Number(k)] = v;
-  if (o.stats && typeof o.stats === 'object')
-    for (const [k, v] of Object.entries(o.stats as Record<string, unknown>)) {
-      const n = Number(k);
-      if (Number.isInteger(n) && n >= 1 && n <= LEVELS_TOTAL && v && typeof v === 'object') {
-        const s = v as Record<string, unknown>;
-        d.stats[n] = {
-          best: num(s.best, 0, 1e6, 0),
-          geared: num(s.geared, 0, 1e6, 0),
-          badge: s.badge === true,
-          runs: num(s.runs, 0, 1e6, 0),
-          deaths: num(s.deaths, 0, 1e6, 0),
-        };
-      }
-    }
+  d.stats = stats(o.stats, 1, LEVELS_TOTAL);
   const c = o.checkpoint as Record<string, unknown> | null | undefined;
   if (c && typeof c === 'object') {
     const l = num(c.level, 0, LEVELS_TOTAL, 0);
@@ -151,24 +186,20 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
           c.collected.filter((q): q is string => typeof q === 'string'),
         ),
       ];
-      if (ids.length >= 3)
-        d.checkpoint = {
-          level: l,
-          collected: ids,
-          batteries: Array.isArray(c.batteries) ? c.batteries.filter((q): q is number => Number.isInteger(q)) : [],
-          time: num(c.time, 0, 1e6, 0),
-          difficulty: c.difficulty === 'easy' ? 'easy' : 'normal',
-          seed: typeof c.seed === 'number' && isFinite(c.seed) ? Math.floor(c.seed) : null,
-          energy: num(c.energy, 0, 100, 100),
-          misha: misha(c),
-          tally: tally(c.tally),
-          gear: cleanLoadout(c.gear, d.completed),
-          spent: {
-            spare: (c.spent as Record<string, unknown> | undefined)?.spare === true,
-            vest: (c.spent as Record<string, unknown> | undefined)?.vest === true,
-          },
-        };
+      if (ids.length >= 3) d.checkpoint = { ...common(c, d.completed), level: l, collected: ids };
     }
+  }
+  const x = o.extra && typeof o.extra === 'object' ? (o.extra as Record<string, unknown>) : null;
+  if (x) {
+    const done = Array.isArray(x.completed) ? x.completed.filter((q): q is number => Number.isInteger(q) && extra(q as number)) : [];
+    d.extra.completed = [...new Set(done)].sort((p, q) => p - q);
+    d.extra.stats = stats(x.stats, EXTRA_FIRST, EXTRA_LAST);
+    d.extra.charm = d.extra.completed.includes(x.charm as number) ? (x.charm as number) : 0;
+    const k = x.checkpoint as Record<string, unknown> | null | undefined,
+      m = k && typeof k === 'object' ? cleanMission(k.mission) : null,
+      l = num(k?.level, 0, EXTRA_LAST, 0);
+    if (k && m && extra(l) && (l === EXTRA_FIRST || d.extra.completed.includes(l - 1) || d.extra.completed.includes(l)))
+      d.extra.checkpoint = { ...common(k, d.completed), level: l, collected: [], mission: m };
   }
   return { data: d, status: ver === SCHEMA ? 'ok' : 'migrated' };
 }
@@ -215,14 +246,21 @@ export class SaveStore {
   /** Kapitelabschluss: atomar in einem Schreibvorgang. Wiederholungen verschlechtern nichts. */
   complete(n: number, time: number, load: Loadout = NONE): number | null {
     const d = this.data,
-      s = d.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 },
+      B = this.book(n),
+      s = B.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 },
       k = geared(load) ? 'geared' : 'best';
     if (s.runs > 0 && s[k] && time < s[k]) s.badge = true;
     s[k] = s[k] ? Math.min(s[k], time) : time;
     s.runs++;
-    d.stats[n] = s;
-    if (!d.completed.includes(n)) d.completed.push(n);
-    d.completed.sort((a, b) => a - b);
+    B.stats[n] = s;
+    if (!B.completed.includes(n)) B.completed.push(n);
+    B.completed.sort((a, b) => a - b);
+    if (extra(n)) {
+      B.checkpoint = null;
+      d.playTime += time;
+      this.write();
+      return n < EXTRA_LAST ? n + 1 : null;
+    }
     const next = n < LEVELS_TOTAL ? n + 1 : null;
     if (next && !d.unlocked.includes(next)) d.unlocked.push(next);
     d.unlocked.sort((a, b) => a - b);
@@ -233,16 +271,30 @@ export class SaveStore {
     this.write();
     return next;
   }
+  /** Fortschritt, zu dem ein Kapitel gehoert: Hauptkampagne oder Zusatznaechte. */
+  book(n: number): Pick<ExtraSave, 'completed' | 'stats' | 'checkpoint'> {
+    return extra(n) ? this.data.extra : this.data;
+  }
+  open(n: number): boolean {
+    if (!extra(n)) return this.data.unlocked.includes(n);
+    const c = this.data.extra.completed;
+    return n === EXTRA_FIRST || c.includes(n) || c.includes(n - 1);
+  }
+  charm(n: number): void {
+    this.data.extra.charm = n === 0 || this.data.extra.completed.includes(n) ? n : 0;
+    this.write();
+  }
   death(n: number, time: number): void {
-    const s = this.data.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 };
+    const B = this.book(n),
+      s = B.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 };
     s.deaths++;
-    this.data.stats[n] = s;
+    B.stats[n] = s;
     this.data.playTime += time;
     this.write();
   }
   /** Mischas Hilfe sofort festhalten: auch wer danach neu laedt, bekommt denselben Vorrat in diesem Versuch nicht zweimal. */
   helped(level: number, energy: number, m: FriendSave): void {
-    const c = this.data.checkpoint;
+    const c = this.book(level).checkpoint;
     if (!c || c.level !== level) return;
     c.misha = { ...c.misha, first: m.first, second: m.second, met: true };
     c.energy = Math.max(c.energy, energy);
@@ -257,14 +309,17 @@ export class SaveStore {
     this.data.gear = cleanLoadout(l, this.data.completed);
     this.write();
   }
-  checkpoint(c: Checkpoint | null): void {
-    this.data.checkpoint = c;
+  checkpoint(c: Checkpoint | null, level = c?.level ?? 1): void {
+    this.book(level).checkpoint = c;
     this.write();
   }
   resetCampaign(): void {
     const s = this.data.settings,
-      w = this.data.warned;
+      w = this.data.warned,
+      x = this.data.extra;
     this.data = freshSave(s);
+    // Die Zusatznaechte sind ein eigenes Buch und bleiben bestehen
+    this.data.extra = x;
     this.data.warned = w;
     this.write();
   }

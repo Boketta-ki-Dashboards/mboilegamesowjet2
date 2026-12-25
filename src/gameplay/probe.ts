@@ -11,7 +11,7 @@ import { Crowd } from './rules';
 export interface Probe {
   id: string;
   level: number;
-  posters: number;
+  /** Funde zu Beginn; in den Zusatznaechten 0, dort gilt opts.mission */ posters: number;
   /** Bestimmte Funde statt der ersten n */ have?: number[];
   at: { x: number; z: number; yaw: number; y?: number };
   seed: number;
@@ -262,11 +262,121 @@ export const PROBES: Probe[] = [
       if (k >= 0) Object.assign(s.friend, { x: N.x[k], y: N.y[k], z: N.z[k] });
     },
   },
+  // ------------------------------------------------ Zusatznaechte
+  {
+    id: 'spiegel',
+    level: 11,
+    posters: 0,
+    at: { x: -6.7, y: 0.4, z: -6, yaw: Math.PI / 2 },
+    seed: 100,
+    name: L('Sotschi: Spiegel und Vorhang', 'Sochi: mirror and curtain', 'Сочи: зеркало и штора'),
+    todo: L(
+      'Der Portier in der Halle sieht dich im Winkelspiegel. Lauf nach Westen und zieh hinter dir den Vorhang zu.',
+      'The porter in the lobby sees you in the corner mirror. Go west and draw the curtain behind you.',
+      'Портье в холле видит тебя в угловом зеркале. Иди на запад и задёрни за собой штору.',
+    ),
+    opts: { mission: { step: 1, v: { half: 0 } } },
+    setup: (s) => {
+      s.clock.left = 0;
+      Object.assign(s.enemy, { x: -0.7, y: 0.12, z: -1.8, yaw: Math.PI, state: 'PATROL', wait: 7, sighted: true, grace: 1.5 });
+    },
+  },
+  {
+    id: 'kabine',
+    level: 12,
+    posters: 0,
+    at: { x: -18, z: 32, yaw: 0.6 },
+    seed: 100,
+    name: L('Tbilissi: die leere Kabine', 'Tbilisi: the empty car', 'Тбилиси: пустая кабина'),
+    todo: L(
+      'Schick die Kabine am Pult leer hinauf. Oben läutet es, und er läuft dorthin. Nimm derweil die Treppe.',
+      'Send the car up empty from the post. The bell rings at the top and he runs there. Take the stairs meanwhile.',
+      'Отправь кабину пустой с пульта. Наверху зазвонит, и он побежит туда. А ты иди по лестнице.',
+    ),
+    opts: { mission: { step: 3, v: { line: 0, top: 0, fooled: 0 } } },
+    setup: (s) => away(s, 6),
+  },
+  {
+    id: 'tafel',
+    level: 13,
+    posters: 0,
+    at: { x: -6, y: 0.4, z: 13.4, yaw: Math.PI / 2 },
+    seed: 100,
+    name: L('Kiew: Tafel gegen Dienstplan', 'Kyiv: board versus duty sheet', 'Киев: табло против графика'),
+    todo: L(
+      'Vergleich die Tafel vor dir. Danach lügen Tafel und Durchsage: Lies den Dienstplan links im Schalterraum.',
+      'Compare the board in front of you. Then board and speaker lie: read the duty sheet in the ticket office on the left.',
+      'Сверь табло перед собой. Потом табло и диктор солгут: прочти график в кассе слева.',
+    ),
+    opts: { mission: { step: 1, v: {} } },
+    setup: (s) => away(s, 25),
+  },
+  {
+    id: 'doppel',
+    level: 14,
+    posters: 0,
+    at: { x: -6, z: -20, yaw: -1.2 },
+    seed: 100,
+    name: L('Odessa: Doppelstreife', 'Odesa: double patrol', 'Одесса: двойной патруль'),
+    todo: L(
+      'Zwei Beamte. Der erste meldet dich per Funk, der zweite sichert ein Tor. Blende den ersten und nimm einen anderen Weg.',
+      'Two officers. The first reports you by radio, the second secures a gate. Blind the first and take another way.',
+      'Двое. Первый докладывает по рации, второй занимает ворота. Ослепи первого и уходи другим путём.',
+    ),
+    opts: { mission: { step: 1, v: { seen: 3 } } },
+    setup: (s) => {
+      s.clock.left = 0;
+      const [A, B] = s.foes;
+      Object.assign(A, { x: 9, y: 0, z: -22, yaw: -Math.PI / 2, state: 'PATROL', sighted: true, grace: 2.5 });
+      Object.assign(B, { x: -38, y: 0, z: -23, yaw: Math.PI / 2, state: 'PATROL', sighted: true, grace: 2.5 });
+      // Der erste hat einen Schritt gehoert und geht darauf zu
+      A.tell('sound', -6, 0, -20);
+    },
+  },
+  {
+    id: 'kran',
+    level: 14,
+    posters: 0,
+    at: { x: 11.6, z: -25.4, yaw: 0 },
+    seed: 137,
+    name: L('Odessa: die Last am Kran', 'Odesa: the crane load', 'Одесса: груз на кране'),
+    todo: L(
+      'Zieh einen der beiden Hebel. Die Kiste gibt das Tor frei und versperrt dafür eine Seite.',
+      'Pull one of the two levers. The crate clears the gate and blocks one side instead.',
+      'Потяни один из рычагов. Ящик освободит ворота, но перекроет одну сторону.',
+    ),
+    opts: { mission: { step: 2, v: { seen: 3 } } },
+    setup: (s) => s.foes.forEach((e) => (e.grace = 14)),
+  },
+  {
+    id: 'gitter',
+    level: 15,
+    posters: 0,
+    at: { x: 6, z: 6, yaw: 0 },
+    seed: 100,
+    name: L('Taschkent: das Gitter fällt', 'Tashkent: the shutter falls', 'Ташкент: падает решётка'),
+    todo: L(
+      'Hör auf zwei Stockschläge. Dann schließt ein Gitter. Such dein Muster über der richtigen Zeile.',
+      'Listen for two raps of the stick. Then a shutter closes. Look for your pattern above the right aisle.',
+      'Слушай два удара палкой. Потом опустится решётка. Найди свой узор над нужным рядом.',
+    ),
+    opts: { mission: { step: 1, v: {} } },
+    setup: (s) => {
+      away(s, 10);
+      s.time = 28;
+      Object.assign(s.enemy, { x: 12, y: 0, z: 20, yaw: Math.PI, state: 'PATROL', sighted: true });
+    },
+  },
 ];
 export const probeOpts = (p: Probe): SessionOpts => ({
   seed: p.seed,
   plan: null,
-  collected: p.have ? levelIds(p.level).filter((q) => p.have!.includes(Number(q.slice(-2)))) : levelIds(p.level).slice(0, p.posters),
+  collected:
+    p.level > 10
+      ? []
+      : p.have
+        ? levelIds(p.level).filter((q) => p.have!.includes(Number(q.slice(-2))))
+        : levelIds(p.level).slice(0, p.posters),
   ...p.opts,
 });
 export function beginProbe(p: Probe, s: GameSession): void {

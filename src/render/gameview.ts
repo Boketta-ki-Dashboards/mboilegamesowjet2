@@ -1,4 +1,7 @@
 import { FilmView } from './film';
+import { MissionView } from './missionview';
+import { charmOf } from '../gameplay/charm';
+import { Mirrors } from './mirror';
 import { RIDE, SHOT } from '../gameplay/film';
 import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
@@ -23,12 +26,15 @@ export interface ViewSettings {
   glitch: number;
   scare: number;
   /** 0 = aus */ grain: number;
+  /** Andenken an der Lampe: Kapitelnummer oder 0 */ charm: number;
   /** Weniger Lichtblitze */ calm: boolean;
   vignette: boolean;
   bloom: boolean;
   retro: boolean;
   gamma: number;
 }
+/** Welche Figur den Gegner spielt; die Kleidung stellt MilitiaView ein. */
+const GUISE = { militia: 'militia', porter: 'man', lineman: 'worker', inspector: 'man', overseer: 'worker' } as const;
 const F = new THREE.Vector3(),
   V = new THREE.Vector3(),
   W = new THREE.Vector3(),
@@ -40,7 +46,13 @@ export class GameView {
   readonly cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.055, 260);
   readonly level: LevelView;
   body!: PlayerBody;
-  enemy!: MilitiaView;
+  /** Je Gegner eine Figur; `enemy` ist die des gerade wichtigsten */ private views: MilitiaView[] = [];
+  private get enemy(): MilitiaView {
+    return this.views[Math.max(0, this.of ? this.of.foes.indexOf(this.of.enemy) : 0)] ?? this.views[0];
+  }
+  private of: GameSession | null = null;
+  private mission: MissionView | null = null;
+  private mirrors: Mirrors | null = null;
   readonly haunt: HauntView;
   readonly rules: RuleView;
   private hitV = 0;
@@ -82,6 +94,24 @@ export class GameView {
     this.rules = new RuleView(L, this.level, q);
     this.film = new FilmView(L, this.level);
     this.scene.add(this.haunt.root, this.rules.root, this.film.root);
+    if (L.def.mission) {
+      this.mission = new MissionView(this.level);
+      this.scene.add(this.mission.root);
+    }
+    const M = L.def.night.mirrors;
+    if (M) {
+      this.mirrors = new Mirrors(M, this.level.shared, q, {
+        before: () => {
+          this.level.outside(false);
+          this.body.c.showHead(true);
+        },
+        after: () => {
+          this.level.outside(true);
+          this.body.c.showHead(false);
+        },
+      });
+      this.scene.add(this.mirrors.root);
+    }
     const e = L.def.env;
     this.scene.background = new THREE.Color(...e.fog);
     this.cookie = radial(256, [
@@ -124,31 +154,35 @@ export class GameView {
   }
   async load(): Promise<void> {
     const q = this.level.q,
-      [, c, m] = await Promise.all([
+      n = this.L.def.night,
+      look = GUISE[n.guise ?? 'militia'],
+      [, c, m, m2] = await Promise.all([
         this.level.build(),
         Character.load(this.A, 'citizen', this.level.shared, q),
-        Character.load(this.A, 'militia', this.level.shared, q),
+        Character.load(this.A, look, this.level.shared, q),
+        n.pair ? Character.load(this.A, look, this.level.shared, q) : null,
         this.haunt.load(this.A),
       ]);
-    this.chars = [c, m];
+    this.chars = m2 ? [c, m, m2] : [c, m];
     this.scene.environment = this.level.env;
     this.scene.environmentIntensity = 0.35;
     this.body = new PlayerBody(c);
-    this.enemy = new MilitiaView(m);
-    this.scene.add(c.root, m.root);
-    for (const k of [c, m, ...this.haunt.actors]) k.skip(this.level.moonCam);
+    this.views = this.chars.slice(1).map((k) => new MilitiaView(k, n.guise ?? 'militia'));
+    this.scene.add(...this.chars.map((k) => k.root));
+    for (const k of [...this.chars, ...this.haunt.actors]) k.skip(this.level.moonCam);
   }
   private prevG: [number, number, number] = [0, 0, 0];
   private prevC = new Map<number, [number, number, number]>();
-  private prev = { x: 0, y: 0, z: 0, bob: 0, ex: 0, ey: 0, ez: 0, eyaw: 0 };
+  private prev = { x: 0, y: 0, z: 0, bob: 0 };
+  private prevE: [number, number, number, number][] = [];
   /** Vor jedem Simulationsschritt aufrufen: merkt den Stand fuer die Zwischenbildberechnung. */
   snap(s: GameSession): void {
-    const p = s.player,
-      e = s.enemy;
+    const p = s.player;
+    this.prevE = s.foes.map((e) => [e.x, e.y, e.z, e.yaw]);
     this.prevG = [s.ghost.x, s.ghost.y, s.ghost.z];
     this.prevC.clear();
     for (const c of s.civ.list) this.prevC.set(c.id, [c.x, c.y, c.z]);
-    Object.assign(this.prev, { x: p.x, y: p.vy, z: p.z, bob: p.bob, ex: e.x, ey: e.y, ez: e.z, eyaw: e.yaw });
+    Object.assign(this.prev, { x: p.x, y: p.vy, z: p.z, bob: p.bob });
   }
   /**
    * Zeichnet zwischen zwei Simulationsschritten (60 Hz) weich, auch auf 120-Hz-Anzeigen. Der noch nicht verarbeitete
@@ -156,22 +190,23 @@ export class GameView {
    */
   between(s: GameSession, a: number, look: readonly [number, number], draw: () => void): void {
     const p = s.player,
-      e = s.enemy,
       q = this.prev,
       P = { x: p.x, vy: p.vy, z: p.z, bob: p.bob, yaw: p.yaw, pitch: p.pitch },
-      Q = { x: e.x, y: e.y, z: e.z, yaw: e.yaw };
+      Q = s.foes.map((e) => ({ x: e.x, y: e.y, z: e.z, yaw: e.yaw }));
     if (Math.hypot(p.x - q.x, p.z - q.z) < 0.6 && Math.abs(p.vy - q.y) < 0.6) {
       p.x = lerp(q.x, p.x, a);
       p.vy = lerp(q.y, p.vy, a);
       p.z = lerp(q.z, p.z, a);
       p.bob = lerp(q.bob, p.bob, a);
     }
-    if (Math.hypot(e.x - q.ex, e.z - q.ez) < 0.6) {
-      e.x = lerp(q.ex, e.x, a);
-      e.y = lerp(q.ey, e.y, a);
-      e.z = lerp(q.ez, e.z, a);
-      e.yaw = q.eyaw + angDiff(q.eyaw, e.yaw) * a;
-    }
+    s.foes.forEach((e, i) => {
+      const w = this.prevE[i];
+      if (!w || Math.hypot(e.x - w[0], e.z - w[2]) >= 0.6) return;
+      e.x = lerp(w[0], e.x, a);
+      e.y = lerp(w[1], e.y, a);
+      e.z = lerp(w[2], e.z, a);
+      e.yaw = w[3] + angDiff(w[3], e.yaw) * a;
+    });
     // Geist und Bewohner ebenso; Werte werden danach wiederhergestellt
     const M: [{ x: number; y: number; z: number }, [number, number, number]][] = [];
     for (const [o, w] of [[s.ghost, this.prevG] as const, ...s.civ.list.map((c) => [c, this.prevC.get(c.id)] as const)]) {
@@ -186,11 +221,14 @@ export class GameView {
       draw();
     } finally {
       Object.assign(p, P);
-      Object.assign(e, Q);
+      s.foes.forEach((e, i) => Object.assign(e, Q[i]));
       for (const [o, w] of M) [o.x, o.y, o.z] = w;
     }
   }
   attach(s: GameSession): void {
+    this.of = s;
+    this.body.charm(charmOf(this.set.charm) ?? null);
+    this.mission?.attach(s);
     this.snap(s);
     this.haunt.attach(s);
     this.level.clearPrints();
@@ -255,6 +293,9 @@ export class GameView {
     this.glitch = damp(this.glitch, 0, 1.5, dt);
     // Das wartende Fahrzeug steht hinter dem Ausgang: weiter weg verdeckt es der Nebel, dann wird es nicht gezeichnet
     this.film.near(p.x, p.z, this.L.def.env.vis);
+    this.body.dangle(this.t, p.speed);
+    this.mission?.update(dt, this.t);
+    this.mirrors?.update(cam.position);
     this.hitV = damp(this.hitV, 0, 2.4, dt);
     this.hitT += dt;
     const G = s.ghost,
@@ -315,7 +356,7 @@ export class GameView {
         t: this.t,
         reach: this.reach,
       });
-      this.enemy.update(dt, s.enemy, this.t);
+      this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
     }
     cam.fov = damp(cam.fov, fov, 8, dt);
     cam.near = s.hidden >= 0 ? 0.03 : 0.055;
@@ -406,7 +447,7 @@ export class GameView {
     let near = this.focusDist(cam.position, W);
     // Die Figur steht nicht in der Kollisionswelt: im Lichtkegel zaehlt ihr eigener Abstand
     if (!intro)
-      for (const o of [s.enemy.visible ? s.enemy : null, s.ghost.active ? s.ghost : null, s.friend, ...s.civ.list]) {
+      for (const o of [...s.foes.filter((e) => e.visible), s.ghost.active ? s.ghost : null, s.friend, ...s.civ.list]) {
         if (!o) continue;
         const ex = o.x - cam.position.x,
           ez = o.z - cam.position.z,
@@ -563,10 +604,14 @@ export class GameView {
       inside = t >= SHOT.inside && t < SHOT.out;
     F2.pose(dt, this.t, t);
     F2.shoot(cam, t, this.t, s, still);
+    this.mission?.update(dt, this.t);
+    this.mirrors?.update(cam.position);
     this.body.c.root.visible = false;
     // Eine Gestalt tritt aus dem Licht des Ausgangs; nur in der Einstellung von der Rueckbank
-    if (inside) this.enemy.update(dt, s.enemy, this.t);
-    this.enemy.c.root.visible = inside && s.enemy.visible;
+    const both = s.foes.length > 1 && t >= SHOT.out;
+    if (both) this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
+    else if (inside) this.enemy.update(dt, s.enemy, this.t);
+    this.views.forEach((v) => (v.c.root.visible = both || (v === this.enemy && inside && s.enemy.visible)));
     this.spot.intensity = this.scareL.intensity = 0;
     this.spot.visible = true;
     // Die Punktleuchte der Taschenlampe wird zur Innenleuchte, der Strahler zum Scheinwerfer
@@ -700,6 +745,8 @@ export class GameView {
     this.chars.forEach((c) => c.dispose());
     this.haunt.dispose();
     this.film.dispose();
+    this.mission?.dispose();
+    this.mirrors?.dispose();
     this.rules.dispose();
     this.level.dispose();
     this.cookie.dispose();

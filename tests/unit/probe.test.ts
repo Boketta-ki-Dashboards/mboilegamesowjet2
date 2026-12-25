@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { beginProbe, probeOpts, PROBES } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { DT } from '../helpers/run';
 
 const L: BuiltLevel[] = [];
 const make = async (id: string): Promise<GameSession> => {
   const p = PROBES.find((q) => q.id === id)!;
-  L[p.level] ??= buildLevel(await LEVELS[p.level - 1].load());
+  L[p.level] ??= buildLevel(await entry(p.level)!.load());
   const s = new GameSession(L[p.level], probeOpts(p));
   beginProbe(p, s);
   return s;
@@ -34,6 +34,27 @@ describe('Spieltest-Szenen', () => {
     run(b, 1);
     expect([a.player.x, a.enemy.x, a.enemy.state, a.friend.x]).toEqual([b.player.x, b.enemy.x, b.enemy.state, b.friend.x]);
   });
+  it('die Kernregeln der Zusatznaechte zeigen sich in ihrer Szene von selbst', async () => {
+    const cues = async (id: string, t: number, pre?: (s: GameSession) => void): Promise<string[]> => {
+      const s = await make(id),
+        L2: string[] = [];
+      s.bus.on('rule', (e) => void (e.k === 'act' && e.cue && L2.push(e.cue)));
+      pre?.(s);
+      run(s, t);
+      return L2;
+    };
+    // Spiegel: der Portier entdeckt einen, der stehen bleibt
+    expect(await cues('spiegel', 9)).toContain('mirror');
+    const use = (n: string) => (s: GameSession) => {
+      s.tick(DT, NO_INPUT);
+      expect(s.goal!.use(s.level.b.devices.find((d) => d.name === n)!)).toBe(true);
+    };
+    expect(await cues('kabine', 45, use('call0low'))).toContain('cabinBell');
+    expect(await cues('tafel', 4, use('flap'))).toContain('flap');
+    expect(await cues('doppel', 14)).toContain('report');
+    expect(await cues('kran', 13, use('left'))).toContain('crate');
+    expect(await cues('gitter', 60)).toContain('stick');
+  }, 30_000);
   it('geist: der direkte Blick trifft, geistrand: Abwenden rettet', async () => {
     const s = await make('geist');
     run(s, 6, () => s.ghost.state === 'HIT');

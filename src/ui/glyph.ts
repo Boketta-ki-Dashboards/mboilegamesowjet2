@@ -145,6 +145,55 @@ export function ruleGlyph(g: G, id: RuleId, x: number, y: number, r: number, ink
       g.strokeStyle = red;
       line(-12, 4, 12, -4);
       break;
+    case 'mirrors':
+      g.strokeRect(-19, -18, 15, 34);
+      line(-15, -8, -9, -14);
+      line(-15, 0, -7, -8);
+      g.strokeStyle = red;
+      line(4, -20, 22, -20);
+      for (const x of [6, 12, 18]) {
+        g.beginPath();
+        g.moveTo(x, -20);
+        g.bezierCurveTo(x + 4, -8, x - 4, 6, x, 18);
+        g.stroke();
+      }
+      break;
+    case 'cabin':
+      line(-22, 2, 22, -18);
+      line(0, -8, 0, 0);
+      g.strokeStyle = red;
+      g.strokeRect(-10, 0, 20, 17);
+      line(-10, 8, 10, 8);
+      break;
+    case 'platform':
+      g.strokeRect(-20, -18, 40, 15);
+      line(0, -18, 0, -3);
+      g.strokeStyle = red;
+      line(-20, 9, 12, 9);
+      line(5, 2, 13, 9, 5, 16);
+      break;
+    case 'pair':
+      for (const [x, c] of [
+        [-11, ink],
+        [11, red],
+      ] as const) {
+        g.strokeStyle = g.fillStyle = c;
+        dot(x, -12, 5);
+        line(x - 8, 16, x - 8, 0, x + 8, 0, x + 8, 16);
+      }
+      g.strokeStyle = ink;
+      g.setLineDash([3, 5]);
+      line(-5, -18, 5, -18);
+      g.setLineDash([]);
+      break;
+    case 'shutters':
+      line(-18, -18, -18, 18);
+      line(18, -18, 18, 18);
+      for (const y of [-18, -12, -6, 0]) line(-18, y, 18, y);
+      g.strokeStyle = red;
+      line(0, 4, 0, 16);
+      line(-6, 10, 0, 17, 6, 10);
+      break;
   }
   g.restore();
 }

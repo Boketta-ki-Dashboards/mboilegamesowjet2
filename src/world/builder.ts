@@ -101,11 +101,11 @@ export interface DoorDef {
   style: 'wood' | 'steel' | 'glass' | 'grate';
   double: boolean;
   box: number;
-  locked: 'exit' | false;
+  /** exit: bis zur Flucht zu; gate: oeffnet und schliesst nur die Aufgabe */ locked: 'exit' | 'gate' | false;
   zone: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
-export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet';
+export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use';
 export interface DeviceDef {
   id: number;
   kind: DeviceKind;
@@ -114,6 +114,7 @@ export interface DeviceDef {
   z: number;
   yaw: number;
   zone: number;
+  /** Name fuer die Aufgaben der Zusatzkampagne (kind 'use') */ name: string;
   /** Wo es wirkt: Dampfaustritt oder Ort, den die Miliz pruefen soll */ at: Node3;
   /** Abzweigung, die beim zweiten gleichen Versuch zuerst geprueft wird */ fork: Node3 | null;
 }
@@ -597,7 +598,7 @@ export class WorldBuilder {
     d: number,
     y0: number,
     y1: number,
-    o: { see?: boolean; tag?: string; door?: number; ry?: number } = {},
+    o: { see?: boolean; tag?: string; door?: number; ry?: number; soft?: boolean } = {},
   ): number {
     this.col.addBox(f.px(cx, cz), f.pz(cx, cz), w, d, f.yaw + (o.ry ?? 0), f.y + y0, f.y + y1, o);
     return this.col.boxes.length - 1;
@@ -691,6 +692,29 @@ export class WorldBuilder {
     });
     return id;
   }
+  /**
+   * Bewegliche Sperre einer Aufgabe (Rollgitter, Kiste): fester Kasten, den nur die Aufgabe ein- und ausschaltet. Das
+   * Wegenetz laeuft hindurch und fragt zur Laufzeit, ob er gerade steht. Liefert die Tuernummer.
+   */
+  barrier(f: Frame, x: number, z: number, w: number, d: number, y0: number, y1: number): number {
+    const id = this.doors.length,
+      box = this.solid(f, x, z, w, d, y0, y1, { door: id, tag: 'barrier' + id });
+    this.doors.push({
+      id,
+      x: f.px(x, z),
+      y: f.y + y0,
+      z: f.pz(x, z),
+      yaw: f.yaw,
+      w,
+      h: y1 - y0,
+      style: 'grate',
+      double: false,
+      box,
+      locked: 'gate',
+      zone: this.zone,
+    });
+    return id;
+  }
   /** Bedienpunkt (Handrad, Klingel, Hoerer) in Rahmenkoordinaten; `at` und `fork` in Weltkoordinaten. */
   device(kind: DeviceKind, f: Frame, x: number, y: number, z: number, ry: number, at?: [number, number], fork?: [number, number]): number {
     const g = f.sub(x, y, z, ry),
@@ -699,6 +723,7 @@ export class WorldBuilder {
     this.devices.push({
       id,
       kind,
+      name: '',
       x: g.x,
       y: g.y,
       z: g.z,
@@ -707,6 +732,12 @@ export class WorldBuilder {
       at: at ? n(at) : { x: g.x + g.s * 0.9, y: f.y + 0.3, z: g.z + g.c * 0.9 },
       fork: fork ? n(fork) : null,
     });
+    return id;
+  }
+  /** Benannter Bedienpunkt einer Aufgabe. */
+  use(name: string, f: Frame, x: number, y: number, z: number, ry = 0): number {
+    const id = this.device('use', f, x, y, z, ry);
+    this.devices[id].name = name;
     return id;
   }
   roofMask(f: Frame, cx: number, cz: number, w: number, d: number, y: number): void {

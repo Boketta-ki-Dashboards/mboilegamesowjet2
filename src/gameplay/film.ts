@@ -15,6 +15,7 @@ export interface Film {
   /** Seite der Tuer in Fahrtrichtung: 1 = rechts, -1 = links */ side: 1 | -1;
   /** Fahrweg ab dem Standplatz */ path: Pt2[];
   /** Hoechsttempo in m/s */ speed: number;
+  /** Stromabnehmer auf dem Dach (Trolleybus) */ poles?: boolean;
   /** Wasserlinie oder Gleishoehe; sonst folgt das Fahrzeug dem Boden */ y?: number;
   crane: { from: V3; to: V3; look: V3; end: V3 };
   /** Tor auf dem Fahrweg: im Spiel geschlossen, im Film offen */ gate?: { x: number; z: number; yaw: number; w: number };

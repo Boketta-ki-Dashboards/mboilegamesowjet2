@@ -632,6 +632,51 @@ input[type='range'].f::-moz-range-thumb {
   height: 0.26rem;
   background: rgba(220, 210, 180, 0.22);
 }
+.cnt.goal b {
+  font-size: 1.5rem;
+}
+.pips.goal i:nth-child(n) {
+  margin-right: 0;
+  width: 1.5rem;
+}
+.paper canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.paper {
+  margin: 0;
+}
+.paper figcaption {
+  margin-top: 0.4rem;
+  font: 400 0.95rem/1.35 var(--s);
+  color: #d8cfae;
+  text-shadow: 0 1px 4px #000;
+}
+.peek {
+  position: absolute;
+  right: 3vw;
+  top: 13vh;
+  width: min(20rem, 27vw);
+  transform: rotate(1.2deg);
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.7));
+  animation: peek 0.35s ease-out;
+}
+@keyframes peek {
+  from {
+    transform: translateY(5vh) rotate(4deg);
+    opacity: 0;
+  }
+}
+.inv .pp.papers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+.inv .pp.papers canvas {
+  width: 100%;
+  height: auto;
+}
 .pips i:nth-child(3n) {
   margin-right: 0.45rem;
 }
@@ -1876,4 +1921,30 @@ body.tch .hud.mapon .quote .q {
 .listen .dim {
   color: var(--dim);
   font-family: var(--s);
+}
+
+.cards.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+@media (max-width: 1100px) {
+  .cards.five {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.xcard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.xcard .card {
+  flex: 1;
+  width: 100%;
+}
+.charms {
+  margin-top: 1.6rem;
+}
+.charms p {
+  margin-top: 0.6rem;
+  font: 400 1rem/1.4 var(--s);
+  min-height: 1.5em;
 }

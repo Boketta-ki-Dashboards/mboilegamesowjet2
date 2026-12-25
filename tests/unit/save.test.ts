@@ -203,3 +203,85 @@ describe('Einstellungen', () => {
     expect(cleanSettings(null).keys.map).toBe('KeyM');
   });
 });
+
+describe('Zusatzkampagne im Spielstand', () => {
+  const store = (raw?: string): { st: SaveStore; mem: Map<string, string> } => {
+    const mem = new Map<string, string>();
+    if (raw) mem.set(SAVE_KEY, raw);
+    return {
+      mem,
+      st: new SaveStore({
+        getItem: (k) => mem.get(k) ?? null,
+        setItem: (k, v) => void mem.set(k, v),
+        removeItem: (k) => void mem.delete(k),
+      }),
+    };
+  };
+  it('alte Staende ohne Zusatznaechte bleiben gueltig; die erste Nacht ist sofort offen', () => {
+    const { st } = store(JSON.stringify({ schemaVersion: 3, unlocked: [1, 2], completed: [1], current: 2 }));
+    expect(st.status).toBe('ok');
+    expect(st.data.extra).toEqual({ completed: [], stats: {}, checkpoint: null, charm: 0 });
+    expect([11, 12].map((n) => st.open(n))).toEqual([true, false]);
+    expect(st.data.completed).toEqual([1]);
+  });
+  it('Abschluss schaltet die naechste Nacht frei und laesst die zehn Kapitel unberuehrt', () => {
+    const { st, mem } = store();
+    expect(st.complete(11, 300)).toBe(12);
+    expect(st.open(12)).toBe(true);
+    expect(st.data.completed).toEqual([]);
+    expect(st.data.unlocked).toEqual([1]);
+    expect(st.data.finished).toBe(false);
+    expect(st.data.extra.stats[11]).toMatchObject({ best: 300, runs: 1 });
+    expect(st.complete(15, 200)).toBeNull();
+    st.charm(13);
+    expect(st.data.extra.charm).toBe(0);
+    st.charm(11);
+    const again = new SaveStore({ getItem: (k) => mem.get(k) ?? null, setItem: () => {}, removeItem: () => {} });
+    expect(again.data.extra).toEqual(st.data.extra);
+  });
+  it('getrennte Zwischenstaende: eine Nacht ueberschreibt den Kontrollpunkt der Kampagne nicht', () => {
+    const { st, mem } = store(),
+      base = {
+        batteries: [],
+        time: 60,
+        difficulty: 'easy' as const,
+        seed: 5,
+        energy: 70,
+        misha: { phase: 'start' as const, first: true, second: false, met: true },
+        tally: { stuns: 0, escapes: 0, talks: 0, feat: 0 },
+        gear: { body: null, kit: null },
+        spent: { spare: false, vest: false },
+      };
+    st.checkpoint({ ...base, level: 1, collected: ['l01-p01', 'l01-p02', 'l01-p03'] });
+    st.checkpoint({ ...base, level: 11, collected: [], mission: { step: 1, v: { half: 2 } } });
+    const d = parseSave(mem.get(SAVE_KEY)!).data;
+    expect(d.checkpoint?.level).toBe(1);
+    expect(d.extra.checkpoint).toMatchObject({ level: 11, mission: { step: 1, v: { half: 2 } }, misha: { first: true } });
+    st.checkpoint(null, 11);
+    expect(st.data.checkpoint?.level).toBe(1);
+    expect(st.data.extra.checkpoint).toBeNull();
+  });
+  it('unsinnige Werte werden verworfen, auch gesperrte Naechte im Zwischenstand', () => {
+    const d = parseSave(
+      JSON.stringify({
+        schemaVersion: 3,
+        extra: {
+          completed: [3, 11, 'x', 99],
+          charm: 14,
+          stats: { 11: { best: 50 }, 2: { best: 1 } },
+          checkpoint: { level: 14, mission: { step: 1, v: {} } },
+        },
+      }),
+    ).data;
+    expect(d.extra.completed).toEqual([11]);
+    expect(d.extra.charm).toBe(0);
+    expect(Object.keys(d.extra.stats)).toEqual(['11']);
+    expect(d.extra.checkpoint).toBeNull();
+  });
+  it('eine neue Hauptkampagne laesst die Zusatznaechte stehen', () => {
+    const { st } = store();
+    st.complete(11, 300);
+    st.resetCampaign();
+    expect(st.data.extra.completed).toEqual([11]);
+  });
+});

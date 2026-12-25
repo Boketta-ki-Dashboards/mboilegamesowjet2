@@ -25,6 +25,10 @@ export async function loadFonts(): Promise<void> {
   );
 }
 
+/** Georgische Schilder: Schrift nur laden, wenn ein Kapitel sie wirklich zeigt. */
+export async function georgian(texts: string[]): Promise<void> {
+  if (texts.some((t) => /[\u10a0-\u10ff]/.test(t))) await document.fonts.load('600 20px "Noto Sans Georgian"', 'თბილისი').catch(() => []);
+}
 /** 4x4-Atlas beleuchteter bzw. dunkler Fenster mit Gardinen, Lampen, Pflanzen und seltenen Silhouetten. */
 export function windowAtlas(lit: boolean, size = 1024): THREE.Texture {
   const [c, g] = cv(size, size),
@@ -173,12 +177,12 @@ const FONT: Partial<Record<SignStyle, [string, number]>> = {
 };
 function fit(g: C2, t: string, w: number, h: number, f: [string, number], ls = 0.05): number {
   let s = h;
-  g.font = `${f[1]} ${s}px "${f[0]}"`;
+  g.font = `${f[1]} ${s}px "${f[0]}", "Noto Sans Georgian"`;
   (g as C2 & { letterSpacing: string }).letterSpacing = `${s * ls}px`;
   const m = g.measureText(t).width;
   if (m > w) {
     s *= w / m;
-    g.font = `${f[1]} ${s}px "${f[0]}"`;
+    g.font = `${f[1]} ${s}px "${f[0]}", "Noto Sans Georgian"`;
     (g as C2 & { letterSpacing: string }).letterSpacing = `${s * ls}px`;
   }
   return s;

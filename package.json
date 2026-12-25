@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run validate:assets && npm run build"
   },
   "dependencies": {
+    "@fontsource/noto-sans-georgian": "^5.3.2",
     "@fontsource/oswald": "^5.3.1",
     "@fontsource/pt-mono": "^5.3.1",
     "@fontsource/pt-serif": "^5.3.1",

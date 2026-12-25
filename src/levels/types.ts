@@ -3,7 +3,8 @@ import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
 import type { RGB } from '../world/materials';
-import type { NightDef } from '../gameplay/night';
+import type { NightDef, Variant } from '../gameplay/night';
+import type { Mission, MissionHost } from '../gameplay/mission';
 
 export type Lang = 'de' | 'en' | 'ru';
 export type L10n = Record<Lang, string>;
@@ -55,6 +56,7 @@ export interface LevelDef {
   /** Dichte der Bewohner relativ zu Workuta (1) */ civil?: number;
   mods?: { sight?: number; hearing?: number; speed?: number };
   /** Hauptregel, Begegnungsvarianten, Fluchtwege und Mischa dieser Stadt */ night: NightDef;
+  /** Zusatzkampagne: Aufgabe statt neun Plakaten */ mission?: (h: MissionHost, n: NightDef, v: Variant, seed: number) => Mission;
   build: (b: WorldBuilder) => void;
 }
 export interface BuiltLevel {

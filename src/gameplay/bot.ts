@@ -1,8 +1,33 @@
 import { angDiff, clamp } from '../engine/math';
 import type { NavPoint } from '../world/navgrid';
 import { standNode } from '../levels/validate';
+import type { BuiltLevel } from '../levels/types';
 import { type GameSession, type InputFrame, NO_INPUT } from './session';
 
+/** Netzknoten, von dem aus sich ein Bedienpunkt mit freier Sicht benutzen laesst. */
+export function reachDevice(L: BuiltLevel, d: { x: number; y: number; z: number; yaw: number }): number {
+  const N = L.nav,
+    s = Math.sin(d.yaw),
+    c = Math.cos(d.yaw),
+    ax = d.x + s * 0.12,
+    az = d.z + c * 0.12;
+  let best = -1,
+    bs = 1e9;
+  for (let i = 0; i < N.size; i++) {
+    const dx = N.x[i] - d.x,
+      dz = N.z[i] - d.z,
+      h = Math.hypot(dx, dz);
+    if (h > 2.1 || h < 0.4 || N.door[i] >= 0 || dx * s + dz * c < 0.2) continue;
+    const e = N.y[i] + 1.64;
+    if (Math.abs(d.y - e) > 1.6 || Math.hypot(h, d.y - e) > 2.35) continue;
+    const q = Math.abs(h - 1.05) + N.tight[i] * 0.15 - (dx * s + dz * c) / h;
+    if (q < bs && L.b.col.los(N.x[i], e, N.z[i], ax, d.y, az, '', false)) {
+      bs = q;
+      best = i;
+    }
+  }
+  return best;
+}
 /** Automatischer Testspieler. Nutzt nur InputFrames, also denselben Weg wie Tastatur/Gamepad. */
 export class Bot {
   private path: NavPoint[] = [];
@@ -22,7 +47,18 @@ export class Bot {
       // Wie ein Mensch: wo er den Beamten gerade gesehen hat, geht er nicht entlang, wenn es einen anderen Weg gibt
       wary = this.fight && q && this.s.time - q.t < 9;
     this.path =
-      N.path(p.x, p.y, p.z, x, y, z, 400000, wary ? (n) => (Math.hypot(N.x[n] - q.x, N.z[n] - q.z) < 10 ? 7 : 1) : undefined) ?? [];
+      N.path(
+        p.x,
+        p.y,
+        p.z,
+        x,
+        y,
+        z,
+        400000,
+        wary || this.s.goal
+          ? (n) => (N.door[n] >= 0 && this.s.goal?.shut(N.door[n]) ? 900 : wary && Math.hypot(N.x[n] - q.x, N.z[n] - q.z) < 10 ? 7 : 1)
+          : undefined,
+      ) ?? [];
     this.i = 1;
   }
   /** Zuletzt gesehener Ort des Beamten, nur aus eigener Anschauung. */
@@ -62,6 +98,7 @@ export class Bot {
     }
     if (this.fight && this.survive(f)) return f;
     f.sprint = this.sprint;
+    if (s.goal && !s.exitOpen) return this.errand(f);
     const act = s.active,
       key = s.exitOpen ? 'exit' : act.join();
     if (key !== this.target) {
@@ -120,6 +157,13 @@ export class Bot {
       }
       return f;
     }
+    return this.walk(f);
+  }
+  /** Ein Stueck auf dem geplanten Weg: Tueren oeffnen, Ecken ausweichen. */
+  private walk(f: InputFrame): InputFrame {
+    const s = this.s,
+      p = s.player,
+      b = s.level.b;
     const w = this.path[this.i],
       d = Math.hypot(w.x - p.x, w.z - p.z);
     if (d < 0.3) {
@@ -153,6 +197,49 @@ export class Bot {
         this.stuck = 0;
         this.route(q.x, q.y, q.z);
       }
+    }
+    return f;
+  }
+  /** Zusatzkampagne: zum naechsten Bedienpunkt gehen und ihn benutzen; dieselben Eingaben wie ein Mensch. */
+  private errand(f: InputFrame): InputFrame {
+    const s = this.s,
+      p = s.player,
+      N = s.level.nav,
+      G = s.goal!,
+      n = G.next();
+    if (!n) return f;
+    const D = 'device' in n ? s.level.b.devices[n.device] : null,
+      key = D ? 'd' + D.id : 'at' + (n as { x: number }).x + (n as { z: number }).z;
+    if (key !== this.target || (this.i >= this.path.length && this.stand < 0)) {
+      this.target = key;
+      const st = 'step' in n ? n.step : undefined;
+      this.stand = st
+        ? N.nearest(st.x, st.y, st.z, 4)
+        : D
+          ? reachDevice(s.level, D)
+          : N.nearest((n as { x: number }).x, (n as { y: number }).y, (n as { z: number }).z, 2);
+      if (this.stand >= 0) this.route(N.x[this.stand], N.y[this.stand], N.z[this.stand]);
+      this.re = 0;
+    }
+    if (++this.re > 900) {
+      this.re = 0;
+      this.target = '';
+    }
+    if (this.i < this.path.length) return this.walk(f);
+    if (!D || this.stand < 0) return f;
+    const In = 'step' in n ? n.step : undefined;
+    if (In && Math.hypot(In.x - p.x, In.z - p.z) > 0.3) {
+      f.mz = this.turn(f, In.x, p.eye, In.z, 0.4) < 0.5 ? -1 : 0;
+      return f;
+    }
+    const e = this.turn(f, D.x + Math.sin(D.yaw) * 0.12, D.y, D.z + Math.cos(D.yaw) * 0.12);
+    f.holding = true;
+    if (e < 0.05 && this.press === 0 && !s.hold) {
+      if (s.focus?.kind === 'device' && s.focus.id === D.id && s.focus.ok) {
+        f.interact = true;
+        this.press = 25;
+      } else if (!In && Math.hypot(N.x[this.stand] - p.x, N.z[this.stand] - p.z) > 0.3)
+        this.route(N.x[this.stand], N.y[this.stand], N.z[this.stand]);
     }
     return f;
   }

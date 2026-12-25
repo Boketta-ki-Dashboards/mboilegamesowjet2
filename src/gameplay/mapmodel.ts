@@ -43,7 +43,7 @@ export function floorOf(s: GameSession, zone: number, y: number): number {
 function inside(s: GameSession, P: MapProjection, q: { x: number; y: number; z: number; zone: number }): Pick<Marker, 'floor' | 'door'> {
   if (!q.zone) return {};
   const D = s.level.b.doors
-    .filter((d) => d.zone === q.zone && d.locked !== 'exit')
+    .filter((d) => d.zone === q.zone && !d.locked)
     .sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) + Math.abs(a.y - q.y) - Math.hypot(b.x - q.x, b.z - q.z) - Math.abs(b.y - q.y))[0];
   return { floor: floorOf(s, q.zone, q.y - 1.5), door: D ? { x: P.x(D.x), y: P.y(D.z) } : undefined };
 }
@@ -54,13 +54,17 @@ export function markers(s: GameSession, P: MapProjection): Marker[] {
       const q = s.spot(id);
       return { kind: 'poster' as const, id, x: P.x(q.x), y: P.y(q.z), wx: q.x, z: q.z, level: q.y - 1.55, ...inside(s, P, q) };
     });
+  // Zusatzkampagne: die Ziele der laufenden Aufgabe statt der Plakate
+  if (s.goal && !s.done)
+    for (const q of s.goal.marks)
+      r.push({ kind: 'poster', id: q.id, x: P.x(q.x), y: P.y(q.z), wx: q.x, z: q.z, level: q.y - 1.3, ...inside(s, P, q) });
   for (const l of s.level.b.landmarks) r.push({ kind: 'landmark', id: l.name, x: P.x(l.x), y: P.y(l.z), wx: l.x, z: l.z, level: 0 });
   // Mischa steht immer dort auf der Karte, wo er wirklich ist; unterwegs zeigt ein Pfeil auf sein Ziel
   const f = s.friend,
     to = f.phase === 'moving' ? { x: P.x(f.meetAt.x), y: P.y(f.meetAt.z) } : undefined;
   if (s.state !== 'complete') r.push({ kind: 'friend', id: 'friend', x: P.x(f.x), y: P.y(f.z), wx: f.x, z: f.z, level: f.y, to });
   // Mit dem neunten Plakat steht der Ausgang sofort auf der Karte, kein leerer Zwischenzustand
-  if (s.exitOpen || s.collected.size >= 9) {
+  if (s.done) {
     const e = s.level.b.exit;
     r.push({ kind: 'exit', id: 'exit', x: P.x(e.x), y: P.y(e.z), wx: e.x, z: e.z, level: e.y });
   }

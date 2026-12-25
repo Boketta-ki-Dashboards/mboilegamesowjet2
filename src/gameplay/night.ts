@@ -6,7 +6,25 @@ import type { Film } from './film';
 
 export type Pt2 = [number, number];
 /** Hauptregel einer Stadt. Genau eine je Kapitel; die Umsetzung steht in rules.ts. */
-export type RuleId = 'prints' | 'valve' | 'horn' | 'bridges' | 'sweep' | 'alarm' | 'crowd' | 'gusts' | 'heights' | 'archive';
+export type RuleId =
+  | 'prints'
+  | 'valve'
+  | 'horn'
+  | 'bridges'
+  | 'sweep'
+  | 'alarm'
+  | 'crowd'
+  | 'gusts'
+  | 'heights'
+  | 'archive'
+  // Zusatzkampagne
+  | 'mirrors'
+  | 'cabin'
+  | 'platform'
+  | 'pair'
+  | 'shutters';
+/** Gestalt des Gegners: Uniform oder die Arbeitskleidung der Zusatznaechte */
+export type Guise = 'militia' | 'porter' | 'lineman' | 'inspector' | 'overseer';
 /** Was die Zeugen dieser Nacht tun, falls sie das Abreissen wirklich sehen. Steht fest, bevor man ihnen begegnet. */
 export type Trait = 'report' | 'warn' | 'quiet';
 /** Eine handgepruefte Begegnungsvariante. Welche gilt, bestimmt der Startwert des Versuchs. */
@@ -43,8 +61,20 @@ export interface NightDef {
   /** Mischas Platz in Startnaehe (4 bis 8 begehbare Meter) */ start: { x: number; z: number; yaw: number };
   /** Sein Treffpunkt auf der Ausgangsseite ab dem siebten Fund */ friend: { x: number; z: number; yaw: number };
   /** Kurzer ortsbezogener Rat, wenn man Mischa ein zweites Mal anspricht */ tip: L10n;
-  /** Vorfuehrung der Regel in den ersten Sekunden */ demo: Demo;
+  /** Vorfuehrung der Regel in den ersten Sekunden */ demo?: Demo;
+  guise?: Guise;
+  /** Spiegelflaechen (Sotschi): Mitte, Normale, halbe Breite und Hoehe */ mirrors?: {
+    x: number;
+    y: number;
+    z: number;
+    nx: number;
+    nz: number;
+    w: number;
+    h: number;
+  }[];
+  /** Zweiter, eigenstaendiger Beamter (Odessa) */ pair?: boolean;
   routes: [Route, Route];
+  /** Zusatznacht: Ort der letzten Handlung, ab dem die Fluchtwege gezeichnet werden */ from?: { x: number; y?: number; z: number };
   variants: Variant[];
   /** Vorrat an Zwischenereignissen dieser Stadt, siehe MOMENTS */ moments: string[];
   /** Engpaesse, die der Beamte abschneiden kann (Bruecken, untere Treppen) */ cuts?: { x: number; y?: number; z: number }[];
@@ -130,8 +160,18 @@ const FIXED: Partial<Record<number, Fx[]>> = {
     { type: 'siren', kind: 'final', at: 1.8 },
   ],
 };
+/** Zusatznaechte: keine Durchsagen ueber Plakate, dafuer dieselbe Dramaturgie der letzten Schritte. */
+const FIXED_EXTRA: Partial<Record<number, Fx[]>> = {
+  3: [{ type: 'phantom', at: 0 }],
+  7: [{ type: 'routes', at: 6 }],
+  8: [{ type: 'sound', id: 'stage_0', at: 0.4, where: 'none', gain: 0.9 }],
+  9: [
+    { type: 'exit', at: 0.2 },
+    { type: 'sound', id: 'exit_open', at: 0.4, where: 'none', gain: 1 },
+  ],
+};
 /** Ereignisfolge eines Versuchs: Stufe 1 bis 9, je Stufe hoechstens zwei Zwischenereignisse aus dem Stadtvorrat. */
-export function compose(N: NightDef, r: Rng): Fx[][] {
+export function compose(N: NightDef, r: Rng, extra = false): Fx[][] {
   const bag: string[] = [];
   let last = '';
   const draw = (): string => {
@@ -147,9 +187,9 @@ export function compose(N: NightDef, r: Rng): Fx[][] {
   };
   return Array.from({ length: 9 }, (_, i) => {
     const n = i + 1,
-      out: Fx[] = [...(FIXED[n] ?? [])],
+      out: Fx[] = [...((extra ? FIXED_EXTRA : FIXED)[n] ?? [])],
       // Ruhige und dichte Stufen wechseln sich ab; die Endflucht bleibt frei von Zusatzereignissen
-      k = n === 9 ? 0 : n === 1 || n === 6 ? 1 : r() < 0.4 ? 2 : 1,
+      k = n === 9 ? 0 : extra ? n % 2 : n === 1 || n === 6 ? 1 : r() < 0.4 ? 2 : 1,
       shift = r() * 4;
     for (let q = 0; q < k; q++) for (const f of MOMENTS[draw()]) out.push({ ...f, at: f.at + shift + q * 9 });
     return out;

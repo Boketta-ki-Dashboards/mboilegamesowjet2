@@ -4,7 +4,9 @@ import { listenRoom } from './listen';
 import { GEAR, gear as gearOf, type GearId, type Loadout, type Slot } from '../gameplay/gear';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
-import { LEVELS, LEVEL_COUNT } from '../levels';
+import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, numberOf } from '../levels';
+import { CHARMS, charmOf } from '../gameplay/charm';
+import type { L10n } from '../levels/types';
 import { line } from '../story/lines';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
 import { keyLabel } from '../engine/input';
@@ -85,6 +87,7 @@ export class Screens {
     l.append(
       mi(t('menu.new'), () => a.show('new')),
       mi(t('menu.chapters'), () => a.show('chapters')),
+      mi(t('menu.extra'), () => a.show('extra'), `${String(d.extra.completed.length).padStart(2, '0')}/05`),
       mi(t('menu.archive'), () => a.show('archive'), `${d.archive.length}/90`),
       mi(t('menu.settings'), () => a.show('settings')),
       mi(t('menu.controls'), () => a.show('controls')),
@@ -295,6 +298,73 @@ export class Screens {
         ),
       ),
     );
+  }
+  /** Zusatzkampagne: fuenf Naechte mit eigenem Fortschritt, Zwischenstand und Andenken. */
+  extra(): HTMLElement {
+    const a = this.a,
+      X = a.save.data.extra,
+      l = lang(),
+      g = h('div', { class: 'cards five' });
+    for (const L of EXTRA) {
+      const n = L.num,
+        open = a.save.open(n) || a.dev,
+        st = X.stats[n],
+        cp = X.checkpoint?.level === n;
+      g.append(
+        h(
+          'div',
+          { class: 'xcard' },
+          h(
+            'button',
+            {
+              class: 'card' + (open ? '' : ' lock'),
+              onclick: () => {
+                if (open) a.play(n);
+                else {
+                  a.audio.play('ui_err', { dry: true });
+                  a.toast(t('x.locked'));
+                }
+              },
+            },
+            h('div', { class: 'pic', style: pic(n) }),
+            h('b', {}, `${numberOf(n).replace(' / ', '/')} ${L.city[l]}`),
+            h('i', {}, l === 'ru' ? L.city.en : L.city.ru),
+            h('em', {}, L.motto[l]),
+            h(
+              'div',
+              { class: 'st' },
+              h('span', {}, open ? (st?.best || st?.geared ? time(st.best || st.geared) : t('x.open')) : t('ch.locked')),
+            ),
+            X.completed.includes(n) ? h('div', { class: 'stamp' }, t('ch.done')) : '',
+          ),
+          cp ? btn(t('x.resume'), () => a.play(n, true)) : null,
+        ),
+      );
+    }
+    const box = h('div', { class: 'charms' }),
+      draw = (): void => {
+        const own = CHARMS.filter((c) => X.completed.includes(c.level));
+        box.replaceChildren(
+          h('h3', {}, t('x.charm')),
+          h(
+            'div',
+            { class: 'row' },
+            ...[0, ...own.map((c) => c.level)].map((n) =>
+              btn(
+                n ? charmOf(n)!.name[l] : t('x.charmNone'),
+                () => {
+                  a.save.charm(n);
+                  draw();
+                },
+                'btn' + (X.charm === n ? ' main' : ''),
+              ),
+            ),
+          ),
+          h('p', {}, X.charm ? charmOf(X.charm)!.note[l] : ''),
+        );
+      };
+    draw();
+    return this.file(t('x.title'), h('div', {}, h('p', { class: 'txt', style: 'margin-bottom:1rem' }, t('x.about')), g, box));
   }
   private tab: GroupName | 'lang' = 'gameplay';
   settings(): HTMLElement {
@@ -702,7 +772,7 @@ export class Screens {
   }
   /** Kapitelblatt: Stadt, der eine Satz und die kleine Zeichnung dazu. */
   loading(n: number): { el: HTMLElement; set: (f: number, s?: string) => void } {
-    const L = LEVELS[n - 1],
+    const L = entry(n)!,
       i = h('i'),
       s = h('span', { class: 'k' }, t('load.world'));
     const el = h(
@@ -769,9 +839,16 @@ export class Screens {
       ),
     );
   }
-  over(o: { level: number; posters: number; time: number; kind: 'touch' | 'locker'; cp: boolean }): HTMLElement {
+  over(o: {
+    level: number;
+    posters: number;
+    time: number;
+    kind: 'touch' | 'locker';
+    cp: boolean;
+    goal?: { unit: L10n; count: [number, number] };
+  }): HTMLElement {
     const a = this.a,
-      L = LEVELS[o.level - 1];
+      L = entry(o.level)!;
     return h(
       'div',
       { class: 'scr end red' },
@@ -784,9 +861,9 @@ export class Screens {
           'div',
           { class: 'dl' },
           h('span', {}, t('ch.title')),
-          h('b', {}, `${o.level}. ${L.city[lang()]}`),
-          h('span', {}, t('hud.posters')),
-          h('b', {}, `${o.posters}/9`),
+          h('b', {}, `${numberOf(o.level).replace(/ \/ .*/, '')}. ${L.city[lang()]}`),
+          h('span', {}, o.goal ? o.goal.unit[lang()] : t('hud.posters')),
+          h('b', {}, o.goal ? o.goal.count.join('/') : `${o.posters}/9`),
           h('span', {}, t('over.time')),
           h('b', {}, time(o.time)),
         ),
@@ -802,7 +879,7 @@ export class Screens {
   }
   /** Schlussbild der Flucht: nur ein Ueberspringen-Knopf und zwei Zeilen Text ueber der laufenden Spielwelt. */
   outro(o: { level: number; outro: string; still: boolean }, skip: () => void): HTMLElement {
-    const L = LEVELS[o.level - 1];
+    const L = entry(o.level)!;
     return h(
       'div',
       { class: 'scr outro' },
@@ -840,10 +917,12 @@ export class Screens {
     rule: RuleId;
     feat: number;
     misha: 'with' | 'behind' | 'away';
+    /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number] };
+    charm?: number;
   }): HTMLElement {
     const a = this.a,
-      L = LEVELS[o.level - 1],
-      N = o.next ? LEVELS[o.next - 1] : null,
+      L = entry(o.level)!,
+      N = o.next ? (entry(o.next) ?? null) : null,
       l = lang(),
       item = o.item ? gearOf(o.item) : null,
       timed = ['horn', 'crowd', 'gusts'].includes(o.rule),
@@ -854,26 +933,28 @@ export class Screens {
       h(
         'div',
         { class: 'slip' },
-        h('header', {}, h('span', { lang: 'ru' }, 'МАРШРУТНЫЙ ЛИСТ'), h('span', {}, `№ ${String(o.level).padStart(2, '0')} / 10`)),
+        h('header', {}, h('span', { lang: 'ru' }, 'МАРШРУТНЫЙ ЛИСТ'), h('span', {}, `№ ${numberOf(o.level)}`)),
         h('h2', {}, h('span', { lang: 'ru' }, L.city.ru), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
         h(
           'div',
           { class: 'stamp' },
-          h('span', { lang: 'ru' }, 'Квартал пройден'),
-          h('small', {}, lang() === 'ru' ? '1976–1977' : t('done.stamp')),
+          h('span', { lang: 'ru' }, isExtra(o.level) ? 'Ночь позади' : 'Квартал пройден'),
+          h('small', {}, lang() === 'ru' ? (isExtra(o.level) ? '1976' : '1976–1977') : t(isExtra(o.level) ? 'x.stamp' : 'done.stamp')),
         ),
         h('p', { class: 'o' }, o.probe ? t('done.probe') : o.outro),
         h(
           'dl',
           {},
-          ...row(t('hud.posters'), '9/9'),
+          ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
           ...row(t('over.time'), time(o.time)),
           ...(o.probe
             ? []
             : row(t('done.best') + (o.gear ? ` (${t('gear.with')})` : ''), time(o.best), o.newBest ? t('done.newBest') : '')),
           ...row(t('done.stuns'), String(o.stuns)),
           ...row(t('done.escapes'), String(o.escapes)),
-          ...(o.rule === 'sweep' ? [] : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
+          ...(o.rule === 'sweep' || isExtra(o.level)
+            ? []
+            : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
           ...row(t('done.misha'), t('done.misha.' + o.misha)),
           ...(o.gear
             ? row(
@@ -895,13 +976,22 @@ export class Screens {
               h('span', {}, item.effect[l]),
               h('i', { lang: 'ru' }, 'ВЫДАНО'),
             )
-          : null,
+          : o.charm
+            ? h(
+                'div',
+                { class: 'gift' },
+                h('small', {}, t('x.gift')),
+                h('b', {}, charmOf(o.charm)!.name[l]),
+                h('span', {}, charmOf(o.charm)!.note[l]),
+                h('i', { lang: 'ru' }, 'НА ПАМЯТЬ'),
+              )
+            : null,
         h(
           'div',
           { class: 'row' },
           N && !o.probe ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
           o.probe ? '' : btn(t('done.again'), () => a.restart(), N ? 'btn' : 'btn main'),
-          o.probe ? '' : btn(t('gear.title'), () => a.show('gear')),
+          o.probe ? '' : isExtra(o.level) ? btn(t('menu.extra'), () => a.show('extra')) : btn(t('gear.title'), () => a.show('gear')),
           btn(t('ui.menu'), () => a.toMenu(), o.probe ? 'btn main' : 'btn'),
         ),
       ),

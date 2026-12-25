@@ -76,6 +76,7 @@ export class Vehicle {
     readonly side: 1 | -1,
     S: Shared,
     private trailer = false,
+    poles = false,
   ) {
     const R = RIDE[kind],
       own = <T extends { dispose(): void }>(o: T): T => {
@@ -147,6 +148,9 @@ export class Vehicle {
     pt.colorSpace = THREE.SRGBColorSpace;
     this.board = own(new THREE.MeshBasicMaterial({ map: pt, toneMapped: false }));
     if (kind === 'bus' || kind === 'tram' || kind === 'train') this.coach(R.L, R.w, own);
+    if (poles)
+      // Zwei Stromabnehmer schraeg nach hinten zum Fahrdraht
+      for (const s of [-1, 1]) this.put('metal', rod([-0.6, 3.15, s * 0.28], [-4.9, 5.35, s * 0.34], 0.03));
     else if (kind === 'truck') this.lorry(own);
     else if (kind === 'ferry') this.ferry(own);
     else this.sedan(own);

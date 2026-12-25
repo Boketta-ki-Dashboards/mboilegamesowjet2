@@ -5,7 +5,7 @@ import type { GameSession } from '../gameplay/session';
 import type { DoorDef, LampDef, LockerDef, SignDef } from '../world/builder';
 import type { Quality } from './quality';
 import { MATS, type Mat } from '../world/materials';
-import { bannerTexture, buildSigns, flagTexture, radial, windowAtlas } from './atlas';
+import { bannerTexture, buildSigns, georgian, flagTexture, radial, windowAtlas } from './atlas';
 import { SAFE } from './glsl';
 import { makeShared, Materials, patch, type Shared } from './material';
 import { makeSky } from './sky';
@@ -153,6 +153,7 @@ export class LevelView {
       (w) => new Float32Array((this.geos.get(w.k)!.getAttribute('color') as THREE.BufferAttribute).array.slice(w.v * 3, w.v * 3 + 12)),
     );
     for (const list of props.values()) this.instances(models.get(list[0].name)!, list);
+    await georgian(b.signs.map((q) => q.text));
     this.signs(b.signs);
     this.buildDoors();
     this.buildLockers();
@@ -435,8 +436,13 @@ export class LevelView {
   }
   private buildDoors(): void {
     for (const d of this.L.b.doors) {
-      const leaves: THREE.Object3D[] = [],
-        n = d.double ? 2 : 1,
+      const leaves: THREE.Object3D[] = [];
+      if (d.locked === 'gate') {
+        // Sichtbar macht sie die Aufgabe selbst (missionview.ts)
+        this.doors.push({ leaves: [new THREE.Object3D(), new THREE.Object3D()] } as unknown as (typeof this.doors)[number]);
+        continue;
+      }
+      const n = d.double ? 2 : 1,
         w = d.w / n,
         G = (k: Mat): THREE.Material => this.mats.get(k, true);
       const root = new THREE.Group();
@@ -1004,6 +1010,12 @@ export class LevelView {
       for (const [id, m] of this.strips) m.visible = act.includes(id);
       this.batteries.forEach((m, i) => (m.visible = !s.batteriesTaken.has(i)));
     }
+  }
+  /** Aussenwelt fuer einen Spiegel im Innenraum ausblenden; Leuchten bleiben unveraendert. */
+  outside(v: boolean): void {
+    const g = this.zones.get(0);
+    if (g) g.visible = v;
+    this.halo.visible = this.cones.visible = this.prints.visible = this.sky.visible = v;
   }
   /** Fahrendes Fahrzeug im Bild: der Mondschatten folgt jedem Bild. */ moving = false;
   /** Lichtspalt im besetzten Spind: Vorzeichen auch ohne Ton. */
