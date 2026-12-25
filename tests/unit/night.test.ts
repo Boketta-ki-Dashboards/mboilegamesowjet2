@@ -711,7 +711,9 @@ describe('Passant und Zeuge', () => {
     expect(q.ev).toEqual([]);
     const w = wit({ trait: 'warn' });
     run(w.s, 3);
-    expect(w.ev.some((e) => e.startsWith('WARNUNG'))).toBe(true);
+    // Er sagt etwas, aber eine Warnung vor dem Beamten nur, wenn der wirklich da ist
+    expect(w.ev.length).toBeGreaterThan(0);
+    expect(w.ev.some((e) => e.startsWith('ZEUGE'))).toBe(false);
     for (const { s } of [q, w]) expect(s.enemy.hint?.src).not.toBe('witness');
   });
   it('hoechstens zwei Ansprachen je Kapitel, mindestens 45 s auseinander, keine in der Endflucht', async () => {
@@ -846,7 +848,9 @@ describe('Mischa', () => {
       seed: 1,
       energy: 40,
       misha: { phase: 'start', first: false, second: false, met: false },
-      tally: { stuns: 0, escapes: 0, talks: 0 },
+      tally: { stuns: 0, escapes: 0, talks: 0, feat: 0 },
+      gear: { body: null, kit: null },
+      spent: { spare: false, vest: false },
     });
     st.helped(1, 65, { phase: 'start', first: true, second: false, met: true });
     expect(st.data.checkpoint).toMatchObject({ misha: { first: true, second: false }, energy: 65 });

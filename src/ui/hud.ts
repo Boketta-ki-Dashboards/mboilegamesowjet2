@@ -10,9 +10,11 @@ import { vnoise } from '../engine/math';
 import { h, time } from './dom';
 import { lang, t } from '../i18n/strings';
 import { QUOTES } from '../story/quotes';
-import { answer, answerRu, line } from '../story/lines';
+import { answer, answerRu, line, type Answer } from '../story/lines';
+import { REPLY, type Reply } from '../story/chat';
 import type { Talk } from '../gameplay/talk';
 import { ruleGlyph } from './glyph';
+import { gear } from '../gameplay/gear';
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -258,6 +260,7 @@ export class Hud {
   private iv: {
     lamp: HTMLElement;
     bat: HTMLElement;
+    gear: HTMLElement;
     cnt: HTMLElement;
     pp: HTMLElement;
     none: HTMLElement;
@@ -365,9 +368,11 @@ export class Hud {
           ? [t('talk.help', { n: T.gain }), '']
           : k === 'later'
             ? [t(T.a ? 'talk.later' : 'talk.ok'), '']
-            : k
-              ? [answer(k, l), l === 'ru' ? '' : answerRu(k)]
-              : ['', ''],
+            : !k
+              ? ['', '']
+              : k in REPLY
+                ? [REPLY[k as Reply][l], l === 'ru' ? '' : REPLY[k as Reply].ru]
+                : [answer(k as Answer, l), l === 'ru' ? '' : answerRu(k as Answer)],
       key = (i: 1 | 2): string => (dev === 'pad' ? (i === 1 ? '✚←' : '✚→') : dev === 'touch' ? '●' : String(i)),
       opt = (i: 1 | 2, k: Talk['a'] | Talk['b']): HTMLElement | null => {
         if (!k) return null;
@@ -564,6 +569,7 @@ export class Hud {
       this.signEl.classList.toggle('good', sg.good);
       this.signB.style.width = `${Math.max(0, Math.min(1, sg.v)) * 100}%`;
     }
+    this.compass(dt, dev);
     if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
     if (this.inv) this.refreshInv();
@@ -574,6 +580,8 @@ export class Hud {
     this.touch.classList.toggle('on', dev === 'touch' || set.touch === 'on');
   }
   private prompt(k: string, x: string, ok: boolean, px: number, py: number): void {
+    const H = this.s.hold;
+    this.prm.style.setProperty('--hold', H ? `${Math.min(1, H.t / H.need) * 100}%` : '0%');
     this.prmK.textContent = k;
     this.prmT.textContent = x;
     this.prm.className = 'prm' + (ok ? '' : ' no');
@@ -805,6 +813,39 @@ export class Hud {
       f = Math.max(0, Math.round((this.s.player.y - z.y0 - 1.1) / 2.8));
     return `${f + 1}. эт.`;
   }
+  /** Gewaehlter Fluchtweg des Kompasses: 0 = А, 1 = Б; Tasten 1 und 2 wechseln ab 9/9. */ way = 0;
+  private compassEl: HTMLElement | null = null;
+  /** Kompass: ab 9/9 eine kleine Marke in Richtung des naechsten Wegpunkts auf dem gewaehlten Weg. */
+  private compass(dt: number, dev: Device): void {
+    const s = this.s;
+    if (!s.mods.compass || s.collected.size < 9 || s.state !== 'playing') return;
+    void dt;
+    this.routes();
+    if (!this.compassEl) {
+      this.compassEl = h('div', { class: 'compass' }, h('i', {}, '▲'), h('span', {}));
+      this.el.append(this.compassEl);
+    }
+    const w = this.ways[this.way] ?? [],
+      p = s.player;
+    let k = 0,
+      bd = 1e9;
+    w.forEach((q, i) => {
+      const d = Math.hypot(q[0] - p.x, q[1] - p.z);
+      if (d < bd) {
+        bd = d;
+        k = i;
+      }
+    });
+    const to = w[Math.min(w.length - 1, k + 2)];
+    if (!to) return;
+    let left = Math.hypot(to[0] - p.x, to[1] - p.z);
+    for (let i = k + 3; i < w.length; i++) left += Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]);
+    const a = Math.atan2(-(to[0] - p.x), -(to[1] - p.z)) - p.yaw;
+    (this.compassEl.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`;
+    const tx = `${this.way ? 'Б' : 'А'} · ${Math.round(left)} m${dev === 'kb' ? ' · 1/2' : ''}`,
+      e = this.compassEl.lastElementChild as HTMLElement;
+    if (e.textContent !== tx) e.textContent = tx;
+  }
   /** Beide Fluchtwege mit ihrem Risiko und der Laenge ab dem letzten Fundort. */
   private risks(g: G, S: number, k: number): void {
     const f = S * 0.0235 * (k > 1 ? 1.2 : 1),
@@ -897,6 +938,7 @@ export class Hud {
       iv = {
         lamp: h('p'),
         bat: h('h4'),
+        gear: h('h4'),
         cnt: h('h4'),
         pp: h('div', { class: 'pp' }),
         none: h('p', {}, t('inv.empty')),
@@ -913,6 +955,8 @@ export class Hud {
       h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), iv.lamp)),
       h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)),
       iv.bat,
+      iv.gear,
+      this.s.mods.spare ? h('button', { class: 'btn', type: 'button', onclick: () => this.input.tap('spare') }, t('a.spare')) : null,
       iv.cnt,
       iv.none,
       iv.pp,
@@ -923,6 +967,25 @@ export class Hud {
     return true;
   }
   /** Jedes Bild: schreibt nur, was sich geaendert hat. Neue Plakate erscheinen, waehrend die Taschen offen sind. */
+  private gearText(): string {
+    const s = this.s,
+      l = lang(),
+      P = [s.gear.body, s.gear.kit]
+        .filter((q) => q !== null)
+        .map((id) => {
+          const g = gear(id),
+            x =
+              id === 'reserve'
+                ? s.spent.spare
+                  ? ` (${t('gear.used')})`
+                  : ` (${keyLabel('spare', this.set, this.input.device)})`
+                : id === 'weste' && s.spent.vest
+                  ? ` (${t('gear.damaged')})`
+                  : '';
+          return g.name[l] + x;
+        });
+    return `${t('gear.title')}: ${P.join(' · ') || t('gear.none')}`;
+  }
   private refreshInv(): void {
     const v = this.iv,
       s = this.s;
@@ -935,6 +998,7 @@ export class Hud {
         s.lampOut > 0 ? t('inv.dead') : L.cooldown > 0 ? `${t('hud.cooldown')} ${L.cooldown.toFixed(1)} s` : t(L.on ? 'inv.on' : 'inv.off');
     put(v.lamp, `${Math.round(L.energy)} % · ${state}`);
     put(v.bat, `${t('inv.batteries')}: ${s.batteriesTaken.size} / ${this.L.b.batteries.length}`);
+    put(v.gear, this.gearText());
     put(v.cnt, `${t('inv.posters')}: ${s.collected.size} / 9`);
     put(
       v.stat,

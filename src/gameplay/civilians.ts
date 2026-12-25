@@ -13,7 +13,7 @@ export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait';
 /** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
 export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor';
 /** Laufende Handlung mit Anfang und Ende: hinsehen, zeigen, abwenden, warnen, fragen. */
-export type CivAct = 'none' | 'notice' | 'point' | 'away' | 'warn' | 'ask' | 'bye';
+export type CivAct = 'none' | 'notice' | 'point' | 'away' | 'warn' | 'ask' | 'bye' | 'chat';
 export interface Civilian {
   id: number;
   kind: CivKind;
@@ -44,6 +44,8 @@ export interface Civilian {
   delay: number;
   haunt?: Haunt | null;
   /** Handlung einer Vorfuehrung oder Geste im Gespraech */ gesture?: DemoAct | 'nod' | 'shrug' | 'shake';
+  /** Schon gesagte Zeilen */ said?: string[];
+  /** Worauf er beim Sprechen zeigt */ at?: { x: number; z: number } | null;
 }
 export interface Sighting {
   x: number;
@@ -359,6 +361,11 @@ export class Civilians {
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {
       if (c.role === 'actor') continue;
+      if (c.act === 'chat' && !c.flee && !(hunt && E.dist(c) < 20)) {
+        this.perform(c, dt, p);
+        continue;
+      }
+      if (c.act === 'chat') Object.assign(c, { act: 'none', gesture: undefined, at: null });
       const dp = Math.hypot(c.x - p.x, c.z - p.z),
         de = E.visible ? E.dist(c) : 99;
       if (hunt && de < 20 && !c.flee) {
@@ -484,9 +491,18 @@ export class Civilians {
           this.onSay(c, this.r() < 0.5 ? 'ZEUGE_01' : 'ZEUGE_02', S);
         } else if (c.trait === 'warn') {
           this.start(c, 'warn');
-          this.onSay(c, this.r() < 0.5 ? 'WARNUNG_01' : 'WARNUNG_02');
+          this.onSay(c, c.kind === 'woman' || c.kind === 'clerk' ? 'WARNUNG_01' : 'WARNUNG_02');
         } else this.start(c, 'away');
       }
+      return true;
+    }
+    if (c.act === 'chat') {
+      stop();
+      // Beim Zeigen wendet er sich der Sache zu, der Kopf bleibt beim Spieler
+      if (c.at && c.gesture === 'point') {
+        c.yaw += angDiff(c.yaw, Math.atan2(c.at.x - c.x, c.at.z - c.z)) * (1 - Math.exp(-5 * dt));
+        c.head = damp(c.head, clamp(angDiff(c.yaw, to), -1.1, 1.1), 6, dt);
+      } else face(5);
       return true;
     }
     if (c.act === 'point' || c.act === 'warn' || c.act === 'ask') {

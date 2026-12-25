@@ -1,7 +1,7 @@
 import { Bus } from '../engine/events';
 import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
-import type { LockerDef, PosterSpot } from '../world/builder';
+import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
 import { Player, stepNoise } from '../player/player';
@@ -13,6 +13,9 @@ import { Civilians, type Civilian } from './civilians';
 import { compose, type NightDef, type Variant } from './night';
 import { Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleSign } from './rules';
 import { ANSWER_TIME, TalkClock, type Talk } from './talk';
+import { farewell, gestureOf, holds, opening, reaction, type Know } from '../story/chat';
+import type { Goal } from './goal';
+import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
 import { DemoPlay, type DemoFx } from './demo';
 import type { HintSrc } from '../enemies/militia';
@@ -31,6 +34,8 @@ export interface InputFrame {
   interact: boolean;
   light: boolean;
   stun: boolean;
+  /** E bzw. A wird gehalten */ holding?: boolean;
+  /** Reservebatterie einlegen */ spare?: boolean;
   /** Antwort auf eine Ansprache: 1 = erste, 2 = zweite, 0 oder fehlend = keine */ answer?: 0 | 1 | 2;
 }
 export const NO_INPUT: InputFrame = {
@@ -49,7 +54,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ';
   id: number;
   key: string;
   ok: boolean;
@@ -85,6 +90,8 @@ export interface SessionEvents {
   /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
+  /** Reservebatterie eingelegt */ spare: { gain: number };
+  /** Die Schutzweste hat einen Griff abgefangen */ vest: { x: number; y: number; z: number };
   /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
   /** Abdruck eines Vorfuehrenden im Schnee */ track: { x: number; y: number; z: number; yaw: number; left: boolean };
   /** Ein Zeuge hat den Beamten verstaendigt */ witness: { x: number; y: number; z: number };
@@ -106,6 +113,8 @@ export interface SessionOpts {
   energy?: number;
   misha?: Partial<FriendSave>;
   tally?: Partial<Tally>;
+  gear?: Loadout;
+  spent?: { spare: boolean; vest: boolean };
   /** Stelle des letzten Hinterhalts in dieser Stadt; sie kommt nicht zweimal hintereinander vor */ avoid?: string;
   /** Nur fuer Tests und Spieltest-Szenen: Hinterhalt vorgeben oder ausschliessen */ plan?: Plan | null;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
@@ -115,6 +124,7 @@ export interface Tally {
   /** Erfolgreiche Blendungen */ stuns: number;
   /** Jagden, in denen er auf unter 7 m herankam und doch abgehaengt wurde */ escapes: number;
   /** Ansprachen, die schon stattgefunden haben */ talks: number;
+  /** Wie oft bzw. wie lange der Vorteil der Stadt genutzt wurde, je nach Regel in Malen oder Sekunden */ feat: number;
 }
 interface LampFx {
   t0: number;
@@ -123,10 +133,15 @@ interface LampFx {
   set: Set<number>;
 }
 export const CAPTURE_TIME = 2.1;
+/** Sekunden, die man E halten muss; ohne Eintrag genuegt ein Druck. */
+export const HOLD: Partial<Record<DeviceKind, number>> = { valve: 0.9 };
 
 /** Vollstaendige Spielsimulation eines Kapitels, ohne Rendering/DOM. Fester Zeitschritt durch den Aufrufer. */
 export class GameSession {
   readonly bus = new Bus<SessionEvents>();
+  /** Ausruestung dieses Laufs; steht nach dem Start fest */ readonly gear: Loadout;
+  readonly mods: Mods;
+  readonly spent: { spare: boolean; vest: boolean };
   readonly player: Player;
   readonly light: Flashlight;
   readonly enemy: Militia;
@@ -192,13 +207,17 @@ export class GameSession {
       { b, def } = level,
       d = DIFF[o.difficulty ?? 'normal'];
     this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e);
-    this.player = new Player(d.stamina);
-    this.light = new Flashlight(0.17 * d.drain);
+    this.gear = { ...(o.gear ?? NONE) };
+    const G = (this.mods = mods(this.gear));
+    this.spent = { spare: !!o.spent?.spare, vest: !!o.spent?.vest };
+    this.player = new Player(d.stamina * G.stamina);
+    this.player.gait = { walk: G.walk, sprint: G.sprint, regen: G.regen };
+    this.light = new Flashlight(0.17 * d.drain * G.drain);
     this.collected = sanitize(def.num, o.collected ?? []);
     this.stage = this.collected.size;
     for (const i of o.batteries ?? []) this.batteriesTaken.add(i);
     if (o.energy !== undefined) this.light.energy = clamp(o.energy, 0, 100);
-    this.tally = { stuns: o.tally?.stuns ?? 0, escapes: o.tally?.escapes ?? 0, talks: o.tally?.talks ?? 0 };
+    this.tally = { stuns: o.tally?.stuns ?? 0, escapes: o.tally?.escapes ?? 0, talks: o.tally?.talks ?? 0, feat: o.tally?.feat ?? 0 };
     const seed = (this.seed = o.seed ?? def.seed);
     this.night = def.night;
     this.variant = def.night.variants[Math.floor(rng(seed ^ 0x1f35)() * def.night.variants.length)];
@@ -211,6 +230,9 @@ export class GameSession {
     });
     this.friend.restore(o.misha, this.collected.size);
     this.friend.say = (id) => this.speak(id, 'friend', this.friend);
+    // Nur wo sein Platz wirklich an einem Hauseingang liegt, sagt er das auch
+    this.friend.atDoor = b.doors.some((q) => Math.hypot(q.x - this.friend.start.x, q.z - this.friend.start.z) < 6.5);
+    this.friend.lastCall = def.num === 7 ? 'BEG_07' : 'MISCHA_03';
     this.clock = new TalkClock(seed);
     this.clock.left = Math.max(0, 2 - this.tally.talks);
     this.lockerOpen = b.lockers.map(() => 0);
@@ -248,7 +270,8 @@ export class GameSession {
     this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
     this.civ.onSay = (c, id, seen) => {
-      this.speak(id, 'civ', c);
+      // Eine Warnung vor dem Beamten gibt es nur, wenn sie stimmt
+      this.speak(id.startsWith('WARNUNG') && !holds(id, this.know(c)) ? farewell(c) : id, 'civ', c);
       if (seen && this.state === 'playing') {
         // Gemeldet wird nur, was beobachtet wurde: Ort und Laufrichtung in diesem Moment
         this.bus.emit('witness', { x: c.x, y: c.y, z: c.z });
@@ -284,7 +307,17 @@ export class GameSession {
         get lightOn() {
           return self.light.on && self.lampOut <= 0;
         },
-        emit: (e) => this.bus.emit('rule', e),
+        emit: (e) => {
+          // Zaehlbare Vorteile: Spur verloren, Leitung geoeffnet, Alarm geglaubt, Dienstplan gelesen
+          if (
+            e.k === 'trailLost' ||
+            (e.k === 'use' && this.stage > 0 && this.night.rule === 'valve') ||
+            e.k === 'believed' ||
+            e.k === 'plan'
+          )
+            this.tally.feat++;
+          this.bus.emit('rule', e);
+        },
       },
       def.night,
       this.variant,
@@ -394,7 +427,7 @@ export class GameSession {
     else {
       p.look(i.lookX, i.lookY);
       if (p.update(dt, i, b.col)) {
-        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise();
+        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps;
         this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 });
         this.rule.step(p.surface, p.sprinting);
         if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
@@ -403,12 +436,17 @@ export class GameSession {
     }
     if (this.state !== 'playing') return;
     this.style.sprint += p.sprinting ? dt : 0;
+    // Zeitliche Vorteile: Horn, Menge, Dunkelheit
+    if ((['horn', 'crowd', 'gusts'] as string[]).includes(this.night.rule) && this.rule.sign()?.good && p.speed > 0.5)
+      this.tally.feat += dt;
     this.style.light += this.light.on && this.lampOut <= 0 && p.zone === 0 ? dt : 0;
     if (this.light.on && p.zone === 0) this.shone = { x: p.x, y: p.y, z: p.z, t: this.time };
     this.focus = this.hidden >= 0 ? null : this.findFocus();
+    this.holding(dt, i);
     if (this.talk && i.answer) this.reply(i.answer);
     else if (i.interact) this.interact();
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
+    if (i.spare) this.useSpare();
     this.litT -= dt;
     if (this.litT <= 0) {
       this.litT = 0.25;
@@ -560,6 +598,13 @@ export class GameSession {
         z: F.z,
       });
     }
+    // Bewohner: jeder, der nicht gerade flieht, laesst sich ansprechen; Dinge in der Naehe gehen vor
+    if (!this.talk && !this.danger)
+      for (const c of this.civ.list) {
+        if (c.flee || c.role === 'actor' || c.role === 'commuter' || c.delay > 0 || c.act !== 'none' || Math.abs(p.y - c.y) > 1.5) continue;
+        const q = this.aim(c.x, c.y + 1.35 * c.size, c.z, 2.9, 0.85);
+        put(q < 0 ? q : q + 0.6, { kind: 'civ', id: c.id, key: 'prompt.talk', ok: true, x: c.x, y: c.y + 1.45, z: c.z });
+      }
     for (const q of b.devices) {
       if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
       const ok = this.rule.ready(q);
@@ -603,6 +648,21 @@ export class GameSession {
     }
     return best;
   }
+  /** Laufendes Festhalten eines Geraets */ hold: { id: number; t: number; need: number } | null = null;
+  /** Eingaben, die kein Halten kennen (Tests), loesen sofort aus */ private canHold = false;
+  private holding(dt: number, i: InputFrame): void {
+    this.canHold = i.holding !== undefined;
+    const H = this.hold;
+    if (!H) return;
+    if (!i.holding || this.focus?.kind !== 'device' || this.focus.id !== H.id || this.hidden >= 0) {
+      this.hold = null;
+      return;
+    }
+    H.t += dt;
+    if (H.t < H.need) return;
+    this.hold = null;
+    if (!this.rule.use(this.level.b.devices[H.id])) this.bus.emit('hint', { key: 'hint.deviceBusy', dur: 2 });
+  }
   private interact(): void {
     if (this.hidden >= 0) {
       if (this.lockerPhase === 'in') {
@@ -624,7 +684,17 @@ export class GameSession {
       this.meet();
       return;
     }
+    if (f.kind === 'civ') {
+      this.chat(f.id);
+      return;
+    }
     if (f.kind === 'device') {
+      const need = f.ok ? (HOLD[this.level.b.devices[f.id].kind] ?? 0) * this.mods.hold : 0;
+      if (need > 0 && this.canHold) {
+        // Schwere Dinge haelt man fest, bis sie nachgeben; Loslassen bricht ohne Folgen ab
+        this.hold = { id: f.id, t: 0, need };
+        return;
+      }
       if (!this.rule.use(this.level.b.devices[f.id])) this.bus.emit('hint', { key: 'hint.deviceBusy', dur: 2 });
       return;
     }
@@ -753,6 +823,7 @@ export class GameSession {
     const p = this.player,
       F = this.friend,
       T = this.talk;
+    this.speech();
     F.update(
       dt,
       {
@@ -825,7 +896,8 @@ export class GameSession {
       !this.danger &&
       this.hidden < 0 &&
       p.zone === 0 &&
-      this.stage >= 1 &&
+      // In Nowosibirsk gehoert die erste Ansprache zum ersten Buswechsel
+      (this.stage >= 1 || (this.night.rule === 'crowd' && this.time > 16)) &&
       this.stage < 9 &&
       !this.ghost.active &&
       this.enemy.state !== 'SEARCH' &&
@@ -856,6 +928,65 @@ export class GameSession {
   runner: Civilian | null = null;
   private runT = 0;
   private runR = 0;
+  /** Weitere Gegner und Ziele der Zusatzkampagne; in den zehn Kapiteln genau ein Beamter und keine Sonderziele. */
+  get foes(): Militia[] {
+    return [this.enemy];
+  }
+  goal: Goal | null = null;
+  private clankAt = -1e9;
+  /** Sekunden, seit ein Blech geschlagen wurde (Vorfuehrung oder Spieler) */
+  get clanked(): number {
+    return this.time - this.clankAt;
+  }
+  private know(c: Civilian): Know {
+    const E = this.enemy;
+    return {
+      s: this,
+      c,
+      sees: E.visible && !E.closed && E.dist(c) < 45 && this.level.b.col.los(c.x, c.y + 1.55, c.z, E.x, E.y + 1.5, E.z),
+    };
+  }
+  /** Saetze, die gleich noch folgen */ private words: { t: number; c: Civilian; id: string; last: boolean }[] = [];
+  private tellBy(c: Civilian, id: string): void {
+    const g = gestureOf(id, this.know(c));
+    c.said = [...(c.said ?? []), id];
+    c.gesture = g.at || g.gesture !== 'point' ? g.gesture : undefined;
+    c.at = g.at;
+    this.speak(id, 'civ', c);
+  }
+  /** Jemanden ansprechen: er bleibt stehen, wendet sich zu und sagt etwas, das jetzt stimmt. */
+  private chat(id: number): void {
+    const c = this.civ.list.find((q) => q.id === id);
+    if (!c || this.talk) return;
+    const o = opening(this.know(c));
+    this.civ.start(c, 'chat');
+    if (!o) {
+      // Alles gesagt: ein Abschied und ein Nicken
+      this.tellBy(c, farewell(c));
+      c.gesture = 'nod';
+      this.words.push({ t: this.time + 2.2, c, id: '', last: true });
+      return;
+    }
+    this.tellBy(c, o.line);
+    this.talk = { who: 'civ', id: c.id, line: o.line, a: o.a, b: o.b, gain: 0, dur: 7.5, t: 0, topic: o.topic };
+    this.bus.emit('talk', { open: this.talk, how: 'open' });
+  }
+  private speech(): void {
+    if (!this.words.length) return;
+    const due = this.words.filter((w) => w.t <= this.time);
+    if (!due.length) return;
+    this.words = this.words.filter((w) => w.t > this.time);
+    for (const w of due) {
+      if (!this.civ.list.includes(w.c) || w.c.act !== 'chat') continue;
+      // Was in der Zwischenzeit falsch geworden ist, sagt er nicht mehr
+      if (w.id && holds(w.id, this.know(w.c))) this.tellBy(w.c, w.id);
+      if (w.last) this.words.push({ t: this.time + (w.id ? 2.4 : 0), c: w.c, id: '', last: false });
+      else if (!w.id) this.letGo(w.c);
+    }
+  }
+  private letGo(c: Civilian): void {
+    Object.assign(c, { act: 'none', gesture: undefined, at: null, t: Math.min(c.t, 2.5) });
+  }
   private openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then'> & { gain?: number; dur?: number }): void {
     this.talk = { gain: 0, dur: ANSWER_TIME, t: 0, ...t };
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
@@ -883,7 +1014,20 @@ export class GameSession {
       return;
     }
     const c = this.civ.list.find((q) => q.id === T.id);
-    if (c) this.speak(T.who === 'woman' ? 'FRAU_02' : 'PENDLER_02', 'civ', c);
+    if (c && T.who === 'civ' && T.topic) {
+      const L = reaction(this.know(c), T.topic, i);
+      this.tellBy(c, L[0]);
+      if (L[1]) this.words.push({ t: this.time + 2.7, c, id: L[1], last: true });
+      else this.words.push({ t: this.time + 2.4, c, id: '', last: false });
+      this.talk = null;
+      this.bus.emit('talk', { open: null, how: i === 1 ? 'a' : 'b' });
+      return;
+    }
+    if (c) {
+      // Wer hilft, wird gewarnt, falls der Passant den Beamten von hier aus wirklich sieht
+      const warn = T.who === 'commuter' && i === 1 && holds('WARNUNG_02', this.know(c));
+      this.speak(T.who === 'woman' ? 'FRAU_02' : warn ? 'WARNUNG_02' : 'PENDLER_02', 'civ', c);
+    }
     this.endTalk(i === 1 ? 'a' : 'b');
   }
   private endTalk(how: SessionEvents['talk']['how']): void {
@@ -891,7 +1035,11 @@ export class GameSession {
     if (!T) return;
     this.talk = null;
     const c = this.civ.list.find((q) => q.id === T.id);
-    if (c) {
+    if (c && T.who === 'civ') {
+      if (how === 'time') this.tellBy(c, farewell(c));
+      if (how === 'time') this.words.push({ t: this.time + 1.6, c, id: '', last: false });
+      else this.letGo(c);
+    } else if (c) {
       if (how === 'time') this.speak(T.who === 'woman' ? 'FRAU_02' : 'PENDLER_04', 'civ', c);
       if (T.who === 'commuter' || how === 'danger') this.civ.start(c, 'bye');
       else c.act = 'none';
@@ -924,7 +1072,10 @@ export class GameSession {
     if (k === 'steam' && R instanceof Valve) R.puff(x, z);
     else if (k === 'dark' && R instanceof Gusts) R.burst(x, z);
     else if (k === 'crowd') this.civ.shift([-35, -44], [16, -41], 6);
-    else if (k === 'clank' || k === 'ring' || k === 'whistle') this.bus.emit('rule', { k, x, y: y + 1.2, z });
+    else if (k === 'clank' || k === 'ring' || k === 'whistle') {
+      if (k === 'clank') this.clankAt = this.time;
+      this.bus.emit('rule', { k, x, y: y + 1.2, z });
+    }
   }
   /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */
   get sign(): RuleSign | null {
@@ -941,7 +1092,7 @@ export class GameSession {
     this.doorOn[id] = open;
     this.level.b.col.boxes[q.box].on = !open;
     this.bus.emit('door', { id, open, by });
-    if (by === 'player') this.enemy.hear(q.x, q.y, q.z, 7, this.view());
+    if (by === 'player') this.enemy.hear(q.x, q.y, q.z, 7 * this.mods.handling, this.view());
   }
   private doorAnim(dt: number): void {
     for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 6, dt);
@@ -1045,6 +1196,7 @@ export class GameSession {
       this.tally.stuns++;
       this.enemy.stun();
       this.bus.emit('stun', { energy: this.light.energy });
+      this.speak('JAG_03', 'miliz', this.enemy);
       return;
     }
     if (stunOnly) {
@@ -1053,6 +1205,33 @@ export class GameSession {
     }
     if (this.light.toggle()) this.bus.emit('light', { on: this.light.on });
     else this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
+  }
+  /** Reservebatterie: einmal je Lauf, von Hand, bis zu 25 Punkte. Bei voller Lampe bleibt sie liegen. */
+  useSpare(): boolean {
+    const g = gain(this.light.energy);
+    if (!this.mods.spare || this.spent.spare || this.state !== 'playing') return false;
+    if (g <= 0) {
+      this.bus.emit('hint', { key: 'hint.spareFull', dur: 2.5 });
+      return false;
+    }
+    this.spent.spare = true;
+    this.light.energy = Math.min(100, this.light.energy + g);
+    this.bus.emit('spare', { gain: g });
+    return true;
+  }
+  /** Schutzweste: ein gewoehnlicher Griff geht ins Leere. Er taumelt zurueck, drei Sekunden lang greift er nicht noch einmal zu. */
+  private vestHolds(kind: 'touch' | 'locker'): boolean {
+    if (!this.mods.vest || this.spent.vest || kind !== 'touch') return false;
+    this.spent.vest = true;
+    const E = this.enemy,
+      p = this.player,
+      c = this.level.b.col,
+      a = Math.atan2(E.x - p.x, E.z - p.z);
+    E.recoil(a, 3);
+    // Der Spieler wird nicht versetzt; nur der Beamte weicht zurueck
+    void c;
+    this.bus.emit('vest', { x: E.x, y: E.y, z: E.z });
+    return true;
   }
   private exposure(): number {
     const p = this.player;
@@ -1157,7 +1336,7 @@ export class GameSession {
       return;
     }
     if (e === 'capture') {
-      if (this.state !== 'playing') return;
+      if (this.state !== 'playing' || this.vestHolds(q?.kind ?? 'touch')) return;
       this.state = 'capture';
       this.captureT = 0;
       this.captureKind = q?.kind ?? 'touch';
@@ -1180,8 +1359,11 @@ export class GameSession {
       this.sayT = 9 + this.rng() * 4;
     } else if (e === 'search') {
       const k = this.rng();
-      if (this.stage >= 5 && k < 0.25) this.speak('MILIZ_03', 'miliz', E);
-      else if (k < 0.45) this.speak('MILIZ_02', 'miliz', E);
+      if (this.stage >= 5 && k < 0.2) this.speak('MILIZ_03', 'miliz', E);
+      else if (E.hintZone > 0 && /подъезд|Aufgang|Hanghaus/i.test(this.level.b.zones[E.hintZone].name) && k < 0.6)
+        this.speak('JAG_04', 'miliz', E);
+      else if (k < 0.35) this.speak('MILIZ_02', 'miliz', E);
+      else if (k < 0.6) this.speak('JAG_06', 'miliz', E);
       else this.say(E.hintZone > 0 ? 'podezd' : k < 0.7 ? 'dvor' : 'ne_upusti', 'radio');
       this.sayT = 12;
       this.rule.lost();
@@ -1190,6 +1372,10 @@ export class GameSession {
     else if (e === 'burst' && q?.id !== undefined) this.peek = { id: q.id, t: 2.4 };
     else if (e === 'climb' && q?.id !== undefined) this.peek = { id: q.id, t: 0.7 };
     if (e === 'startle' || e === 'burst') this.ambushed = this.lastPlan;
+    if (e === 'cut' && (this.night.rule === 'bridges' || this.night.rule === 'heights')) this.tally.feat++;
+    if (e === 'startle') this.speak('JAG_02', 'miliz', E);
+    else if (e === 'kneel') this.speak('JAG_05', 'miliz', E);
+    else if (e === 'cut' && E.hintZone > 0) this.speak('JAG_01', 'miliz', E);
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
   }
   /** Stelle, an der in diesem Versuch wirklich ein Hinterhalt stattfand. */ ambushed = '';
@@ -1383,7 +1569,16 @@ export class GameSession {
     } else this.sayT = 3;
   }
   /** Fuer Kontrollpunkte (leichter Modus). Nie waehrend einer Capture-Sequenz aufrufen. */
-  snapshot(): { collected: string[]; batteries: number[]; seed: number; energy: number; misha: FriendSave; tally: Tally } | null {
+  snapshot(): {
+    collected: string[];
+    batteries: number[];
+    seed: number;
+    energy: number;
+    misha: FriendSave;
+    tally: Tally;
+    gear: Loadout;
+    spent: { spare: boolean; vest: boolean };
+  } | null {
     return this.state === 'playing'
       ? {
           collected: [...this.collected],
@@ -1392,6 +1587,8 @@ export class GameSession {
           energy: Math.round(this.light.energy * 10) / 10,
           misha: this.friend.save(),
           tally: { ...this.tally },
+          gear: { ...this.gear },
+          spent: { ...this.spent },
         }
       : null;
   }

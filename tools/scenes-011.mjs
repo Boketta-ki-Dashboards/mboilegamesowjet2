@@ -79,10 +79,59 @@ Object.assign(SCENES, {
   'd10-telefon': demo(10, 14, 'foe'),
 });
 Object.assign(SCENES, {
-  'k1-streifen': { level: 1, fresh: true, run: `${up} posters(1); const q = b.posters.find((o) => o.n === 2); put(q.x + q.nx * 1.7, q.z + q.nz * 1.7); look(q.x, q.y, q.z); up(6); show(0);` },
-  'k2-abschnitt': { level: 1, run: `${up} posters(1); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 4.2, q.z + q.nz * 4.2); look(q.x, q.y, q.z); up(6); show(0);` },
-  'k3-karte-9': { level: 1, run: `${up} posters(9); s.exitOpen = true; s.friend.setCount(9, false); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 2, q.z + q.nz * 2); up(6); A.hud.toggleMap(true); show(1);` },
-  'k4-dienstplan': { level: 10, fresh: true, run: `${up} posters(6); const d = b.devices.find((o) => o.kind === 'plan'); put(d.x + Math.sin(d.yaw) * 1.25, d.z + Math.cos(d.yaw) * 1.25, 0, 0, d.y); look(d.x, d.y, d.z); up(8); show(0); return s.rule.quiet;` },
-  'k5-milchglas': { level: 10, run: `${up} posters(9); put(-9, -71, 0, 0, 1.5); look(-16.6, 3.2, -75); up(8); show(0); return s.rule.quiet;` },
-  'k6-kapitelblatt': { level: 3, fresh: true, run: `const l = A.scr.loading(3); l.set(0.62); window.document.body.append(l.el); l.el.style.zIndex = 99; l.el.style.position = 'fixed'; l.el.style.inset = 0;` },
+  'k1-streifen': {
+    level: 1,
+    fresh: true,
+    run: `${up} posters(1); const q = b.posters.find((o) => o.n === 2); put(q.x + q.nx * 1.7, q.z + q.nz * 1.7); look(q.x, q.y, q.z); up(6); show(0);`,
+  },
+  'k2-abschnitt': {
+    level: 1,
+    run: `${up} posters(1); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 4.2, q.z + q.nz * 4.2); look(q.x, q.y, q.z); up(6); show(0);`,
+  },
+  'k3-karte-9': {
+    level: 1,
+    run: `${up} posters(9); s.exitOpen = true; s.friend.setCount(9, false); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 2, q.z + q.nz * 2); up(6); A.hud.toggleMap(true); show(1);`,
+  },
+  'k4-dienstplan': {
+    level: 10,
+    fresh: true,
+    run: `${up} posters(6); const d = b.devices.find((o) => o.kind === 'plan'); put(d.x + Math.sin(d.yaw) * 1.25, d.z + Math.cos(d.yaw) * 1.25, 0, 0, d.y); look(d.x, d.y, d.z); up(8); show(0); return s.rule.quiet;`,
+  },
+  'k5-milchglas': {
+    level: 10,
+    run: `${up} posters(9); put(-9, -71, 0, 0, 1.5); look(-16.6, 3.2, -75); up(8); show(0); return s.rule.quiet;`,
+  },
+  'k6-kapitelblatt': {
+    level: 3,
+    fresh: true,
+    run: `const l = A.scr.loading(3); l.set(0.62); window.document.body.append(l.el); l.el.style.zIndex = 99; l.el.style.position = 'fixed'; l.el.style.inset = 0;`,
+  },
+});
+const page_ = (code) =>
+  `const D = A.save.data; D.completed = [1, 2, 3, 4, 5, 6, 7]; D.unlocked = [1, 2, 3, 4, 5, 6, 7, 8]; D.gear = { body: 'sohlen', kit: 'reserve' }; ${code}`;
+Object.assign(SCENES, {
+  'u1-tasche': { level: 1, fresh: true, run: page_(`A.toMenu(); A.show('gear'); await new Promise((r) => setTimeout(r, 200));`) },
+  'u2-kapitel': {
+    level: 1,
+    fresh: true,
+    run: page_(
+      `A.toMenu(); A.show('chapters'); await new Promise((r) => setTimeout(r, 200)); window.document.querySelector('.probes').scrollIntoView();`,
+    ),
+  },
+  'u3-hoerraum': { level: 1, fresh: true, run: page_(`A.toMenu(); A.show('listen'); await new Promise((r) => setTimeout(r, 200));`) },
+  'u4-gespraech': {
+    level: 10,
+    fresh: true,
+    run: `${up} s.clock.left = 0; const w = s.civ.actor('woman', { x: P.x, y: P.y, z: P.z }); Object.assign(w, { role: 'resident', t: 99, x: P.x - Math.sin(P.yaw) * 2, z: P.z - Math.cos(P.yaw) * 2 }); w.yaw = P.yaw; look(w.x, w.y + 1.35, w.z); up(2); sim(1, { interact: true }); up(50); hud(); return [s.talk?.line, w.act];`,
+  },
+  'u5-schein': {
+    level: 7,
+    fresh: true,
+    run: `s.tally.stuns = 3; s.tally.escapes = 2; s.tally.feat = 41; ending(0.99); A.outroT = 99; await new Promise((r) => setTimeout(r, 60)); A.showResult(); return A.state;`,
+  },
+  'u6-kompass': {
+    level: 1,
+    fresh: true,
+    run: `${up} s.mods.compass = true; posters(9); s.exitOpen = true; s.friend.setCount(9, false); const q = b.posters.find((o) => o.n === 9); put(q.x + q.nx * 3, q.z + q.nz * 3, 0); up(4); hud(); show(0);`,
+  },
 });

@@ -1,0 +1,25 @@
+{
+  "_": "Sprachregie fuer die Aufnahme. Gewoehnliche Gespraeche trocken und nah aufnehmen; Entfernung, Waende und Hall entstehen im Spiel. Keine Imitation einer wirklichen Person.",
+  "rollen": {
+    "mischa": "Ruhig und nah, wie ein aelterer Freund, knapp ausser Atem. Kein Fluestern ausser bei MISCHA_02 und BEG_06.",
+    "pendler": "Hastig, haelt zwischen zwei Gedanken kurz inne. Hoeflich, will weiter.",
+    "frau": "Aeltere Frau, muede und praktisch. Im Freien etwas lauter, nie weinerlich.",
+    "zeuge": "Ruft in eine bestimmte Richtung. MUR, SWE, WLA und KIE spricht er in normaler Lautstaerke.",
+    "miliz": "Kontrolliert, tief und kurz. Laut erst bei unmittelbarer Gefahr (MILIZ_01, JAG_03). Funk entsteht im Spiel, nicht in der Aufnahme."
+  },
+  "zeilen": {
+    "MISCHA_02": "gefluestert, Mund nah am Mikrofon",
+    "MISCHA_03": "ueber eine Strasse gerufen, freudig",
+    "BEG_06": "leise von hinten, beruhigend",
+    "BEG_07": "gerufen, der Bus faehrt gleich",
+    "BEG_08": "ausatmen, erleichtert, nach der Tuer",
+    "ZEUGE_01": "lauter Ruf, Arm ausgestreckt",
+    "ZEUGE_02": "emport, erst Papier, dann der Mann",
+    "MILIZ_01": "Befehl, laut",
+    "MILIZ_02": "in das Funkgeraet, knapp",
+    "JAG_01": "in das Funkgeraet, knapp",
+    "JAG_03": "Schreck und Schmerz, kein Schrei",
+    "JAG_07": "in das Funkgeraet, fragend"
+  },
+  "proben": ["MISCHA_01", "PENDLER_01", "FRAU_01", "ZEUGE_01", "MILIZ_01"]
+}

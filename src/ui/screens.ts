@@ -1,5 +1,7 @@
 import { PROBES } from '../gameplay/probe';
 import { ruleGlyph } from './glyph';
+import { listenRoom } from './listen';
+import { GEAR, gear as gearOf, type GearId, type Loadout, type Slot } from '../gameplay/gear';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { LEVELS, LEVEL_COUNT } from '../levels';
@@ -248,7 +250,12 @@ export class Screens {
           'div',
           { class: 'st' },
           h('span', {}, `${c}/9`),
-          h('span', {}, open ? (st?.best ? time(st.best) : t('ch.open')) : t('ch.locked')),
+          h(
+            'span',
+            { title: st?.badge ? t('done.badge') : undefined },
+            open ? (st?.best ? time(st.best) : st?.geared ? `${time(st.geared)} *` : t('ch.open')) : t('ch.locked'),
+            st?.badge ? ' ★' : '',
+          ),
         ),
         done ? h('div', { class: 'stamp' }, t('ch.done')) : '',
       );
@@ -259,12 +266,19 @@ export class Screens {
       h(
         'div',
         {},
+        this.pouch(),
         g,
         h(
           'div',
           { class: 'probes' },
           h('h3', {}, t('probe.title')),
           h('p', {}, t('probe.note')),
+          h(
+            'div',
+            { class: 'listenrow' },
+            btn(t('listen.open'), () => a.show('listen')),
+            h('span', {}, t('listen.about')),
+          ),
           h(
             'div',
             { class: 'list' },
@@ -612,6 +626,79 @@ export class Screens {
       h('div', { style: 'position:absolute;right:3vw;bottom:3vh' }, btn(t('ui.skip'), done)),
     );
   }
+  /** Aufklappbare Ausruestungstasche: zwei Plaetze, darunter die gestempelten Karten. */
+  private pouch(open = false): HTMLElement {
+    const a = this.a,
+      d = a.save.data,
+      l = lang(),
+      box = h('details', { class: 'pouch' });
+    if (open) box.setAttribute('open', '');
+    const draw = (focus?: string): void => {
+      const L = d.gear,
+        put = (g: { id: GearId; slot: Slot }): void => {
+          const n: Loadout = { ...L, [g.slot]: L[g.slot] === g.id ? null : g.id };
+          a.save.equip(n);
+          a.audio.play('paper_tear', { gain: 0.25, dry: true });
+          draw(g.id);
+        };
+      box.replaceChildren(
+        h(
+          'summary',
+          {},
+          h('b', {}, t('gear.open')),
+          h(
+            'span',
+            {},
+            [L.body, L.kit]
+              .map((q) => (q ? gearOf(q).name[l] : null))
+              .filter(Boolean)
+              .join(' · ') || t('gear.none'),
+          ),
+        ),
+        h('p', {}, t('gear.note')),
+        ...(['body', 'kit'] as const).map((s) =>
+          h(
+            'div',
+            { class: 'slot' },
+            h('h3', {}, t('gear.' + s)),
+            h(
+              'div',
+              { class: 'items' },
+              ...GEAR.filter((g) => g.slot === s).map((g) => {
+                const own = d.completed.includes(g.level);
+                return h(
+                  'button',
+                  {
+                    class: 'item' + (own ? '' : ' lock') + (L[s] === g.id ? ' on' : ''),
+                    type: 'button',
+                    'data-k': g.id,
+                    'aria-pressed': String(L[s] === g.id),
+                    onclick: () => {
+                      if (own) put(g);
+                      else a.toast(t('gear.locked', { n: g.level }));
+                    },
+                  },
+                  h('small', {}, `№ ${String(g.level).padStart(2, '0')}`),
+                  h('b', {}, own ? g.name[l] : '— — —'),
+                  h('span', {}, own ? g.effect[l] : t('gear.locked', { n: g.level })),
+                );
+              }),
+            ),
+          ),
+        ),
+      );
+      if (focus) box.querySelector<HTMLElement>(`[data-k="${focus}"]`)?.focus();
+    };
+    draw();
+    return box;
+  }
+  gear(): HTMLElement {
+    return this.file(t('gear.open'), this.pouch(true));
+  }
+  listen(): HTMLElement {
+    void this.a.audio.unlock();
+    return this.file(t('listen.title'), listenRoom(this.a.audio));
+  }
   /** Kapitelblatt: Stadt, der eine Satz und die kleine Zeichnung dazu. */
   loading(n: number): { el: HTMLElement; set: (f: number, s?: string) => void } {
     const L = LEVELS[n - 1],
@@ -734,10 +821,20 @@ export class Screens {
     next: number | null;
     outro: string;
     probe: boolean;
+    gear: Loadout | null;
+    item: GearId | null;
+    runs: number;
+    badge: boolean;
+    rule: RuleId;
+    feat: number;
+    misha: 'with' | 'behind' | 'away';
   }): HTMLElement {
     const a = this.a,
       L = LEVELS[o.level - 1],
       N = o.next ? LEVELS[o.next - 1] : null,
+      l = lang(),
+      item = o.item ? gearOf(o.item) : null,
+      timed = ['horn', 'crowd', 'gusts'].includes(o.rule),
       row = (k: string, v: string, em = ''): Node[] => [h('dt', {}, k), h('dd', {}, v, em ? h('em', {}, em) : null)];
     return h(
       'div',
@@ -759,15 +856,40 @@ export class Screens {
           {},
           ...row(t('hud.posters'), '9/9'),
           ...row(t('over.time'), time(o.time)),
-          ...(o.probe ? [] : row(t('done.best'), time(o.best), o.newBest ? t('done.newBest') : '')),
+          ...(o.probe
+            ? []
+            : row(t('done.best') + (o.gear ? ` (${t('gear.with')})` : ''), time(o.best), o.newBest ? t('done.newBest') : '')),
           ...row(t('done.stuns'), String(o.stuns)),
           ...row(t('done.escapes'), String(o.escapes)),
+          ...(o.rule === 'sweep' ? [] : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
+          ...row(t('done.misha'), t('done.misha.' + o.misha)),
+          ...(o.gear
+            ? row(
+                t('gear.title'),
+                [o.gear.body, o.gear.kit]
+                  .map((q) => (q ? gearOf(q).name[l] : ''))
+                  .filter(Boolean)
+                  .join(', '),
+              )
+            : []),
+          ...(o.probe ? [] : row(t('done.runs'), `${o.runs}×`, o.badge ? '★' : '')),
         ),
+        item
+          ? h(
+              'div',
+              { class: 'gift' },
+              h('small', {}, t('gear.new')),
+              h('b', {}, item.name[l]),
+              h('span', {}, item.effect[l]),
+              h('i', { lang: 'ru' }, 'ВЫДАНО'),
+            )
+          : null,
         h(
           'div',
           { class: 'row' },
           N && !o.probe ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
           o.probe ? '' : btn(t('done.again'), () => a.restart(), N ? 'btn' : 'btn main'),
+          o.probe ? '' : btn(t('gear.title'), () => a.show('gear')),
           btn(t('ui.menu'), () => a.toMenu(), o.probe ? 'btn main' : 'btn'),
         ),
       ),
@@ -776,7 +898,7 @@ export class Screens {
   /** Kapiteluebersicht des Epilogs: persoenliche Bestzeiten und ihre Summe. */
   private summary(): HTMLElement {
     const st = this.a.save.data.stats,
-      T = LEVELS.map((L, i) => ({ L, b: st[i + 1]?.best ?? 0 })),
+      T = LEVELS.map((L, i) => ({ L, b: st[i + 1]?.best || st[i + 1]?.geared || 0 })),
       sum = T.reduce((q, r) => q + r.b, 0);
     return h(
       'div',

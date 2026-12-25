@@ -6,6 +6,7 @@ import type { Settings } from './engine/settings';
 import { GameSession, type InputFrame, NO_INPUT } from './gameplay/session';
 import { SaveStore, type Checkpoint } from './gameplay/save';
 import { Bot } from './gameplay/bot';
+import { GEAR, geared, type GearId } from './gameplay/gear';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
 import { LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
@@ -33,7 +34,7 @@ export type GameState =
   | 'CHAPTER_COMPLETE'
   | 'CAMPAIGN_COMPLETE'
   | 'ERROR';
-type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'pause';
+type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'pause';
 const STEP = 1 / 60;
 const MENU_CAM = { x: -30.5, y: 2.35, z: 40, lx: -33.5, ly: 5.4, lz: 58 };
 /** localStorage kann fehlen oder gesperrt sein (privater Modus): dann Spielstand nur im Speicher. */
@@ -116,6 +117,9 @@ export class App {
       // Bei gesperrter Maus verschluckt der Browser das erste Esc und gibt nur die Maus frei. Im Vorspann heisst das: ueberspringen
       if (!v && this.state === 'INTRO' && this.input.device === 'kb') this.introT = INTRO_TIME;
       if (!v && this.state === 'PLAYING' && this.input.device === 'kb' && !this.test) this.pause();
+    };
+    this.input.onPick = (i) => {
+      if (this.hud && this.session?.mods.compass) this.hud.way = i;
     };
     this.input.onFree = () => this.hud?.note(t('hint.freeMouse'), 14);
     this.input.onBlur = () => {
@@ -355,7 +359,11 @@ export class App {
                   ? S.archive()
                   : p === 'credits'
                     ? S.credits()
-                    : S.pause(),
+                    : p === 'listen'
+                      ? S.listen()
+                      : p === 'gear'
+                        ? S.gear()
+                        : S.pause(),
     );
   }
   back(): void {
@@ -555,6 +563,9 @@ export class App {
               misha: cp?.misha,
               avoid: this.save.data.ambush[this.level],
               tally: cp?.tally,
+              // Vor dem Start gewaehlt; ein geladener Stand behaelt die Ausruestung seines Laufs
+              gear: cp ? cp.gear : this.save.data.gear,
+              spent: cp?.spent,
             },
       );
     if (cp) s.time = cp.time;
@@ -632,6 +643,15 @@ export class App {
     b.on('enemy', (e) => {
       if ((e.e === 'startle' || e.e === 'burst') && !this.scene) this.save.ambushed(this.level, s.ambushed);
       if (e.e === 'burst') this.input.rumble(0.9, 260);
+    });
+    b.on('spare', (e) => {
+      H.caption(t('hint.spare', { n: e.gain }), 3.5);
+      this.audio.play('battery', { gain: 0.65 });
+    });
+    b.on('vest', () => {
+      H.caption(t('hint.vest'), 4);
+      this.audio.play('grab', { gain: 0.9 });
+      this.input.rumble(1, 320);
     });
     b.on('witness', () => H.sound('hint.witness'));
     b.on('routes', () => {
@@ -810,9 +830,16 @@ export class App {
     const s = this.session!,
       d = this.built!.def,
       was = this.save.data.stats[this.level]?.best ?? 0,
-      next = this.scene ? null : this.save.complete(this.level, s.time),
+      had = this.save.data.completed.includes(this.level),
+      loud = geared(s.gear),
+      was2 = this.save.data.stats[this.level]?.geared ?? 0,
+      next = this.scene ? null : this.save.complete(this.level, s.time, s.gear),
       still = this.settings.calmCam || this.settings.reducedMotion;
-    this.result = { next, newBest: !this.scene && (!was || s.time < was) };
+    this.result = {
+      next,
+      newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
+      item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
+    };
     this.state = 'OUTRO';
     this.finishes++;
     this.outroT = 0;
@@ -831,7 +858,7 @@ export class App {
     );
     this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], glass: d.night.ending.glass, still }, () => this.skipOutro()));
   }
-  private result: { next: number | null; newBest: boolean } = { next: null, newBest: false };
+  private result: { next: number | null; newBest: boolean; item: GearId | null } = { next: null, newBest: false, item: null };
   private outroT = 0;
   /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;
   /** Bestaetigungen aus der Flucht (E, A, Tippen) duerfen weder das Schlussbild noch den Fahrschein sofort ausloesen. */
@@ -843,7 +870,9 @@ export class App {
     if (this.state !== 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      { next, newBest } = this.result;
+      { next, newBest, item } = this.result,
+      st = this.save.data.stats[this.level],
+      kit = geared(s.gear);
     this.guard = performance.now() + 650;
     this.audio.stopLoops([], 1.2);
     if (this.level === LEVEL_COUNT && !this.scene) {
@@ -859,7 +888,14 @@ export class App {
       this.scr.slip({
         level: this.level,
         time: s.time,
-        best: this.save.data.stats[this.level]?.best ?? s.time,
+        best: (kit ? st?.geared : st?.best) || s.time,
+        gear: kit ? s.gear : null,
+        item,
+        runs: st?.runs ?? 1,
+        badge: st?.badge ?? false,
+        rule: d.night.rule,
+        feat: s.tally.feat,
+        misha: s.friend.following ? (s.friend.dist(s.player) < 9 ? 'with' : 'behind') : 'away',
         newBest,
         stuns: s.tally.stuns,
         escapes: s.tally.escapes,

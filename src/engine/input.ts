@@ -11,6 +11,7 @@ const PAD: Partial<Record<Action, number[]>> = {
   sprint: [10, 5],
   crouch: [1],
   stun: [7],
+  spare: [13],
 };
 export function deadzone(x: number, y: number, dz: number): [number, number] {
   const l = Math.hypot(x, y);
@@ -47,7 +48,7 @@ export class Input {
   answer(i: 1 | 2): void {
     this.ans = i;
   }
-  readonly touch = { mx: 0, mz: 0, sprint: false, crouch: false };
+  readonly touch = { mx: 0, mz: 0, sprint: false, crouch: false, use: false };
   private off: (() => void)[] = [];
   constructor(
     el: HTMLElement,
@@ -157,6 +158,7 @@ export class Input {
     }
   }
   private press(code: string): void {
+    if (!this.talking && /^(Digit|Numpad)[12]$/.test(code)) this.onPick(code.endsWith('1') ? 0 : 1);
     if (this.talking && /^(Digit|Numpad)[12]$/.test(code)) {
       this.ans = code.endsWith('1') ? 1 : 2;
       return;
@@ -186,6 +188,7 @@ export class Input {
   /** Der Browser verweigert die Maussperre (eingebettete Seite, Richtlinie): dann lenkt der freie Zeiger den Blick. */
   free = false;
   onFree: () => void = () => {};
+  /** 1 oder 2 ausserhalb eines Gespraechs (Kompass: Fluchtweg waehlen) */ onPick: (i: 0 | 1) => void = () => {};
   private mx = 0.5;
   private unlockedAt = -1e9;
   private noLock(): void {
@@ -210,7 +213,7 @@ export class Input {
     this.ans = 0;
     this.lx = this.ly = 0;
     this.touch.mx = this.touch.mz = 0;
-    this.touch.sprint = false;
+    this.touch.sprint = this.touch.use = false;
   }
   look(dx: number, dy: number): void {
     this.lx += dx;
@@ -228,9 +231,9 @@ export class Input {
     return null;
   }
   /** Einmal pro Bild. Liefert Pad-Achsen und erzeugt Tastenflanken bzw. Menuenavigation. */
-  poll(dt: number): { mx: number; mz: number; sprint: boolean; crouch: boolean } {
+  poll(dt: number): { mx: number; mz: number; sprint: boolean; crouch: boolean; use: boolean } {
     const g = this.pad(),
-      o = { mx: 0, mz: 0, sprint: false, crouch: false };
+      o = { mx: 0, mz: 0, sprint: false, crouch: false, use: false };
     if (!g) {
       if (this.padPrev.length) this.padPrev = [];
       return o;
@@ -249,7 +252,11 @@ export class Input {
       this.ly += c(ry) * 2.2 * dt * this.s.padSens * (this.s.invertY ? -1 : 1);
       o.sprint = !!(b[10] || b[5]);
       o.crouch = !!b[1];
-      if (this.talking && (hit(14) || hit(15))) this.ans = hit(14) ? 1 : 2;
+      o.use = !!b[0];
+      if (hit(14) || hit(15)) {
+        if (this.talking) this.ans = hit(14) ? 1 : 2;
+        else this.onPick(hit(14) ? 0 : 1);
+      }
       for (const [a, l] of Object.entries(PAD) as [Action, number[]][]) if (l.some(hit)) this.fire(a);
     } else {
       if (hit(0)) this.onNav('ok');
@@ -272,7 +279,7 @@ export class Input {
     return o;
   }
   /** Eingaben fuer die Simulation. `first`: Flanken/Blick nur im ersten Teilschritt eines Bildes. */
-  frame(pad: { mx: number; mz: number; sprint: boolean; crouch: boolean }, first: boolean): InputFrame {
+  frame(pad: { mx: number; mz: number; sprint: boolean; crouch: boolean; use?: boolean }, first: boolean): InputFrame {
     const T = this.touch,
       f: InputFrame = {
         mx:
@@ -292,6 +299,7 @@ export class Input {
         interact: false,
         light: false,
         stun: false,
+        holding: !!pad.use || T.use || this.held('interact'),
       };
     // Freier Zeiger am Bildrand: weiterdrehen, sonst endete jede Drehung an der Fensterkante
     if (this.free && !this.locked && this.device === 'kb') {
@@ -305,6 +313,7 @@ export class Input {
       f.interact = this.edge.has('interact');
       f.light = this.edge.has('light');
       f.stun = this.edge.has('stun');
+      f.spare = this.edge.has('spare');
       if (this.ans) f.answer = this.ans;
       this.ans = 0;
       this.edge.clear();
@@ -350,6 +359,7 @@ const PADN: Record<Action, string> = {
   interact: 'A / ✕',
   light: 'X / □',
   stun: 'RT / R2',
+  spare: '✚↓',
   map: 'View / ✚↑',
   inventory: 'Y / △',
   pause: 'Menu',

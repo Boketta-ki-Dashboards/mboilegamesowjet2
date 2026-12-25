@@ -10,7 +10,8 @@ export interface MoveInput {
 export const WALK = 2.95,
   SPRINT = 4.55,
   CROUCH = 1.45,
-  RADIUS = 0.3;
+  RADIUS = 0.3,
+  /** Verzoegerung der Erholung nach dem Sprint in Sekunden */ REST = 0.6;
 export class Player {
   x = 0;
   y = 0;
@@ -29,6 +30,8 @@ export class Player {
   surface: Surface = 'snow';
   zone = 0;
   /** weich nachgefuehrte Fusshoehe fuer die Kamera */ vy = 0;
+  /** Gangwerte dieses Laufs (Ausruestung); 1 bzw. 0 = Grundwert */ gait = { walk: 1, sprint: 1, regen: 0 };
+  /** Sekunden, bis die Erholung nach einem Sprint einsetzt */ private rest = 0;
   constructor(public staminaMul = 1) {}
   get eye(): number {
     return this.y + this.eyeH;
@@ -70,8 +73,14 @@ export class Player {
     if (this.stamina <= 0) this.exhausted = true;
     else if (this.stamina > 0.28) this.exhausted = false;
     this.sprinting = i.sprint && moving && mz < -0.2 && !this.exhausted && this.crouch < 0.3;
-    this.stamina = clamp(this.stamina + (this.sprinting ? -dt / (8.5 * this.staminaMul) : dt / (moving ? 9 : 6)), 0, 1);
-    const sp = this.crouch > 0.4 ? CROUCH : this.sprinting ? SPRINT : WALK,
+    // Nach dem letzten Sprintschritt braucht der Atem einen Moment, bevor er zurueckkommt
+    this.rest = this.sprinting ? Math.max(0, REST - this.gait.regen) : Math.max(0, this.rest - dt);
+    this.stamina = clamp(
+      this.stamina + (this.sprinting ? -dt / (8.5 * this.staminaMul) : this.rest > 0 ? 0 : dt / (moving ? 8.4 : 5.6)),
+      0,
+      1,
+    );
+    const sp = this.crouch > 0.4 ? CROUCH : this.sprinting ? SPRINT * this.gait.sprint : WALK * this.gait.walk,
       s = Math.sin(this.yaw),
       c = Math.cos(this.yaw),
       back = mz > 0.3 ? 0.8 : 1,

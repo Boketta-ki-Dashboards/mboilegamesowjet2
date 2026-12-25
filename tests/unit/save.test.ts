@@ -73,7 +73,7 @@ describe('Spielstand', () => {
     expect(r.status).toBe('ok');
     expect(r.data.completed).toEqual([1]);
     expect(r.data.current).toBe(2);
-    expect(r.data.stats[1]).toEqual({ best: 300, runs: 1, deaths: 0 });
+    expect(r.data.stats[1]).toEqual({ best: 300, geared: 0, badge: false, runs: 1, deaths: 0 });
   });
   it('Wiederholen verschlechtert Bestzeit und Freischaltung nicht', () => {
     const s = new SaveStore(new Mem());
@@ -128,7 +128,7 @@ describe('Spielstand', () => {
     expect(data.archive).toEqual(['l01-p01']);
     expect(data.playTime).toBe(0);
     expect(data.finished).toBe(false);
-    expect(data.stats).toEqual({ 1: { best: 0, runs: 2, deaths: 1 } });
+    expect(data.stats).toEqual({ 1: { best: 0, geared: 0, badge: false, runs: 2, deaths: 1 } });
     expect(data.unlocked).toContain(data.current);
   });
   it('migriert Schema 1 und lehnt neuere Schemata ab', () => {

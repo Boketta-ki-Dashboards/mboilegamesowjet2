@@ -123,6 +123,11 @@ export class CityRule {
 export class Prints extends CityRule {
   tracks: { x: number; y: number; z: number; t: number; life: number }[] = [];
   private at = -1;
+  private seenAt = -1e9;
+  /** Sekunden, seit er zuletzt einer Spur des Spielers folgte */
+  get follower(): number {
+    return this.h.time - this.seenAt;
+  }
   private scan = 0;
   private given = -1;
   /** Neuschnee: weder Weg noch Platz noch Strasse. */
@@ -181,6 +186,7 @@ export class Prints extends CityRule {
     const first = this.at < 0;
     this.at = e;
     this.given = e;
+    this.seenAt = time;
     if (E.tell('prints', T[e].x, T[e].y, T[e].z) && first) this.h.emit({ k: 'trail', x: E.x, y: E.y, z: E.z });
   }
   sign(): RuleSign | null {
@@ -324,10 +330,10 @@ export class Cutoff extends CityRule {
 /** 05 Wolgograd (und der Hof in 10): Wanderndes Licht. Im Kegel sieht er Bewegung frueher, braucht aber freie Sicht. */
 export class Sweep extends CityRule {
   /** Mittelpunkt des Lichts am Boden. */
-  beam(i: number): { x: number; z: number; r: number; src: [number, number, number] } {
+  beam(i: number, later = 0): { x: number; z: number; r: number; src: [number, number, number] } {
     const B = this.n.beams![i],
       N = B.pts.length - 1,
-      u = ((((B.sync ? this.h.time : this.t) / B.period) % 1) + 1) % 1,
+      u = ((((B.sync ? this.h.time + later : this.t + later) / B.period) % 1) + 1) % 1,
       // Hin und zurueck, an den Enden kurz verweilend
       w = smooth(0.03, 0.47, u) - smooth(0.53, 0.97, u),
       s = clamp(w, 0, 0.9999) * N,
@@ -336,6 +342,14 @@ export class Sweep extends CityRule {
       b = B.pts[Math.min(N, k + 1)],
       f = s - k;
     return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, r: B.r, src: B.src };
+  }
+  /** Liegt der Punkt in `sec` Sekunden (mit Sicherheitsabstand) im Licht? */
+  ahead(x: number, z: number, sec: number, margin = 0): boolean {
+    for (let i = 0; i < (this.n.beams?.length ?? 0); i++) {
+      const q = this.beam(i, sec);
+      if (Math.hypot(q.x - x, q.z - z) < q.r + margin) return true;
+    }
+    return false;
   }
   inside(x: number, y: number, z: number): boolean {
     const c = this.h.level.b.col;
@@ -372,10 +386,16 @@ export class Sweep extends CityRule {
 /** 06 Swerdlowsk (und das Telefon in 10): Falscher Alarm. Beim zweiten gleichen Versuch prueft er erst die Abzweigung. */
 export class Alarm extends CityRule {
   private seen = 0;
+  private last = -1e9;
+  /** Sekunden seit dem letzten Alarm */
+  get ago(): number {
+    return this.h.time - this.last;
+  }
   use(d: DeviceDef): boolean {
     if (d.kind === 'plan') return this.plan(d);
     if (!super.use(d)) return false;
     this.cool[d.id] = 24;
+    this.last = this.h.time;
     const again = this.uses[d.id] > 1,
       q = this.h.level.nav.nearest(d.at.x, d.at.y, d.at.z, 3),
       N = this.h.level.nav,

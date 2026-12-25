@@ -2,7 +2,7 @@ import type { Difficulty } from '../gameplay/difficulty';
 import type { Lang } from '../levels/types';
 import type { QualityName } from '../render/quality';
 export type Action =
-  'forward' | 'back' | 'left' | 'right' | 'sprint' | 'crouch' | 'interact' | 'light' | 'stun' | 'map' | 'inventory' | 'pause';
+  'forward' | 'back' | 'left' | 'right' | 'sprint' | 'crouch' | 'interact' | 'light' | 'stun' | 'map' | 'inventory' | 'pause' | 'spare';
 export interface Settings {
   v: number;
   lang: Lang;
@@ -61,6 +61,7 @@ export const DEFAULT_KEYS: Record<Action, string> = {
   map: 'KeyM',
   inventory: 'KeyI',
   pause: 'Escape',
+  spare: 'KeyB',
 };
 export const DEFAULTS: Settings = {
   v: 1,

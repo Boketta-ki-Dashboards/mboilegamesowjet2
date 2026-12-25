@@ -1,0 +1,97 @@
+# Sprachaufnahmen: nur von Hand, nur mit Freigabe. Kein Ausloeser durch Push, Pull Request oder Build.
+#
+# Standard ist der Trockenlauf; er sendet nichts und braucht keinen Schluessel.
+# "senden" laeuft in der Umgebung "stimmen". Lege sie unter Settings > Environments an und trage dich dort als
+# "Required reviewer" ein: Dann wartet jeder Versand auf deine ausdrueckliche Genehmigung. Der Schluessel gehoert
+# ausschliesslich als Secret ELEVENLABS_API_KEY in diese Umgebung.
+# GitHub zeigt von Hand gestartete Ablaeufe erst an, wenn diese Datei auf dem Standardzweig liegt.
+name: Stimmen
+on:
+  workflow_dispatch:
+    inputs:
+      aktion:
+        description: Trockenlauf sendet nichts
+        type: choice
+        options: [trockenlauf, senden]
+        default: trockenlauf
+      auswahl:
+        description: Welche Zeilen
+        type: choice
+        options: [fuenf-proben, alle-neuen]
+        default: fuenf-proben
+      max_zeichen:
+        description: Obergrenze in Zeichen, nur fuer senden
+        type: string
+        default: '150'
+permissions:
+  contents: read
+concurrency:
+  group: stimmen
+  cancel-in-progress: false
+env:
+  PROBEN: MISCHA_01,PENDLER_01,FRAU_01,ZEUGE_01,MILIZ_01
+jobs:
+  trockenlauf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            public/assets/audio/voice
+            public/assets/audio/voice.json
+          key: stimmen-${{ github.run_id }}
+          restore-keys: stimmen-
+      - name: Alle Zeilen
+        run: node tools/voice/export.mjs --regie
+      - name: Fuenf Proben
+        run: node tools/voice/export.mjs --only "$PROBEN"
+  senden:
+    if: inputs.aktion == 'senden'
+    needs: trockenlauf
+    runs-on: ubuntu-latest
+    environment: stimmen
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      # Fertige Aufnahmen frueherer Laeufe uebernehmen: Was sich nicht geaendert hat, wird nicht noch einmal bezahlt
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            public/assets/audio/voice
+            public/assets/audio/voice.json
+          key: stimmen-${{ github.run_id }}
+          restore-keys: stimmen-
+      - name: Senden
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          MAX: ${{ inputs.max_zeichen }}
+          AUSWAHL: ${{ inputs.auswahl }}
+        run: |
+          case "$MAX" in ''|*[!0-9]*) echo "Obergrenze muss eine Zahl sein"; exit 1;; esac
+          if [ "$AUSWAHL" = alle-neuen ]; then
+            node tools/voice/export.mjs --send --max-chars "$MAX"
+          else
+            node tools/voice/export.mjs --send --max-chars "$MAX" --only "$PROBEN"
+          fi
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            public/assets/audio/voice
+            public/assets/audio/voice.json
+          key: stimmen-${{ github.run_id }}
+      # Zum Anhoeren herunterladen; ins Repository kommen die Dateien erst nach der Hoerfreigabe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stimmen
+          path: |
+            public/assets/audio/voice
+            public/assets/audio/voice.json
+          retention-days: 14

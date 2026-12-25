@@ -688,6 +688,25 @@ export class Militia {
     this.wait = 0;
     this.w.emit('search');
   }
+  /** Sein Griff rutscht ab: er stolpert zurueck und braucht `sec` Sekunden, bis er wieder zugreift. */
+  recoil(away: number, sec: number): void {
+    this.state = 'STUNNED';
+    this.t = Math.max(0, this.d.stun - sec);
+    this.outOf = 0;
+    this.path = [];
+    this.speed = 0;
+    this.touchT = 0;
+    this.grace = Math.max(this.grace, sec);
+    for (const k of [1.4, 1, 0.6]) {
+      const q = this.w.col.resolve(this.x + Math.sin(away) * k, this.z + Math.cos(away) * k, 0.27, this.y, 1.8),
+        g = this.w.col.ground(q.x, q.z, this.y);
+      if (Math.abs(g.y - this.y) > 0.4 || !this.w.col.los(this.x, this.y + 1, this.z, q.x, g.y + 1, q.z, '', false)) continue;
+      this.x = q.x;
+      this.z = q.z;
+      this.y = g.y;
+      break;
+    }
+  }
   private capture(kind: 'touch' | 'locker'): void {
     if (this.state === 'CAPTURE') return;
     this.captureKind = kind;

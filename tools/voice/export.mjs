@@ -2,7 +2,9 @@
 //
 //   node tools/voice/export.mjs                 Trockenlauf: zeigt neue Zeilen und Zeichen, sendet nichts
 //   node tools/voice/export.mjs --sample        Trockenlauf fuer eine kurze Hoerprobe (eine Zeile je Stimme)
-//   node tools/voice/export.mjs --send --max-chars 400 [--sample]
+//   node tools/voice/export.mjs --only MISCHA_01,PENDLER_01,FRAU_01,ZEUGE_01,MILIZ_01     die fuenf vereinbarten Proben
+//   node tools/voice/export.mjs --regie         zeigt zu jeder Zeile die Sprachregie
+//   node tools/voice/export.mjs --send --max-chars 200 --only ...
 //
 // Gesendet wird nur, wenn alle drei Bedingungen erfuellt sind: --send, eine Obergrenze --max-chars, die nicht ueberschritten
 // wird, und ELEVENLABS_API_KEY als geschuetztes Secret. Der Schluessel wird nie ausgegeben oder gespeichert.
@@ -30,6 +32,26 @@ export const hash = (l, v, id, model) =>
     .digest('hex')
     .slice(0, 16);
 
+// Bestand pruefen, ohne eine Anzahl oder Vorsilben vorauszusetzen
+const bad = [],
+  ids = new Set();
+for (const l of M.lines) {
+  if (ids.has(l.id)) bad.push(`${l.id} doppelt`);
+  ids.add(l.id);
+  if (!/^[A-Z]+_\d{2}$/.test(l.id)) bad.push(`${l.id}: ungueltige Kennung`);
+  if (!M.voices[l.voice]) bad.push(`${l.id}: unbekannte Rolle ${l.voice}`);
+  if (!l.ru || !l.de || !l.en) bad.push(`${l.id}: Text fehlt`);
+}
+const only = val('--only')
+  ?.split(',')
+  .map((q) => q.trim())
+  .filter(Boolean);
+if (has('--only') && !only?.length) bad.push('--only braucht eine Liste von Kennungen');
+for (const id of only ?? []) if (!ids.has(id)) bad.push(`--only: ${id} gibt es nicht`);
+if (bad.length) {
+  console.error('Abbruch:\n  ' + bad.join('\n  '));
+  process.exit(1);
+}
 const plan = M.lines.map((l) => {
   const v = M.voices[l.voice],
     id = V.voices[l.voice] ?? '',
@@ -38,7 +60,6 @@ const plan = M.lines.map((l) => {
 });
 let todo = plan.filter((p) => p.fresh);
 if (has('--sample')) todo = [...new Map(todo.map((p) => [p.l.voice, p])).values()];
-const only = val('--only')?.split(',');
 if (only) todo = todo.filter((p) => only.includes(p.l.id));
 const chars = todo.reduce((a, p) => a + [...p.l.ru].length, 0);
 console.log(`Zeilen im Manifest: ${plan.length}, vorhanden und aktuell: ${plan.length - plan.filter((p) => p.fresh).length}`);
@@ -47,6 +68,16 @@ for (const p of todo)
   console.log(
     `  ${p.l.id.padEnd(12)} ${p.l.voice.padEnd(8)} ${p.id ? 'Stimme gesetzt' : 'STIMME FEHLT '}  ${[...p.l.ru].length} Z.  ${p.l.ru}`,
   );
+const missing = [...new Set(todo.filter((p) => !p.id).map((p) => p.l.voice))];
+if (missing.length) {
+  console.log('Fuer den Versand fehlen in tools/voice/voices.json noch Stimmen-Kennungen:');
+  for (const v of missing) console.log(`  ${v.padEnd(8)} ${M.voices[v].de}`);
+}
+if (has('--regie')) {
+  const G = JSON.parse(readFileSync('tools/voice/regie.json', 'utf8'));
+  for (const v of new Set(todo.map((p) => p.l.voice))) console.log(`\n${v}: ${G.rollen[v] ?? ''}`);
+  for (const p of todo) if (G.zeilen[p.l.id]) console.log(`  ${p.l.id}: ${G.zeilen[p.l.id]}`);
+}
 if (!has('--send')) {
   console.log('Trockenlauf: nichts gesendet.');
   process.exit(0);
@@ -60,8 +91,7 @@ const stop = (m) => {
 if (!Number.isFinite(max)) stop('--max-chars fehlt. Lege eine Obergrenze fest, bevor etwas Kostenpflichtiges gesendet wird.');
 if (chars > max) stop(`${chars} Zeichen liegen ueber der Grenze von ${max}.`);
 if (!key) stop('ELEVENLABS_API_KEY ist nicht gesetzt.');
-const noVoice = [...new Set(todo.filter((p) => !p.id).map((p) => p.l.voice))];
-if (noVoice.length) stop(`In tools/voice/voices.json fehlt die Stimmen-Kennung fuer: ${noVoice.join(', ')}`);
+if (missing.length) stop(`In tools/voice/voices.json fehlt die Stimmen-Kennung fuer: ${missing.join(', ')}`);
 mkdirSync(OUT, { recursive: true });
 for (const p of todo) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(p.id)}?output_format=mp3_44100_128`, {

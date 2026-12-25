@@ -81,6 +81,10 @@ export class Friend {
   private passed: P3[] = [];
   private called = 0;
   private side = 1;
+  /** Sein Startplatz liegt an einem Hauseingang */ atDoor = false;
+  /** Zuruf kurz vor der Abfahrt, passend zur Stadt */ lastCall: FriendLine = 'MISCHA_03';
+  private greeted = false;
+  private urged = false;
   say: (id: FriendLine) => void = () => {};
   constructor(
     private L: BuiltLevel,
@@ -390,6 +394,19 @@ export class Friend {
         this.called = 2;
         this.say('BEG_05');
       }
+    }
+    // Zu Beginn macht er einmal auf sich aufmerksam
+    if (!this.greeted && this.phase === 'start' && !this.met && this.count === 0 && sees && d < 16 && !danger && this.atDoor) {
+      this.greeted = true;
+      this.wave = 1.7;
+      this.say('BEG_01');
+    }
+    // Am offenen Ausgang treibt er zur Eile
+    const e = this.L.b.exit;
+    if (!this.urged && this.count >= 9 && this.following && d < 10 && Math.hypot(p.x - e.x, p.z - e.z) < 22) {
+      this.urged = true;
+      this.wave = 1.2;
+      this.say(this.lastCall);
     }
     // Warnen kann er nur vor dem, was er selbst sieht
     if (

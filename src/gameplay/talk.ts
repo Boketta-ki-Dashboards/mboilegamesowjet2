@@ -1,4 +1,5 @@
 import type { Answer } from '../story/lines';
+import type { Reply, Opening } from '../story/chat';
 import { rng, type Rng } from '../engine/math';
 
 /** Hoechstens eine Ansprache gleichzeitig; der Spieler behaelt dabei Blick und Bewegung. */
@@ -7,10 +8,11 @@ export interface Talk {
   /** Bewohner-Nummer, bei Mischa -1 */ id: number;
   line: string;
   /** Folgezeile nach dieser vielen Sekunden (Begruessung, dann Angebot) */ then?: { line: string; at: number };
-  /** Beschriftungen: Antwortschluessel oder die Batteriehilfe */ a: Answer | 'help' | null;
-  b: Answer | 'later' | null;
+  /** Beschriftungen: Antwortschluessel oder die Batteriehilfe */ a: Answer | Reply | 'help' | null;
+  b: Answer | Reply | 'later' | null;
   /** Zugewinn in Prozentpunkten, vor der Annahme sichtbar */ gain: number;
   t: number;
+  /** Freiwilliges Gespraech: bestimmt die Reaktion */ topic?: Opening['topic'];
   /** Zeit bis zur neutralen Verabschiedung; Infinity bei Mischa */ dur: number;
 }
 export const ANSWER_TIME = 3.2;

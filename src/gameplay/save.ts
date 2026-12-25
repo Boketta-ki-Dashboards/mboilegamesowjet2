@@ -2,11 +2,14 @@ import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
 import type { Difficulty } from './difficulty';
 import type { FriendSave, Phase } from './friend';
+import { cleanLoadout, geared, NONE, type Loadout } from './gear';
 export const SCHEMA = 3;
 export const SAVE_KEY = 'vorkuta1976.save';
 export const LEVELS_TOTAL = 10;
 export interface LevelStat {
-  best: number;
+  /** Bestzeit ohne Ausruestung (bis 0.10.0: die einzige) */ best: number;
+  /** Bestzeit mit Ausruestung, getrennt gefuehrt; 0 = keine */ geared: number;
+  /** Abzeichen fuer eine verbesserte Bestzeit in einer Wiederholung (rein kosmetisch) */ badge: boolean;
   runs: number;
   deaths: number;
 }
@@ -20,7 +23,9 @@ export interface Checkpoint {
   seed: number | null;
   energy: number;
   /** Mischa: Phase und beide Vorraete (seit 0.11). Aeltere Staende mit helped=true gelten als vollstaendig verbraucht */ misha: FriendSave;
-  tally: { stuns: number; escapes: number; talks: number };
+  tally: { stuns: number; escapes: number; talks: number; feat: number };
+  /** Ausruestung dieses Laufs und was davon schon verbraucht ist (seit 0.11) */ gear: Loadout;
+  spent: { spare: boolean; vest: boolean };
 }
 export interface SaveData {
   schemaVersion: number;
@@ -35,6 +40,7 @@ export interface SaveData {
   warned: boolean;
   /** Hinweis zum Geist schon gezeigt (seit 0.9.1) */ warnedGhost: boolean;
   /** Stelle des letzten Hinterhalts je Stadt (seit 0.11) */ ambush: Record<number, string>;
+  /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
   settings: Settings;
 }
 export interface StorageLike {
@@ -55,6 +61,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   warned: false,
   warnedGhost: false,
   ambush: {},
+  gear: { ...NONE },
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -65,7 +72,12 @@ const lvls = (v: unknown): number[] =>
     : [];
 const tally = (v: unknown): Checkpoint['tally'] => {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-  return { stuns: num(o.stuns, 0, 1e4, 0), escapes: num(o.escapes, 0, 1e4, 0), talks: num(o.talks, 0, 1e4, 0) };
+  return {
+    stuns: num(o.stuns, 0, 1e4, 0),
+    escapes: num(o.escapes, 0, 1e4, 0),
+    talks: num(o.talks, 0, 1e4, 0),
+    feat: num(o.feat, 0, 1e5, 0),
+  };
 };
 const misha = (c: Record<string, unknown>): FriendSave => {
   const o = c.misha && typeof c.misha === 'object' ? (c.misha as Record<string, unknown>) : null,
@@ -110,6 +122,8 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   d.finished = o.finished === true && d.completed.includes(LEVELS_TOTAL);
   d.warned = o.warned === true;
   d.warnedGhost = o.warnedGhost === true;
+  // Freischaltungen folgen allein aus den abgeschlossenen Kapiteln: Aeltere Spielstaende erhalten sie rueckwirkend
+  d.gear = cleanLoadout(o.gear, d.completed);
   if (o.ambush && typeof o.ambush === 'object')
     for (const [k, v] of Object.entries(o.ambush as Record<string, unknown>))
       if (/^\d+$/.test(k) && typeof v === 'string' && /^(room|locker)\d{1,2}$/.test(v)) d.ambush[Number(k)] = v;
@@ -118,7 +132,13 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
       const n = Number(k);
       if (Number.isInteger(n) && n >= 1 && n <= LEVELS_TOTAL && v && typeof v === 'object') {
         const s = v as Record<string, unknown>;
-        d.stats[n] = { best: num(s.best, 0, 1e6, 0), runs: num(s.runs, 0, 1e6, 0), deaths: num(s.deaths, 0, 1e6, 0) };
+        d.stats[n] = {
+          best: num(s.best, 0, 1e6, 0),
+          geared: num(s.geared, 0, 1e6, 0),
+          badge: s.badge === true,
+          runs: num(s.runs, 0, 1e6, 0),
+          deaths: num(s.deaths, 0, 1e6, 0),
+        };
       }
     }
   const c = o.checkpoint as Record<string, unknown> | null | undefined;
@@ -142,6 +162,11 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
           energy: num(c.energy, 0, 100, 100),
           misha: misha(c),
           tally: tally(c.tally),
+          gear: cleanLoadout(c.gear, d.completed),
+          spent: {
+            spare: (c.spent as Record<string, unknown> | undefined)?.spare === true,
+            vest: (c.spent as Record<string, unknown> | undefined)?.vest === true,
+          },
         };
     }
   }
@@ -188,10 +213,12 @@ export class SaveStore {
     }
   }
   /** Kapitelabschluss: atomar in einem Schreibvorgang. Wiederholungen verschlechtern nichts. */
-  complete(n: number, time: number): number | null {
+  complete(n: number, time: number, load: Loadout = NONE): number | null {
     const d = this.data,
-      s = d.stats[n] ?? { best: 0, runs: 0, deaths: 0 };
-    s.best = s.best ? Math.min(s.best, time) : time;
+      s = d.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 },
+      k = geared(load) ? 'geared' : 'best';
+    if (s.runs > 0 && s[k] && time < s[k]) s.badge = true;
+    s[k] = s[k] ? Math.min(s[k], time) : time;
     s.runs++;
     d.stats[n] = s;
     if (!d.completed.includes(n)) d.completed.push(n);
@@ -207,7 +234,7 @@ export class SaveStore {
     return next;
   }
   death(n: number, time: number): void {
-    const s = this.data.stats[n] ?? { best: 0, runs: 0, deaths: 0 };
+    const s = this.data.stats[n] ?? { best: 0, geared: 0, badge: false, runs: 0, deaths: 0 };
     s.deaths++;
     this.data.stats[n] = s;
     this.data.playTime += time;
@@ -224,6 +251,10 @@ export class SaveStore {
   ambushed(level: number, key: string): void {
     if (!key || this.data.ambush[level] === key) return;
     this.data.ambush[level] = key;
+    this.write();
+  }
+  equip(l: Loadout): void {
+    this.data.gear = cleanLoadout(l, this.data.completed);
     this.write();
   }
   checkpoint(c: Checkpoint | null): void {

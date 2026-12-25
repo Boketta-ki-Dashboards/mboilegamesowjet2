@@ -1651,8 +1651,8 @@ body.tch .hud.mapon .quote .q {
 }
 .card em {
   display: block;
-  font: italic 400 0.92rem/1.3 var(--s);
-  color: var(--dim);
+  font: italic 400 0.95rem/1.3 var(--s);
+  color: #5d5340;
   margin-top: 0.3rem;
 }
 .prm.sec {
@@ -1661,4 +1661,209 @@ body.tch .hud.mapon .quote .q {
 .prm.sec > :first-child {
   background: #8a1d1a;
   color: #f0e8d0;
+}
+
+/* Festhalten: das Tastenfeld fuellt sich */
+.prm > :first-child {
+  background-image: linear-gradient(to right, #b3241d var(--hold, 0%), transparent var(--hold, 0%));
+}
+/* Ausruestungstasche im Stil der Akte */
+.pouch {
+  margin-bottom: 1.6rem;
+  border: 1px solid rgba(220, 205, 160, 0.28);
+  background: rgba(34, 29, 22, 0.55);
+  padding: 0.8rem 1.1rem;
+}
+.pouch summary {
+  cursor: pointer;
+  display: flex;
+  gap: 1.2rem;
+  align-items: baseline;
+  min-height: 44px;
+  align-content: center;
+  flex-wrap: wrap;
+}
+.pouch summary::marker {
+  content: '';
+}
+.pouch summary::before {
+  content: '▸';
+  color: var(--red);
+  align-self: center;
+}
+.pouch[open] summary::before {
+  content: '▾';
+}
+.pouch summary b {
+  font: 600 1.35rem var(--f);
+}
+.pouch summary span,
+.pouch > p {
+  font-family: var(--s);
+  color: var(--dim);
+}
+.pouch > p {
+  margin: 0.4rem 0 1rem;
+  max-width: 52rem;
+}
+.pouch h3 {
+  font: 500 1rem var(--f);
+  color: #c9b98a;
+  margin: 0.9rem 0 0.5rem;
+}
+.pouch .items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.7rem;
+}
+.item {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  background: #d8cfae;
+  color: #241f17;
+  border: 2px solid transparent;
+  padding: 0.65rem 0.8rem 0.75rem;
+  min-height: 6.2rem;
+  position: relative;
+}
+.item small {
+  font: 400 0.8rem var(--m);
+  color: #7d705a;
+}
+.item b {
+  font: 600 1.15rem var(--f);
+}
+.item span {
+  font: 400 0.95rem/1.3 var(--s);
+}
+.item.on {
+  border-color: #b3241d;
+  box-shadow: 0 0 0 3px rgba(179, 36, 29, 0.35);
+}
+.item.on::after {
+  content: '✓';
+  position: absolute;
+  right: 0.6rem;
+  top: 0.3rem;
+  color: #b3241d;
+  font-size: 1.4rem;
+}
+.item.lock {
+  background: rgba(216, 207, 174, 0.14);
+  color: #a79d85;
+}
+.item:focus-visible {
+  outline: 3px solid #f0e8d0;
+  outline-offset: 2px;
+}
+.slip .gift {
+  position: relative;
+  margin: 1rem 0 0.2rem;
+  border: 1.5px dashed #7d705a;
+  padding: 0.7rem 1rem 0.8rem;
+  display: grid;
+  gap: 0.15rem;
+}
+.slip .gift small {
+  color: #7d705a;
+  font-family: var(--m);
+}
+.slip .gift b {
+  font: 600 1.35rem var(--f);
+}
+.slip .gift span {
+  font-family: var(--s);
+}
+.slip .gift i {
+  position: absolute;
+  right: 1rem;
+  top: 0.9rem;
+  transform: rotate(-9deg);
+  font: 600 1.25rem var(--f);
+  color: #a3271d;
+  border: 2px solid #a3271d;
+  padding: 0.1rem 0.6rem;
+  opacity: 0.8;
+}
+.compass {
+  position: absolute;
+  left: 50%;
+  top: 3.2vh;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: rgba(6, 8, 10, 0.55);
+  padding: 0.25rem 0.9rem;
+  color: #f0e8d0;
+  font-family: var(--m);
+}
+.compass i {
+  font-style: normal;
+  color: #d0402f;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+/* Hoerraum */
+.listenrow {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  font-family: var(--s);
+  color: var(--dim);
+}
+.listen {
+  max-width: 62rem;
+}
+.listen .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+}
+.listen .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+}
+.listen .row.off {
+  opacity: 0.4;
+}
+.listen .btn.on {
+  background: #b3241d;
+  color: #fff4e0;
+}
+.listen .card2 {
+  background: #d8cfae;
+  color: #241f17;
+  padding: 1.2rem 1.6rem 1.3rem;
+  margin: 1rem 0;
+  min-height: 11rem;
+}
+.listen .card2 small {
+  font-family: var(--m);
+  color: #7d705a;
+}
+.listen .card2 .q {
+  font: 500 1.7rem/1.35 var(--s);
+  margin: 0.6rem 0 0.2rem;
+}
+.listen .card2 .tr {
+  font: italic 400 1.15rem var(--s);
+  color: #4d4434;
+}
+.listen .card2 .state {
+  margin-top: 0.8rem;
+  font: 500 1rem var(--f);
+  color: #3f6b4f;
+}
+.listen .card2.none .state {
+  color: #a3271d;
+}
+.listen .dim {
+  color: var(--dim);
+  font-family: var(--s);
 }
