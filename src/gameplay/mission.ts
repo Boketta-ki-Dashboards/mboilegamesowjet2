@@ -44,6 +44,7 @@ export type PartKind =
   | 'dial' /* Zifferblatt */
   | 'glass' /* Trinkglas im Automaten, v = Fuellung */
   | 'coin'
+  | 'hatch' /* Thekenklappe, v = 1 hochgeklappt */
   | 'pointer' /* umstellbarer Pfeil, v = Richtung */
   | 'scale'; /* Radioskala, v = an */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */

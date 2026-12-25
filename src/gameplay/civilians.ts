@@ -213,6 +213,22 @@ export class Civilians {
     }
     return ok >= 3;
   }
+  /** Der Bus ist da: wer in der Naehe gewartet hat, steigt ein und ist fort. Die Haltestelle bleibt leer zurueck. */
+  board(x: number, z: number, max: number): number {
+    const N = this.L.nav,
+      k = N.nearest(x, this.L.b.baseH(x, z) + 0.2, z, 3);
+    let n = 0;
+    if (k < 0) return 0;
+    for (const c of this.list) {
+      if (c.role !== 'resident' || c.act !== 'none' || c.flee || c.leaving || Math.hypot(c.x - x, c.z - z) > max) continue;
+      if (!this.route(c, k)) continue;
+      c.role = 'crowd';
+      c.haunt = undefined;
+      c.delay = 0.6 + n * 0.8;
+      n++;
+    }
+    return n;
+  }
   /** Jemand fuer eine Vorfuehrung; bewegt wird er von demo.ts. */
   actor(kind: CivKind, at: P3): Civilian {
     const k = this.L.nav.nearest(at.x, at.y, at.z, 2),

@@ -264,6 +264,19 @@ export class MissionView {
           jet.visible = q.v > 0.02 && q.v < 0.98;
         };
       }
+      case 'hatch': {
+        // Brett am Thekenende, Scharnier links
+        const a = new THREE.Group();
+        o.add(a);
+        this.box(a, 'wood', -0.23, 0, 0, 0.46, 0.035, 0.5);
+        this.box(a, 'zinc', -0.03, 0.02, 0.16, 0.08, 0.008, 0.04);
+        this.box(a, 'zinc', -0.03, 0.02, -0.16, 0.08, 0.008, 0.04);
+        this.box(a, 'zinc', -0.4, 0.03, 0, 0.03, 0.03, 0.12);
+        return (q, dt) => {
+          v = damp(v, q.v, 7, dt);
+          a.rotation.z = -v * 1.72;
+        };
+      }
       case 'coin':
         this.cyl(o, 'brass', 0, 0, 0, 0.012, 0.012, 0.003, 14);
         return () => {};

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import { STEAM, Archive, Gusts, Sweep, Valve } from '../gameplay/rules';
+import { STEAM, Archive, Crowd, Gusts, Sweep, Valve } from '../gameplay/rules';
+import { Vehicle } from './vehicle';
 import { damp, rng, smooth } from '../engine/math';
 import type { Quality } from './quality';
 import type { LevelView } from './levelview';
@@ -106,6 +107,12 @@ export class RuleView {
       };
     if (n.rule === 'valve') for (let i = 0; i < 2; i++) this.clouds.push(own(new Cloud(lv, q.particles > 5000 ? 84 : 48, 11 + i)));
     this.clouds.forEach((c) => this.root.add(c.m));
+    const B = n.shuttle;
+    if (B) {
+      this.bus = new Vehicle('bus', B.tint, B.plate, B.side, this.shared);
+      this.bus.root.visible = false;
+      this.root.add(this.bus.root);
+    }
     if (n.rule === 'archive') this.buildRoster(own);
     if (n.beams?.length) {
       const tx = own(
@@ -294,6 +301,7 @@ export class RuleView {
   update(dt: number, s: GameSession, cam: THREE.Camera): void {
     const R = s.rule,
       p = cam.position;
+    this.drive(dt, s);
     if (this.roster && R instanceof Archive && this.roster.drawn !== R.quiet) this.drawRoster(R.quiet);
     if (R instanceof Valve) {
       let inside = 0;
@@ -379,7 +387,20 @@ export class RuleView {
       } else if (this.flagK < 0.03) this.flagAt = [];
     }
   }
+  /** Linienbus der Schicht */
+  private bus: Vehicle | null = null;
+  private busT = 0;
+  private drive(dt: number, s: GameSession): void {
+    const B = s.rule instanceof Crowd ? s.rule.bus : null;
+    if (!B) return;
+    if (!this.bus) return;
+    this.bus.root.visible = B.active;
+    if (!B.active) return;
+    this.busT += dt;
+    this.bus.update(dt, this.busT, B.pose(), (x, z) => this.L.b.baseH(x, z));
+  }
   dispose(): void {
+    this.bus?.dispose();
     this.res.forEach((r) => r.dispose());
     this.root.clear();
   }

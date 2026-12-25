@@ -1,3 +1,4 @@
+import type { ShuttleDef } from './shuttle';
 import type { L10n } from '../levels/types';
 import type { Fx } from './stages';
 import type { Rng } from '../engine/math';
@@ -80,7 +81,8 @@ export interface NightDef {
   /** Engpaesse, die der Beamte abschneiden kann (Bruecken, untere Treppen) */ cuts?: { x: number; y?: number; z: number }[];
   beams?: Beam[];
   haunts?: Haunt[];
-  /** Pendlerstroeme beim Buswechsel */ crowd?: { from: Pt2; to: Pt2 }[];
+  /** Pendlerstroeme beim Buswechsel */ crowd?: { from: Pt2; to: Pt2; /** kommt mit dem Linienbus an */ bus?: boolean }[];
+  /** Bus, der beim Wechsel wirklich vorfaehrt */ shuttle?: ShuttleDef;
   /** Fremde Fussspur zum Einstieg (Workuta) */ foreign?: Pt2[];
   /** Mast des Signalhorns (Murmansk) */ horn?: Pt2;
   /** Markierter Handlauf (Magadan) */ rail?: Pt2[];

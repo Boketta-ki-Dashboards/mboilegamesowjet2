@@ -18,6 +18,7 @@ import { type Mission, type MissionHost, type MissionSave } from './mission';
 import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
 import { DAILY_ACT, Things } from './things';
+import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
 import { doorAt, RIDE, SHOT } from './film';
 import type { HintSrc } from '../enemies/militia';
@@ -362,11 +363,13 @@ export class GameSession {
             },
             def.night.demo,
           );
+    this.hours = new Hours(level, seed);
     this.small = new Things(level, {
       get time() {
         return self.time;
       },
       noise: (x, y, z, q) => this.heard(x, y, z, q),
+      box: (id, on) => void (b.col.boxes[id].on = on),
       sfx: (id, q, gain, cue = '') => this.bus.emit('rule', { k: 'act', id, x: q.x, y: q.y, z: q.z, gain, cue }),
       turn: (x, z, q) => {
         // Der naechste Bewohner bleibt kurz stehen und sieht her
@@ -553,7 +556,8 @@ export class GameSession {
     }
     // --- Gegner
     this.rule.update(dt);
-    this.small.update();
+    this.small.update(dt);
+    this.hours.at(this.stage, this.time);
     if (this.goal) this.advance();
     this.demo?.update(dt, this.time, p);
     this.relevant();
@@ -1112,6 +1116,7 @@ export class GameSession {
   /** Aufgabe der Zusatzkampagne; in den zehn Staedten null, dort zaehlen die Plakate. */ readonly goal: Mission | null;
   private goalSeen = '';
   private readonly small: Things;
+  private readonly hours: Hours;
   /** Bewegliche Kleinteile des Alltags (Glas, Muenze, Pfeil, Skala) */
   get things() {
     return this.small.parts;
@@ -1448,6 +1453,7 @@ export class GameSession {
     for (const f of this.lampFx)
       if (t >= f.t0 && t < f.t1 && f.set.has(k))
         v = f.kind === 'out' ? 0 : Math.sin(t * 31 + l.phase * 7) + Math.sin(t * 17.3 + l.phase * 3) > -0.4 ? 1 : 0.12;
+    if (!this.hours.shop(k)) return 0;
     if (l.group === 'flick') {
       // Alte Leuchte: meist ruhig, dann ein paar Sekunden Zucken
       if (Math.sin(t * 0.83 + l.phase) + Math.sin(t * 0.37 + 2) > 1.05) v *= Math.sin(t * 41) + Math.sin(t * 23) > -0.2 ? 1 : 0.18;
@@ -1700,7 +1706,7 @@ export class GameSession {
   windowOn(k: number): boolean {
     const w = this.state === 'complete' ? this.goal?.window(k) : null;
     if (w !== null && w !== undefined) return w;
-    return !this.winOff.has(k);
+    return !this.winOff.has(k) && this.hours.window(k, this.time);
   }
   private horror(e: HorrorEvent): void {
     if (e.id === 'lampPass') this.lampFx.push({ t0: this.time, t1: this.time + e.dur, kind: 'out', set: new Set([e.ref]) });

@@ -164,7 +164,13 @@ export function milkShop(b: WorldBuilder, x: number, z: number, yaw: number): { 
   const K = H.B;
   b.box(K, 'metal', 2.32 - 4.64, 2.36, 0.3, 1.4, 0.05, 0.6, { tint: [0.4, 0.42, 0.42], rx: 0.12 });
   for (const s of [1.5, 1.9]) b.prop('metal_jug', K, s, 0, 0.32, s * 3);
-  b.prop('wooden_crate_01', K, -0.75, 0, 0.42, 0.3, { s: 0.9 });
+  b.prop('wooden_crate_01', K, -0.7, 0, 0.42, 0.3, { s: 0.9 });
+  // Eine Milchkiste steht halb vor der Hintertuer und laesst sich wegruecken
+  const g = b.device('push', K, -1.4, 0.47, 0.6, 0);
+  b.devices[g].box = [
+    b.solid(K, -1.4, 0.42, 0.5, 0.5, 0, 0.44, { see: true }),
+    b.solid(K, -1.4, 0.42 + 0.75, 0.5, 0.5, 0, 0.44, { see: true }),
+  ];
   // --- Innen
   b.within(H.zone, () => {
     const st: RGB = [0.62, 0.72, 0.76],
@@ -174,6 +180,11 @@ export function milkShop(b: WorldBuilder, x: number, z: number, yaw: number): { 
     b.box(f, 'marble', -0.1, y0 + 0.97, -0.03, 3.0, 0.06, 0.62, { tint: [0.86, 0.86, 0.84] });
     for (let i = 0; i < 7; i++) b.box(f, 'enamel', -1.4 + i * 0.44, y0 + 0.47, 0.205, 0.03, 0.8, 0.012, { tint: [0.36, 0.46, 0.5] });
     b.solid(f, -0.1, -0.05, 2.96, 0.56, 0, 1.12, { see: true });
+    // Klappe am Thekenende: hochgeklappt ist der Durchgang breiter
+    const k = b.device('hatch', f, -1.82, y0 + 1.08, 0.2, 0);
+    b.devices[k].box = [b.solid(f, -1.82, -0.03, 0.46, 0.5, 0.8, 1.14, { see: true }), -1];
+    // Fuer das Wegenetz zaehlt sie nicht: daneben bleibt ein Meter frei. Die Sitzung schaltet sie ein
+    b.col.boxes[b.devices[k].box![0]].on = false;
     b.prop('CashRegister_01', f, -1.05, y0 + 1.0, -0.08, Math.PI, { tint: [0.42, 0.41, 0.38] });
     b.box(f, 'enamel', -0.3, y0 + 1.1, -0.05, 0.26, 0.2, 0.24, { tint: [0.2, 0.25, 0.22] });
     b.lathe(

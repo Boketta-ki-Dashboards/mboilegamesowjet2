@@ -107,7 +107,7 @@ export interface DoorDef {
   zone: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
-export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio';
+export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio' | 'hatch' | 'push';
 export interface DeviceDef {
   id: number;
   kind: DeviceKind;
@@ -119,6 +119,7 @@ export interface DeviceDef {
   /** Name fuer die Aufgaben der Zusatzkampagne (kind 'use') */ name: string;
   /** Wo es wirkt: Dampfaustritt oder Ort, den die Miliz pruefen soll */ at: Node3;
   /** Abzweigung, die beim zweiten gleichen Versuch zuerst geprueft wird */ fork: Node3 | null;
+  /** Kollision vorher / nachher (Klappe, Kiste); -1 = keine */ box?: [number, number];
 }
 export interface MapPoly {
   kind: 'building' | 'culture' | 'road' | 'path' | 'plaza' | 'water' | 'stairs' | 'fence' | 'room' | 'park' | 'rail';

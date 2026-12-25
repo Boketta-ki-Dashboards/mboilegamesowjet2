@@ -1,3 +1,4 @@
+import { Shuttle } from './shuttle';
 import { clamp, rng, segDist, smooth, type Rng } from '../engine/math';
 import type { BuiltLevel, L10n } from '../levels/types';
 import type { DeviceDef, Node3 } from '../world/builder';
@@ -21,6 +22,8 @@ export type RuleEvent =
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
+  /** Linienbus: -1 kommt, 0 schliesst, 1 faehrt ab */
+  | { k: 'bus'; x: number; y: number; z: number; v: number }
   | { k: 'gustSign' | 'gust'; x: number; y: number; z: number; group: number }
   | { k: 'plan'; x: number; y: number; z: number; route: number }
   | { k: 'learn' }
@@ -430,13 +433,43 @@ export class Crowd extends CityRule {
     this.next = this.h.time + sec;
   }
   private cover = 0;
+  private due: { from: [number, number]; to: [number, number]; bus?: boolean } | null = null;
+  readonly bus: Shuttle | null = this.n.shuttle ? new Shuttle(this.n.shuttle, this.h.level) : null;
+  private drive(dt: number): void {
+    const B = this.bus;
+    if (!B?.active) return;
+    const h = this.h,
+      was = B.state,
+      folk = [...h.civ.list, ...(h.enemy.visible ? [h.enemy] : [])];
+    if (B.update(dt, h.player, folk) && this.due) {
+      // Tueren offen: die einen steigen aus, wer an der Haltestelle gewartet hat, steigt ein
+      const [x, z] = B.doorPos;
+      if (h.civ.shift([x, z], this.due.to, 6)) h.emit({ k: 'crowd', x, y: 1, z });
+      h.civ.board(x, z, 12);
+      this.due = null;
+    }
+    if (h.player.zone === 0) B.push(h.player);
+    for (const c of h.civ.list) if (c.role !== 'crowd') B.push(c);
+    if (B.state !== was) {
+      const p = B.pose();
+      if (B.state === 'close') h.emit({ k: 'bus', x: p.x, y: 1, z: p.z, v: 0 });
+      else if (B.state === 'out') h.emit({ k: 'bus', x: p.x, y: 1, z: p.z, v: 1 });
+    }
+  }
   update(dt: number): void {
     super.update(dt);
+    this.drive(dt);
     const C = this.n.crowd ?? [];
     if (this.next < 0) this.next = CROWD.first + (this.v.phase % 12);
     if (this.h.time >= this.next && C.length && this.h.stage < 9) {
       const q = C[Math.floor(this.r() * C.length)];
-      if (this.h.civ.shift(q.from, q.to, 6)) {
+      if (q.bus && this.bus && !this.bus.active && this.bus.start(this.h.player)) {
+        // Der Bus kommt gerade an; die Schicht beginnt, wenn seine Tueren offen sind
+        this.due = q;
+        this.next = this.h.time + CROWD.period + this.r() * 14;
+        const p = this.bus.pose();
+        this.h.emit({ k: 'bus', x: p.x, y: 1, z: p.z, v: -1 });
+      } else if (this.h.civ.shift(q.from, q.to, 6)) {
         this.next = this.h.time + CROWD.period + this.r() * 14;
         this.h.emit({ k: 'crowd', x: q.from[0], y: 1, z: q.from[1] });
       } else this.next = this.h.time + 4;

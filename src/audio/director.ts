@@ -349,6 +349,20 @@ export class AudioDirector {
       case 'doubted':
         this.cue({ key: 'cue.' + e.k, dir: this.dir(this.s.enemy.x, this.s.enemy.z) });
         break;
+      case 'bus':
+        // Motor beim Kommen und Anfahren, Tuer beim Schliessen
+        if (e.v === 0) A.play('bus_door', { ...q, gain: 1, ref: 7 });
+        else
+          void A.clip('ride_bus', {
+            bus: 'sfx',
+            at: { x: e.v < 0 ? this.s.level.def.night.shuttle!.stop[0] - 8 : e.x + 10, y: 1, z: e.z },
+            gain: 0.8,
+            ref: 8,
+            roll: 1,
+            max: 90,
+          });
+        if (e.v < 0) this.cue({ key: 'cue.bus', dir });
+        break;
       case 'crowd':
         A.play('bus_door', { ...q, gain: 1.1, ref: 7 });
         this.cue({ key: 'cue.crowd', dir });

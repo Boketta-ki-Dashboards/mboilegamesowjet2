@@ -116,10 +116,31 @@ export const night: NightDef = {
   ],
   moments: ['radio', 'sirenPass', 'windows', 'gramophone', 'whisper', 'stutter', 'sirenNear'],
   crowd: [
-    { from: [28, 13.6], to: [14, -20] },
+    { from: [28, 13.6], to: [14, -20], bus: true },
     { from: [14, -19], to: [33, 14.6] },
-    { from: [36, 21], to: [68, 59] },
+    { from: [36, 21], to: [68, 59], bus: true },
   ],
+  // Linie 8 kommt von Westen, haelt an der Magistrale und biegt zum Fernbusbahnhof ab
+  shuttle: {
+    path: [
+      [-92, 10.3],
+      [-40, 10.3],
+      [0, 10.3],
+      [28, 10.3],
+      [40, 10.6],
+      [47.4, 13.6],
+      [50.6, 21],
+      [51.2, 32],
+      [54, 42.4],
+      [63, 47],
+      [78, 48],
+      [90, 48.2],
+    ],
+    stop: [28, 10.3],
+    side: 1,
+    tint: 0x3d6196,
+    plate: '8 · ЦЕНТР',
+  },
   haunts: [
     { x: 33, z: 16.4, yaw: 3.1, pose: 'watch' },
     { x: 36.4, z: 16.2, yaw: 3.3, pose: 'wait' },

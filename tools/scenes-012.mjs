@@ -49,4 +49,27 @@ export const SCENES = {
   x14j: view(14, [-31, 0.1, -26.4], [-32.4, 1.7, -29.6]),
   x11i: view(11, [0, 0.1, 30], [0, 0, 6], { free: [-46, 24, 40], fresh: true }),
   x11j: view(11, [0, 0.1, 30], [48, 0, 8], { free: [70, 18, 34] }),
+  // Schichtbus in Nowosibirsk: kommt an, steht mit offener Tuer
+  'n-bus1': {
+    level: 7,
+    run: `s.enemy.grace = 1e6; put(20, 18.5, 0); for (let i = 0; i < 9 && !s.rule.bus.active; i++) { s.rule.soon(0); sim(1); } for (let i = 0; i < 520 && s.rule.bus.pose().x < 8; i++) { sim(1); } look(s.rule.bus.pose().x, 1.4, 10.3); draw(20); return [s.rule.bus.state, s.rule.bus.pose().x];`,
+  },
+  'n-bus2': {
+    level: 7,
+    run: `for (let i = 0; i < 900 && !(s.rule.bus.state === 'open' && s.rule.bus.t > 3.4); i++) sim(1); put(22, 17.6, 0); look(29, 1.3, 11); draw(20); return [s.rule.bus.state, s.civ.list.filter((c) => c.role === 'crowd').length];`,
+  },
+  // Milchladen: Klappe und Kiste vorher und nachher
+  'n-milk1': {
+    level: 1,
+    run: `s.enemy.grace = 1e6; const q = b.devices.find((d) => d.kind === 'hatch'); put(q.x + Math.sin(q.yaw) * 1.7, q.z + Math.cos(q.yaw) * 1.7, 0, 0, q.y); look(q.x, q.y, q.z); draw(20);`,
+  },
+  'n-milk2': {
+    level: 1,
+    run: `const q = b.devices.find((d) => d.kind === 'hatch'); sim(1); sim(1, { interact: true }); for (let i = 0; i < 40; i++) sim(1); look(q.x, q.y + 0.2, q.z); draw(30);`,
+  },
+  'n-milk3': {
+    level: 1,
+    run: `const q = b.devices.find((d) => d.kind === 'push'); put(q.x + Math.sin(q.yaw) * 3 + Math.cos(q.yaw) * 1.2, q.z + Math.cos(q.yaw) * 3 - Math.sin(q.yaw) * 1.2, 0, 0, q.y); look(q.x, q.y + 0.5, q.z); draw(20);`,
+  },
+  'n-kiosk': { level: 5, run: `s.enemy.grace = 1e6; put(39, -7, 0); look(42, 1.6, -14); draw(20);` },
 };

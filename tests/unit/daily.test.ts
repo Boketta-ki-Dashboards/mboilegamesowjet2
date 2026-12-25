@@ -154,6 +154,38 @@ describe('Wasserautomat, Pfeil und Radio', () => {
   });
 });
 
+describe('Milchladen in Workuta', () => {
+  it('Klappe hoch, Kiste weg: beide Durchgaenge werden breiter, das Plakat an der Rueckwand bleibt erreichbar', async () => {
+    const s = await quiet(1),
+      { col, devices, posters } = s.level.b;
+    for (const kind of ['hatch', 'push'] as const) {
+      const d = devices.find((q) => q.kind === kind)!,
+        p = s.things.find((q) => q.id === kind + d.id)!,
+        x0 = [p.x, p.z];
+      expect(col.boxes[d.box![0]].on).toBe(true);
+      face(s, d, 1.1);
+      s.tick(DT, NO_INPUT);
+      expect(s.focus?.key).toBe('prompt.' + kind);
+      s.tick(DT, { ...NO_INPUT, interact: true });
+      for (let t = 0; t < 0.8; t += DT) s.tick(DT, NO_INPUT);
+      expect(p.v).toBe(1);
+      expect(col.boxes[d.box![0]].on).toBe(false);
+      if (kind === 'push') {
+        expect(col.boxes[d.box![1]].on).toBe(true);
+        expect(Math.hypot(p.x - x0[0], p.z - x0[1])).toBeCloseTo(0.75, 2);
+      }
+    }
+    // Neue Nacht: alles steht wieder an seinem Platz
+    const t = await quiet(1),
+      d = devices.find((q) => q.kind === 'push')!;
+    expect([col.boxes[d.box![0]].on, col.boxes[d.box![1]].on]).toEqual([true, false]);
+    const P = posters.find((q) => q.n === 3)!;
+    t.player.place(P.x + P.nx * 1.2, t.level.b.baseH(P.x, P.z), P.z + P.nz * 1.2, Math.atan2(P.nx, P.nz));
+    t.tick(DT, NO_INPUT);
+    expect(t.focus?.kind).toBe('poster');
+  });
+});
+
 describe('Bus der Linie 8', () => {
   it('man steigt vorn ein, geht durch und zur Mitteltuer wieder hinaus', async () => {
     const s = await quiet(7),
