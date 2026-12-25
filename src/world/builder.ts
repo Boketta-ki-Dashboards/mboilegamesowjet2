@@ -47,6 +47,7 @@ export type SignStyle =
   | 'prices'
   | 'calendar'
   | 'timetable'
+  | 'news'
   /** aufschabloniert: abgewetzte Farbe ohne Grund */
   | 'stencil'
   /** Schmutz- und Laufspuren */
@@ -231,6 +232,7 @@ export class WorldBuilder {
   spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
     [];
   devices: DeviceDef[] = [];
+  /** Alle Fensterscheiben der Aussenwaende, auch dunkle */ panes: { x: number; y: number; z: number; w: number; h: number }[] = [];
   /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
   /** Stellen, die frei bleiben muessen: Mischas Plaetze, Treffpunkte, Engstellen (x, z, Radius) */ keep: [number, number, number][] = [];
   zone = 0;
@@ -292,6 +294,7 @@ export class WorldBuilder {
       uv,
       tint,
     });
+    if (!this.zone && w > 0.3) this.panes.push({ x: f.px(x, z), y: f.y + y, z: f.pz(x, z), w, h });
     if (!this.zone && lit && w > 0.4)
       this.windows.push({ x: f.px(x, z), y: f.y + y, z: f.pz(x, z), nx: f.s, nz: f.c, w, h, k: B.key, v, lit });
   }

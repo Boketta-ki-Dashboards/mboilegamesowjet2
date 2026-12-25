@@ -73,34 +73,34 @@ export class Civilians {
   onSay: (c: Civilian, line: string, seen?: Sighting) => void = () => {};
   /** Umgebung der noch haengenden Plakate (setzt die Sitzung). */ places: P3[] = [];
   /** So viele moegliche Zeugen stehen in dieser Nacht noch in Sichtweite eines Plakats. */ onlookers = 0;
+  /** Orte, an denen jemand wartet, sobald man kommt (Wasserautomat); je Nacht einmal */ spots: P3[] = [];
   private lookT = 5;
   /**
    * Jemand steht rauchend oder wartend dort, wo man ein Plakat sehen kann. Er ist schon da, bevor der Spieler ankommt,
    * und von dort zu erkennen: man kann warten, einen anderen Moment waehlen oder es darauf ankommen lassen.
    */
-  private onlooker(p: P3, E: Militia, seen: (x: number, y: number, z: number) => boolean): void {
+  private onlooker(p: P3, E: Militia, seen: (x: number, y: number, z: number) => boolean, L = this.places, min = 7, max = 14): boolean {
     const N = this.L.nav,
       col = this.L.b.col,
-      q = this.places.find(
-        (k) => Math.hypot(k.x - p.x, k.z - p.z) < 34 && Math.hypot(k.x - p.x, k.z - p.z) > 11 && Math.abs(k.y - p.y) < 6,
-      );
-    if (!q || (E.visible && E.dist(q) < 18)) return;
-    if (this.list.some((c) => c.role === 'resident' && Math.hypot(c.x - q.x, c.z - q.z) < 17)) return;
+      q = L.find((k) => Math.hypot(k.x - p.x, k.z - p.z) < 34 && Math.hypot(k.x - p.x, k.z - p.z) > 11 && Math.abs(k.y - p.y) < 6);
+    if (!q || (E.visible && E.dist(q) < 18)) return false;
+    if (this.list.some((c) => c.role === 'resident' && Math.hypot(c.x - q.x, c.z - q.z) < 17)) return false;
     const k = this.node(
       q,
-      7,
-      14,
+      min,
+      max,
       (n) =>
         !seen(N.x[n], N.y[n], N.z[n]) &&
         Math.hypot(N.x[n] - p.x, N.z[n] - p.z) > 10 &&
         col.los(N.x[n], N.y[n] + 1.55, N.z[n], q.x, q.y + 1.4, q.z),
     );
-    if (k < 0) return;
+    if (k < 0) return false;
     const c = this.spawn(k);
     c.yaw = Math.atan2(q.x - c.x, q.z - c.z) + (this.r() - 0.5) * 0.9;
     c.pose = this.r() < 0.5 ? 'smoke' : 'watch';
     c.t = 45 + this.r() * 20;
-    this.onlookers--;
+    if (L === this.spots) this.spots = L.filter((o) => o !== q);
+    return true;
   }
   private seen = new Map<number, Sighting>();
   private folk = 0;
@@ -356,7 +356,8 @@ export class Civilians {
     this.lookT -= dt;
     if (this.lookT <= 0) {
       this.lookT = 1.2;
-      if (this.onlookers > 0 && stage < 8) this.onlooker(p, E, seen);
+      if (this.onlookers > 0 && stage < 8 && this.onlooker(p, E, seen)) this.onlookers--;
+      else if (this.spots.length && stage < 8) this.onlooker(p, E, seen, this.spots, 4.5, 11);
     }
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {

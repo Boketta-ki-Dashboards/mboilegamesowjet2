@@ -13,7 +13,11 @@ export interface Shared {
   uFogH: { value: number };
   uSnowCol: { value: THREE.Color };
   uLZ: { value: number[] };
+  /** Hoehe von Vordaechern in der Draufsicht: darunter liegt kein Schnee */ tDry: { value: THREE.Texture };
+  uDryK: { value: number };
 }
+const NODRY = new THREE.DataTexture(new Float32Array([-50]), 1, 1, THREE.RedFormat, THREE.FloatType);
+NODRY.needsUpdate = true;
 export const makeShared = (): Shared => ({
   uTime: { value: 0 },
   uSnow: { value: 0 },
@@ -23,6 +27,8 @@ export const makeShared = (): Shared => ({
   uFogH: { value: 0 },
   uSnowCol: { value: new THREE.Color(0.8, 0.86, 0.95) },
   uLZ: { value: new Array(16).fill(0) },
+  tDry: { value: NODRY },
+  uDryK: { value: 0 },
 });
 const FOGFN = `
 uniform vec3 uFogC; uniform float uFogD; uniform float uFogH; varying vec3 vWp;
@@ -52,7 +58,7 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${FOGFN}\nvarying vec3 vWn; uniform float uSnow; uniform float uWet; uniform vec3 uSnowCol; float snowK = 0.0;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }`,
+        `#include <common>\n${FOGFN}\nvarying vec3 vWn; uniform float uSnow; uniform float uWet; uniform vec3 uSnowCol; uniform sampler2D tDry; uniform float uDryK; float snowK = 0.0;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }`,
       )
       .replace(
         '#include <fog_fragment>',
@@ -62,7 +68,7 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <color_fragment>',
-          `#include <color_fragment>\n { float up = smoothstep(0.45, 0.82, vWn.y + (vn(vWp.xz * 3.1) - 0.5) * 0.35); float dust = smoothstep(0.62, 0.95, vn(vWp.xz * 0.9 + vWp.y * 0.7)) * 0.10 + (1.0 - smoothstep(0.0, 0.75, vWp.y - uFogH)) * 0.0; snowK = clamp((up + dust * step(0.0, vWn.y)) * uSnow * ${snow.toFixed(2)}, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * (0.82 + 0.18 * vn(vWp.xz * 7.0)), snowK); diffuseColor.rgb *= 1.0 - 0.34 * uWet * (1.0 - snowK); }`,
+          `#include <color_fragment>\n { float up = smoothstep(0.45, 0.82, vWn.y + (vn(vWp.xz * 3.1) - 0.5) * 0.35); float dust = smoothstep(0.62, 0.95, vn(vWp.xz * 0.9 + vWp.y * 0.7)) * 0.10 + (1.0 - smoothstep(0.0, 0.75, vWp.y - uFogH)) * 0.0; snowK = clamp((up + dust * step(0.0, vWn.y)) * uSnow * ${snow.toFixed(2)}, 0.0, 1.0) * step(texture2D(tDry, (vWp.xz + (vn(vWp.xz * 4.0) - 0.5) * 0.4) * uDryK + 0.5).r - 0.14, vWp.y); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * (0.82 + 0.18 * vn(vWp.xz * 7.0)), snowK); diffuseColor.rgb *= 1.0 - 0.34 * uWet * (1.0 - snowK); }`,
         )
         .replace(
           '#include <roughnessmap_fragment>',

@@ -80,7 +80,8 @@ export class Things {
       this.run = null;
       this.h.sfx('coin', d, 0.5, 'clink');
       this.h.turn(d.x, d.z, 16);
-      this.h.noise(d.x, d.y, d.z, WATER.heard);
+      // Vor dem Automaten, sonst verdeckt ihn sein eigenes Gehaeuse
+      this.h.noise(d.x + Math.sin(d.yaw) * 0.6, d.y - 0.4, d.z + Math.cos(d.yaw) * 0.6, WATER.heard);
     }
   }
 }

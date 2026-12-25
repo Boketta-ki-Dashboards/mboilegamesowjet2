@@ -90,6 +90,7 @@ export const DAILY: readonly DailyDef[] = [
 export interface Scene {
   kind: 'hof' | 'eingang' | 'betrieb' | 'innen';
   ids: number[];
+  /** Bevorzugte Raeume je Gegenstand (nur innen) */ zones?: number[][];
 }
 /** Drei neue Orte je Stadt, dazu Dinge in vorhandenen Raeumen. Auswahl nach Klima und Aufgabe der Stadt. */
 export const SCENES: Record<number, Scene[]> = {
@@ -97,64 +98,98 @@ export const SCENES: Record<number, Scene[]> = {
     { kind: 'hof', ids: [21, 24] },
     { kind: 'eingang', ids: [29, 45] },
     { kind: 'betrieb', ids: [42, 48] },
-    { kind: 'innen', ids: [32, 30, 37] },
+    { kind: 'innen', ids: [32, 30, 37], zones: [[2, 1], [5], [4, 6]] },
   ],
   2: [
     { kind: 'hof', ids: [23, 25] },
     { kind: 'eingang', ids: [43, 29] },
     { kind: 'betrieb', ids: [47, 49] },
-    { kind: 'innen', ids: [33, 44, 31] },
+    { kind: 'innen', ids: [33, 44, 31], zones: [[2, 3], [4], [3, 2]] },
   ],
   3: [
     { kind: 'hof', ids: [22, 27] },
     { kind: 'eingang', ids: [17, 8] },
     { kind: 'betrieb', ids: [19, 40, 12] },
-    { kind: 'innen', ids: [37, 34] },
+    { kind: 'innen', ids: [37, 34], zones: [[2], [4, 2]] },
   ],
   4: [
     { kind: 'hof', ids: [28, 21] },
     { kind: 'eingang', ids: [8, 45] },
     { kind: 'betrieb', ids: [1, 9, 11] },
-    { kind: 'innen', ids: [38, 39, 36] },
+    {
+      kind: 'innen',
+      ids: [38, 39, 36],
+      zones: [[1, 4], [4], [4]],
+    },
   ],
   5: [
     { kind: 'hof', ids: [24, 22] },
     { kind: 'eingang', ids: [43, 26] },
     { kind: 'betrieb', ids: [2, 1, 13] },
-    { kind: 'innen', ids: [18, 44] },
+    {
+      kind: 'innen',
+      ids: [18, 44],
+      zones: [
+        [4, 5],
+        [4, 5],
+      ],
+    },
   ],
   6: [
     { kind: 'hof', ids: [28, 12] },
     { kind: 'eingang', ids: [16, 45] },
     { kind: 'betrieb', ids: [46, 50, 41] },
-    { kind: 'innen', ids: [33, 18] },
+    {
+      kind: 'innen',
+      ids: [33, 18],
+      zones: [
+        [1, 2],
+        [5, 8],
+      ],
+    },
   ],
   7: [
     { kind: 'hof', ids: [23, 27] },
     { kind: 'eingang', ids: [26, 29] },
     { kind: 'betrieb', ids: [20] },
     { kind: 'betrieb', ids: [3, 13] },
-    { kind: 'innen', ids: [31, 32] },
+    {
+      kind: 'innen',
+      ids: [31, 32],
+      zones: [
+        [4, 5],
+        [5, 4],
+      ],
+    },
   ],
   8: [
     { kind: 'hof', ids: [21, 25] },
     { kind: 'eingang', ids: [29, 17] },
     { kind: 'betrieb', ids: [6, 7, 5] },
-    { kind: 'innen', ids: [36, 35, 30] },
+    { kind: 'innen', ids: [36, 35, 30], zones: [[2], [4], [2, 4]] },
   ],
   9: [
     { kind: 'hof', ids: [22, 28] },
     { kind: 'eingang', ids: [26, 8] },
     { kind: 'betrieb', ids: [10, 11, 4] },
-    { kind: 'innen', ids: [35, 39] },
+    {
+      kind: 'innen',
+      ids: [35, 39],
+      zones: [
+        [2, 4],
+        [4, 2],
+      ],
+    },
   ],
   10: [
     { kind: 'hof', ids: [23, 24] },
     { kind: 'eingang', ids: [17, 16] },
     { kind: 'betrieb', ids: [1, 2, 9] },
-    { kind: 'innen', ids: [34, 38, 44] },
+    { kind: 'innen', ids: [34, 38, 44], zones: [[5], [5], [3, 5]] },
   ],
 };
+/** Stellen, die zwar frei aussehen, aber hinter einer Absperrung liegen (x, z, Radius); daily.test.ts prueft die Erreichbarkeit. */
+const BLOCKED: Record<number, [number, number, number][]> = { 4: [[-68, -4, 16]] };
 /** Tatsaechlich gesetzter Gegenstand; daraus entsteht die Liste in docs/ALLTAG.md. */
 export interface Placed {
   id: number;
@@ -177,7 +212,8 @@ export function daily(b: WorldBuilder, num: number, seed: number): void {
       ...b.doors.map((p): [number, number, number] => [p.x, p.z, p.locked ? 9 : 3.4]),
       ...b.batteries.map((p): [number, number, number] => [p.x, p.z, 2]),
       ...b.devices.map((p): [number, number, number] => [p.x, p.z, 3]),
-      ...(b.keep ?? []),
+      ...b.keep,
+      ...(BLOCKED[num] ?? []),
       [b.spawn.x, b.spawn.z, 5],
       [b.exit.x, b.exit.z, 12],
     ],
@@ -204,6 +240,7 @@ export function daily(b: WorldBuilder, num: number, seed: number): void {
         for (const s of [-1, 1]) b.solid(f, s * 1.5, -0.7, 0.12, 1.0, 0, 2.4);
         b.solid(f, -0.35, 0.3, 2.3, 0.6, 0, 1.08, { see: true });
         b.solid(f, -0.5, -0.78, 1.7, 0.4, 0, 0.5, { see: true });
+        b.roofMask(f, 0, -0.05, 3.4, 2.2, 2.4);
       } else if (d.id === 46) {
         b.solid(f, 0, 0, 1.64, 1.56, 0, 2.4);
         b.solid(f, 1.25, 0.5, 0.24, 0.24, 0, 1.1, { see: true });
@@ -228,7 +265,7 @@ export function daily(b: WorldBuilder, num: number, seed: number): void {
     keep.push([f.x, f.z, d.size[0] / 2]);
   };
   for (const s of S) {
-    if (s.kind === 'innen') for (const id of s.ids) room(b, def(id), r, near, put);
+    if (s.kind === 'innen') s.ids.forEach((id, i) => room(b, def(id), r, s.zones?.[i] ?? [], put));
     else if (s.kind === 'eingang') facade(b, s.ids.map(def), r, near, put);
     else ground(b, s, r, near, put);
   }
@@ -239,11 +276,12 @@ type Put = (d: DailyDef, f: Frame, zone: number, scene: Scene['kind']) => void;
 function bus(b: WorldBuilder, f: Frame): void {
   const F = 0.42;
   b.walk(f, 0, 0, 9, 2.5, F, F, 'metal');
+  for (const x of [0, 3.75]) b.walk(f, x, 1.42, 1.1, 0.36, 0.22, 0.22, 'metal');
   b.solid(f, 0, -1.25, 9.1, 0.12, 0, 2.8, { see: true });
   for (const [a, c] of [
-    [-4.5, -3.2],
-    [-2.1, 2.4],
-    [3.5, 4.5],
+    [-4.5, -0.62],
+    [0.62, 3.2],
+    [4.3, 4.5],
   ] as const)
     b.solid(f, (a + c) / 2, 1.25, c - a, 0.12, 0, 2.8, { see: true });
   for (const s of [-1, 1]) b.solid(f, s * 4.5, 0, 0.12, 2.5, 0, 2.8, { see: true });
@@ -263,6 +301,9 @@ function ground(b: WorldBuilder, s: Scene, r: () => number, near: Near, put: Put
     gapX = 1.3,
     W = L.reduce((a, d) => a + d.size[0], 0) + gapX * (L.length - 1),
     T = Math.max(...L.map((d) => d.size[1]));
+  const walls = b.mapPolys.filter((m) => m.kind === 'building'),
+    home = (x: number, z: number): number =>
+      Math.min(...walls.flatMap((m) => m.pts.map((q, i) => seg(x, z, q, m.pts[(i + 1) % m.pts.length]))));
   for (const tight of [0, 1, 2]) {
     for (let i = 0; i < 900; i++) {
       const p = b.paths[Math.floor(r() * b.paths.length)],
@@ -280,6 +321,8 @@ function ground(b: WorldBuilder, s: Scene, r: () => number, near: Near, put: Put
         yaw = Math.atan2(-nx, -nz),
         f = new Frame(x, 0, z, yaw),
         H: number[] = [];
+      // Hofdinge gehoeren vor die Haeuser, nicht auf den Platz
+      if (home(x, z) > (s.kind === 'hof' ? 9 : 16) + tight * 7) continue;
       let ok = true;
       // Ganze Grundflaeche samt Laufrand pruefen
       for (let u = -W / 2 - 0.7; ok && u <= W / 2 + 0.7; u += 0.55)
@@ -353,7 +396,7 @@ function facade(b: WorldBuilder, L: DailyDef[], r: () => number, near: Near, put
       if (G.zone || !b.col.clear(x + e.nx * 1.0, z + e.nz * 1.0, 0.45, G.y, 2.4).ok) return null;
     }
     if (
-      b.windows.some(
+      b.panes.some(
         (q) =>
           Math.abs((q.x - e.x) * e.nx + (q.z - e.z) * e.nz) < 0.8 &&
           Math.abs((q.x - e.x) * tx + (q.z - e.z) * tz) < (q.w + d.size[0]) / 2 + 0.06 &&
@@ -382,7 +425,7 @@ function facade(b: WorldBuilder, L: DailyDef[], r: () => number, near: Near, put
   }
 }
 /** Wandstueck in einem vorhandenen Raum: Mauer dahinter, nichts davor, genug Platz zum Vorbeigehen. */
-function room(b: WorldBuilder, d: DailyDef, r: () => number, near: Near, put: Put): void {
+function room(b: WorldBuilder, d: DailyDef, r: () => number, pref: number[], put: Put): void {
   const F = b.col.floors.filter((q) => q.zone > 0 && q.h0 === q.h1 && q.hx > 0.9 && q.hz > 0.9),
     C: { f: Floor; x: number; z: number; nx: number; nz: number }[] = [];
   for (const q of F)
@@ -398,10 +441,11 @@ function room(b: WorldBuilder, d: DailyDef, r: () => number, near: Near, put: Pu
         C.push({ f: q, x: q.x + lx * q.c + lz * q.s, z: q.z - lx * q.s + lz * q.c, nx: ax * q.c + az * q.s, nz: -ax * q.s + az * q.c });
       }
   const from = Math.floor(r() * Math.max(1, C.length)),
-    h0 = d.y0 ?? 0;
-  for (let i = 0; i < C.length; i++) {
-    const e = C[(i + from) % C.length],
-      y = e.f.h0,
+    h0 = d.y0 ?? 0,
+    rank = (z: number): number => (pref.includes(z) ? pref.indexOf(z) : 99),
+    order = C.map((_, i) => C[(i + from) % C.length]).sort((a, c) => rank(a.f.zone) - rank(c.f.zone));
+  for (const e of order) {
+    const y = e.f.h0,
       tx = e.nz,
       tz = -e.nx;
     if (
@@ -415,6 +459,39 @@ function room(b: WorldBuilder, d: DailyDef, r: () => number, near: Near, put: Pu
     )
       continue;
     if (b.daily.some((p) => Math.hypot(p.x - e.x, p.z - e.z) < d.size[0] / 2 + def(p.id).size[0] / 2 + 0.4 && Math.abs(p.y - y) < 2))
+      continue;
+    // Nicht unter oder an einen Treppenlauf
+    if (
+      b.col.floors.some((q) => {
+        if (q.zone !== e.f.zone || q.h0 === q.h1) return false;
+        const u = e.x - q.x,
+          v = e.z - q.z;
+        return Math.abs(u * q.c - v * q.s) < q.hx + 0.3 && Math.abs(u * q.s + v * q.c) < q.hz + 0.3;
+      })
+    )
+      continue;
+    // Modelle ohne eigene Kollision (Garderoben, Pflanzen) und Tafeln stehen auch im Weg
+    if (
+      b.props.some(
+        (p) =>
+          p.zone === e.f.zone &&
+          Math.hypot(p.m[12] - e.x, p.m[14] - e.z) < d.size[0] / 2 + 0.75 &&
+          p.m[13] > y - 0.3 &&
+          p.m[13] < y + h0 + d.size[2],
+      )
+    )
+      continue;
+    if (
+      b.signs.some((p) => {
+        if (p.zone !== e.f.zone) return false;
+        const far = Math.hypot(p.m[12] - e.x, p.m[14] - e.z),
+          dy = p.m[13] - y;
+        // Tuerschilder mit Nummer stehen fuer eine Wohnungstuer, das Postschild fuer die Kaesten darunter
+        if (/^\d+$/.test(p.text) && dy > 0 && dy < 2.6) return far < d.size[0] / 2 + 0.75;
+        if (p.text === 'ПОЧТА' && dy > 0 && dy < 2.6) return far < d.size[0] / 2 + 0.85;
+        return far < (d.size[0] + p.w) / 2 + 0.1 && Math.abs(dy - h0 - d.size[2] / 2) < (d.size[2] + p.h) / 2;
+      })
+    )
       continue;
     let ok = true;
     for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) {
@@ -435,5 +512,4 @@ function room(b: WorldBuilder, d: DailyDef, r: () => number, near: Near, put: Pu
     put(d, new Frame(e.x + e.nx * 0.02, y, e.z + e.nz * 0.02, Math.atan2(e.nx, e.nz)), e.f.zone, 'innen');
     return;
   }
-  void near;
 }

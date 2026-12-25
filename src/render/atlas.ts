@@ -612,6 +612,43 @@ function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
     case 'clock':
       drawMotif(g, 'clock', '#7a1a14', '#1c1f24', '#e8e2cc', '#c29543');
       break;
+    case 'news': {
+      // Aufgeschlagene Seite: Titelkopf, Schlagzeile, Spalten, zwei gerasterte Bilder
+      g.fillStyle = '#cdc6b0';
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#1d1b17';
+      fit(g, d.text, W * 0.62, H * 0.1, ['Oswald', 700], 0.02);
+      g.fillText(d.text, W * 0.42, H * 0.075);
+      g.fillStyle = '#7c1b15';
+      g.fillRect(W * 0.8, H * 0.03, W * 0.13, H * 0.085);
+      g.fillStyle = '#1d1b17';
+      g.fillRect(W * 0.05, H * 0.138, W * 0.9, H * 0.006);
+      g.fillRect(W * 0.06, H * 0.165, W * (0.6 + r() * 0.2), H * 0.032);
+      g.fillRect(W * 0.06, H * 0.21, W * (0.4 + r() * 0.2), H * 0.018);
+      const pics = [
+        [0, 0.26 + r() * 0.06, 2, 0.24],
+        [2 + Math.floor(r() * 2), 0.62 + r() * 0.08, 1, 0.16],
+      ];
+      for (let c = 0; c < 4; c++)
+        for (let y = 0.255; y < 0.95; y += 0.0135) {
+          if (pics.some((p) => c >= p[0] && c < p[0] + p[2] && y > p[1] - 0.02 && y < p[1] + p[3] + 0.01)) continue;
+          g.fillStyle = `rgba(29,27,23,${0.4 + r() * 0.25})`;
+          g.fillRect(W * (0.055 + c * 0.228), H * y, W * (r() < 0.1 ? 0.1 : 0.2), H * 0.006);
+        }
+      for (const [c, y, n, h] of pics) {
+        const x = W * (0.055 + c * 0.228),
+          w = W * (n * 0.228 - 0.028),
+          q = g.createLinearGradient(0, H * y, 0, H * (y + h));
+        q.addColorStop(0, '#8d8878');
+        q.addColorStop(1, '#3a372f');
+        g.fillStyle = q;
+        g.fillRect(x, H * y, w, H * h);
+        g.fillStyle = '#2a2822';
+        for (let i = 0; i < 5; i++) g.fillRect(x + w * (0.05 + i * 0.19), H * (y + h * (0.35 + r() * 0.3)), w * 0.14, H * h * 0.5);
+      }
+      wear(g, W, H, r, 0.25);
+      break;
+    }
     case 'paper':
       g.fillStyle = '#d5ccb0';
       g.fillRect(0, 0, W, H);

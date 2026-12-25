@@ -168,6 +168,12 @@ export class LevelView {
     this.root.add(this.sky);
     const rm = roofMask(b);
     this.own(rm.tex);
+    if (e.snowCover > 0) {
+      const dry = roofMask(b, 512, 4.2);
+      this.own(dry.tex);
+      this.shared.tDry.value = dry.tex;
+      this.shared.uDryK.value = 1 / (2 * dry.half);
+    }
     this.rain = new Precipitation(e, this.q.particles, rm);
     this.root.add(this.rain.obj);
     this.hemi = new THREE.HemisphereLight(new THREE.Color(...e.hemiSky), new THREE.Color(...e.hemiGround), e.hemi);

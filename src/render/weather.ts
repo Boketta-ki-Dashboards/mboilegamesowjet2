@@ -3,10 +3,12 @@ import type { EnvDef } from '../levels/types';
 import type { WorldBuilder } from '../world/builder';
 
 /** Draufsicht der Dachhoehen: verhindert Niederschlag in Innenraeumen und unter Vordaechern. */
-export function roofMask(b: WorldBuilder, size = 512): { tex: THREE.DataTexture; half: number } {
+export function roofMask(b: WorldBuilder, size = 512, low = 1e6): { tex: THREE.DataTexture; half: number } {
   const H = b.terrain.half + 30,
     d = new Float32Array(size * size).fill(-50);
   for (const r of b.roofs) {
+    // low: nur Vordaecher bis zu dieser Hoehe ueber dem Boden
+    if (r.y - b.baseH(r.x, r.z) > low) continue;
     const R = Math.hypot(r.hx, r.hz);
     for (let j = Math.max(0, Math.floor(((r.z - R + H) / (2 * H)) * size)); j <= Math.min(size - 1, ((r.z + R + H) / (2 * H)) * size); j++)
       for (

@@ -299,6 +299,7 @@ export class GameSession {
       }
     };
     this.civ.onlookers = o.quiet ? 0 : def.night.rule === 'crowd' ? 4 : 2;
+    this.civ.spots = o.quiet ? [] : b.devices.filter((q) => q.kind === 'water').map((q) => ({ x: q.x, y: q.y - 1, z: q.z }));
     this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
     const host: MissionHost = {
       level,
