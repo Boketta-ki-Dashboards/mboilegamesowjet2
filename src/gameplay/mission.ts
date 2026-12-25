@@ -41,7 +41,11 @@ export type PartKind =
   | 'parcel'
   | 'cloth'
   | 'panel' /* Aushang an der Wand, Zeilen wie auf den Papieren */
-  | 'dial'; /* Zifferblatt */
+  | 'dial' /* Zifferblatt */
+  | 'glass' /* Trinkglas im Automaten, v = Fuellung */
+  | 'coin'
+  | 'pointer' /* umstellbarer Pfeil, v = Richtung */
+  | 'scale'; /* Radioskala, v = an */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */
 export interface Part {
   id: string;

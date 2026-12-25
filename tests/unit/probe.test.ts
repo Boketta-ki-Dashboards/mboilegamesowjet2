@@ -51,7 +51,12 @@ describe('Spieltest-Szenen', () => {
     };
     expect(await cues('kabine', 45, use('call0low'))).toContain('cabinBell');
     expect(await cues('tafel', 4, use('flap'))).toContain('flap');
-    expect(await cues('doppel', 14)).toContain('report');
+    // Doppelstreife: rueckwaerts gehen, bis der Funkspruch kommt
+    const d = await make('doppel'),
+      said: string[] = [];
+    d.bus.on('rule', (e) => void (e.k === 'act' && said.push(e.cue)));
+    for (let t = 0; t < 9 && !said.includes('report'); t += DT) d.tick(DT, { ...NO_INPUT, mz: t > 2.6 ? 1 : 0 });
+    expect(said).toContain('report');
     expect(await cues('kran', 13, use('left'))).toContain('crate');
     expect(await cues('gitter', 60)).toContain('stick');
   }, 30_000);

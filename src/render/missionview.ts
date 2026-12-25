@@ -110,7 +110,7 @@ export class MissionView {
   }
   attach(s: GameSession): void {
     this.clear();
-    for (const p of s.goal?.parts ?? []) {
+    for (const p of [...(s.goal?.parts ?? []), ...s.things]) {
       const o = new THREE.Group(),
         f = this.make(p, o);
       this.root.add(o);
@@ -239,6 +239,53 @@ export class MissionView {
         return (q, dt) => {
           v = damp(v, q.v, 7, dt);
           a.rotation.z = 0.8 - v * 1.6;
+        };
+      }
+      case 'glass': {
+        const g = this.own(new THREE.CylinderGeometry(0.034, 0.028, 0.1, 12, 1, true)),
+          m = new THREE.Mesh(
+            g,
+            this.own(
+              new THREE.MeshStandardMaterial({ color: 0xdfe8ea, roughness: 0.1, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+            ),
+          );
+        m.position.y = 0.05;
+        const w = new THREE.Mesh(
+            this.own(new THREE.CylinderGeometry(0.031, 0.027, 0.085, 12)),
+            this.own(new THREE.MeshStandardMaterial({ color: 0x9fc4cc, roughness: 0.15, transparent: true, opacity: 0.75 })),
+          ),
+          jet = new THREE.Mesh(this.own(new THREE.CylinderGeometry(0.004, 0.006, 0.3, 6)), w.material);
+        jet.position.y = 0.24;
+        o.add(m, w, jet);
+        return (q) => {
+          w.visible = q.v > 0.02;
+          w.scale.y = Math.max(0.02, q.v);
+          w.position.y = 0.006 + 0.0425 * q.v;
+          jet.visible = q.v > 0.02 && q.v < 0.98;
+        };
+      }
+      case 'coin':
+        this.cyl(o, 'brass', 0, 0, 0, 0.012, 0.012, 0.003, 14);
+        return () => {};
+      case 'pointer': {
+        const a = new THREE.Group();
+        o.add(a);
+        this.box(a, 'red', -0.06, 0, 0, 0.44, 0.07, 0.014);
+        const s = new THREE.Mesh(this.own(new THREE.ConeGeometry(0.09, 0.16, 3).rotateZ(-Math.PI / 2).scale(1, 1, 0.12)), this.mat('red'));
+        s.position.x = 0.22;
+        a.add(s);
+        return (q, dt) => {
+          v = damp(v, q.v, 7, dt);
+          a.rotation.z = Math.PI * (1 - v) + Math.sin(v * Math.PI) * 0.1;
+        };
+      }
+      case 'scale': {
+        const mt = this.own(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+          m = new THREE.Mesh(this.own(new THREE.PlaneGeometry(0.11, 0.06)), mt);
+        o.add(m);
+        return (q, dt) => {
+          v = damp(v, q.v, 6, dt);
+          mt.color.setRGB(0.25 + v * 1.5, 0.16 + v * 0.9, 0.05 + v * 0.3);
         };
       }
       case 'bar': {

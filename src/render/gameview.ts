@@ -1,6 +1,7 @@
 import { FilmView } from './film';
 import { MissionView } from './missionview';
 import { charmOf } from '../gameplay/charm';
+import { DAILY_ACT } from '../gameplay/things';
 import { Mirrors } from './mirror';
 import { RIDE, SHOT } from '../gameplay/film';
 import { HIT_TIME } from '../enemies/phantom';
@@ -94,7 +95,7 @@ export class GameView {
     this.rules = new RuleView(L, this.level, q);
     this.film = new FilmView(L, this.level);
     this.scene.add(this.haunt.root, this.rules.root, this.film.root);
-    if (L.def.mission) {
+    if (L.def.mission || L.b.devices.some((d) => DAILY_ACT.has(d.kind))) {
       this.mission = new MissionView(this.level);
       this.scene.add(this.mission.root);
     }

@@ -1,3 +1,4 @@
+import type { Placed } from './daily';
 import { CollisionWorld, type Surface } from './collision';
 import { type Mat, type RGB, def } from './materials';
 import { clamp, lerp, rng, segDist, smooth, vnoise, type Rng } from '../engine/math';
@@ -105,7 +106,7 @@ export interface DoorDef {
   zone: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
-export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use';
+export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio';
 export interface DeviceDef {
   id: number;
   kind: DeviceKind;
@@ -230,6 +231,8 @@ export class WorldBuilder {
   spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
     [];
   devices: DeviceDef[] = [];
+  /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
+  /** Stellen, die frei bleiben muessen: Mischas Plaetze, Treffpunkte, Engstellen (x, z, Radius) */ keep: [number, number, number][] = [];
   zone = 0;
   mask!: GroundMask;
   hgrid!: { n: number; cell: number; x0: number; data: Float32Array };

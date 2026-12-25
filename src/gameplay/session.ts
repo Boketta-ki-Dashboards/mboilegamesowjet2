@@ -17,6 +17,7 @@ import { farewell, gestureOf, holds, opening, reaction, type Know } from '../sto
 import { type Mission, type MissionHost, type MissionSave } from './mission';
 import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
+import { DAILY_ACT, Things } from './things';
 import { DemoPlay, type DemoFx } from './demo';
 import { doorAt, RIDE, SHOT } from './film';
 import type { HintSrc } from '../enemies/militia';
@@ -360,6 +361,24 @@ export class GameSession {
             },
             def.night.demo,
           );
+    this.small = new Things(level, {
+      get time() {
+        return self.time;
+      },
+      noise: (x, y, z, q) => this.heard(x, y, z, q),
+      sfx: (id, q, gain, cue = '') => this.bus.emit('rule', { k: 'act', id, x: q.x, y: q.y, z: q.z, gain, cue }),
+      turn: (x, z, q) => {
+        // Der naechste Bewohner bleibt kurz stehen und sieht her
+        const c = this.civ.list
+          .filter((v) => v.act === 'none' && !v.flee && v.role !== 'actor' && Math.hypot(v.x - x, v.z - z) < q)
+          .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+        if (!c) return;
+        this.civ.start(c, 'chat');
+        c.at = { x, z };
+        c.gesture = 'point';
+        this.words.push({ t: this.time + 2.6, c, id: '', last: false });
+      },
+    });
     this.dir = new HorrorDirector(level, seed);
     this.deck = new QuoteDeck(rng(seed ^ 0x3b9));
     const street = b.lamps.map((l) => (l.kind === 'street' && l.group === '' ? l : { x: 1e9, z: 1e9 }));
@@ -533,6 +552,7 @@ export class GameSession {
     }
     // --- Gegner
     this.rule.update(dt);
+    this.small.update();
     if (this.goal) this.advance();
     this.demo?.update(dt, this.time, p);
     this.relevant();
@@ -746,6 +766,13 @@ export class GameSession {
       }
     for (const q of b.devices) {
       if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
+      if (DAILY_ACT.has(q.kind)) {
+        // Alltagsdinge gehen allem anderen nach
+        const k = this.small.prompt(q),
+          v = k ? this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.2, 0.5) : -1;
+        if (k) put(v < 0 ? v : v + 0.3, { kind: 'device', id: q.id, key: k, ok: true, x: q.x, y: q.y, z: q.z });
+        continue;
+      }
       const own = q.kind === 'use' ? this.goal!.prompt(q) : null;
       if (q.kind === 'use' && !own) continue;
       const ok = this.rule.ready(q);
@@ -834,6 +861,10 @@ export class GameSession {
       const D = this.level.b.devices[f.id],
         need = f.ok ? (this.goal?.hold(D) ?? HOLD[D.kind] ?? 0) * this.mods.hold : 0;
       if (this.goal && !f.ok) return;
+      if (DAILY_ACT.has(D.kind)) {
+        this.small.use(D);
+        return;
+      }
       if (need > 0 && this.canHold) {
         // Schwere Dinge haelt man fest, bis sie nachgeben; Loslassen bricht ohne Folgen ab
         this.hold = { id: f.id, t: 0, need };
@@ -1079,6 +1110,11 @@ export class GameSession {
   private runR = 0;
   /** Aufgabe der Zusatzkampagne; in den zehn Staedten null, dort zaehlen die Plakate. */ readonly goal: Mission | null;
   private goalSeen = '';
+  private readonly small: Things;
+  /** Bewegliche Kleinteile des Alltags (Glas, Muenze, Pfeil, Skala) */
+  get things() {
+    return this.small.parts;
+  }
   private clankAt = -1e9;
   /** Sekunden, seit ein Blech geschlagen wurde (Vorfuehrung oder Spieler) */
   get clanked(): number {

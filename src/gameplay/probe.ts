@@ -315,7 +315,7 @@ export const PROBES: Probe[] = [
     id: 'doppel',
     level: 14,
     posters: 0,
-    at: { x: -6, z: -20, yaw: -1.2 },
+    at: { x: -2, z: -23.4, yaw: -1.5 },
     seed: 100,
     name: L('Odessa: Doppelstreife', 'Odesa: double patrol', 'Одесса: двойной патруль'),
     todo: L(
@@ -327,10 +327,10 @@ export const PROBES: Probe[] = [
     setup: (s) => {
       s.clock.left = 0;
       const [A, B] = s.foes;
-      Object.assign(A, { x: 9, y: 0, z: -22, yaw: -Math.PI / 2, state: 'PATROL', sighted: true, grace: 2.5 });
+      Object.assign(A, { x: 13, y: 0, z: -23, yaw: -Math.PI / 2, state: 'PATROL', sighted: true, grace: 2.5 });
       Object.assign(B, { x: -38, y: 0, z: -23, yaw: Math.PI / 2, state: 'PATROL', sighted: true, grace: 2.5 });
       // Der erste hat einen Schritt gehoert und geht darauf zu
-      A.tell('sound', -6, 0, -20);
+      A.tell('sound', -2, 0, -23);
     },
   },
   {

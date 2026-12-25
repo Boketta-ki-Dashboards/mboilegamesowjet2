@@ -2,6 +2,7 @@ import { dress, type Dress } from '../world/kit-street';
 import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
+import { daily } from '../world/daily';
 import type { RGB } from '../world/materials';
 import type { NightDef, Variant } from '../gameplay/night';
 import type { Mission, MissionHost } from '../gameplay/mission';
@@ -72,6 +73,18 @@ export function buildLevel(def: LevelDef): BuiltLevel {
   def.build(b);
   b.finish();
   if (def.dress) dress(b, def.seed, { snow: def.env.snowCover > 0.5, ...def.dress });
+  // Neue Orte und Dinge zuletzt: alles Bisherige bleibt genau an seinem Platz
+  const N = def.night;
+  b.keep.push(
+    [N.start.x, N.start.z, 3],
+    [N.friend.x, N.friend.z, 3],
+    [N.film.board[0], N.film.board[1], 9],
+    ...N.routes.flatMap((q) => q.via.map(([x, z]): [number, number, number] => [x, z, 1.6])),
+    ...(N.cuts ?? []).map((q): [number, number, number] => [q.x, q.z, 3]),
+    ...N.variants.flatMap((v) => [...v.first, ...v.beat].map(([x, z]): [number, number, number] => [x, z, 1.4])),
+    ...[...b.patrol, ...b.watch].map((q): [number, number, number] => [q.x, q.z, 1.4]),
+  );
+  daily(b, def.num, def.seed);
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;
   for (const n of [b.exit, ...b.patrol, ...b.watch, ...b.batteries]) {
