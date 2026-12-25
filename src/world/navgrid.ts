@@ -27,8 +27,18 @@ export class NavGrid {
   private f!: Float32Array;
   private from!: Int32Array;
   private mark!: Int32Array;
+  private done!: Int32Array;
   private run = 0;
+  /** Halde aus Knoten und ihrem Wert beim Einlegen: der Wert eines Knotens darf sich danach aendern */
   private heap: number[] = [];
+  private keys: number[] = [];
+  // Kompakte Kopien fuer die Suche; die offenen Listen bleiben die Quelle
+  private L!: Int32Array;
+  private T!: Float32Array;
+  private D!: Int32Array;
+  private X!: Float32Array;
+  private Y!: Float32Array;
+  private Z!: Float32Array;
   constructor(
     private w: CollisionWorld,
     seeds: { x: number; y: number; z: number }[],
@@ -48,6 +58,13 @@ export class NavGrid {
       for (let k = 0; k < 8; k++) if (this.link[i * 8 + k] < 0) c++;
       this.tight.push(c ? 1.55 : 1);
     }
+    this.done = new Int32Array(n);
+    this.L = Int32Array.from(this.link);
+    this.T = Float32Array.from(this.tight);
+    this.D = Int32Array.from(this.door);
+    this.X = Float32Array.from(this.x);
+    this.Y = Float32Array.from(this.y);
+    this.Z = Float32Array.from(this.z);
   }
   get size(): number {
     return this.x.length;
@@ -180,16 +197,16 @@ export class NavGrid {
   }
   private search(s: number, t: number, limit: number, jitter?: (n: number) => number): number[] | null {
     const run = ++this.run,
-      { g, f, from, mark, heap } = this,
+      { g, f, from, mark, heap, keys, done, L, T, D, X, Y, Z } = this,
       c = this.cell;
-    heap.length = 0;
-    const hx = this.x[t],
-      hz = this.z[t],
-      hy = this.y[t],
+    heap.length = keys.length = 0;
+    const hx = X[t],
+      hz = Z[t],
+      hy = Y[t],
       h = (n: number): number => {
-        const a = Math.abs(this.x[n] - hx),
-          b = Math.abs(this.z[n] - hz);
-        return Math.max(a, b) + 0.414 * Math.min(a, b) + Math.abs(this.y[n] - hy) * 0.5;
+        const a = Math.abs(X[n] - hx),
+          b = Math.abs(Z[n] - hz);
+        return (a > b ? a + 0.414 * b : b + 0.414 * a) + Math.abs(Y[n] - hy) * 0.5;
       };
     g[s] = 0;
     f[s] = h(s);
@@ -199,6 +216,9 @@ export class NavGrid {
     let it = 0;
     while (heap.length) {
       const n = this.pop();
+      // Schon mit einem besseren Wert abgearbeitet
+      if (done[n] === run) continue;
+      done[n] = run;
       if (n === t) {
         const r: number[] = [];
         for (let k = t; k >= 0; k = from[k]) r.push(k);
@@ -206,10 +226,12 @@ export class NavGrid {
       }
       if (++it > limit) return null;
       for (let k = 0; k < 8; k++) {
-        const m = this.link[n * 8 + k];
-        if (m < 0) continue;
-        let w = (k < 4 ? c : c * 1.414) * this.tight[m];
-        if (this.door[m] >= 0) w += 0.6;
+        const m = L[n * 8 + k];
+        if (m < 0 || done[m] === run) continue;
+        let w = (k < 4 ? c : c * 1.414) * T[m];
+        if (D[m] >= 0) w += 0.6;
+        // Schon ohne Zuschlag kein Gewinn: den teuren Zuschlag gar nicht erst ausrechnen
+        if (mark[m] === run && g[n] + w >= g[m] - 1e-4) continue;
         if (jitter) w *= jitter(m);
         const q = g[n] + w;
         if (mark[m] !== run || q < g[m] - 1e-4) {
@@ -225,33 +247,41 @@ export class NavGrid {
   }
   private push(n: number): void {
     const h = this.heap,
-      f = this.f;
+      q = this.keys,
+      v = this.f[n];
     let i = h.length;
     h.push(n);
+    q.push(v);
     while (i > 0) {
       const p = (i - 1) >> 1;
-      if (f[h[p]] <= f[n]) break;
+      if (q[p] <= v) break;
       h[i] = h[p];
+      q[i] = q[p];
       i = p;
     }
     h[i] = n;
+    q[i] = v;
   }
   private pop(): number {
     const h = this.heap,
-      f = this.f,
+      q = this.keys,
       top = h[0],
-      last = h.pop()!;
-    if (!h.length) return top;
+      last = h.pop()!,
+      v = q.pop()!,
+      l = h.length;
+    if (!l) return top;
     let i = 0;
     for (;;) {
       let c = i * 2 + 1;
-      if (c >= h.length) break;
-      if (c + 1 < h.length && f[h[c + 1]] < f[h[c]]) c++;
-      if (f[h[c]] >= f[last]) break;
+      if (c >= l) break;
+      if (c + 1 < l && q[c + 1] < q[c]) c++;
+      if (q[c] >= v) break;
       h[i] = h[c];
+      q[i] = q[c];
       i = c;
     }
     h[i] = last;
+    q[i] = v;
     return top;
   }
   /** Gerade Begehbarkeit entlang des Netzes (kein Schneiden von Ecken oder Stufenkanten). */

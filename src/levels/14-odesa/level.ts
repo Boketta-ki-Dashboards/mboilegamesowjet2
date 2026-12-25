@@ -89,7 +89,7 @@ export const level: LevelDef = {
   },
   civil: 0.35,
   terrain: { half: 62, base, drift: 0.05, berm: 0, ground: 'stone', pathSurf: 'stone', roadSurf: 'asphalt' },
-  mods: { sight: 0.92, hearing: 0.95 },
+  mods: { sight: 0.84, hearing: 0.9 },
   night,
   mission: (h, n, v, s) => new Odesa(h, n, v, s),
   build(b) {

@@ -1,4 +1,4 @@
-/** Testspieler durch die Zusatznaechte: npx tsx tools/extra-runs.ts <kapitel> <laeufe> [easy|normal|hard] [ruhig] */
+/** Testspieler durch die Zusatznaechte: npx tsx tools/extra-runs.ts <kapitel> <laeufe> [easy|normal|hard] [ruhig]; FROM=<erster Lauf> teilt die Arbeit auf */
 import { EXTRA } from '../src/levels';
 import { buildLevel } from '../src/levels/types';
 import { Bot } from '../src/gameplay/bot';
@@ -13,8 +13,9 @@ const [n, runs, diff, quiet] = [
   ],
   e = EXTRA.find((q) => q.num === n)!,
   L = buildLevel(await e.load());
+const from = Number(process.env.FROM ?? 0);
 let ok = 0;
-for (let i = 0; i < runs; i++) {
+for (let i = from; i < from + runs; i++) {
   const s = new GameSession(L, { seed: 100 + i * 37, difficulty: diff, quiet }),
     bot = new Bot(s),
     log: string[] = [];

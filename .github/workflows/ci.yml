@@ -52,6 +52,8 @@ jobs:
             files: campaign
           - part: geist-und-licht
             files: polar
+          - part: zusatznaechte
+            files: extra
           - part: staedte
             files: cities
     steps:

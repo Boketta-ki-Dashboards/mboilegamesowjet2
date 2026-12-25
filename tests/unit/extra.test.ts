@@ -455,4 +455,20 @@ describe('Taschkent: Rollgitter', () => {
     for (const g of all) expect(new Set(g.rows).size).toBe(4);
     expect(new Set(all.map((g) => g.row)).size).toBeGreaterThan(1);
   });
+  it('Mischa sucht nicht in jedem Schritt neu, auch wenn alle Tore gerade zu sind', async () => {
+    const s = await make(3, { quiet: true }),
+      N = s.level.nav,
+      path = N.path.bind(N);
+    let n = 0;
+    N.path = (...a) => (n++, path(...a));
+    for (const e of s.foes) e.grace = 1e9;
+    // Spieler und Mischa auf verschiedenen Seiten verschlossener Tore
+    s.friend.phase = 'join';
+    for (const q of s.level.b.doors) if (q.locked) s.level.b.col.boxes[q.box].on = true;
+    const D = s.level.b.doors.find((q) => q.locked === 'exit')!;
+    s.player.place(D.x - Math.sin(D.yaw) * 2, D.y, D.z - Math.cos(D.yaw) * 2, 0);
+    for (let t = 0; t < 10; t += DT) s.tick(DT, NO_INPUT);
+    N.path = path;
+    expect(n).toBeLessThan(40);
+  });
 });

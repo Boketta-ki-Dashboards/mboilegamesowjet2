@@ -165,6 +165,18 @@ export class Friend {
     this.door = q.slice(1).map((n) => (n.door >= 0 ? n.door : undefined));
     return true;
   }
+  /** Zeit fuer einen neuen Plan? Ohne Weg frueher, aber nie in jedem Schritt: eine Suche ueber die ganze Karte ist teuer. */
+  private due(dt: number): boolean {
+    this.re -= dt;
+    this.gap -= dt;
+    return this.gap <= 0 && (this.re <= 0 || !this.path.length);
+  }
+  private gap = 0;
+  private aim(q: P3, every: number, E: Militia): void {
+    this.re = every;
+    // Kein Weg (Tor zu, Kran schwenkt): kurz warten statt dauernd suchen
+    this.gap = this.plan(q.x, q.y, q.z, E) ? 0.3 : 1.2;
+  }
   /** Einen Schritt auf einen Punkt zu. Nur er weicht aus, der Spieler nie. */
   private step(to: P3, sp: number, dt: number): boolean {
     const c = this.L.b.col,
@@ -245,23 +257,15 @@ export class Friend {
     let want = false;
     if (pose === 'talk') this.speed *= Math.exp(-10 * dt);
     else if (this.phase === 'moving') {
-      this.re -= dt;
-      if (!this.path.length || this.re <= 0) {
-        this.re = 4;
-        this.plan(this.meetAt.x, this.meetAt.y, this.meetAt.z, E);
-      }
+      if (this.due(dt)) this.aim(this.meetAt, 4, E);
       want = true;
       if (this.walk(JOG, dt) && Math.hypot(this.meetAt.x - this.x, this.meetAt.z - this.z) < 0.8) {
         this.phase = 'meet';
         this.path = [];
       }
     } else if (this.phase === 'join') {
-      this.re -= dt;
-      if (!this.path.length || this.re <= 0) {
-        // Kurze Wege oft, lange selten neu planen
-        this.re = d < 12 ? 0.5 : d < 30 ? 1.2 : 2.6;
-        this.plan(p.x, p.y, p.z, E);
-      }
+      // Kurze Wege oft, lange selten neu planen
+      if (this.due(dt)) this.aim(p, d < 12 ? 0.5 : d < 30 ? 1.2 : 2.6, E);
       want = d > 3;
       if (want) this.walk(RUN, dt);
       if (d < 3.4 && level && sees) {

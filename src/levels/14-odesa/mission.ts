@@ -18,6 +18,8 @@ export const CRANE = {
 /** Wie alt eine Funkmeldung hoechstens sein darf, damit sie noch etwas gilt */
 const STALE = 12;
 const SWING = 9;
+/** So lange laesst der zweite Beamte einen in Ruhe, nachdem man dem ersten entkommen ist */
+export const RELIEF = 9;
 export class Odesa extends Mission {
   readonly want: { shape: Shape; no: string };
   /** Aufdruck der vier Kisten; genau eine traegt beide Zeichen */ readonly crates: { shape: Shape; no: string }[];
@@ -342,6 +344,16 @@ export class Odesa extends Mission {
     }
     if (this.report && time - this.report.t > STALE) this.report = null;
     if (this.holder && this.holder.state !== 'AMBUSH') this.holder = null;
+    // --- Wer den einen gerade geblendet oder abgeschuettelt hat, bekommt eine Atempause vor dem anderen
+    foes.forEach((E, i) => {
+      const hot = E.dangerous && E.state !== 'STUNNED';
+      if (this.hot[i] && !hot) {
+        const B = this.other(E)!;
+        if (!B.dangerous) B.grace = Math.max(B.grace, RELIEF);
+        this.quietT = Math.max(this.quietT, RELIEF);
+      }
+      this.hot[i] = hot;
+    });
     // --- Nie zwei Zugriffe zugleich: jagt der eine aus der Naehe, haelt sich der andere heraus und macht Platz
     for (const E of foes) {
       const B = this.other(E)!;
@@ -364,6 +376,7 @@ export class Odesa extends Mission {
     return this.swing >= 0 ? { id: 'loop_crane' as const, x: CRANE.x, y: 8, z: CRANE.z } : null;
   }
   private yieldT = -9;
+  private hot = [false, false];
   sign(): RuleSign | null {
     const t = this.report ? this.m.time - this.report.t : 99;
     return t < 6 ? { key: 'rule.report', v: 1 - t / 6, good: false } : null;
