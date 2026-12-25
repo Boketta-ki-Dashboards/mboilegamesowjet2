@@ -724,6 +724,7 @@ export class LevelView {
     const g = this.own(new THREE.PlaneGeometry(1, 1));
     this.halo = new THREE.InstancedMesh(g, mat, Math.max(1, L.length));
     const C = new THREE.Color();
+    this.halo.setColorAt(0, C.setRGB(0, 0, 0));
     L.forEach((l, i) => {
       const s = l.kind === 'street' ? 3.4 : l.group.startsWith('beacon') || l.group === 'star' ? 9 : l.kind === 'accent' ? 1.2 : 1.1;
       M4.compose(V.set(l.x, l.y, l.z), Q.identity(), S1.setScalar(s));
@@ -752,6 +753,8 @@ export class LevelView {
       }),
     );
     this.cones = new THREE.InstancedMesh(cg, cm, Math.max(1, this.coneDefs.length));
+    // Die Farbe je Leuchte muss es auch ohne Lichtkegel geben, sonst uebersetzt der Shader nicht (Sotschi)
+    this.cones.setColorAt(0, C.setRGB(0, 0, 0));
     this.coneDefs.forEach((l, i) => {
       M4.compose(V.set(l.x, l.y + 0.1, l.z), Q.identity(), S1.set(3.4, 6.2, 3.4));
       this.cones.setMatrixAt(i, M4);
@@ -785,6 +788,7 @@ export class LevelView {
       const st = L.filter((l) => l.kind === 'street' || l.kind === 'accent');
       this.streakDefs = st.map((l) => L.indexOf(l));
       this.streak = new THREE.InstancedMesh(g, sm, Math.max(1, st.length));
+      this.streak.setColorAt(0, C.setRGB(0, 0, 0));
       st.forEach((l, i) => {
         M4.makeTranslation(l.x, l.y, l.z);
         this.streak!.setMatrixAt(i, M4);
