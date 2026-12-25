@@ -7,14 +7,13 @@ import { locomotion } from '../animations/rig';
 import { damp, lerp, smooth, clamp } from '../engine/math';
 import type { Friend } from '../gameplay/friend';
 import { HIT_TIME } from '../enemies/phantom';
-import type { Ending } from '../gameplay/night';
 import type { Assets } from './assets';
 import type { Quality } from './quality';
 import { patch, type Shared } from './material';
 import { Character, type CharName } from './characters';
 import type { LevelView } from './levelview';
 
-const canvas = (w: number, h: number): HTMLCanvasElement => {
+export const canvas = (w: number, h: number): HTMLCanvasElement => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -221,6 +220,7 @@ const KIND: Record<CivKind, CharName> = {
   clerk: 'woman',
 };
 /** Geste Mischas, 0..1 eingeblendet; `act` bestimmt die Schlusshandlung. */
+type Act = 'gate' | 'wave' | 'lantern' | 'point' | 'door' | 'nod';
 class FriendView {
   private phase = 0;
   private x = 0;
@@ -251,7 +251,7 @@ class FriendView {
     c.root.add(this.lantern);
     this.lantern.visible = false;
   }
-  update(dt: number, t: number, f: Friend, act: Ending['friend'] | null, talking: boolean): void {
+  update(dt: number, t: number, f: Friend, act: Act | null, talking: boolean): void {
     const c = this.c,
       r = c.rig,
       v = dt > 0 ? Math.min(3, Math.hypot(f.x - this.x, f.z - this.z) / dt) : 0;
@@ -699,7 +699,7 @@ export class HauntView {
     this.blobs.count = n;
     if (n) this.blobs.instanceMatrix.needsUpdate = true;
   }
-  /** Mischas Handlung im Schlussbild. */ act: Ending['friend'] | null = null;
+  /** Mischas Handlung im Schlussbild. */ act: Act | null = null;
   private people(dt: number, t: number, s: GameSession, p: THREE.Vector3): void {
     const live = s.civ.list;
     for (const q of this.slots) if (q.id >= 0 && !live.some((c) => c.id === q.id)) this.free(q);

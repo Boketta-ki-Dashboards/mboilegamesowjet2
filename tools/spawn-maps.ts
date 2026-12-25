@@ -40,10 +40,30 @@ for (const [i, [n, cx, cz, sz]] of Q.entries()) {
   const t: string[] = [],
     dot = (x: number, z: number, c: string, l: string, r = 5): void => {
       if (Math.abs(x - x0 - size / 2) > size / 2 || Math.abs(z - z0 - size / 2) > size / 2) return;
-      t.push(`<circle cx="${X(x)}" cy="${(z - z0) * k}" r="${r}" fill="${c}"/><text x="${X(x) + 7}" y="${(z - z0) * k + 4}" fill="${c}" font-size="13" font-weight="bold" stroke="#000" stroke-width="2.5" paint-order="stroke">${l}</text>`);
+      t.push(
+        `<circle cx="${X(x)}" cy="${(z - z0) * k}" r="${r}" fill="${c}"/><text x="${X(x) + 7}" y="${(z - z0) * k + 4}" fill="${c}" font-size="13" font-weight="bold" stroke="#000" stroke-width="2.5" paint-order="stroke">${l}</text>`,
+      );
     };
-  for (let g = Math.ceil(x0 / 10) * 10; g < x0 + size; g += 10) t.push(`<line x1="${X(g)}" x2="${X(g)}" y1="0" y2="${px}" stroke="#f0f" stroke-opacity=".25"/><text x="${X(g) + 2}" y="11" fill="#f6f" font-size="11">${g}</text>`);
-  for (let g = Math.ceil(z0 / 10) * 10; g < z0 + size; g += 10) t.push(`<line y1="${(g - z0) * k}" y2="${(g - z0) * k}" x1="0" x2="${px}" stroke="#f0f" stroke-opacity=".25"/><text x="2" y="${(g - z0) * k - 2}" fill="#f6f" font-size="11">${g}</text>`);
+  for (let g = Math.ceil(x0 / 10) * 10; g < x0 + size; g += 10)
+    t.push(
+      `<line x1="${X(g)}" x2="${X(g)}" y1="0" y2="${px}" stroke="#f0f" stroke-opacity=".25"/><text x="${X(g) + 2}" y="11" fill="#f6f" font-size="11">${g}</text>`,
+    );
+  for (let g = Math.ceil(z0 / 10) * 10; g < z0 + size; g += 10)
+    t.push(
+      `<line y1="${(g - z0) * k}" y2="${(g - z0) * k}" x1="0" x2="${px}" stroke="#f0f" stroke-opacity=".25"/><text x="2" y="${(g - z0) * k - 2}" fill="#f6f" font-size="11">${g}</text>`,
+    );
+  for (const q of b.col.boxes) {
+    if (Math.abs(q.x - x0 - size / 2) > size * 0.8 || Math.abs(q.z - z0 - size / 2) > size * 0.8) continue;
+    const P = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([u, v]) => [q.x + u * q.hx * q.c + v * q.hz * q.s, q.z - u * q.hx * q.s + v * q.hz * q.c]);
+    t.push(
+      `<polygon points="${P.map((p) => `${X(p[0]).toFixed(1)},${((p[1] - z0) * k).toFixed(1)}`).join(' ')}" fill="rgba(200,60,20,.35)" stroke="#e63" stroke-width="1"/>`,
+    );
+  }
   b.lamps.forEach((q) => q.int > 3 && dot(q.x, q.z, '#ffb000', '', 3));
   b.lockers.forEach((q) => dot(q.x, q.z, '#3b3', 's' + q.id, 3));
   b.doors.forEach((q) => dot(q.x, q.z, '#c60', '', 3));
@@ -55,10 +75,15 @@ for (const [i, [n, cx, cz, sz]] of Q.entries()) {
   dot(L.def.night.friend.x, L.def.night.friend.z, '#36f', 'M2', 5);
   t.push(`<path d="M${X(S.x)} ${(S.z - z0) * k} L${X(S.x - e[0] * 6)} ${(S.z - e[1] * 6 - z0) * k}" stroke="#000" stroke-width="4"/>`);
   dot(S.x, S.z, '#000', 'START', 7);
-  t.push(`<text x="40" y="${px - 8}" fill="#ff0" font-size="17" font-weight="bold" stroke="#000" stroke-width="3" paint-order="stroke">${n} ${L.def.city.de}</text>`);
+  t.push(
+    `<text x="40" y="${px - 8}" fill="#ff0" font-size="17" font-weight="bold" stroke="#000" stroke-width="3" paint-order="stroke">${n} ${L.def.city.de}</text>`,
+  );
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}">${t.join('')}</svg>`);
   tiles.push({
-    input: await sharp(img, { raw: { width: px, height: px, channels: 3 } }).composite([{ input: svg }]).png().toBuffer(),
+    input: await sharp(img, { raw: { width: px, height: px, channels: 3 } })
+      .composite([{ input: svg }])
+      .png()
+      .toBuffer(),
     left: (i % Number(cols)) * (px + 4),
     top: Math.floor(i / Number(cols)) * (px + 4),
   });

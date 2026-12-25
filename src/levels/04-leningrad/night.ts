@@ -118,18 +118,22 @@ export const night: NightDef = {
     { x: -34, z: 21, yaw: 1.2, pose: 'smoke' },
     { x: -47, z: -53.6, yaw: 0.6, pose: 'wait' },
   ],
-  ending: {
-    cam: [
-      [-70.4, 1.7, -80.2],
-      [-68, 1.8, -80.6],
+  film: {
+    kind: 'train',
+    plate: 'ВЫБОРГ',
+    tint: 0x2f5a3c,
+    board: [-60, -87.2, Math.PI],
+    side: -1,
+    path: [
+      [-60, -87.2],
+      [-76, -87.2],
+      [-98, -87.4],
+      [-124, -90],
+      [-150, -96],
     ],
-    look: [
-      [-64, 1.5, -78],
-      [-58, 1.6, -77],
-    ],
-    dur: 6.4,
-    friend: 'wave',
-    at: { x: -63.4, z: -77.4, yaw: 3.6 },
-    glass: 'lights',
+    speed: 8,
+    crane: { from: [-56, 2.6, -83], to: [-86, 25, -108], look: [-68, 1.9, -87], end: [-50, 0, -52] },
+
+    fog: 0.4,
   },
 };

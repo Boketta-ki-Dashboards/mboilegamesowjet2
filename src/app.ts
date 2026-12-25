@@ -6,6 +6,7 @@ import type { Settings } from './engine/settings';
 import { GameSession, type InputFrame, NO_INPUT } from './gameplay/session';
 import { SaveStore, type Checkpoint } from './gameplay/save';
 import { Bot } from './gameplay/bot';
+import { SHOT, type RideKind } from './gameplay/film';
 import { GEAR, geared, type GearId } from './gameplay/gear';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
 import { LEVELS, LEVEL_COUNT } from './levels';
@@ -34,6 +35,32 @@ export type GameState =
   | 'CHAPTER_COMPLETE'
   | 'CAMPAIGN_COMPLETE'
   | 'ERROR';
+/** [Filmzeit, Klang, Lautstaerke, langer Clip] */
+type Cue = [number, string, number, boolean?];
+const DOORS: Cue[] = [
+    [0.05, 'brake_air', 0.8],
+    [3.3, 'door_fold', 0.8],
+  ],
+  RIDE_CUES: Record<RideKind, Cue[]> = {
+    bus: [...DOORS, [3.9, 'ride_bus', 0.9, true]],
+    tram: [...DOORS, [3.8, 'ride_tram', 0.9, true]],
+    train: [...DOORS, [3.9, 'ride_train', 0.9, true]],
+    truck: [
+      [0.1, 'crate', 0.4],
+      [3.4, 'hook', 0.6],
+      [3.8, 'ride_truck', 0.9, true],
+    ],
+    ferry: [
+      [0.1, 'hook', 0.5],
+      [3.3, 'door_heavy', 0.5],
+      [3.6, 'ride_ferry', 0.95, true],
+    ],
+    car: [
+      [0.3, 'handle', 0.5],
+      [3.3, 'door_close_1', 0.8],
+      [3.8, 'ride_car', 0.85, true],
+    ],
+  };
 type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'pause';
 const STEP = 1 / 60;
 const MENU_CAM = { x: -30.5, y: 2.35, z: 40, lx: -33.5, ly: 5.4, lz: 58 };
@@ -633,7 +660,8 @@ export class App {
     b.on('talk', (e) => H.talk(e.open, this.input.device));
     b.on('line', (e) => {
       const p = s.player;
-      H.voice(e.id, Math.atan2(-(e.x - p.x), -(e.z - p.z)) - p.yaw);
+      if (this.state === 'OUTRO') this.scr.filmLine(this.cur, e.id);
+      else H.voice(e.id, Math.atan2(-(e.x - p.x), -(e.z - p.z)) - p.yaw);
     });
     b.on('helped', (e) => {
       if (!this.scene) this.save.helped(this.level, s.light.energy, s.friend.save());
@@ -851,18 +879,20 @@ export class App {
     this.hud?.toggleInventory(false);
     this.hud?.el.classList.add('off');
     this.audio.stopLoops([d.env.ambience], 1.6);
-    void this.audio.clip('train', { gain: 0.8, bus: 'ambient' });
-    setTimeout(
-      () => this.state === 'OUTRO' && this.audio.play(d.night.ending.friend === 'gate' ? 'gate_shut' : 'door_heavy', { gain: 0.75 }),
-      d.night.ending.dur * 340 + 500,
-    );
-    this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], glass: d.night.ending.glass, still }, () => this.skipOutro()));
+    this.cues = [...(RIDE_CUES[d.night.film.kind] ?? RIDE_CUES.bus)];
+    this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], still }, () => this.skipOutro()));
   }
   private result: { next: number | null; newBest: boolean; item: GearId | null } = { next: null, newBest: false, item: null };
   private outroT = 0;
+  /** Klaenge der Abfahrt mit ihrer Filmzeit; jeder erklingt einmal */ private cues: Cue[] = [];
   /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;
   /** Bestaetigungen aus der Flucht (E, A, Tippen) duerfen weder das Schlussbild noch den Fahrschein sofort ausloesen. */
   private guard = 0;
+  private cue(c: Cue): void {
+    const [, id, gain, clip] = c;
+    if (clip) void this.audio.clip(id, { gain, bus: 'sfx', dry: true });
+    else this.audio.play(id, { gain, dry: true });
+  }
   private skipOutro(): void {
     if (this.state === 'OUTRO' && this.outroT > 0.7) this.showResult();
   }
@@ -874,6 +904,7 @@ export class App {
       st = this.save.data.stats[this.level],
       kit = geared(s.gear);
     this.guard = performance.now() + 650;
+    this.cues = [];
     this.audio.stopLoops([], 1.2);
     if (this.level === LEVEL_COUNT && !this.scene) {
       this.state = 'CAMPAIGN_COMPLETE';
@@ -979,10 +1010,13 @@ export class App {
       }
       const paused = this.state === 'PAUSED';
       if (this.state === 'OUTRO') {
-        const D = this.built!.def.night.ending.dur;
+        const D = SHOT.end;
         this.outroT += dt;
-        s.epilogue(dt, this.outroT / D);
-        v.outro(dt, Math.min(1, this.outroT / D), s, this.settings.calmCam || this.settings.reducedMotion);
+        while (this.cues.length && this.cues[0][0] <= this.outroT) this.cue(this.cues.shift()!);
+        s.epilogue(dt, this.outroT);
+        v.outro(dt, Math.min(D, this.outroT), s, this.settings.calmCam || this.settings.reducedMotion);
+        this.cur?.classList.toggle('inside', this.outroT >= SHOT.inside && this.outroT < SHOT.out);
+        this.cur?.classList.toggle('out', this.outroT >= SHOT.out);
         v.render();
         if (this.outroT >= D) this.showResult();
       } else if (this.session && this.state !== 'CHAPTER_COMPLETE' && this.state !== 'CAMPAIGN_COMPLETE') {
@@ -1096,10 +1130,11 @@ export class App {
     /** Schlussbild an die Stelle u (0..1) setzen und zeichnen. */
     outro: (u: number) => {
       if (this.state !== 'OUTRO' || !this.session || !this.view) return;
-      const D = this.built!.def.night.ending.dur;
+      const D = SHOT.end;
       this.outroT = u * D;
-      for (let i = 0; i < 30; i++) this.session.epilogue(0.1, u);
-      for (let i = 0; i < 6; i++) this.view.outro(0.05, u, this.session, false);
+      // Vom Anfang her aufbauen: Federung, Tueren und Figuren haben dann ihren wirklichen Zustand
+      for (let t = Math.max(0, u * D - 1.5); t < u * D; t += 0.05) this.session.epilogue(0.05, t);
+      for (let i = 0; i < 6; i++) this.view.outro(0.05, u * D, this.session, false);
       this.view.render();
     },
     /** Aufbau einer Spieltest-Szene in der laufenden Sitzung (fuer Bildnachweise) */

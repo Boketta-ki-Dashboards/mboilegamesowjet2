@@ -393,7 +393,18 @@ export const level: LevelDef = {
     fence(
       b,
       [
+        [-82.6, 67.6],
         [-91, 67.6],
+      ],
+      'iron',
+      1.1,
+    );
+    // Anlegestelle der Faehre: im Spiel hinter dem Tor und nicht zu erreichen
+    b.solid(b.frame(-80, 67.6, 0, b.baseH(-80, 67.6)), 0, 0, 5.2, 0.2, 0, 1.6, { see: true });
+    fence(
+      b,
+      [
+        [-77.4, 67.6],
         [91, 67.6],
       ],
       'iron',

@@ -602,6 +602,25 @@ export const level: LevelDef = {
       [
         [-84, 0],
         [-84, -84],
+        [-80, -84],
+      ],
+      'concrete',
+      3,
+    );
+    // Bahnsteigkante: hier ist die Mauer offen, dahinter liegt das Gleis der Vorortbahn
+    b.solid(b.frame(-61, -84, 0, b.baseH(-61, -84)), 0, 0, 38, 0.2, 0, 3, { see: true });
+    {
+      const g = b.frame(-60, -87.2, 0, b.baseH(-60, -84));
+      for (const s of [-1, 1]) b.box(g, 'metal', -10, 0.1, s * 0.76, 170, 0.12, 0.07, { tint: [0.42, 0.4, 0.38] });
+      for (let i = 0; i < 112; i++) b.box(g, 'woodD', -94 + i * 1.5, 0.03, 0, 0.24, 0.08, 2.6, { tint: [0.3, 0.26, 0.22] });
+      b.box(g, 'concrete', 0, 0.12, 2.35, 38, 0.24, 1.1, { tint: [0.62, 0.61, 0.58] });
+      b.box(g, 'enamel', 0, 0.246, 1.95, 38, 0.012, 0.16, { tint: [0.78, 0.72, 0.3] });
+      for (const x of [-13, 9]) b.sign(g, 'ЛЕНИНГРАД', 'plate', x, 2.4, 2.7, 2.4, 0.5, Math.PI);
+    }
+    perimeter(
+      b,
+      [
+        [-42, -84],
         [84, -84],
         [84, -60],
       ],

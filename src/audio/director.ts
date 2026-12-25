@@ -225,10 +225,12 @@ export class AudioDirector {
         v = A.s.scareVol * (A.s.softHorror ? 0.55 : 1);
       if (e.e === 'appear') A.play('gh_appear', { bus: 'enemy', at, gain: 0.8, ref: 6, roll: 1.1, limit: 1 });
       else if (e.e === 'notice') {
-        A.hush(0.02, 2.6, 1.4);
-        A.play('gh_notice', { bus: 'enemy', gain: 0.85 * v, limit: 1, dry: true });
+        // Am Bildrand: ein hoerbares Einatmen, die Stadt wird leiser
+        A.hush(0.2, 0.9, 0.8);
+        A.play('gh_inhale', { bus: 'enemy', gain: 0.95 * v, limit: 1, dry: true });
         this.cue({ key: 'cue.hush', dir: this.dir(e.x, e.z) });
-      } else if (e.e === 'rush') A.play('gh_rush', { bus: 'enemy', at, gain: 1.3 * v, ref: 7, limit: 1 });
+      } else if (e.e === 'snap') A.hush(0, 0.5, 1.2);
+      else if (e.e === 'rush') A.play('gh_rush', { bus: 'enemy', at, gain: 1.3 * v, ref: 7, limit: 1 });
       else if (e.e === 'hit') {
         A.play('gh_hit', { bus: 'enemy', gain: 1.1 * v, limit: 1, id: 'jumpscare', dry: true });
         A.hush(0.12, 2.2, 1.6);
@@ -240,6 +242,8 @@ export class AudioDirector {
         A.hush(1, 0, 0.5);
       }
     });
+    // Ein einzelner dumpfer Schlag unter dem Zitat
+    b.on('quote', () => A.play('gh_thud', { gain: 0.9 * A.s.scareVol, limit: 1, dry: true }));
     b.on('horror', (e) => this.horror(e));
     // Ein Bewohner ist im Haus verschwunden: man hoert nur noch die Tuer
     b.on('civLeft', (e) => {

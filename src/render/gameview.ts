@@ -1,3 +1,5 @@
+import { FilmView } from './film';
+import { RIDE, SHOT } from '../gameplay/film';
 import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
@@ -64,6 +66,7 @@ export class GameView {
   private left = false;
   private chars: Character[] = [];
   private cookie: THREE.Texture;
+  /** Fahrzeug der Abfahrt */ readonly film: FilmView;
   t = 0;
   constructor(
     readonly L: BuiltLevel,
@@ -77,7 +80,8 @@ export class GameView {
     this.scene.add(this.level.root, this.spot, this.spot.target, this.fill, this.scareL, this.scareL.target);
     this.haunt = new HauntView(L, this.level, q);
     this.rules = new RuleView(L, this.level, q);
-    this.scene.add(this.haunt.root, this.rules.root);
+    this.film = new FilmView(L, this.level);
+    this.scene.add(this.haunt.root, this.rules.root, this.film.root);
     const e = L.def.env;
     this.scene.background = new THREE.Color(...e.fog);
     this.cookie = radial(256, [
@@ -548,42 +552,69 @@ export class GameView {
    * Schlussbild: ein ruhiger letzter Blick zurueck in die Stadt. Mischa handelt, das Tor faellt zu, ein Licht bleibt im Nebel.
    * u = 0..1; `still` haelt die Kamera fest (weniger Kamerabewegung).
    */
-  outro(dt: number, u: number, s: GameSession, still: boolean): void {
+  /** Abfahrtsfilm zur Zeit `t` in Sekunden, siehe gameplay/film.ts. */
+  outro(dt: number, t: number, s: GameSession, still: boolean): void {
     this.t += dt;
-    const E2 = this.L.def.night.ending,
+    const F2 = this.film,
       cam = this.cam,
-      k = still ? 0.6 : smooth(0, 1, u),
-      at = (P: [number, number, number][], w: number, o: THREE.Vector3): THREE.Vector3 => {
-        const [a, b] = [P[0], P[P.length - 1]];
-        return o.set(lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w));
-      };
-    at(E2.cam, k, V);
-    V.y += this.L.b.baseH(V.x, V.z);
-    if (!still) V.y += Math.sin(this.t * 0.9) * 0.012;
-    cam.position.copy(V);
-    at(E2.look, smooth(0.15, 0.95, still ? 0.7 : u), W);
-    W.y += this.L.b.baseH(W.x, W.z) * (Math.abs(W.y) > 8 ? 0 : 1);
-    cam.lookAt(W);
-    cam.fov = lerp(58, 50, k);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
+      f = F2.f,
+      inside = t >= SHOT.inside && t < SHOT.out;
+    F2.pose(dt, this.t, t);
+    F2.shoot(cam, t, this.t, s, still);
     this.body.c.root.visible = false;
-    this.enemy.c.root.visible = false;
-    this.spot.intensity = this.fill.intensity = this.scareL.intensity = 0;
+    // Eine Gestalt tritt aus dem Licht des Ausgangs; nur in der Einstellung von der Rueckbank
+    if (inside) this.enemy.update(dt, s.enemy, this.t);
+    this.enemy.c.root.visible = inside && s.enemy.visible;
+    this.spot.intensity = this.scareL.intensity = 0;
+    this.spot.visible = true;
+    // Die Punktleuchte der Taschenlampe wird zur Innenleuchte, der Strahler zum Scheinwerfer
+    const R = RIDE[f.kind];
+    F2.inside(0, R.step + 1.85, 0, V);
+    this.fill.position.copy(V);
+    this.fill.color.set(0xffc890);
+    this.fill.distance = 7.5;
+    this.fill.intensity = 5.5 * F2.light;
+    if (f.kind !== 'ferry') {
+      F2.inside(R.L / 2 + 0.3, 1.0, 0, V);
+      F2.inside(R.L / 2 + 14, -0.4, 0, W);
+      this.spot.position.copy(V);
+      this.spot.target.position.copy(W);
+      this.spot.target.updateMatrixWorld();
+      this.spot.color.set(0xffe6bc);
+      this.spot.intensity = t > SHOT.inside + 2 ? 34 : 0;
+    }
     this.beam.visible = false;
     this.flash.i = 0;
-    this.haunt.act = u > 0.14 ? E2.friend : null;
+    this.haunt.act = null;
     this.haunt.update(dt, this.t, s, cam, 0);
+    if (t >= SHOT.out) this.haunt.friend.c.root.visible = false;
     this.rules.update(dt, s, cam);
     const T = this.pipe.p,
       e = this.L.def.env;
-    Object.assign(T, { t: this.t, sat: e.sat * 0.92, gain: e.gain, glitch: 0, danger: 0, blur: 0, chroma: 0.4, vignette: 1 });
+    // Fernsicht: duennerer, eigener Nebel, damit die Daecher und der Fluchtweg lesbar werden
+    this.level.moving = t >= SHOT.inside + 2;
+    this.level.shared.uFogD.value = e.fogDensity * lerp(1, f.fog ?? 0.4, t < SHOT.out ? 0 : smooth(SHOT.out, SHOT.out + 2.5, t));
+    Object.assign(T, {
+      t: this.t,
+      sat: e.sat * 0.94,
+      gain: e.gain,
+      glitch: 0,
+      danger: 0,
+      blur: 0,
+      rip: 0,
+      trace: 0,
+      edge: 0,
+      chroma: 0.4,
+      vignette: 1,
+    });
     T.tint.setRGB(...e.tint);
     T.grain = this.set.grain;
     T.bloom = this.set.bloom ? 1 : 0;
     T.retro = this.set.retro ? 1 : 0;
     T.gamma = this.set.gamma;
-    T.fade = Math.max(1 - smooth(0, 0.09, u), smooth(0.9, 1, u) * 0.85);
+    // Kurze Schwarzblenden zwischen den Einstellungen, am Ende bleibt es dunkel
+    const cut = (c: number): number => 1 - smooth(0, 0.14, Math.abs(t - c));
+    T.fade = Math.max(1 - smooth(0, 0.25, t), cut(SHOT.inside), cut(SHOT.out), smooth(SHOT.dark + 0.6, SHOT.end - 0.1, t));
     this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
   }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
@@ -666,6 +697,7 @@ export class GameView {
     });
     this.chars.forEach((c) => c.dispose());
     this.haunt.dispose();
+    this.film.dispose();
     this.rules.dispose();
     this.level.dispose();
     this.cookie.dispose();

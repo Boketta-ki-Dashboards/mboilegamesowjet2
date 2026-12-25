@@ -1,5 +1,5 @@
 import { Bus } from '../engine/events';
-import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
+import { angDiff, clamp, damp, rng, smooth, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
@@ -18,6 +18,7 @@ import type { Goal } from './goal';
 import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
 import { DemoPlay, type DemoFx } from './demo';
+import { doorAt, RIDE, SHOT } from './film';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent } from './horror';
@@ -483,17 +484,62 @@ export class GameSession {
       this.finish();
     }
   }
-  /** Schlussbild: das Tor faellt zu und Mischa handelt. Uhr, Miliz und Ereignisse stehen dabei still. */
-  epilogue(dt: number, u: number): void {
+  private lastWord = false;
+  /**
+   * Abfahrt zur Filmzeit `t`: Mischa haelt die Tuer, steigt mit ein und sagt den letzten Satz; hinten tritt der Beamte aus dem
+   * Licht des Ausgangs. Uhr, Miliz-KI und Ereignisse stehen dabei still.
+   */
+  epilogue(dt: number, t: number): void {
     if (this.state !== 'complete') return;
     const F = this.friend,
-      at = this.night.ending.at,
-      y = this.level.b.col.ground(at.x, at.z, this.level.b.baseH(at.x, at.z) + 0.8, 0.9).y;
-    Object.assign(F, { x: at.x, y, z: at.z, yaw: at.yaw, head: 0 });
-    F.wave = u > 0.2 && this.night.ending.friend === 'wave' ? 1 : 0;
-    this.level.b.doors.forEach((q, i) => {
-      if (q.locked === 'exit' && u > 0.34) this.doorOn[i] = false;
-    });
+      f = this.night.film,
+      R = RIDE[f.kind],
+      b = this.level.b,
+      base = f.y ?? b.baseH(f.board[0], f.board[1]),
+      out = doorAt(f, 0.28),
+      step = doorAt(f, -0.55),
+      c = Math.cos(f.board[2]),
+      s = Math.sin(f.board[2]),
+      k = smooth(1, 1.9, t),
+      // Er steht seitlich neben der Oeffnung und gibt sie frei
+      sx = out.x - c * 0.98 * (1 - k),
+      sz = out.z + s * 0.98 * (1 - k);
+    let x = sx + (step.x - sx) * k,
+      z = sz + (step.z - sz) * k,
+      y = (f.y === undefined ? b.baseH(x, z) : Math.max(b.baseH(out.x, out.z), base + R.step)) * (1 - k) + (base + R.step) * k,
+      yaw = Math.atan2(this.player.x - x, this.player.z - z);
+    if (t >= SHOT.inside) {
+      // Neben der Rueckbank, dem Fenster zugewandt
+      const lx = R.seat[0] + (f.kind === 'car' ? 0.15 : 1.15),
+        lz = -f.side * (f.kind === 'car' ? 0.42 : 0.05);
+      x = f.board[0] + lx * c + lz * s;
+      z = f.board[1] - lx * s + lz * c;
+      y = base + R.step - (f.kind === 'car' ? 0.62 : 0);
+      yaw = Math.atan2(b.exit.x - x, b.exit.z - z);
+    }
+    F.speed = t > 1 && t < 1.9 ? 1.3 : 0;
+    Object.assign(F, { x, y, z, yaw, head: 0, duck: 0 });
+    F.wave = t < 1 ? 1 : 0;
+    if (t >= 2.9 && !this.lastWord) {
+      this.lastWord = true;
+      this.speak('BEG_08', 'friend', F);
+    }
+    // Der Beamte tritt aus der Tuer und bleibt am Rand des Lichts stehen
+    const E = this.enemy,
+      e = b.exit,
+      g = b.doors.find((q) => q.locked === 'exit') ?? e,
+      gx = e.x - g.x,
+      gz = e.z - g.z,
+      gl = Math.hypot(gx, gz) || 1,
+      u = smooth(2.1, 4.6, t);
+    if (t >= SHOT.inside && t < SHOT.out) {
+      const px = g.x + (gx / gl) * (-1.6 + u * 2.6),
+        pz = g.z + (gz / gl) * (-1.6 + u * 2.6);
+      E.speed = t < 4.4 ? 1.1 : 0;
+      E.gait += Math.hypot(px - E.x, pz - E.z) < 1 ? Math.hypot(px - E.x, pz - E.z) / E.pace : 0;
+      Object.assign(E, { x: px, z: pz, y: b.col.ground(px, pz, g.y + 0.5, 0.8).y, state: 'PATROL', yaw: Math.atan2(gx, gz), headYaw: 0 });
+    } else if (E.state !== 'DORMANT') E.standDown();
+    if (t > 5) b.doors.forEach((q, i) => void (q.locked === 'exit' && (this.doorOn[i] = false)));
     for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 1.7, dt);
   }
   /** Ausgang ueberschritten: genau einmal. Uhr steht, alle Gefahren und offenen Einblendungen enden. */

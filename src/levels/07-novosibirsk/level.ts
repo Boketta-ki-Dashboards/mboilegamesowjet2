@@ -458,7 +458,7 @@ export const level: LevelDef = {
     );
     b.solid(gz, 0, 0, 3.4, 3.4, 0, 0.8, { see: true });
     lamps(b, [[36, 52, 0]], { kind: 1, h: 3.6, int: 16, range: 12, color: WHITEL });
-    const t = terminal(b, 80, 72, Math.PI, {
+    terminal(b, 80, 72, Math.PI, {
       w: 18,
       d: 10,
       h: 5.4,
@@ -496,12 +496,24 @@ export const level: LevelDef = {
       b,
       [
         [62, 77.6],
+        [62, 80.2],
+      ],
+      'concrete',
+      2.6,
+    );
+    // Tor der Linie 8: im Spiel geschlossen, in der Abfahrt offen
+    b.solid(b.frame(62, 83.4, Math.PI / 2, b.baseH(62, 83.4)), 0, 0, 6.4, 0.2, 0, 2.6, { see: true });
+    fence(
+      b,
+      [
+        [62, 86.6],
         [62, 99],
       ],
       'concrete',
       2.6,
     );
-    bus(b, t.B.px(7, 6), t.B.pz(7, 6), 0, [0.24, 0.38, 0.6]);
+    // Linie 8 steht als bewegliches Fahrzeug bereit (render/film.ts)
+    b.solid(b.frame(83.3, 83.8, 0, b.baseH(83.3, 83.8)), 0, 0, 9.2, 2.5, 0, 3);
     bus(b, 70, 56, 0.05, [0.7, 0.62, 0.44]);
     crates(b, b.frame(64, 64, 1), 0, 0);
     b.locker(b.frame(57, 60, -Math.PI / 2), 0, 0, 0);

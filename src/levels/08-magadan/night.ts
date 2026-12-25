@@ -137,17 +137,22 @@ export const night: NightDef = {
     { x: -58.8, z: 54.6, yaw: 0, pose: 'wait' },
     { x: 1.8, z: -34, yaw: 0, pose: 'smoke' },
   ],
-  ending: {
-    cam: [
-      [67.4, 1.7, -87],
-      [66.2, 2.5, -87.3],
+  film: {
+    kind: 'truck',
+    plate: 'МГ 08-75',
+    tint: 0x55604e,
+    board: [64.6, -85.4, Math.PI],
+    side: 1,
+    path: [
+      [64.6, -85.4],
+      [57.2, -86.3],
+      [47, -87.6],
+      [34, -86.6],
+      [18, -84],
     ],
-    look: [
-      [73.6, 1.4, -82.6],
-      [75, 1.8, -82.4],
-    ],
-    dur: 6,
-    friend: 'lantern',
-    at: { x: 71.6, z: -84.3, yaw: -2.1 },
+    speed: 6.4,
+    crane: { from: [75, 2.7, -87.4], to: [94, 25, -106], look: [63, 1.6, -85.6], end: [50, 6, -58] },
+    gate: { x: 57.2, z: -86.4, yaw: Math.PI / 2, w: 5.6 },
+    fog: 0.4,
   },
 };

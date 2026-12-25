@@ -466,7 +466,7 @@ export const level: LevelDef = {
     tree(b, -44, -58, 7);
     mound(b, -58, -50, 1.7, 0.8);
     // ---------- Terminal Nordost
-    const t = terminal(b, 74, -88, 0.0, {
+    terminal(b, 74, -88, 0.0, {
       w: 17,
       d: 9.5,
       h: 4.8,
@@ -486,7 +486,8 @@ export const level: LevelDef = {
     // Letztes Plakat an der Fahrplantafel der Auffahrt, einen Strassenzug vor dem Terminal
     const rb = board(b, 45.4, -54.6, 0.9, 'РЕЙСЫ', 2.4);
     b.poster(9, rb, 0, 1.5, 0.01, 0, 'Fahrplantafel an der Auffahrt');
-    bus(b, t.B.px(8, 5.5), t.B.pz(8, 5.5), 0.02, [0.62, 0.24, 0.16]);
+    // Der Bus der Abfahrt steht als bewegliches Fahrzeug hinter dem Terminal (render/film.ts); hier nur sein Koerper
+    b.solid(b.frame(74.8, -97.6, 0, b.baseH(74.8, -97.6)), 0, 0, 9.2, 2.5, 0, 3);
     fence(
       b,
       [
@@ -500,10 +501,21 @@ export const level: LevelDef = {
       b,
       [
         [82, -84.6],
-        [99.4, -86],
+        [90.1, -85.25],
       ],
       'concrete',
       2.4,
+    );
+    // Tor der Abfahrt: bleibt im Spiel zu
+    b.solid(b.frame(93.3, -85.5, 0.08, b.baseH(93.3, -85.5)), 0, 0, 6.4, 0.2, 0, 2.6, { see: true });
+    fence(
+      b,
+      [
+        [96.5, -85.75],
+        [99.4, -86],
+      ],
+      'concrete',
+      2.6,
     );
     fence(
       b,

@@ -2,6 +2,7 @@ import type { L10n } from '../levels/types';
 import type { Fx } from './stages';
 import type { Rng } from '../engine/math';
 import type { Demo } from './demo';
+import type { Film } from './film';
 
 export type Pt2 = [number, number];
 /** Hauptregel einer Stadt. Genau eine je Kapitel; die Umsetzung steht in rules.ts. */
@@ -53,17 +54,8 @@ export interface NightDef {
   /** Fremde Fussspur zum Einstieg (Workuta) */ foreign?: Pt2[];
   /** Mast des Signalhorns (Murmansk) */ horn?: Pt2;
   /** Markierter Handlauf (Magadan) */ rail?: Pt2[];
-  /** Schlussbild: Kamera von a nach b, Blick auf look */ ending: Ending;
+  /** Abfahrt: Fahrzeug, Weg und Fernsicht */ film: Film;
 }
-export interface Ending {
-  /** Kameraweg in Weltkoordinaten; Hoehe ueber Grund */ cam: [number, number, number][];
-  look: [number, number, number][];
-  dur: number;
-  /** Was Mischa tut */ friend: 'gate' | 'wave' | 'lantern' | 'point' | 'door' | 'nod';
-  /** Wo er dabei steht */ at: { x: number; z: number; yaw: number };
-  /** Blick durch eine Scheibe: beschlagen oder mit vorbeiziehenden Lichtern */ glass?: 'fog' | 'lights';
-}
-
 /**
  * Zwischenereignisse. Fruehere Fassungen spielten in jeder Stadt nach demselben Plakat dieselbe Folge ab; jetzt hat jede
  * Stadt ihren eigenen Vorrat, und der Startwert des Versuchs bestimmt die Reihenfolge.

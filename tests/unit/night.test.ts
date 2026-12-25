@@ -85,8 +85,6 @@ describe('Startwert und Vielfalt', () => {
       expect(n.variants.length).toBeGreaterThanOrEqual(2);
       expect(n.routes).toHaveLength(2);
       expect(n.moments.every((m) => m in MOMENTS)).toBe(true);
-      expect(n.ending.dur).toBeGreaterThanOrEqual(4);
-      expect(n.ending.dur).toBeLessThanOrEqual(7);
     }
     // Die alte starre Folge ist aufgebrochen: gleiche Stufe, gleiche Nacht, aber je Stadt andere Ereignisse
     const stage4 = N.map((n) => JSON.stringify(compose(n, rng(77))[3]));

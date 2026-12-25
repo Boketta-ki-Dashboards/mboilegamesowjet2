@@ -5,6 +5,7 @@ import { GEAR, gear as gearOf, type GearId, type Loadout, type Slot } from '../g
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { LEVELS, LEVEL_COUNT } from '../levels';
+import { line } from '../story/lines';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
 import { keyLabel } from '../engine/input';
 import { POSTERS, posterById } from '../posters/registry';
@@ -800,15 +801,26 @@ export class Screens {
     );
   }
   /** Schlussbild der Flucht: nur ein Ueberspringen-Knopf und zwei Zeilen Text ueber der laufenden Spielwelt. */
-  outro(o: { level: number; outro: string; glass?: 'fog' | 'lights'; still: boolean }, skip: () => void): HTMLElement {
+  outro(o: { level: number; outro: string; still: boolean }, skip: () => void): HTMLElement {
     const L = LEVELS[o.level - 1];
     return h(
       'div',
       { class: 'scr outro' },
-      o.glass ? h('div', { class: `pane ${o.glass}${o.still ? ' still' : ''}` }) : null,
+      h('div', { class: 'pane fog' + (o.still ? ' still' : '') }),
+      h('div', { class: 'filmline', 'aria-live': 'polite' }),
       h('div', { class: 'name' }, h('b', {}, L.city[lang()]), h('p', {}, o.outro)),
       h('div', { class: 'skip' }, btn(t('ui.skip'), skip)),
     );
+  }
+  /** Untertitel im Film: Mischas letzter Satz. */
+  filmLine(cur: HTMLElement | null, id: string): void {
+    const e = cur?.querySelector('.filmline');
+    if (!e || !this.a.settings.subtitles) return;
+    const L = line(id),
+      l = lang();
+    e.replaceChildren(h('span', { lang: 'ru' }, `«${L.ru}»`), ...(l === 'ru' ? [] : [h('small', {}, L[l])]));
+    e.classList.add('on');
+    setTimeout(() => e.classList.remove('on'), 2600);
   }
   /** Gestempelter Fahrschein. Zeigt nur Werte, die in diesem Versuch gemessen wurden. */
   slip(o: {

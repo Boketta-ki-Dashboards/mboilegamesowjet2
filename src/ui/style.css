@@ -1188,31 +1188,41 @@ input[type='range'].f::-moz-range-thumb {
     radial-gradient(ellipse at 42% 52%, transparent 18%, rgba(168, 180, 186, 0.16) 46%, rgba(176, 188, 194, 0.42) 82%),
     linear-gradient(rgba(170, 182, 190, 0.1), rgba(170, 182, 190, 0.2));
 }
-.pane.lights::before {
-  content: '';
+.pane {
+  opacity: 0;
+}
+.outro.inside .pane {
+  opacity: 1;
+}
+/* Titel erst in der Fernsicht: davor gehoert das Bild der Tuer und der Scheibe */
+.outro .name {
+  opacity: 0;
+  transition: opacity 1.1s ease 1.6s;
+}
+.outro.out .name {
+  opacity: 1;
+}
+.filmline {
   position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    100deg,
-    transparent 0 34vw,
-    rgba(255, 206, 130, 0.2) 38vw,
-    rgba(255, 226, 170, 0.3) 39.5vw,
-    transparent 46vw 70vw
-  );
-  animation: pass 5.6s linear infinite;
+  left: 50%;
+  bottom: 9vh;
+  transform: translateX(-50%);
+  text-align: center;
+  font: 500 1.7rem/1.35 var(--s);
+  color: #f0e8d0;
+  text-shadow:
+    0 1px 8px #000,
+    0 0 2px #000;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
-.pane.still::before {
-  animation: none;
+.filmline.on {
+  opacity: 1;
 }
-@keyframes pass {
-  from {
-    transform: translateX(-70vw);
-    background-position: -70vw 0;
-  }
-  to {
-    transform: none;
-    background-position: 0 0;
-  }
+.filmline small {
+  display: block;
+  font-size: 1.2rem;
+  color: #d3c9ad;
 }
 .slipbg {
   display: grid;

@@ -966,7 +966,7 @@ export class LevelView {
     this.fadePrints(t);
     const e = this.L.def.env;
     this.hemi.intensity = e.hemi;
-    if (V.copy(cp).distanceToSquared(this.moonAt) > 9) {
+    if (this.moving || V.copy(cp).distanceToSquared(this.moonAt) > 9) {
       this.moonAt.copy(cp);
       V.set(...e.moonDir)
         .normalize()
@@ -1005,6 +1005,7 @@ export class LevelView {
       this.batteries.forEach((m, i) => (m.visible = !s.batteriesTaken.has(i)));
     }
   }
+  /** Fahrendes Fahrzeug im Bild: der Mondschatten folgt jedem Bild. */ moving = false;
   /** Lichtspalt im besetzten Spind: Vorzeichen auch ohne Ton. */
   private slitM = new THREE.MeshBasicMaterial({ color: 0xffc070 });
   private slit = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 1.7), this.slitM);

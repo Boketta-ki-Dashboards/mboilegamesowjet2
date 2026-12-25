@@ -155,20 +155,22 @@ export class AudioEngine {
     try {
       const dec = async (u: string): Promise<AudioBuffer> =>
           this.ctx!.decodeAudioData(await (await fetch(BASE + 'audio/' + u)).arrayBuffer()),
-        [a, b, d, vo, m, s0, s1, s2] = await Promise.all([
+        [a, b, d, d4, vo, m, s0, s1, s2, s3] = await Promise.all([
           j<Record<string, [number, number]>>('sfx.json'),
           j<Record<string, [number, number]>>('sfx2.json'),
           j<Record<string, [number, number]>>('sfx3.json'),
+          j<Record<string, [number, number]>>('sfx4.json'),
           j<{ clips: Record<string, { dur: number }> }>('voice.json').catch(() => ({ clips: {} })),
           j<typeof this.meta>('audio.json'),
           dec('sfx.flac'),
           dec('sfx2.flac'),
           dec('sfx3.flac'),
+          dec('sfx4.flac'),
         ]);
       this.meta = m;
-      this.sprites = [s0, s1, s2];
+      this.sprites = [s0, s1, s2, s3];
       this.lines = vo.clips;
-      [a, b, d].forEach((q, i) => {
+      [a, b, d, d4].forEach((q, i) => {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
