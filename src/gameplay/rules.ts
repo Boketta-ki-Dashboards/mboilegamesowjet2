@@ -432,6 +432,12 @@ export class Crowd extends CityRule {
   soon(sec: number): void {
     this.next = this.h.time + sec;
   }
+  /** Der Bus kommt sofort, moeglichst mit der Schicht, die ihn nimmt (Spieltest-Szene). */
+  arrive(): void {
+    this.sure = true;
+    this.next = this.h.time + 0.5;
+  }
+  private sure = false;
   private cover = 0;
   private due: { from: [number, number]; to: [number, number]; bus?: boolean } | null = null;
   readonly bus: Shuttle | null = this.n.shuttle ? new Shuttle(this.n.shuttle, this.h.level) : null;
@@ -462,7 +468,9 @@ export class Crowd extends CityRule {
     const C = this.n.crowd ?? [];
     if (this.next < 0) this.next = CROWD.first + (this.v.phase % 12);
     if (this.h.time >= this.next && C.length && this.h.stage < 9) {
-      const q = C[Math.floor(this.r() * C.length)];
+      const L = this.sure ? C.filter((c) => c.bus) : C,
+        q = L[Math.floor(this.r() * L.length)];
+      this.sure = false;
       if (q.bus && this.bus && !this.bus.active && this.bus.start(this.h.player)) {
         // Der Bus kommt gerade an; die Schicht beginnt, wenn seine Tueren offen sind
         this.due = q;

@@ -48,6 +48,7 @@ export class Assets {
     if (!p) {
       const u = `${BASE}${path}.glb`;
       p = this.track(u, () => this.loader.loadAsync(u)).then((g) => {
+        if (path.includes('props/')) rigid(g.scene);
         // Modelle bleiben ueber Kapitelwechsel im Speicher; die Szenenfreigabe laesst sie unangetastet.
         g.scene.traverse((o) => {
           const m = o as THREE.Mesh;
@@ -76,4 +77,35 @@ export class Assets {
         this.tex.delete(k);
       }
   }
+}
+/**
+ * Requisiten werden als starre Kopien gezeichnet. Hat ein Modell Gelenke (Schraubstock), stehen seine Punkte ohne sie in einem
+ * verpackten Zahlenraum und ergeben einen Klumpen; deshalb die Ruhepose einmal fest einrechnen.
+ */
+function rigid(root: THREE.Object3D): void {
+  const L: THREE.SkinnedMesh[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse((o) => void ((o as THREE.SkinnedMesh).isSkinnedMesh && L.push(o as THREE.SkinnedMesh)));
+  const v = new THREE.Vector3();
+  for (const m of L) {
+    m.skeleton.update();
+    const g = m.geometry.clone(),
+      n = g.getAttribute('position').count,
+      p = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) m.getVertexPosition(i, v).toArray(p, i * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.deleteAttribute('skinIndex');
+    g.deleteAttribute('skinWeight');
+    // Die gepackten Normalen (8 Bit) wuerden beim Neuberechnen zu null gerundet
+    g.deleteAttribute('normal');
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    const s = new THREE.Mesh(g, m.material);
+    m.updateMatrixWorld();
+    s.matrixAutoUpdate = false;
+    s.matrix.copy(m.matrix);
+    m.parent!.add(s);
+    m.removeFromParent();
+  }
+  root.updateMatrixWorld(true);
 }

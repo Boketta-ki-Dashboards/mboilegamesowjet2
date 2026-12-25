@@ -99,4 +99,12 @@ export const SCENES = {
     level: 15,
     run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
   },
+  'n-vice1': {
+    level: 12,
+    run: `s.enemy.grace = 1e6; const q = b.props.find((o) => o.name === 'bench_vice_01').m; put(q[12] + 1.6, q[14] + 1.6, 0, 0, q[13] - 0.6); look(q[12], q[13] + 0.1, q[14]); draw(20);`,
+  },
+  'n-vice2': {
+    level: 2,
+    run: `s.enemy.grace = 1e6; const q = b.props.find((o) => o.name === 'bench_vice_01').m; put(q[12] + 1.2, q[14] + 1.2, 0, 0, q[13] - 0.6); look(q[12], q[13] + 0.1, q[14]); draw(20);`,
+  },
 };

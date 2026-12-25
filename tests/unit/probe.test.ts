@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Crowd } from '../../src/gameplay/rules';
+import { describe, expect, it, vi } from 'vitest';
 import { beginProbe, probeOpts, PROBES } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -33,6 +34,43 @@ describe('Spieltest-Szenen', () => {
     run(a, 1);
     run(b, 1);
     expect([a.player.x, a.enemy.x, a.enemy.state, a.friend.x]).toEqual([b.player.x, b.enemy.x, b.enemy.state, b.friend.x]);
+  });
+  it('Wolgograd: jemand wartet am Automaten, sieht her, und der Beamte hoert das Glas', async () => {
+    const s = await make('wasser'),
+      d = s.level.b.devices.find((q) => q.kind === 'water')!,
+      P = s.player;
+    for (let t = 0; t < 6; t += DT) s.tick(DT, NO_INPUT);
+    const c = s.civ.list.find((v) => Math.hypot(v.x - d.x, v.z - d.z) < 11.5);
+    expect(c).toBeDefined();
+    // Hingehen, einwerfen, warten
+    for (let t = 0; t < 8 && Math.hypot(P.x - d.x, P.z - d.z) > 1.5; t += DT) {
+      P.yaw = Math.atan2(-(d.x - P.x), -(d.z - P.z));
+      s.tick(DT, { ...NO_INPUT, mz: -1 });
+    }
+    P.pitch = Math.atan2(d.y - P.eye, 1.3);
+    s.tick(DT, NO_INPUT);
+    expect(s.focus?.key).toBe('prompt.water');
+    s.tick(DT, { ...NO_INPUT, interact: true });
+    // Er sieht sich danach sofort um; geprueft wird der Hinweis selbst, nicht was er daraus macht
+    const told = vi.spyOn(s.enemy, 'tell');
+    let turned = false;
+    for (let t = 0; t < 4.6 && s.state === 'playing'; t += DT) {
+      s.tick(DT, NO_INPUT);
+      turned ||= !!c!.at && Math.hypot(c!.at.x - d.x, c!.at.z - d.z) < 0.1;
+    }
+    const heard = told.mock.calls.some(([src, x, , z]) => src === 'sound' && Math.hypot(x - d.x, z - d.z) < 2);
+    expect(heard).toBe(true);
+    expect(turned).toBe(true);
+  });
+  it('Nowosibirsk: der Bus faehrt vor, haelt und bringt die Schicht', async () => {
+    const s = await make('pendler'),
+      seen = new Set<string>();
+    for (let t = 0; t < 24; t += DT) {
+      s.tick(DT, NO_INPUT);
+      seen.add((s.rule as Crowd).bus!.state);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['in', 'open']));
+    expect(s.civ.list.filter((c) => c.role === 'crowd').length).toBeGreaterThanOrEqual(3);
   });
   it('die Kernregeln der Zusatznaechte zeigen sich in ihrer Szene von selbst', async () => {
     const cues = async (id: string, t: number, pre?: (s: GameSession) => void): Promise<string[]> => {

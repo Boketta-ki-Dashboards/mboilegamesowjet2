@@ -233,14 +233,14 @@ export const PROBES: Probe[] = [
     seed: 4,
     name: L('Nowosibirsk: im Takt der Schicht', 'Novosibirsk: with the shift', 'Новосибирск: в толпе'),
     todo: L(
-      'Lampe aus, gehen, nah an der Gruppe bleiben.',
-      'Torch off, walk, stay close to the group.',
-      'Фонарь выключи, иди шагом, держись группы.',
+      'Warte, bis der Bus hält. Dann Lampe aus, gehen, nah an der Gruppe bleiben.',
+      'Wait until the bus stops. Then torch off, walk, stay close to the group.',
+      'Дождись автобуса. Потом фонарь выключи, иди шагом, держись группы.',
     ),
     setup: (s) => {
       away(s, 25);
-      if (s.rule instanceof Crowd) s.rule.soon(4);
-      s.clock.soon(11);
+      if (s.rule instanceof Crowd) s.rule.arrive();
+      s.clock.soon(20);
     },
   },
   {
@@ -263,6 +263,28 @@ export const PROBES: Probe[] = [
     },
   },
   // ------------------------------------------------ Zusatznaechte
+  {
+    id: 'wasser',
+    level: 5,
+    posters: 3,
+    at: { x: 23, z: 48.2, yaw: -2.88 },
+    seed: 5,
+    name: L('Wolgograd: eine Kopeke', 'Volgograd: one kopeck', 'Волгоград: одна копейка'),
+    todo: L(
+      'Im Automaten liegt noch eine Münze. Wirf sie ein und geh weg: Das Glas klirrt, und nicht nur du hörst es.',
+      'There is still a coin in the machine. Insert it and walk away: the glass clinks, and you are not the only one to hear it.',
+      'В автомате осталась монета. Брось её и уходи: стакан звякнет, и услышишь это не ты один.',
+    ),
+    setup: (s) => {
+      away(s, 45);
+      // Erst das klirrende Glas macht ihn aufmerksam, egal wie lange man bis dahin braucht
+      s.bus.on('rule', (e) => {
+        if (e.k === 'act' && e.id === 'water_fill') s.enemy.grace = 2.6;
+      });
+      // Er steht seitlich vom Automaten und sieht in die andere Richtung
+      Object.assign(s.enemy, { x: 37, y: s.level.b.baseH(37, 60), z: 60, yaw: Math.PI / 2, state: 'WATCH', t: -30, sighted: true });
+    },
+  },
   {
     id: 'spiegel',
     level: 11,
