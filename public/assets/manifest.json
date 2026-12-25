@@ -2983,5 +2983,65 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
+ },
+ {
+  "id": "ui.ch11",
+  "file": "ui/ch11.webp",
+  "type": "image/webp",
+  "priority": "demand",
+  "bytes": 37166,
+  "sha256": "8db04d429c5533ab",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
+ },
+ {
+  "id": "ui.ch12",
+  "file": "ui/ch12.webp",
+  "type": "image/webp",
+  "priority": "demand",
+  "bytes": 44144,
+  "sha256": "32ccb148ccf0b6a2",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
+ },
+ {
+  "id": "ui.ch13",
+  "file": "ui/ch13.webp",
+  "type": "image/webp",
+  "priority": "demand",
+  "bytes": 37518,
+  "sha256": "2e3d8359cc7eedb4",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
+ },
+ {
+  "id": "ui.ch14",
+  "file": "ui/ch14.webp",
+  "type": "image/webp",
+  "priority": "demand",
+  "bytes": 54972,
+  "sha256": "f0cd7b27b3b48288",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
+ },
+ {
+  "id": "ui.ch15",
+  "file": "ui/ch15.webp",
+  "type": "image/webp",
+  "priority": "demand",
+  "bytes": 36218,
+  "sha256": "e4c2a1a39c68dd39",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel"
  }
 ]

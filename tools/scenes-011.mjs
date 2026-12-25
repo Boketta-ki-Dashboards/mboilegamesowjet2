@@ -159,7 +159,7 @@ const film = (level, t) => ({
   fresh: true,
   run: `posters(9); s.exitOpen = true; s.friend.setCount(9, false); put(b.exit.x, b.exit.z, P.yaw, 0, b.exit.y); draw(6); s.finish(); await new Promise((r) => setTimeout(r, 40)); for (let u = 0; u < ${t}; u += 0.05) s.epilogue(0.05, u); for (let i = 0; i < 24; i++) v.outro(0.05, Math.max(0, ${t} - 0.6 + i * 0.025), s, false); A.cur?.classList.toggle('inside', ${t} >= 2 && ${t} < 5); A.cur?.classList.toggle('out', ${t} >= 5); v.render();`,
 });
-for (let n = 1; n <= 10; n++)
+for (let n = 1; n <= 15; n++)
   for (const [k, t] of [
     ['a', 0.9],
     ['b', 3.8],

@@ -372,28 +372,22 @@ export class App {
   show(p: Page, replace = false): void {
     if (!replace) this.stack.push(p);
     else if (this.stack.length) this.stack[this.stack.length - 1] = p;
-    const S = this.scr;
-    this.swap(
-      p === 'menu'
-        ? S.menu()
-        : p === 'new'
-          ? S.newGame()
-          : p === 'chapters'
-            ? S.chapters()
-            : p === 'settings'
-              ? S.settings()
-              : p === 'controls'
-                ? S.controls()
-                : p === 'archive'
-                  ? S.archive()
-                  : p === 'credits'
-                    ? S.credits()
-                    : p === 'listen'
-                      ? S.listen()
-                      : p === 'gear'
-                        ? S.gear()
-                        : S.pause(),
-    );
+    // Vollstaendige Tabelle: eine neue Seite ohne Eintrag faellt schon beim Uebersetzen auf
+    const S = this.scr,
+      page: Record<Page, () => HTMLElement> = {
+        menu: () => S.menu(),
+        new: () => S.newGame(),
+        chapters: () => S.chapters(),
+        settings: () => S.settings(),
+        controls: () => S.controls(),
+        archive: () => S.archive(),
+        credits: () => S.credits(),
+        listen: () => S.listen(),
+        gear: () => S.gear(),
+        extra: () => S.extra(),
+        pause: () => S.pause(),
+      };
+    this.swap(page[p]());
   }
   back(): void {
     if (this.modal) {

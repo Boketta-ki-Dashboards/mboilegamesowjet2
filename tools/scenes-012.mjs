@@ -72,4 +72,31 @@ export const SCENES = {
     run: `const q = b.devices.find((d) => d.kind === 'push'); put(q.x + Math.sin(q.yaw) * 3 + Math.cos(q.yaw) * 1.2, q.z + Math.cos(q.yaw) * 3 - Math.sin(q.yaw) * 1.2, 0, 0, q.y); look(q.x, q.y + 0.5, q.z); draw(20);`,
   },
   'n-kiosk': { level: 5, run: `s.enemy.grace = 1e6; put(39, -7, 0); look(42, 1.6, -14); draw(20);` },
+  // Kapitelbilder: RETRO=0 SIZE=960x600 node tools/evidence-100.mjs <ordner> '' ch
+  ch11: view(11, [2, 0.12, 12], [2, 3, -4], { free: [-22, 4.4, 30], fresh: true, fog: 0.6 }),
+  ch12: view(12, [-14, 0.1, 44], [-3, 7, 10], { free: [-16, 3.4, 46], fresh: true, fog: 0.5 }),
+  ch13: view(13, [-18, 0.1, 5], [-4, 2, -10], { free: [34, 6, -4], fresh: true, fog: 0.5 }),
+  ch14: view(14, [2, 0.1, -40], [16, 7, -30], { free: [-10, 3.4, -44], fresh: true, fog: 0.45 }),
+  ch15: view(15, [-10, 0.1, 36], [3, 3.6, 12], { free: [-13, 2.4, 40], fresh: true, fog: 0.5 }),
+  // Gestalten der Gegner aus der Naehe
+  'n-g11': {
+    level: 11,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g12': {
+    level: 12,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g13': {
+    level: 13,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g14': {
+    level: 14,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g15': {
+    level: 15,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
 };
