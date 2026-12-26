@@ -45,7 +45,8 @@ jobs:
       matrix:
         include:
           - part: start-und-robustheit
-            files: start robust input
+            # Echtzeit-Tests einzeln: zwei Browser ohne Grafikkarte bremsen sich sonst auf unter ein Bild je Sekunde
+            files: start robust input --workers=1
           - part: vorkuta
             files: vorkuta
           - part: kampagne
@@ -96,7 +97,7 @@ jobs:
         with:
           name: vorkuta-1976-dist
           path: dist
-      - run: xvfb-run -a npm run test:e2e -- start --project=${{ matrix.engine }}
+      - run: xvfb-run -a npm run test:e2e -- start --project=${{ matrix.engine }} --workers=1
         env:
           E2E_ENGINES: '1'
       - uses: actions/upload-artifact@v7
