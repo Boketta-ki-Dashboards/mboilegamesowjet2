@@ -10,14 +10,182 @@ Mit KI erzeugt (Modell `eleven_multilingual_v2`) aus den eigenen Texten in `src/
 
 | Datei | Rolle | Stimme |
 | --- | --- | --- |
+| `audio/voice/BEG_01.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_02.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_03.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_04.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_05.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_06.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_07.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BEG_08.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/BUE_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_03.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_04.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_05.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_06.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_07.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_08.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_09.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_10.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_11.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/BUE_12.mp3` | pendler | Max- Alive and Emotional |
 | `audio/voice/FRAU_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRAU_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_04.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_05.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_06.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_09.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_10.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_11.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/FRA_12.mp3` | frau | Babushka Valya - Grandma Storyteller |
 | `audio/voice/INF_01.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_02.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_03.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_04.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_05.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_06.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_07.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_08.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_09.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_10.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_20.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_21.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_22.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_23.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_24.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_25.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_26.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INF_27.mp3` | informant | Maxim - Conversational & Natural |
 | `audio/voice/INW_01.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_02.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_03.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_04.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_05.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_06.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_07.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_08.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_20.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_21.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_22.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_23.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_24.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_25.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_26.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/INW_27.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/JAG_01.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_02.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_03.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_04.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_05.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_06.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/JAG_07.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/KGB_01.mp3` | kgb | Alexei - Gravelly, Measured |
 | `audio/voice/KGB_02.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_03.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_04.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_10.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_11.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_12.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_13.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_14.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_15.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_16.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_17.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_18.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_19.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_20.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_21.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_22.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_23.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_24.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_30.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_31.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_32.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_33.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_34.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_35.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_40.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_41.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_42.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_50.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_51.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_52.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_53.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_60.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_61.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KGB_62.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/KIE_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/KIE_02.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/KIE_03.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/KMI_01.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_02.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_03.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_04.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_05.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_06.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/KMI_07.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/LEN_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/LEN_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/LEN_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/MAG_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/MAG_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/MAG_03.mp3` | pendler | Max- Alive and Emotional |
 | `audio/voice/MILIZ_01.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/MILIZ_02.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/MILIZ_03.mp3` | miliz | Nester Surovy - Gravely yet Refined |
 | `audio/voice/MISCHA_01.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/MISCHA_02.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/MISCHA_03.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/MISCHA_04.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/MISCHA_05.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/MOS_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/MOS_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/MOS_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/MUR_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/MUR_02.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/MUR_03.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/NOR_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/NOR_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/NOR_03.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/NOW_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/NOW_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/NOW_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/ODE_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/ODE_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/ODE_03.mp3` | pendler | Max- Alive and Emotional |
 | `audio/voice/PENDLER_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/PENDLER_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/PENDLER_03.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/PENDLER_04.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/SOC_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/SOC_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/SOC_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/SWE_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/SWE_02.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/SWE_03.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/TAS_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/TAS_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/TAS_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/TBI_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/TBI_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/TBI_03.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/WARNUNG_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/WARNUNG_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/WLA_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/WLA_02.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/WLA_03.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/WOL_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/WOL_02.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/WOL_03.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/WOR_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/WOR_02.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/WOR_03.mp3` | frau | Babushka Valya - Grandma Storyteller |
 | `audio/voice/ZEUGE_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
+| `audio/voice/ZEUGE_02.mp3` | zeuge | Evelon - Intimidating and Energetic |
 
 ## Plakate
 
