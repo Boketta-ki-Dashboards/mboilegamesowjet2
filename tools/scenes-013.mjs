@@ -55,6 +55,20 @@ export const SCENES = {
     fresh: true,
     run: `${kit} s.enemy.grace = 1e6; up(3); const m1 = s.civ.list.find((k) => k.persona && k.kind === 'man') ?? s.civ.list[0]; put(-6, 46, 0.2); Object.assign(m1, { x: P.x - Math.sin(P.yaw) * 2.4, z: P.z - Math.cos(P.yaw) * 2.4, y: P.y, pose: 'read', t: 99, act: 'none', path: [], i: 0, speed: 0, yaw: P.yaw + Math.PI + Math.PI, role: 'resident' }); m1.yaw = Math.atan2(P.x - m1.x, P.z - m1.z); s.light.on = true; up(50); hud(); return [m1.kind, m1.pose, m1.persona?.duty];`,
   },
+  // Mundbewegung: dieselbe Person mit geschlossenem und mit sprechendem Mund
+  ...Object.fromEntries(
+    ['man', 'woman', 'worker', 'miner', 'agent', 'misha'].flatMap((k) =>
+      [0, 1].map((m) => [
+        `mund-${k}-${m}`,
+        {
+          level: 4,
+          fresh: m === 0,
+          folk: true,
+          run: `${kit} const K = '${k}'; if (!${m}) { up(3); s.enemy.grace = 1e6; s.enemy.state = 'DORMANT'; put(-6, 46, 0.2); if (K === 'agent') { s.civ.list = []; window.__m = man(0.95).c; } else if (K === 'misha') { s.civ.list = []; const F = s.friend; Object.assign(F, { x: P.x - Math.sin(P.yaw) * 0.95, z: P.z - Math.cos(P.yaw) * 0.95, y: P.y }); F.yaw = Math.atan2(P.x - F.x, P.z - F.z); F.update = () => {}; F.active = F.visible = true; window.__m = F; } else { const c = s.civ.list.find((q) => q.kind === K) ?? s.civ.list[0]; s.civ.list = [c]; Object.assign(c, { kind: K, x: P.x - Math.sin(P.yaw) * 0.95, z: P.z - Math.cos(P.yaw) * 0.95, y: P.y, pose: 'stand', t: 99, act: 'none', path: [], i: 0, speed: 0, role: 'resident', head: 0 }); c.yaw = Math.atan2(P.x - c.x, P.z - c.z); window.__m = c; } s.light.on = true; P.pitch = -0.04; up(25); } s.voiced = { who: window.__m, k: ${m} }; const a = [window.__m.x, window.__m.z]; for (let i = 0; i < 3; i++) v.update(1 / 60, s, { map: false, intro: 0, paused: false }); hud(); return [K, s.voiced.k, window.__m.kind, a];`,
+        },
+      ]),
+    ),
+  ),
   'car-1-steht': {
     level: 1,
     fresh: true,

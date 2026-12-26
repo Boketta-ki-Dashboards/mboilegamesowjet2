@@ -1,4 +1,4 @@
-import { LINES, type Line } from '../story/lines';
+import { LINES, line, type Line } from '../story/lines';
 import type { AudioEngine } from '../audio/audio';
 import { lang, t } from '../i18n/strings';
 import { h } from './dom';
@@ -7,11 +7,25 @@ import { h } from './dom';
  * Hoerraum im Spieltest-Bereich: jede Aufnahme einzeln, trocken oder so, wie sie im Spiel klingt. Fehlt eine Aufnahme,
  * steht dort „nur Untertitel“; nichts wird ersetzt oder vorgetaeuscht.
  */
-type Kind = 'mischa' | 'pendler' | 'frau' | 'zeuge' | 'miliz' | 'funk' | 'ruf' | 'lautsprecher' | 'fluestern';
+type Kind =
+  | 'proben'
+  | 'mischa'
+  | 'pendler'
+  | 'frau'
+  | 'zeuge'
+  | 'miliz'
+  | 'kgb'
+  | 'informant'
+  | 'informantin'
+  | 'funk'
+  | 'ruf'
+  | 'lautsprecher'
+  | 'fluestern';
 interface Item {
   id: string;
   ru: string;
   tr: string;
+  /** Rolle, nur bei gesprochenen Zeilen */ who?: string;
   /** Aufnahme vorhanden */ has: boolean;
   play(o: Mix): void;
 }
@@ -22,14 +36,30 @@ interface Mix {
   locker: boolean;
   side: number;
 }
-const ROLES: Kind[] = ['mischa', 'pendler', 'frau', 'zeuge', 'miliz', 'funk', 'ruf', 'lautsprecher', 'fluestern'],
+/** Je Rolle eine Zeile, dieselben acht wie in tools/voice/regie.json */
+export const SAMPLES = ['MISCHA_01', 'PENDLER_01', 'FRAU_01', 'ZEUGE_01', 'MILIZ_01', 'KGB_02', 'INF_01', 'INW_01'];
+const ROLES: Kind[] = [
+    'proben',
+    'mischa',
+    'pendler',
+    'frau',
+    'zeuge',
+    'miliz',
+    'kgb',
+    'informant',
+    'informantin',
+    'funk',
+    'ruf',
+    'lautsprecher',
+    'fluestern',
+  ],
   RADIO = ['on_zdes', 'podezd', 'vizhu', 'ne_upusti', 'dvor'],
   SHOUT = ['stoyat', 'stoy'],
   SPEAKER = [...Array.from({ length: 10 }, (_, i) => `intro${String(i + 1).padStart(2, '0')}`), 'mid6', 'exit', 'finale'],
   WHISPER = ['behind', 'docs', 'home', 'nine', 'see', 'stop'];
 
 export function listenRoom(A: AudioEngine): HTMLElement {
-  let role: Kind = 'mischa',
+  let role: Kind = 'proben',
     i = 0;
   const mix: Mix = { dry: false, dist: 4, wall: false, locker: false, side: 0.5 },
     // Der Hoerer sitzt im Ursprung und blickt nach -z; `side` legt die Quelle nach rechts, vorn oder hinten
@@ -43,6 +73,7 @@ export function listenRoom(A: AudioEngine): HTMLElement {
       id: l.id,
       ru: l.ru,
       tr: lang() === 'ru' ? '' : l[lang() as 'de' | 'en'],
+      who: t('listen.' + l.voice),
       has: A.hasLine(l.id),
       play: (m) =>
         void A.speech(
@@ -79,7 +110,9 @@ export function listenRoom(A: AudioEngine): HTMLElement {
             ? SPEAKER.map((q) => file('vo_' + q))
             : role === 'fluestern'
               ? WHISPER.map((q) => file('wh_' + q))
-              : LINES.filter((l) => l.voice === role).map(speech),
+              : role === 'proben'
+                ? SAMPLES.map((q) => speech(line(q)))
+                : LINES.filter((l) => l.voice === role).map(speech),
     body = h('div', { class: 'listen' });
   const draw = (focus = ''): void => {
     const L = items();
@@ -119,7 +152,7 @@ export function listenRoom(A: AudioEngine): HTMLElement {
       h(
         'div',
         { class: 'card2' + (q.has ? '' : ' none') },
-        h('small', {}, `${i + 1} / ${L.length} · ${q.id}`),
+        h('small', {}, `${i + 1} / ${L.length} · ${q.id}${q.who ? ' · ' + q.who : ''}`),
         h('p', { class: 'q', lang: 'ru' }, `«${q.ru}»`),
         q.tr ? h('p', { class: 'tr' }, q.tr) : null,
         h('p', { class: 'state' }, q.has ? t('listen.has') : t('listen.none')),

@@ -488,7 +488,7 @@ export class Hud {
     this.gripEl.classList.toggle('hit', this.s.time - G.last < 0.09);
   }
   /** Gesprochene Zeile: Sprecher, russischer Satz, Uebersetzung und Richtung. */
-  voice(id: string, dir?: number): void {
+  voice(id: string, dir?: number, dur = 0): void {
     if (!this.set.subtitles) return;
     const L = line(id),
       who = L.voice === 'mischa' ? 'friend' : L.voice,
@@ -500,7 +500,8 @@ export class Hud {
       ...(l === 'ru' ? [] : [h('span', { class: 'tr' }, L[l])]),
     );
     this.voiceEl.classList.add('on');
-    this.voiceT = 2.4 + L.ru.length * 0.045;
+    // Mit Aufnahme bis kurz nach dem letzten Wort, aber nie kuerzer, als man zum Lesen braucht
+    this.voiceT = dur ? Math.max(1.6 + L.ru.length * 0.03, dur + 0.7) : 2.4 + L.ru.length * 0.045;
   }
   private where(dir: number): string {
     let a = dir % (Math.PI * 2);

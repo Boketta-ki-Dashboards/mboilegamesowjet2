@@ -17,19 +17,17 @@ on:
       auswahl:
         description: Welche Zeilen
         type: choice
-        options: [fuenf-proben, alle-neuen]
-        default: fuenf-proben
+        options: [acht-proben, alle-neuen]
+        default: acht-proben
       max_zeichen:
         description: Obergrenze in Zeichen, nur fuer senden
         type: string
-        default: '150'
+        default: '250'
 permissions:
   contents: read
 concurrency:
   group: stimmen
   cancel-in-progress: false
-env:
-  PROBEN: MISCHA_01,PENDLER_01,FRAU_01,ZEUGE_01,MILIZ_01
 jobs:
   trockenlauf:
     runs-on: ubuntu-latest
@@ -47,8 +45,8 @@ jobs:
           restore-keys: stimmen-
       - name: Alle Zeilen
         run: node tools/voice/export.mjs --regie
-      - name: Fuenf Proben
-        run: node tools/voice/export.mjs --only "$PROBEN"
+      - name: Acht Hoerproben
+        run: node tools/voice/export.mjs --proben
   senden:
     if: inputs.aktion == 'senden'
     needs: trockenlauf
@@ -76,9 +74,9 @@ jobs:
         run: |
           case "$MAX" in ''|*[!0-9]*) echo "Obergrenze muss eine Zahl sein"; exit 1;; esac
           if [ "$AUSWAHL" = alle-neuen ]; then
-            node tools/voice/export.mjs --send --max-chars "$MAX"
+            node tools/voice/export.mjs --alle --send --max-chars "$MAX"
           else
-            node tools/voice/export.mjs --send --max-chars "$MAX" --only "$PROBEN"
+            node tools/voice/export.mjs --proben --send --max-chars "$MAX"
           fi
       - uses: actions/cache/save@v4
         if: always()

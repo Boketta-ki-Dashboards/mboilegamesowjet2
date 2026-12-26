@@ -680,11 +680,12 @@ export class App {
       if (e.id !== 'static') H.spoken('say.' + e.id, STR[`say.${e.id}`][2]);
     });
     b.on('talk', (e) => H.talk(e.open, this.input.device));
-    b.on('line', (e) => {
+    // Der Untertitel erscheint, wenn die Zeile wirklich beginnt, und bleibt, solange sie laeuft
+    this.dir!.show = (e, dur) => {
       const p = s.player;
-      if (this.state === 'OUTRO') this.scr.filmLine(this.cur, e.id);
-      else H.voice(e.id, Math.atan2(-(e.x - p.x), -(e.z - p.z)) - p.yaw);
-    });
+      if (this.state === 'OUTRO') this.scr.filmLine(this.cur, e.id, dur);
+      else H.voice(e.id, Math.atan2(-(e.q.x - p.x), -(e.q.z - p.z)) - p.yaw, dur);
+    };
     b.on('helped', (e) => {
       if (!this.scene) this.save.helped(this.level, s.light.energy, s.friend.save());
       H.caption(t('hint.helped', { n: e.gain }), 4);

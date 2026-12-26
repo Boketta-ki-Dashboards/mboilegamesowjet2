@@ -364,6 +364,7 @@ export class MilitiaView {
       h.add(this.tool);
     }
   }
+  /** Er spricht gerade: Lautstaerke 0 bis 1 */ mouth = 0;
   update(dt: number, m: Militia, t: number): void {
     const c = this.c,
       r = c.rig;
@@ -393,8 +394,8 @@ export class MilitiaView {
     r.rot('neck_01', 0.06 + (chase ? -0.12 : 0), m.headYaw * 0.45, 0);
     r.rot('head', 0.05 + (chase ? -0.1 : 0), m.headYaw * 0.55, S === 'DISTANT_OBSERVE' || S === 'WATCH' ? 0.17 + st : 0.03);
     this.knife.visible = m.knife && !this.tool;
-    c.morph('grin', chase || S === 'ALERT' ? 0.75 : 0);
-    c.morph('scream', 0);
+    c.morph('grin', (chase || S === 'ALERT' ? 0.75 : 0) * (1 - this.mouth * 0.7));
+    c.morph('scream', this.mouth * 0.42);
     let k = 16;
     if (m.speed < 0.25)
       for (const [s, e] of [

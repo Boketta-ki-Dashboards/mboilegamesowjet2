@@ -1,6 +1,6 @@
 # Produktionsstand
 
-Stand: 26. Dezember 2026 · Version 0.13.0 „Die Augen des Staates“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 26. Dezember 2026 · Version 0.13.1 „Die Augen des Staates“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -190,7 +190,7 @@ Zum Vergleich 0.12.0:
 ## Bekannte Grenzen
 
 - Nicht auf echtem Mac, iPhone, Controller oder mit echter Grafikkarte getestet.
-- **Alle 176 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Der Export nach ElevenLabs ist vorbereitet, aber nie mit echtem Schlüssel gelaufen, siehe [STIMMEN.md](STIMMEN.md).
+- **Alle 176 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Acht Stimmen sind ausgewählt (gemessen, nicht angehört), der Zugang ist geprüft, gesendet wurde nichts, siehe [STIMMEN.md](STIMMEN.md) und [VOICE_CASTING.md](VOICE_CASTING.md).
 - Musik, Durchsagen, Funk und alle Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
 - Georgische und ukrainische Aufschriften hat kein Muttersprachler geprüft.
 - **0.13:** Wie bedrohlich sich Informanten und Kontrollen anfühlen, hat noch kein Mensch beurteilt. Der Testspieler misst nur, ob es schaffbar ist.
@@ -220,7 +220,7 @@ Zum Vergleich 0.12.0:
 ## Nächste Schritte
 
 1. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
-2. Stimmen auswählen und die Hörprobe freigeben, siehe [STIMMEN.md](STIMMEN.md).
+2. Die acht Hörproben freigeben (220 Zeichen) und anhören, siehe [STIMMEN.md](STIMMEN.md).
 3. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
 4. Logo nach `assets/branding/` hochladen.
 5. Später und nur auf Wunsch: GitHub Pages aktivieren.

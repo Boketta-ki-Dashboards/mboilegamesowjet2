@@ -74,6 +74,11 @@ export interface Focus {
   y: number;
   z: number;
 }
+interface Spot {
+  x: number;
+  y: number;
+  z: number;
+}
 export interface SessionEvents {
   collect: { id: string; n: number; total: number };
   stage: { n: number };
@@ -104,7 +109,14 @@ export interface SessionEvents {
   /** Staatliche Ueberwachung, siehe bureau.ts */ state: StateEvent;
   /** Ueberwachungsereignis, siehe surveil.ts */ watch: WatchEvent;
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
-  line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
+  line: {
+    id: string;
+    who: 'friend' | 'civ' | 'miliz';
+    x: number;
+    y: number;
+    z: number;
+    /** Wer spricht: laeuft er, laeuft die Stimme mit */ q: Spot;
+  };
   /** Reservebatterie eingelegt */ spare: { gain: number };
   /** Die Schutzweste hat einen Griff abgefangen */ vest: { x: number; y: number; z: number };
   /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
@@ -1075,8 +1087,10 @@ export class GameSession {
   get ambient(): number {
     return this.litCache;
   }
-  speak(id: string, who: 'friend' | 'civ' | 'miliz', q: { x: number; y: number; z: number }): void {
-    this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z });
+  /** Wessen Aufnahme gerade laeuft und wie laut: setzt die Tonausgabe, liest nur die Darstellung (Mundbewegung) */
+  voiced: { who: unknown; k: number } = { who: null, k: 0 };
+  speak(id: string, who: 'friend' | 'civ' | 'miliz', q: Spot): void {
+    this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z, q });
   }
   private people(dt: number): void {
     const p = this.player,

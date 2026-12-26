@@ -106,7 +106,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ### Zuerst: neu in 0.13.0 (etwa zehn Minuten)
 
-Steht unten rechts im Menü **V0.13.0 — DIE AUGEN DES STAATES**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.13.1 — DIE AUGEN DES STAATES**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
 Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 

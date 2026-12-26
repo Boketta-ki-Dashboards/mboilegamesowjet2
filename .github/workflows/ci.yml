@@ -58,7 +58,7 @@ jobs:
           - part: staedte
             files: cities
           - part: ueberwachung
-            files: state --workers=1
+            files: state voice --workers=1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

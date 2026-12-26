@@ -1,4 +1,6 @@
-import type { GameSession } from '../gameplay/session';
+import { priority, reach } from '../story/tone';
+import { Desk } from './desk';
+import type { GameSession, SessionEvents } from '../gameplay/session';
 import { GameSession as GS } from '../gameplay/session';
 import type { BuiltLevel } from '../levels/types';
 import type { Surface } from '../world/collision';
@@ -31,6 +33,41 @@ export class AudioDirector {
   private enemyBreath = 3;
   private whisperT = 40;
   cue: (c: Cue) => void = () => {};
+  /** Untertitel zur Zeile, die jetzt beginnt; dur = Laenge der Aufnahme oder 0 */
+  show: (e: SessionEvents['line'], dur: number) => void = () => {};
+  private desk = new Desk(() => this.A.talkCut());
+  private speaker: SessionEvents['line'] | null = null;
+  private utter(e: SessionEvents['line']): void {
+    const dur = this.A.lineDur(e.id),
+      far = reach(e.id);
+    this.speaker = dur ? e : null;
+    this.A.speech(e.id, {
+      ...this.heard(e),
+      bus: e.who === 'miliz' ? 'enemy' : 'voice',
+      gain: { loud: 1.5, normal: 1.15, soft: 0.95 }[far],
+      ref: { loud: 6, normal: 2.6, soft: 1.8 }[far],
+      roll: far === 'loud' ? 1 : 1.3,
+      echo: far === 'loud' ? 1.2 : 0.7,
+    });
+    this.show(e, dur);
+  }
+  /** Mund des Sprechers, Mauern und die Schranktuer dazwischen */
+  private heard(e: SessionEvents['line']): { at: { x: number; y: number; z: number }; muffle: number } {
+    const q = this.src(e.q.x, e.q.y + 1.5, e.q.z);
+    return { at: q.at, muffle: Math.min(1, q.muffle + (this.s.hidden >= 0 ? 0.3 : 0)) };
+  }
+  private voices(dt: number): void {
+    this.desk.update(dt);
+    const v = this.s.voiced,
+      e = this.desk.now ? this.speaker : null;
+    if (e) {
+      const h = this.heard(e);
+      this.A.talkAt(h.at, h.muffle);
+      v.who = e.q;
+    }
+    v.k += ((e ? this.A.talkLevel() : 0) - v.k) * Math.min(1, dt * 22);
+    if (!e && v.k < 0.02) v.who = null;
+  }
   private echoBase: number;
   constructor(
     private A: AudioEngine,
@@ -166,12 +203,14 @@ export class AudioDirector {
     b.on('say', (e) => {
       const q = this.src(e.x, e.y, e.z),
         v = Math.random() < 0.6 ? 0 : 1;
+      // Sein Ruf geht vor: Was sonst gerade gesprochen wird, bricht ab
+      if (e.mode === 'shout') this.desk.clear();
       if (e.mode === 'shout') A.play(`say_${e.id}_${v}`, { ...q, bus: 'enemy', gain: 1.5, ref: 7, roll: 1, limit: 1, id: 'shout' });
       else
         A.play(e.id === 'static' ? 'rad_static_' + Math.floor(Math.random() * 4) : `rad_${e.id}_${v}`, {
           ...q,
           bus: 'enemy',
-          gain: 1.15,
+          gain: this.desk.now ? 0.6 : 1.15,
           ref: 4,
           roll: 1.2,
           limit: 1,
@@ -180,19 +219,15 @@ export class AudioDirector {
       if (e.id === 'static') this.cue({ key: 'cue.radio', dir: this.dir(e.x, e.z) });
     });
     // Menschen sprechen natuerlich und am eigenen Ort; nur Funk und Lautsprecher klingen blechern
-    b.on('line', (e) => {
-      const q = this.src(e.x, e.y, e.z),
-        loud = e.id.startsWith('ZEUGE') || e.id === 'MILIZ_01' || e.id === 'MISCHA_03';
-      A.speech(e.id, {
-        ...q,
-        muffle: Math.min(1, q.muffle + (s.hidden >= 0 ? 0.3 : 0)),
-        bus: e.who === 'miliz' ? 'enemy' : 'voice',
-        gain: loud ? 1.5 : 1.15,
-        ref: loud ? 6 : 2.6,
-        roll: loud ? 1 : 1.3,
-        echo: loud ? 1.2 : 0.7,
-      });
-    });
+    b.on('line', (e) =>
+      this.desk.say({
+        id: e.id,
+        pri: priority(e.id, s.talk?.line === e.id),
+        who: e.q,
+        dur: A.lineDur(e.id),
+        begin: () => this.utter(e),
+      }),
+    );
     b.on('state', (e) => {
       const q = this.src(e.x, e.y + 1.2, e.z),
         dir = this.dir(e.x, e.z),
@@ -686,6 +721,7 @@ export class AudioDirector {
     if (paused || !A.ctx) return;
     const f = p.forward();
     A.listener(p.x, p.eye, p.z, f[0], f[1], f[2]);
+    this.voices(dt);
     if (s.state !== 'playing') return;
     const inside = p.zone > 0,
       hid = s.hidden >= 0,
@@ -801,6 +837,7 @@ export class AudioDirector {
   }
   dispose(): void {
     this.later = [];
+    this.desk.clear();
     this.A.hush(1, 0, 0.1);
     this.A.indoor(0);
     this.A.stopLoops([], 0.4);

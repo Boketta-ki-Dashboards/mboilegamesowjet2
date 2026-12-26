@@ -952,14 +952,14 @@ export class Screens {
     );
   }
   /** Untertitel im Film: Mischas letzter Satz. */
-  filmLine(cur: HTMLElement | null, id: string): void {
+  filmLine(cur: HTMLElement | null, id: string, dur = 0): void {
     const e = cur?.querySelector('.filmline');
     if (!e || !this.a.settings.subtitles) return;
     const L = line(id),
       l = lang();
     e.replaceChildren(h('span', { lang: 'ru' }, `«${L.ru}»`), ...(l === 'ru' ? [] : [h('small', {}, L[l])]));
     e.classList.add('on');
-    setTimeout(() => e.classList.remove('on'), 2600);
+    setTimeout(() => e.classList.remove('on'), Math.max(2600, dur * 1000 + 700));
   }
   /** Gestempelter Fahrschein. Zeigt nur Werte, die in diesem Versuch gemessen wurden. */
   slip(o: {

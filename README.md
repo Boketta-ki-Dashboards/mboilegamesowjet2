@@ -8,7 +8,7 @@ Ein sowjetisches 3D-Horrorspiel für den Browser. Spielkonzept: Niklas Boketta.
 
 Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten macht jemand seine Runde. Ab dem dritten jagt er dich. Und jede Stadt hat eine eigene Regel, die dir hilft und dich verrät.
 
-**Stand: Version 0.13.0 – Die Augen des Staates.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
+**Stand: Version 0.13.1 – Die Augen des Staates.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
 
 ## Spielen
 
@@ -53,6 +53,7 @@ npm run dev
 - [Audit des Originalspiels](docs/LEGACY_AUDIT.md)
 - [Asset-Register mit Lizenzen](docs/ASSET_LICENSES.md)
 - [Stimmen: Stand und Export](docs/STIMMEN.md)
+- [Stimmenbesetzung](docs/VOICE_CASTING.md)
 - [Fehlende Originaldateien](docs/MISSING_ASSETS.md)
 - Steckbrief je Stadt: `src/levels/<stadt>/LEVEL.md`
 - [Bilder aus dem Spiel](docs/evidence)

@@ -389,7 +389,10 @@ export class GameView {
         t: this.t,
         reach: Math.max(this.reach, this.shoveK, this.gripK * (0.62 + 0.3 * this.tug)),
       });
-      this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
+      this.views.forEach((v, i) => {
+        v.mouth = s.voiced.who === s.foes[i] ? s.voiced.k : 0;
+        v.update(dt, s.foes[i], this.t);
+      });
     }
     cam.fov = damp(cam.fov, fov, 8, dt);
     cam.near = s.hidden >= 0 ? 0.03 : 0.055;

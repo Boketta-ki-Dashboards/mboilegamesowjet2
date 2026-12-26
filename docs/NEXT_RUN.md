@@ -1,33 +1,32 @@
-# Übergabe nach Version 0.13 „Глаза государства · Die Augen des Staates“
+# Übergabe nach Version 0.13.1
 
-Auftrag: [auftraege/AUFTRAG_0.13.txt](auftraege/AUFTRAG_0.13.txt). Umgesetzt, siehe [CHANGELOG.md](../CHANGELOG.md) und [UEBERWACHUNG.md](UEBERWACHUNG.md).
+Auftrag: [auftraege/AUFTRAG_0.13.1.txt](auftraege/AUFTRAG_0.13.1.txt) (russische Sprachproduktion). Davor: [0.13](auftraege/AUFTRAG_0.13.txt), umgesetzt.
 
 | | |
 | --- | --- |
 | Zweig | `claude/modest-wozniak-1sgyq0` (nur hierhin pushen, kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
-| Stimmen | **keine Freigabe.** Nichts gesendet, kein Schlüssel vorhanden, Stimmenkennungen leer |
-| Private Vorschau | zeigt 0.13.0 |
+| Stimmen | acht ausgewählt, Zugang über Network Secret geprüft, **noch nichts gesendet** |
 
 ## Etappen
 
-- [x] 1 NPC-Gedächtnis und Verdachtssystem
-- [x] 2 Verdeckte Informanten
-- [x] 3 Personenkontrollen und Dialoge
-- [x] 4 Befreiungsmechanik
-- [x] 5 Dynamische Wegversperrungen
-- [x] 6 Wiedererkennung
-- [x] 7 Individuelle Stadtintegration und 15 Überwachungsereignisse
-- [x] 8 Schwarzer Wolga
-- [x] 9 Ton, neue Zeilen, drei Rollen, Mischa, fünf Gegenstände
-- [x] 10 Balancing, Ergebnisakte, Auszeichnungen, Testszenen, Vorschau
+- [x] Casting-Werkzeug, Suche, Messung, Rangliste, acht Stimmen
+- [x] Exporter mit Proxy-Modus, Preisprüfung, fester Grenze, Fortsetzen
+- [x] Einbau: Sprecherpult, mitlaufende Stimme, Untertitel, Mundbewegung, Hörraum
+- [x] Trockenlauf der acht Hörproben: 220 Zeichen, voraussichtlich 220 Credits
+- [ ] **Freigabe 1** von Niklas Boketta für die acht Hörproben
+- [ ] Hörproben erzeugen, `analyse.py --clips`, committen, Vorschau, anhören lassen
+- [ ] **Freigabe 2** für die übrigen 168 Zeilen (4.057 Zeichen)
+- [ ] Vollproduktion, Wortlaut prüfen, `assets:register`, Tests, Vorschau
 
-## Was als Nächstes ansteht
+Die Befehle stehen in [STIMMEN.md](STIMMEN.md). Findet der Dienst eine Stimme nicht: `casting.mjs --proxy --hinzufuegen`, das ist freigegeben, solange nichts gelöscht, ersetzt oder gekauft wird.
 
-1. **Rückmeldung von Niklas Boketta** aus dem Testplan in [SPIELANLEITUNG.md](SPIELANLEITUNG.md): Kommen Kontrollen zu oft? Reicht die Lesezeit? Klingt der Motor echt?
-2. **Stimmen:** Freigabe, Schlüssel und acht ausgewählte Stimmen, siehe [STIMMEN.md](STIMMEN.md).
-3. **Echte Hardware:** Mac, Safari, Controller, Handy, Bildraten.
+## Danach offen
 
-Stellschrauben für 1: `TUNE` in `src/gameplay/bureau.ts` (Abstände, Antwortzeit, Griff), `SHARE` in `cast.ts` (Anteil Informanten), `GAP` in `surveil.ts` (Abstand der Ereignisse), `car` in `state-cities.ts` (Auftritte des Wagens).
+1. Rückmeldung aus dem Testplan in [SPIELANLEITUNG.md](SPIELANLEITUNG.md): Kommen Kontrollen zu oft? Reicht die Lesezeit?
+2. Echte Hardware: Mac, Safari, Controller, Handy, Bildraten.
+3. Durchsagen, Funk und zwei kurze Milizrufe („Стоять!“, „Стой!“) sind weiterhin computererzeugt. Neben echten Stimmen fällt das auf. Neue Zeilen dafür wären ein eigener kleiner Auftrag.
+
+Stellschrauben für 1: `TUNE` in `src/gameplay/bureau.ts`, `SHARE` in `cast.ts`, `GAP` in `surveil.ts`, `car` in `state-cities.ts`.
 
 ## Regeln
 

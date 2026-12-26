@@ -24,6 +24,9 @@ export interface PlayOpt {
   /** Bewegte Quelle: quadratischer Bogen von `at` ueber `via` nach `to` in `dur` Sekunden, mit Dopplereffekt. */
   move?: { via: P2; to: P2; dur: number; ear: P2 };
 }
+/** Verdeckung 0 bis 1: Mauern nehmen erst die Hoehen, dann die Lautstaerke */
+const veil = (m: number): number => 18000 * Math.pow(0.0275, Math.min(1, m)),
+  wall = (m: number): number => 1 - 0.45 * Math.min(1, m);
 interface P2 {
   x: number;
   z: number;
@@ -40,6 +43,7 @@ export class AudioEngine {
   private sprites: AudioBuffer[] = [];
   private index: Record<string, [number, number, number]> = {};
   /** Umgebung und Musik; `hush` senkt beide fuer kurze Stille ab. */ private bed!: GainNode;
+  private duck!: GainNode;
   private room!: ConvolverNode;
   private roomG!: GainNode;
   private meta: { loops: Record<string, { loop: [number, number] }>; voice: Record<string, { text: string; dur: number }> } = {
@@ -97,6 +101,11 @@ export class AudioEngine {
     };
     this.bus = { sfx: mk(), music: mk(), ambient: mk(), voice: mk(), enemy: mk() };
     this.bed = mk();
+    // Wind und Musik treten einen Schritt zurueck, solange jemand spricht
+    this.duck = c.createGain();
+    this.bed.disconnect();
+    this.bed.connect(this.duck);
+    this.duck.connect(this.master);
     for (const b of ['music', 'ambient'] as const) {
       this.bus[b].disconnect();
       this.bus[b].connect(this.bed);
@@ -175,7 +184,7 @@ export class AudioEngine {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
-      void this.pack(5, 'sfx6');
+      void this.pack(5, 'sfx6').then(() => this.prefetch(Object.keys(this.lines).map((l) => 'voice/' + l)));
       if (this.wantExtra) void this.loadExtra();
     } catch (e) {
       console.warn('Audio nicht verfuegbar', e);
@@ -223,11 +232,110 @@ export class AudioEngine {
   hasLine(id: string): boolean {
     return id in this.lines;
   }
+  /** Laenge der Aufnahme; 0, wenn es keine gibt oder gerade kein Ton laeuft */
+  lineDur(id: string): number {
+    return this.ctx?.state === 'running' ? (this.lines[id]?.dur ?? 0) : 0;
+  }
+  private talker: {
+    id: string;
+    src: AudioBufferSourceNode;
+    g: GainNode;
+    p: PannerNode | null;
+    f: BiquadFilterNode | null;
+    a: AnalyserNode;
+    gain: number;
+  } | null = null;
+  private talkN = 0;
+  private wave = new Float32Array(1024);
   /** Gesprochene Zeile am Ort der Person. Liefert false, wenn keine Aufnahme vorliegt. */
   speech(id: string, o: PlayOpt): boolean {
     if (!this.hasLine(id)) return false;
-    void this.clip('voice/' + id, { limit: 1, ...o });
+    this.talkCut();
+    const n = ++this.talkN;
+    void this.file('voice/' + id).then((b) => {
+      const c = this.ctx;
+      // Waehrend des Ladens hat schon jemand anderes angefangen
+      if (!b || !c || c.state !== 'running' || n !== this.talkN) return;
+      const src = c.createBufferSource(),
+        a = c.createAnalyser(),
+        gain = o.gain ?? 1;
+      src.buffer = b;
+      a.fftSize = 1024;
+      src.connect(a);
+      const q = this.out(
+        src,
+        { bus: 'voice', ...o, gain: gain * wall(o.muffle ?? 0), muffle: Math.max(0.001, o.muffle ?? 0) },
+        b.duration,
+        'voice/' + id,
+      );
+      q.f?.frequency.setValueAtTime(veil(o.muffle ?? 0), c.currentTime);
+      const T = (this.talker = { id, src, ...q, a, gain }),
+        end = src.onended;
+      src.onended = (e) => {
+        end?.call(src, e);
+        a.disconnect();
+        if (this.talker === T) this.talker = null;
+        if (this.talkN === n) this.duckTo(1);
+      };
+      src.start();
+      if (o.at) this.duckTo(0.72);
+    });
     return true;
+  }
+  private duckTo(v: number): void {
+    if (this.ctx) this.duck.gain.setTargetAtTime(v, this.ctx.currentTime, v < 1 ? 0.12 : 0.6);
+  }
+  /** Der Sprecher bewegt sich, eine Wand schiebt sich dazwischen: Die Stimme folgt. */
+  talkAt(at: { x: number; y: number; z: number }, muffle: number): void {
+    const T = this.talker,
+      t = this.ctx?.currentTime ?? 0;
+    if (!T?.p?.positionX) return;
+    T.p.positionX.setTargetAtTime(at.x, t, 0.05);
+    T.p.positionY.setTargetAtTime(at.y, t, 0.05);
+    T.p.positionZ.setTargetAtTime(at.z, t, 0.05);
+    T.f?.frequency.setTargetAtTime(veil(muffle), t, 0.12);
+    T.g.gain.setTargetAtTime(T.gain * wall(muffle), t, 0.12);
+  }
+  /** Laufende Zeile in einer Zehntelsekunde ausblenden */
+  talkCut(): void {
+    const T = this.talker;
+    this.talker = null;
+    this.talkN++;
+    this.duckTo(1);
+    if (!T || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    T.g.gain.cancelScheduledValues(t);
+    T.g.gain.setTargetAtTime(0, t, 0.025);
+    T.src.stop(t + 0.12);
+  }
+  /** Augenblickliche Lautstaerke der sprechenden Person, 0 bis 1: treibt die Mundbewegung */
+  talkLevel(): number {
+    const T = this.talker;
+    if (!T) return 0;
+    T.a.getFloatTimeDomainData(this.wave);
+    let s = 0;
+    for (const v of this.wave) s += v * v;
+    return Math.min(1, Math.sqrt(s / this.wave.length) * 6);
+  }
+  /** Zeilen im Hintergrund holen, damit Stimme und Untertitel zusammen beginnen; entpackt wird erst bei Bedarf. */
+  private raw = new Map<string, Promise<ArrayBuffer>>();
+  private async prefetch(ids: string[]): Promise<void> {
+    const L = ids.filter((i) => !this.raw.has(i) && !this.buf.has(i));
+    await Promise.all(
+      [0, 1, 2].map(async () => {
+        for (let i = L.shift(); i; i = L.shift()) {
+          const p = this.get(i);
+          this.raw.set(i, p);
+          await p.catch(() => this.raw.delete(i!));
+        }
+      }),
+    );
+  }
+  private get(id: string): Promise<ArrayBuffer> {
+    return fetch(`${BASE}audio/${id}.mp3`).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    });
   }
   has(id: string): boolean {
     return id in this.index;
@@ -249,14 +357,21 @@ export class AudioEngine {
     p.positionZ.value = a.z;
     return p;
   }
-  private out(src: AudioBufferSourceNode, o: PlayOpt, dur: number, key: string): void {
+  private out(
+    src: AudioBufferSourceNode,
+    o: PlayOpt,
+    dur: number,
+    key: string,
+  ): { g: GainNode; p: PannerNode | null; f: BiquadFilterNode | null } {
     const c = this.ctx!,
       g = c.createGain(),
       nodes: AudioNode[] = [src, g];
     g.gain.value = o.gain ?? 1;
-    let n: AudioNode = src;
+    let n: AudioNode = src,
+      lp: BiquadFilterNode | null = null,
+      pn: PannerNode | null = null;
     if (o.muffle && o.muffle > 0) {
-      const f = c.createBiquadFilter();
+      const f = (lp = c.createBiquadFilter());
       f.type = 'lowpass';
       f.frequency.value = 9000 * Math.pow(0.055, Math.min(1, o.muffle));
       n.connect(f);
@@ -266,14 +381,15 @@ export class AudioEngine {
     n.connect(g);
     let e: AudioNode = g;
     if (o.at) {
-      const p = this.pan(o);
+      const p = (pn = this.pan(o));
       g.connect(p);
       e = p;
       nodes.push(p);
       if (o.move) this.drive(src, p, o, dur);
     }
     e.connect(this.bus[o.bus ?? 'sfx']);
-    const w = (o.echo ?? 1) * this.echo;
+    // Der Hall laeuft ueber den Effektkanal; der Regler fuer Sprache oder Gegner gilt auch fuer ihn
+    const w = (o.echo ?? 1) * this.echo * (o.bus === 'voice' ? this.s.voice : o.bus === 'enemy' ? this.s.enemy : 1);
     if (!o.dry && w > 0.01) {
       const q = c.createGain();
       q.gain.value = w;
@@ -289,6 +405,7 @@ export class AudioEngine {
       this.active--;
       this.voices.set(key, Math.max(0, (this.voices.get(key) ?? 1) - 1));
     };
+    return { g, p: pn, f: lp };
   }
   private drive(src: AudioBufferSourceNode, p: PannerNode, o: PlayOpt, dur: number): void {
     const m = o.move!,
@@ -333,13 +450,9 @@ export class AudioEngine {
   private file(id: string): Promise<AudioBuffer | null> {
     let p = this.buf.get(id);
     if (!p) {
-      p = fetch(`${BASE}audio/${id}.mp3`)
-        .then((r) => {
-          if (!r.ok) throw new Error(String(r.status));
-          return r.arrayBuffer();
-        })
-        .then((b) => this.ctx!.decodeAudioData(b))
-        .catch(() => null);
+      const raw = this.raw.get(id) ?? this.get(id);
+      this.raw.delete(id);
+      p = raw.then((b) => this.ctx!.decodeAudioData(b)).catch(() => null);
       this.buf.set(id, p);
     }
     return p;

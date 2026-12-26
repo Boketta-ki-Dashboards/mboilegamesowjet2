@@ -111,6 +111,8 @@ function shade(c: Character, S: Shared, base: number, eye: number): { value: num
   return u;
 }
 
+/** So weit oeffnet sich der Mund beim lautesten Laut (1 waere ein Schrei) */
+const TALK = 0.36;
 /** Abstand des Gesichts beim Aufprall: fuellt rund vier Fuenftel des Bildes und bleibt vor der nahen Schnittebene. */
 const FACE_DIST = 0.235;
 class GhostView {
@@ -715,6 +717,7 @@ export class HauntView {
     const fd = Math.hypot(s.friend.x - p.x, s.friend.z - p.z);
     if (fd < 80) {
       this.friend.update(dt, t, s.friend, s.state === 'complete' ? this.act : null, s.talk?.who === 'friend');
+      this.friend.c.morph('talk', s.voiced.who === s.friend ? s.voiced.k * TALK : 0);
       this.friend.c.shadows(fd < 13 && this.q.shadow > 512);
     } else this.friend.c.root.visible = false;
     this.blobs.count = n;
@@ -759,6 +762,7 @@ export class HauntView {
         this.pose(q, c, t, Math.min(0.1, q.acc));
         q.acc = 0;
       }
+      q.c.morph('talk', s.voiced.who === c ? s.voiced.k * TALK : 0);
       q.c.shadows(d < 13 && this.q.shadow > 512);
       if (d < 15 && (q.breath -= dt) <= 0) {
         // Wer gerannt ist, atmet sichtbar schneller

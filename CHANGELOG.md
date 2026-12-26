@@ -1,5 +1,28 @@
 # Änderungen
 
+## 0.13.1 – Vorbereitung der russischen Stimmen (26. Dezember 2026)
+
+Grundlage: 0.13.0, Commit `5ffc93f`. Spielregeln, Balance, Städte und Dialoge sind unverändert.
+
+### Neu
+
+- **Besetzung:** Acht verschiedene russische Muttersprachler für acht Rollen, ohne Aufpreis, siehe [docs/VOICE_CASTING.md](docs/VOICE_CASTING.md). Gelesen und gemessen, nicht angehört.
+- **Casting-Werkzeug:** durchsucht eigene Bibliothek und Voice Library, misst Hörbeispiele, erstellt Ranglisten.
+- **Exporter:** Proxy-Modus für Network Secrets, Preis- und Stimmenprüfung vor jedem Versand, feste Grenze von 250 Zeichen für die Hörproben, Fortsetzen ohne doppelte Kosten, Prüfung des Wortlauts nach der Aufnahme.
+- **Sprecherpult:** Es spricht immer nur einer. Warnungen gehen vor.
+- **Mundbewegung** bei allen Figuren, die sprechen.
+- **Hörraum:** Reiter „Hörproben“ sowie die bisher fehlenden Reiter für Mann im Mantel, zweiten Passanten und Passantin.
+
+### Geändert
+
+- Stimmen laufen mit dem Sprecher mit; Mauern und Schrank dämpfen auch mitten im Satz.
+- Untertitel beginnen mit der Stimme und richten sich nach ihrer Länge.
+
+### Behoben
+
+- Der Hall einer Stimme ignorierte den Regler für Sprache.
+- Der Exporter schickte `language_code` mit, das `eleven_multilingual_v2` laut Anbieter nicht unterstützt.
+
 ## 0.13.0 – Die Augen des Staates (26. Dezember 2026)
 
 Grundlage: 0.12.0, Commit `0a1fb9b`. Alle Einzelheiten: [docs/UEBERWACHUNG.md](docs/UEBERWACHUNG.md).

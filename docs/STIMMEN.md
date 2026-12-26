@@ -4,14 +4,15 @@
 
 **Im Spiel ist noch keine neue Stimme zu hören.** Alle 176 Zeilen aus `src/story/lines.json` sind geschrieben, eingebaut und als Untertitel mit Sprecher und Richtung zu lesen. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
 
-| | Zeilen |
+| | |
 | --- | --- |
-| geschrieben und im Spiel | 176 (4.277 Zeichen), davon 98 neu in 0.13 |
-| exportiert | 0 |
-| im Spiel zu hören | 0 |
+| geschrieben und im Spiel | 176 Zeilen, 4.277 Zeichen |
+| Stimmen ausgewählt | 8 von 8, siehe [VOICE_CASTING.md](VOICE_CASTING.md) (gemessen, nicht angehört) |
+| Zugang zum Sprachdienst | vorhanden, als Network Secret der Cloud-Umgebung; Lesen geprüft |
+| Aufnahmen erzeugt | 0, wartet auf Freigabe der acht Hörproben (220 Zeichen) |
 | von einem Menschen angehört | 0 |
 
-Im Hauptmenü zeigt der **Hörraum** jede Zeile mit Figur, Regieanweisung und Stand. Sobald eine Aufnahme da ist, lässt sie sich dort abspielen.
+Der **Hörraum** (Kapitel auswählen, ganz unten) zeigt zuerst die acht Hörproben, danach jede Zeile nach Rolle. Sobald eine Aufnahme da ist, lässt sie sich dort trocken oder wie im Spiel abspielen.
 
 Schon länger vorhanden und computererzeugt: Durchsagen aus dem Lautsprecher, Funk der Miliz, Flüstern des Geistes.
 
@@ -21,45 +22,86 @@ Nur Funk und Lautsprecher klingen blechern. Mauern und der Schrank dämpfen Stim
 
 Der Export läuft einmal in einer geschützten Umgebung. Das fertige Spiel fragt nie einen Sprachdienst an. **Jeder Versand braucht vorher eine ausdrückliche Freigabe.**
 
-1. Trockenlauf. Er sendet nichts und nennt Zeilen, Zeichen und fehlende Stimmen:
+### Zugang
+
+Genau einer von zwei Wegen:
+
+- **Proxy-Modus** (`--proxy`), für die Claude-Code-Cloud. Der Schlüssel liegt als Network Secret für `api.elevenlabs.io` außerhalb der Arbeitsumgebung; deren Proxy setzt ihn ein. Das Programm kennt ihn nicht.
+- **Schlüssel-Modus** mit `ELEVENLABS_API_KEY` als geschütztem Secret, für GitHub.
+
+Niemals in den Chat, ins Repository oder mit dem Vorsatz `VITE_`.
+
+### Ablauf
+
+1. Trockenlauf der acht Hörproben mit kostenloser Prüfung von Modell, Stimmen und Preis:
 
    ```bash
-   node tools/voice/export.mjs
+   node tools/voice/export.mjs --proben --proxy --pruefen
    ```
 
-   Stand heute: 176 neue Zeilen, 4.277 Zeichen.
-
-2. Stimmen auswählen, die Russisch natürlich sprechen, und ihre Kennungen in `tools/voice/voices.json` eintragen. Das sind keine Geheimnisse. Keine Stimme darf eine wirkliche Person nachahmen.
-3. `ELEVENLABS_API_KEY` als geschütztes Secret hinterlegen. Niemals in den Chat, ins Repository oder mit dem Vorsatz `VITE_`.
-4. **Hörprobe:** genau fünf Zeilen, 146 Zeichen, höchstens 200:
+2. Nach der ersten Freigabe die Hörproben erzeugen. Die Grenze von 250 Zeichen ist fest eingebaut:
 
    ```bash
-   node tools/voice/export.mjs --sample --send --max-chars 200
+   node tools/voice/export.mjs --proben --proxy --send --max-chars 250
    ```
 
-5. Gefällt die Probe, den Rest nach einer zweiten Freigabe erzeugen:
+3. Nach der zweiten Freigabe alles Übrige (4.057 Zeichen):
 
    ```bash
-   node tools/voice/export.mjs --send --max-chars 4400
+   node tools/voice/export.mjs --alle --proxy --send --max-chars 4100
    ```
 
-6. Danach registrieren und bauen:
+4. Wortlaut prüfen, registrieren und bauen:
+
+   ```bash
+   python3 tools/voice/analyse.py --clips
+   ```
 
    ```bash
    npm run assets:register
    ```
 
-Ohne `--send`, ohne Obergrenze, ohne Schlüssel oder ohne Stimmenkennung bricht das Programm ab. Es erzeugt nur Zeilen neu, deren Text, Stimme, Modell oder Einstellung sich geändert hat. `--only BEG_01,BEG_02` beschränkt auf einzelne Zeilen, `--regie` zeigt die Regieanweisungen aus `tools/voice/regie.json`.
+### Was einen Versand verhindert
+
+- keine Auswahl (`--proben`, `--only`, `--alle`), keine Obergrenze oder mehr Zeichen als erlaubt
+- kein Zugang oder zwei zugleich
+- eine Stimme fehlt, ist nicht für Russisch verifiziert oder kostet einen Aufpreis
+- das Modell gibt es nicht mehr, oder es rechnet nicht mit Faktor 1
+- `ffmpeg` fehlt, die Aufnahme ließe sich also nicht verarbeiten
+
+### Nichts doppelt bezahlen
+
+Jede Aufnahme liegt sofort roh in `.voice-cache/roh` und wird danach einzeln eingetragen. Nach einer Unterbrechung setzt derselbe Aufruf fort. Neu erzeugt wird nur, was sich in Text, Stimme, Modell oder Sprechweise geändert hat. Der Ordner `.voice-cache` gehört nicht zum Repository: **Fertige Aufnahmen deshalb sofort committen**, sonst sind sie mit der Cloud-Umgebung weg.
 
 ### Über GitHub
 
 `.github/workflows/voice.yml` macht dasselbe auf GitHub, nur von Hand und voreingestellt als Trockenlauf. Der Schlüssel gehört dann in die geschützte Umgebung `stimmen` (Settings → Environments). GitHub zeigt den Startknopf erst, wenn die Datei auch auf `main` liegt.
 
-**Noch nicht geprüft:** der echte Versand. Dafür fehlen Schlüssel, Freigabe und ausgewählte Stimmen. Geprüft sind Trockenlauf, Abbruchregeln und das Verhalten des Spiels bei fehlender oder defekter Datei.
+### Noch nicht geprüft
+
+- **Der echte Versand.** Ablauf, Abbruch und Fortsetzung sind gegen einen nachgebauten Dienst getestet (`tests/unit/voice.test.ts`).
+- **Guthaben und Tarif.** Dem Schlüssel fehlt das Recht `user_read`; das Programm kann den Kontostand nicht sehen. Reicht er nicht, bricht der Dienst ab, Fertiges bleibt.
+- **Ob der Schlüssel Text to Speech darf.** Das zeigt sich erst beim ersten Versand.
+
+## Im Spiel
+
+| Verhalten | Wo |
+| --- | --- |
+| Stimme kommt vom Sprecher und läuft mit ihm mit | `src/audio/director.ts`, `heard` und `voices` |
+| Rufe trägt es weit, Geflüstertes nur nah | `src/story/tone.ts` |
+| Mauern, andere Stockwerke und der Schrank dämpfen, auch während des Satzes | `src/audio/audio.ts`, `talkAt` |
+| Treppenhaus hallt kurz, Straße offen; der Hall folgt dem Regler für Sprache | `src/audio/audio.ts`, `out` |
+| Nie zwei Sätze zugleich; Gefahr vor Warnung und Frage vor allem anderen; höchstens 1,5 s Warten | `src/audio/desk.ts` |
+| Untertitel beginnt mit der Stimme und bleibt bis kurz nach dem letzten Wort | `src/app.ts`, `src/ui/hud.ts` |
+| Wind und Musik treten leicht zurück | `src/audio/audio.ts`, `duckTo` |
+| Mund bewegt sich mit der Lautstärke | Form `talk` in den Figuren, `tools/asset-pipeline/18_talk_morph.mjs` |
+| Eigene Regler für „Stimmen“ und „Miliz und Geist“ | Einstellungen, Ton |
+
+Fehlt eine Aufnahme, erscheint der Untertitel sofort wie bisher, und der Mund bleibt zu.
 
 ## Sprecherrollen seit 0.13
 
-Acht Rollen brauchen eine Stimme. Neu sind:
+Seit 0.13 neu:
 
 | Kennung | Rolle | Klang |
 | --- | --- | --- |
