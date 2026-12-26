@@ -1,0 +1,90 @@
+/** Szenen zu 0.13 fuer tools/evidence-100.mjs: Ermittler, Kontrolle, Griff, Sperre. Helfer wie in scenes-100.mjs. */
+const kit = `const U = s.bureau, up = (n = 1, f = null) => { for (let i = 0; i < n; i++) { if (f) f(i); s.tick(1 / 60, Object.assign({ mx: 0, mz: 0, lookX: 0, lookY: 0, sprint: false, crouch: false, interact: false, light: false, stun: false }, window.__in ?? {})); window.__in = null; v.update(1 / 60, s, { map: false, intro: 0, paused: false }); } }, hud = () => { v.render(); A.hud.update(0.02, v.cam, 'kb'); }, quiet = () => { s.enemy.setStage = () => undefined; s.enemy.state = 'DORMANT'; s.enemy.grace = 1e6; s.civ.list = []; }, man = (d, st = 'stand', side = 0) => { const a = U.recruit({ x: P.x - Math.sin(P.yaw) * d + Math.cos(P.yaw) * side, y: P.y, z: P.z - Math.cos(P.yaw) * d - Math.sin(P.yaw) * side }, st, null); a.c.yaw = Math.atan2(P.x - a.c.x, P.z - a.c.z); return a; };`;
+export const SCENES = {
+  'kgb-k1-drei': {
+    level: 4,
+    fresh: true,
+    run: `${kit} quiet(); put(-6, 46, 0.2); for (const [i, x] of [-1.3, 0, 1.3].entries()) { const a = man(3.3, 'stand', x); a.p.id = [100, 104, 108][i]; a.p.prop = i === 1 ? 'none' : 'case'; } s.light.on = true; P.pitch = -0.12; up(40); hud(); return s.civ.list.map((c) => [c.x, c.z, c.kind]);`,
+  },
+  'kgb-k2-gesicht': {
+    level: 4,
+    fresh: true,
+    run: `${kit} quiet(); put(-6, 46, 0.2); const a = man(1.15); s.light.on = true; up(30); hud();`,
+  },
+  'kgb-k3-frage': {
+    level: 4,
+    fresh: true,
+    run: `${kit} quiet(); put(-6, 46, 0.2); U.susp.set(45); const a = man(1.7, 'approach'); a.called = true; for (let i = 0; i < 200 && !s.talk; i++) up(1); up(20); hud(); return [s.talk?.line, U.control?.n];`,
+  },
+  'kgb-k4-griff': {
+    level: 4,
+    fresh: true,
+    run: `${kit} quiet(); put(-6, 46, 0.2); const a = man(1.2); U.seize(a); up(34, (i) => { if (i % 9 === 3) window.__in = { mash: true }; }); hud(); return [U.grab?.hits, a.st];`,
+  },
+  'kgb-k5-ruck': { folk: true, level: 4, run: `${kit} window.__in = { mash: true }; up(3); hud(); return [U.grab?.hits];` },
+  'kgb-k6-sturz': {
+    folk: true,
+    level: 4,
+    run: `${kit} for (let i = 0; i < 60 && U.grab; i++) { window.__in = { mash: i % 5 === 0 }; up(1); } up(20); hud(); return [U.agents[0]?.st, U.agents[0]?.c.actT];`,
+  },
+  'kgb-k7-liegt': { folk: true, level: 4, run: `${kit} up(100); P.pitch = -0.5; up(2); hud(); return [U.agents[0]?.st];` },
+  'kgb-k8-steht-auf': {
+    folk: true,
+    level: 4,
+    run: `${kit} up(165); P.pitch = -0.3; up(2); hud(); return [U.agents[0]?.st, U.agents[0]?.c.actT];`,
+  },
+  'kgb-k9-ruft': {
+    level: 4,
+    fresh: true,
+    run: `${kit} quiet(); put(-6, 46, 0.2); const a = man(6); a.p.knows = true; up(60); hud(); return [a.c.act];`,
+  },
+  'kgb-w1-sperre': {
+    level: 1,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; const w = U.passages.find((q) => q.z > 40 || q.x < -20) ?? U.passages[0], m1 = s.civ.list.find((k) => k.persona); put(w.x + w.nx * 3, w.z + w.nz * 3, Math.atan2(w.nx, w.nz)); m1.x = w.x + w.nx; m1.z = w.z + w.nz; m1.y = w.y; U.blockWay(m1, w); up(80); look(m1.x, m1.y + 1.3, m1.z); up(4); hud(); return [m1.act, s.focus?.key, U.passages.length];`,
+  },
+  'kgb-w2-schieben': {
+    folk: true,
+    level: 1,
+    run: `${kit} const m1 = U.jobs.find((j) => j.k === 'block')?.c; if (m1) { put(m1.x + (P.x - m1.x) * 0.38, m1.z + (P.z - m1.z) * 0.38); look(m1.x, m1.y + 1.4, m1.z); } window.__in = { mash: true }; up(22); hud(); return [!!U.shove, m1?.act];`,
+  },
+  'kgb-w3-zeitung': {
+    level: 4,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; const m1 = s.civ.list.find((k) => k.persona && k.kind === 'man') ?? s.civ.list[0]; put(-6, 46, 0.2); Object.assign(m1, { x: P.x - Math.sin(P.yaw) * 2.4, z: P.z - Math.cos(P.yaw) * 2.4, y: P.y, pose: 'read', t: 99, act: 'none', path: [], i: 0, speed: 0, yaw: P.yaw + Math.PI + Math.PI, role: 'resident' }); m1.yaw = Math.atan2(P.x - m1.x, P.z - m1.z); s.light.on = true; up(50); hud(); return [m1.kind, m1.pose, m1.persona?.duty];`,
+  },
+  'car-1-steht': {
+    level: 1,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; put(12, 1, 0); for (let i = 0; i < 40 && !s.surveil.bring('wait'); i++) put(12 + i, 0.5, i); const Q = s.surveil.car; for (let i = 0; i < 1600 && Q.state !== 'stand'; i++) up(1); const q = Q.pose(); put(q.x + Math.cos(q.h) * 4.2 + Math.sin(q.h) * 2.6, q.z - Math.sin(q.h) * 4.2 + Math.cos(q.h) * 2.6); look(q.x, P.y + 0.7, q.z); s.light.on = false; up(40); look(q.x, P.y + 0.7, q.z); up(1); hud(); return [Q.state, q.x, q.z];`,
+  },
+  'car-2-seite': {
+    level: 1,
+    folk: true,
+    run: `${kit} const q = s.surveil.car.pose(); put(q.x + Math.sin(q.h) * 4.4 - Math.cos(q.h) * 0.4, q.z + Math.cos(q.h) * 4.4 + Math.sin(q.h) * 0.4); look(q.x, P.y + 0.75, q.z); s.light.on = true; up(6); look(q.x, P.y + 0.75, q.z); up(1); hud(); return [s.surveil.car.state];`,
+  },
+  'car-3-heck': {
+    level: 1,
+    folk: true,
+    run: `${kit} const q = s.surveil.car.pose(); put(q.x - Math.cos(q.h) * 5 + Math.sin(q.h) * 1.6, q.z + Math.sin(q.h) * 5 + Math.cos(q.h) * 1.6); look(q.x, P.y + 0.7, q.z); s.light.on = false; up(20); look(q.x, P.y + 0.7, q.z); up(1); hud(); return [s.surveil.car.state];`,
+  },
+  'car-4-steigt-aus': {
+    level: 10,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; const Q = s.surveil.car; put(20, 0, 0); for (let i = 0; i < 60 && !s.surveil.bring('drop'); i++) put(-60 + i * 2, -2, i); for (let i = 0; i < 1800 && !U.agents.some((a) => a.st === 'emerge'); i++) { if (i % 30 === 0) s.time -= 0; up(1); } const q = Q.pose(); put(q.x + Math.sin(q.h) * 5.2 + Math.cos(q.h) * 2.4, q.z + Math.cos(q.h) * 5.2 - Math.sin(q.h) * 2.4); look(q.x, P.y + 0.9, q.z); s.light.on = true; up(26); look(q.x, P.y + 0.9, q.z); up(1); hud(); return [Q.state, Q.door, U.agents.map((a) => a.st)];`,
+  },
+  'papier-1': {
+    level: 1,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; const q = s.surveil.finds[0]; put(q.x - Math.sin(q.yaw) * 1.1, q.z - Math.cos(q.yaw) * 1.1, 0, 0, q.y + 0.4); look(q.x, q.y + 0.1, q.z); s.light.on = true; up(8); look(q.x, q.y + 0.1, q.z); up(1); hud(); return [q.id, s.focus?.key, s.surveil.finds.map((f) => [f.id, f.zone])];`,
+  },
+  'papier-2-zeitung': {
+    level: 1,
+    run: `${kit} U.papers = ['news']; const q = s.surveil.seats[0]; put(q.x, q.z, 0.4); up(5); const k = s.focus?.key; U.reading = 20; up(60); hud(); return [k];`,
+  },
+  gardine: {
+    level: 4,
+    fresh: true,
+    run: `${kit} s.enemy.grace = 1e6; const W = b.windows; let w = null; for (const [i, q] of W.entries()) { if (!s.windowOn(i) || q.y > 7) continue; const x = q.x + q.nx * 7, z = q.z + q.nz * 7; if (Math.abs(b.baseH(x, z)) > 1 || !c.clear(x, z, 0.4, b.baseH(x, z), 1.7).ok || !c.los(x, 1.6, z, q.x + q.nx * 0.2, q.y, q.z + q.nz * 0.2)) continue; w = q; put(x, z); break; } look(w.x, w.y, w.z); s.surveil.arm(); up(70); hud(); return [[...s.surveil.curtains], s.surveil.done.size];`,
+  },
+};

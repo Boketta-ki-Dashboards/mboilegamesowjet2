@@ -37,7 +37,9 @@ export type CivAct =
   | 'cry'
   | 'radio'
   | 'nod'
-  | 'id';
+  | 'id'
+  | 'emerge'
+  | 'chatter';
 export interface Civilian {
   id: number;
   kind: CivKind;

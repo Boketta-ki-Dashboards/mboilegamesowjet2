@@ -1,5 +1,6 @@
 import type { Duty } from './cast';
 import type { Level } from './suspicion';
+import type { WatchId } from './surveil';
 
 /**
  * Wie der Staat in jeder Stadt arbeitet. Hier stehen nur Orte und Eigenheiten; das Verhalten selbst ist ueberall dasselbe
@@ -30,6 +31,9 @@ export interface StateProfile {
   /** Zwei Ermittler arbeiten zusammen */ team?: true;
   /** Verdeckte Mitarbeiter fragen als Haendler oder Personal */ guise?: 'trader' | 'staff';
   /** Mittlere Zahl der Auftritte des schwarzen Wagens je Nacht */ car: number;
+  /** Strassen (Reihenfolge im Bauplan), auf denen Bahn oder Bus verkehren */ noCar?: number[];
+  /** Ereignisse, die zu dieser Stadt gehoeren (surveil.ts) */ likes?: WatchId[];
+  /** Feste Plaetze verdeckter Mitarbeiter unter den Bewohnern: x, z, Blickrichtung */ plants?: [number, number, number][];
 }
 const PROFILE: Record<number, StateProfile> = {
   // Beobachter an beleuchteten Fenstern, Informanten lesen die Fussspuren
@@ -43,6 +47,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 46, z: -46, yaw: -0.6, min: 3 },
       { x: -24, z: 2, yaw: 1.6, min: 4 },
     ],
+    likes: ['watcher', 'curtain'],
     car: 1.6,
   },
   // Werkstore: Wer hinein will, wird nach der Schicht gefragt
@@ -54,6 +59,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 47, z: -14, yaw: 0, min: 2, check: 6 },
       { x: 60, z: -58, yaw: 0.4, min: 3, check: 6 },
     ],
+    likes: ['check'],
     car: 1,
   },
   // Hafen: Fahrkarte und Reiseziel
@@ -65,6 +71,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: -44, z: -44, yaw: 0.2, min: 2, check: 6 },
       { x: 66, z: 8, yaw: -1.2, min: 3 },
     ],
+    likes: ['carWait', 'check'],
     car: 1.2,
   },
   // Zivilbeamte an Bruecken, Kanaelen und Hoefen
@@ -74,8 +81,9 @@ const PROFILE: Record<number, StateProfile> = {
       { x: -36, z: 4, yaw: 0, min: 1, check: 5 },
       { x: 38, z: -31, yaw: 3.1, min: 2, check: 5 },
       { x: 2, z: 4, yaw: 0.2, min: 3 },
-      { x: -14, z: 36, yaw: 0, min: 3 },
+      { x: -9, z: 36, yaw: 0, min: 3 },
     ],
+    likes: ['cross', 'crack', 'lamp'],
     car: 1.4,
   },
   // Denkmaeler und Plaetze unter Beobachtung
@@ -91,6 +99,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 26, z: -31, yaw: 0, min: 2 },
       { x: 12, y: 3.6, z: -60, yaw: 0, min: 3, far: 34 },
     ],
+    likes: ['lamp', 'reader'],
     car: 1.6,
   },
   // Werksausweise, Haltestelle der Strassenbahn
@@ -101,6 +110,12 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 57, z: 31, yaw: -1.2, min: 1, check: 6, strict: true },
       { x: 62, z: -22, yaw: -1.5, min: 2, check: 6 },
       { x: -8, z: -8, yaw: 0.8, min: 3 },
+    ],
+    likes: ['reader', 'booth'],
+    noCar: [0],
+    plants: [
+      [61.4, -20, -1.5],
+      [40, 34, 0.6],
     ],
     car: 1.2,
   },
@@ -113,6 +128,8 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 52, z: 36, yaw: -2.4, min: 3, check: 5 },
       { x: -22, z: 16, yaw: 1.5, min: 3 },
     ],
+    likes: ['badge', 'again'],
+    noCar: [0],
     car: 1.8,
   },
   // Selten, dafuer lang und unangenehm
@@ -120,6 +137,7 @@ const PROFILE: Record<number, StateProfile> = {
     dense: 0.1,
     long: true,
     posts: [{ x: 41, z: -36, yaw: 0.3, min: 2, check: 7 }],
+    likes: ['lamp', 'carShadow'],
     car: 0.8,
   },
   // Beobachter auf den Treppenabsaetzen, Kontrolle am Hafen
@@ -130,6 +148,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: -20, y: 5, z: 14, yaw: 0, min: 2, far: 36 },
       { x: -38, z: 58, yaw: 1.5, min: 1, check: 6, strict: true },
     ],
+    likes: ['watcher', 'radio'],
     car: 0.8,
   },
   // Hoechste Dichte: mehrere Ermittler, Dienstwagen, abgestimmte Kontrollen
@@ -144,6 +163,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 55, z: -34, yaw: 0.4, min: 2, check: 5.5 },
       { x: -44, z: -18, yaw: 0.8, min: 2, check: 5.5 },
     ],
+    likes: ['carWait', 'carShadow', 'check'],
     car: 2.6,
   },
   // Zivile Mitarbeiter im Sanatorium
@@ -155,6 +175,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 30, z: -2, yaw: 0.3, min: 2, check: 5 },
       { x: 12, z: 25, yaw: 3.1, min: 3 },
     ],
+    likes: ['crack', 'ring', 'reader'],
     car: 1,
   },
   // Beobachtung von oben, Kontrollen an den Stationen
@@ -165,6 +186,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 6, y: 10.5, z: -23, yaw: 0, min: 2, far: 36 },
       { x: 20, y: 5, z: 6, yaw: 0, min: 2, far: 32 },
     ],
+    likes: ['watcher', 'radio'],
     car: 1,
   },
   // Dokumentenkontrolle am Bahnhof
@@ -175,6 +197,7 @@ const PROFILE: Record<number, StateProfile> = {
       { x: 12, z: -11.6, yaw: -1.5, min: 2, check: 5 },
       { x: -20, z: 32, yaw: 0.6, min: 3 },
     ],
+    likes: ['check', 'reader'],
     car: 1,
   },
   // Ermittler und beide Milizbeamte tauschen Sichtungen aus
@@ -186,17 +209,26 @@ const PROFILE: Record<number, StateProfile> = {
       { x: -14, z: -40, yaw: 1.5, min: 2, check: 5.5 },
       { x: 4, z: 34, yaw: -1.2, min: 3 },
     ],
+    likes: ['radio', 'hush'],
     car: 0.8,
   },
   // Vermeintliche Haendler fragen auf dem Markt
   15: {
     dense: 0.8,
     guise: 'trader',
+    // Zwischen den Marktstaenden
+    narrow: [
+      [0, 14, 0, 1],
+      [-14, 20, 1, 0],
+      [16, 8, 1, 0],
+      [29, 10, 0, 1],
+    ],
     posts: [
       { x: 0, z: 20, yaw: 0, min: 1, duty: 'covert' },
       { x: 30, z: 2, yaw: 1.5, min: 2, check: 5.5 },
       { x: -20, z: 30, yaw: 1.4, min: 3 },
     ],
+    likes: ['hush', 'badge'],
     car: 0.8,
   },
 };

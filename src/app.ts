@@ -714,6 +714,15 @@ export class App {
     b.on('gameover', () => this.gameOver());
     b.on('complete', () => this.complete());
     b.on('stun', () => this.input.rumble(0.6, 160));
+    b.on('state', (e) => {
+      if (e.k === 'grab') this.input.rumble(0.9, 260);
+      else if (e.k === 'tug') this.input.rumble(0.45, 60);
+      else if (e.k === 'free') this.input.rumble(0.8, 200);
+      else if (e.k === 'shove') this.input.rumble(0.5, 140);
+      if (e.k === 'alibi') H.sound('hint.alibi');
+      else if (e.k === 'paper') H.sound('hint.paper.' + e.id);
+      else if (e.k === 'found') H.sound('hint.found.' + e.id);
+    });
     b.on('enemy', (e) => {
       if (e.e === 'chase') {
         this.input.rumble(0.5, 220);

@@ -1232,6 +1232,98 @@ input[type='range'].f::-moz-range-thumb {
   background: var(--red2);
   border-color: var(--red);
 }
+/* Vier Antworten: zwei Spalten, jede mit Platz fuer zwei Zeilen */
+.talk.four .opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 24rem));
+  gap: 0.5rem 0.8rem;
+}
+.talk.four button {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 1.08rem;
+}
+.talk.four button.go {
+  color: #b7ae95;
+  border-color: rgba(201, 185, 138, 0.28);
+}
+.talk.four button.paper {
+  border-style: double;
+  border-width: 4px;
+}
+/* Griff: Vordruck einer Festnahme, dessen Kaestchen der Spieler durchkreuzt */
+.grip {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 28vh;
+  width: min(33rem, 86vw);
+  text-shadow: none;
+  transform: translateX(-50%) rotate(-0.8deg);
+  padding: 0.7rem 1rem 0.9rem;
+  color: #1c1a15;
+  background: #d3c9a8;
+  border: 1px solid #6d6448;
+  outline: 1px solid rgba(28, 26, 21, 0.55);
+  outline-offset: -6px;
+  box-shadow: 0 0.6rem 2.4rem rgba(0, 0, 0, 0.7);
+  text-align: center;
+}
+.grip.on {
+  display: block;
+}
+.grip.hit {
+  transform: translateX(-50%) translate(3px, -2px) rotate(0.5deg);
+}
+.grip header {
+  display: flex;
+  justify-content: space-between;
+  font: 400 0.86rem var(--m);
+  border-bottom: 1px solid rgba(28, 26, 21, 0.5);
+  padding-bottom: 0.25rem;
+}
+.grip b {
+  display: block;
+  margin: 0.55rem 0 0.5rem;
+  font: 600 1.42rem/1.1 var(--f);
+  letter-spacing: 0.02em;
+}
+.grip .boxes {
+  display: flex;
+  gap: 0.3rem;
+  justify-content: center;
+}
+.grip .boxes i {
+  flex: 0 1 2.4rem;
+  height: 2rem;
+  border: 2px solid #1c1a15;
+  position: relative;
+}
+.grip .boxes i.on::before,
+.grip .boxes i.on::after {
+  content: '';
+  position: absolute;
+  left: -8%;
+  top: 44%;
+  width: 116%;
+  height: 4px;
+  background: var(--red);
+  transform: rotate(38deg);
+}
+.grip .boxes i.on::after {
+  transform: rotate(-41deg);
+}
+.grip .bar {
+  position: static;
+  height: 5px;
+  margin-top: 0.6rem;
+  background: rgba(28, 26, 21, 0.2);
+}
+.grip .bar i {
+  display: block;
+  height: 100%;
+  background: #1c1a15;
+}
 .talk small {
   display: block;
   font: 400 0.86rem var(--s);
@@ -1616,6 +1708,21 @@ input[type='range'].f::-moz-range-thumb {
   display: grid;
   place-items: center;
   text-align: center;
+}
+.hud .tb.push {
+  display: none;
+}
+.hud .tb.push.on {
+  display: grid;
+}
+/* Festgehalten: gross und dort, wo der Daumen ohnehin liegt */
+.hud .tb.push.big {
+  width: 30vmin;
+  height: 30vmin;
+  right: 4vw !important;
+  bottom: 7vh !important;
+  font-size: 5vmin;
+  z-index: 3;
 }
 .tb:active,
 .tb.on {

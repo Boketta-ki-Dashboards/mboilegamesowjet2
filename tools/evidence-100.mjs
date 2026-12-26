@@ -7,8 +7,9 @@ import sharp from 'sharp';
 import { SCENES as S100, stage } from './scenes-100.mjs';
 import { SCENES as S011 } from './scenes-011.mjs';
 import { SCENES as S012 } from './scenes-012.mjs';
+import { SCENES as S013 } from './scenes-013.mjs';
 import { SCENES as SDAY } from './scenes-daily.mjs';
-const SCENES = { ...S100, ...S011, ...S012, ...SDAY };
+const SCENES = { ...S100, ...S011, ...S012, ...S013, ...SDAY };
 const [out = 'docs/evidence', prefix = 'v100-', ...only] = process.argv.slice(2),
   URL_ = process.env.GAME_URL ?? 'http://localhost:4173/';
 const [width, height] = (process.env.SIZE ?? '1280x800').split('x').map(Number);

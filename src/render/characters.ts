@@ -10,7 +10,7 @@ import type { Charm } from '../gameplay/charm';
 import type { CaptureVariant } from '../gameplay/session';
 import { angDiff, damp, smooth } from '../engine/math';
 
-export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha';
+export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha' | 'agent';
 /** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
 const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
 /** Wattejacken der Arbeiter: Blaugrau, Schiefer, Rostbraun. Kein Oliv, sonst haelt man sie aus der Naehe fuer Miliz. */
@@ -67,6 +67,7 @@ export class Character {
     if (name === 'miner_npc') mats.skin.color.setRGB(0.5, 0.48, 0.46);
     else if (name === 'man' || name === 'woman' || name === 'worker') mats.skin.color.setRGB(0.78, 0.76, 0.75);
     if (name === 'misha') mats.cloth.color.setScalar(3);
+    if (name === 'agent') mats.skin.color.setRGB(0.74, 0.71, 0.69);
     c.mats = mats;
     for (const m of Object.values(mats)) {
       // Schnee liegt auf Schultern und Muetze, nicht auf Handschuhen, Haut und Stiefeln
@@ -112,6 +113,15 @@ export class Character {
       const i = m.morphTargetDictionary?.[n];
       if (i !== undefined) m.morphTargetInfluences![i] = v;
     }
+  }
+  /** Unbewegliches Teil aus dem Modell an einen Knochen haengen (Aktentasche an die Hand). */
+  hang(node: string, bone: string): THREE.Object3D | null {
+    const o = this.root.getObjectByName(node),
+      b = this.rig.bone(bone);
+    if (!o || !b) return null;
+    o.removeFromParent();
+    this.root.add(o);
+    return o;
   }
   showHead(v: boolean): void {
     this.head.forEach((h) => (h.visible = v));

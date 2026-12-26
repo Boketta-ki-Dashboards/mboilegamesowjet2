@@ -12,6 +12,7 @@ const PAD: Partial<Record<Action, number[]>> = {
   crouch: [1],
   stun: [7],
   spare: [13],
+  shove: [4],
 };
 export function deadzone(x: number, y: number, dz: number): [number, number] {
   const l = Math.hypot(x, y);
@@ -19,6 +20,8 @@ export function deadzone(x: number, y: number, dz: number): [number, number] {
   const k = Math.min(1, (l - dz) / (1 - dz)) / l;
   return [x * k, y * k];
 }
+/** Vier Antworten auf dem Steuerkreuz: links, oben, rechts, unten */
+const PAD_CHOICE = [14, 12, 15, 13];
 /** Aktionen statt Tasten: Tastatur, Maus, Gamepad und Touch muenden in dieselbe InputFrame-Struktur. */
 export class Input {
   device: Device = 'kb';
@@ -42,13 +45,15 @@ export class Input {
   private navT = 0;
   private navDir = '';
   private el: HTMLElement;
-  /** Laeuft gerade eine Ansprache? Dann gelten 1 und 2 bzw. das Steuerkreuz als Antworten. */ talking = false;
-  private ans: 0 | 1 | 2 = 0;
+  /** Laeuft gerade eine Ansprache? Dann gelten die Zahlentasten bzw. das Steuerkreuz als Antworten. */ talking = false;
+  /** Zahl der offenen Antworten: zwei liegen links und rechts, vier auf allen Richtungen des Steuerkreuzes */ choices = 2;
+  /** Festgehalten: Die Bestaetigungstaste des Controllers zaehlt dann ebenfalls */ gripped = false;
+  private ans: 0 | 1 | 2 | 3 | 4 = 0;
   /** Antwort ueber die Schaltflaechen (Touch oder freier Mauszeiger). */
-  answer(i: 1 | 2): void {
+  answer(i: 1 | 2 | 3 | 4): void {
     this.ans = i;
   }
-  readonly touch = { mx: 0, mz: 0, sprint: false, crouch: false, use: false };
+  readonly touch = { mx: 0, mz: 0, sprint: false, crouch: false, use: false, shove: false };
   private off: (() => void)[] = [];
   constructor(
     el: HTMLElement,
@@ -159,8 +164,9 @@ export class Input {
   }
   private press(code: string): void {
     if (!this.talking && /^(Digit|Numpad)[12]$/.test(code)) this.onPick(code.endsWith('1') ? 0 : 1);
-    if (this.talking && /^(Digit|Numpad)[12]$/.test(code)) {
-      this.ans = code.endsWith('1') ? 1 : 2;
+    if (this.talking && /^(Digit|Numpad)[1-4]$/.test(code)) {
+      const k = Number(code.slice(-1));
+      if (k <= this.choices) this.ans = k as 1 | 2 | 3 | 4;
       return;
     }
     for (const a of Object.keys(this.s.keys) as Action[]) if (this.s.keys[a] === code) this.fire(a);
@@ -213,7 +219,7 @@ export class Input {
     this.ans = 0;
     this.lx = this.ly = 0;
     this.touch.mx = this.touch.mz = 0;
-    this.touch.sprint = this.touch.use = false;
+    this.touch.sprint = this.touch.use = this.touch.shove = false;
   }
   look(dx: number, dy: number): void {
     this.lx += dx;
@@ -231,9 +237,9 @@ export class Input {
     return null;
   }
   /** Einmal pro Bild. Liefert Pad-Achsen und erzeugt Tastenflanken bzw. Menuenavigation. */
-  poll(dt: number): { mx: number; mz: number; sprint: boolean; crouch: boolean; use: boolean } {
+  poll(dt: number): { mx: number; mz: number; sprint: boolean; crouch: boolean; use: boolean; shove?: boolean } {
     const g = this.pad(),
-      o = { mx: 0, mz: 0, sprint: false, crouch: false, use: false };
+      o = { mx: 0, mz: 0, sprint: false, crouch: false, use: false, shove: false };
     if (!g) {
       if (this.padPrev.length) this.padPrev = [];
       return o;
@@ -253,11 +259,18 @@ export class Input {
       o.sprint = !!(b[10] || b[5]);
       o.crouch = !!b[1];
       o.use = !!b[0];
-      if (hit(14) || hit(15)) {
+      const four = this.talking && this.choices > 2;
+      if (four) {
+        const k = PAD_CHOICE.findIndex(hit);
+        if (k >= 0 && k < this.choices) this.ans = (k + 1) as 1 | 2 | 3 | 4;
+      } else if (hit(14) || hit(15)) {
         if (this.talking) this.ans = hit(14) ? 1 : 2;
         else this.onPick(hit(14) ? 0 : 1);
       }
-      for (const [a, l] of Object.entries(PAD) as [Action, number[]][]) if (l.some(hit)) this.fire(a);
+      // Bei vier Antworten gehoert das ganze Steuerkreuz dem Gespraech
+      for (const [a, l] of Object.entries(PAD) as [Action, number[]][]) if (l.some((i) => hit(i) && !(four && i >= 12))) this.fire(a);
+      if (this.gripped && hit(0)) this.edge.add('shove');
+      o.shove = !!(b[4] || (this.gripped && b[0]));
     } else {
       if (hit(0)) this.onNav('ok');
       if (hit(1)) this.onNav('back');
@@ -279,7 +292,7 @@ export class Input {
     return o;
   }
   /** Eingaben fuer die Simulation. `first`: Flanken/Blick nur im ersten Teilschritt eines Bildes. */
-  frame(pad: { mx: number; mz: number; sprint: boolean; crouch: boolean; use?: boolean }, first: boolean): InputFrame {
+  frame(pad: { mx: number; mz: number; sprint: boolean; crouch: boolean; use?: boolean; shove?: boolean }, first: boolean): InputFrame {
     const T = this.touch,
       f: InputFrame = {
         mx:
@@ -300,6 +313,8 @@ export class Input {
         light: false,
         stun: false,
         holding: !!pad.use || T.use || this.held('interact'),
+        mashing: !!pad.shove || T.shove || this.held('shove'),
+        assist: this.s.mashHold,
       };
     // Freier Zeiger am Bildrand: weiterdrehen, sonst endete jede Drehung an der Fensterkante
     if (this.free && !this.locked && this.device === 'kb') {
@@ -314,6 +329,7 @@ export class Input {
       f.light = this.edge.has('light');
       f.stun = this.edge.has('stun');
       f.spare = this.edge.has('spare');
+      f.mash = this.edge.has('shove');
       if (this.ans) f.answer = this.ans;
       this.ans = 0;
       this.edge.clear();
@@ -360,6 +376,7 @@ const PADN: Record<Action, string> = {
   light: 'X / □',
   stun: 'RT / R2',
   spare: '✚↓',
+  shove: 'LB / L1',
   map: 'View / ✚↑',
   inventory: 'Y / △',
   pause: 'Menu',

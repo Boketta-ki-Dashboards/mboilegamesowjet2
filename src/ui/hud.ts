@@ -276,6 +276,13 @@ export class Hud {
   /** Ansprache mit zwei Antworten */ private talkEl: HTMLElement;
   private talkBar: HTMLElement | null = null;
   private voiceEl: HTMLElement;
+  private gripEl: HTMLElement;
+  private gripT = h('b');
+  private gripNo = h('span');
+  private gripBox = h('div', { class: 'boxes' });
+  private gripBar = h('i');
+  private gripN = 0;
+  private pushBtn!: HTMLElement;
   private voiceT = 0;
   private ways: [number, number][][] = [];
   private quoteEl: HTMLElement;
@@ -328,6 +335,14 @@ export class Hud {
     this.signEl = h('div', { class: 'sign', 'aria-live': 'polite' }, this.signT, h('div', {}, this.signB));
     this.talkEl = h('div', { class: 'talk' });
     this.voiceEl = h('div', { class: 'voice', 'aria-live': 'polite' });
+    this.gripEl = h(
+      'div',
+      { class: 'grip', role: 'status' },
+      h('header', {}, h('small', { lang: 'ru' }, 'ПРОТОКОЛ ЗАДЕРЖАНИЯ'), this.gripNo),
+      this.gripT,
+      this.gripBox,
+      h('div', { class: 'bar' }, this.gripBar),
+    );
     this.size = Math.min(
       1100,
       Math.max(620, Math.round(Math.min(innerHeight * 0.76, innerWidth * 0.47) * Math.min(2, devicePixelRatio || 1))),
@@ -345,6 +360,7 @@ export class Hud {
       this.touch,
       this.map,
       this.signEl,
+      this.gripEl,
       h(
         'div',
         { class: 'bl' },
@@ -370,7 +386,9 @@ export class Hud {
     this.talkEl.replaceChildren();
     this.talkEl.classList.toggle('on', !!T);
     this.input.talking = !!T;
+    this.input.choices = T?.opts?.length ?? 2;
     this.talkBar = null;
+    this.talkEl.classList.toggle('four', !!T?.opts);
     if (!T) return;
     const l = lang(),
       txt = (k: Talk['a'] | Talk['b']): [string, string] =>
@@ -404,7 +422,62 @@ export class Hud {
       this.talkBar = h('i');
       this.talkEl.append(h('div', { class: 'bar' }, this.talkBar));
     }
+    if (T.opts) {
+      // Links, oben, rechts, unten auf dem Steuerkreuz; sonst die Zahlentasten
+      this.talkEl.append(
+        h(
+          'div',
+          { class: 'opts' },
+          ...T.opts.map((o, i) => {
+            const e = h(
+              'button',
+              { type: 'button', tabIndex: -1, class: o.leave ? 'go' : o.show ? 'paper' : '' },
+              h('span', { class: 'key' }, dev === 'pad' ? ['✚←', '✚↑', '✚→', '✚↓'][i] : dev === 'touch' ? '●' : String(i + 1)),
+              h('span', {}, o.t[l], l === 'ru' ? null : h('small', { lang: 'ru' }, o.t.ru)),
+            );
+            e.addEventListener('pointerdown', (q) => {
+              q.preventDefault();
+              q.stopPropagation();
+              this.input.answer((i + 1) as 1 | 2 | 3 | 4);
+            });
+            return e;
+          }),
+        ),
+      );
+      return;
+    }
     this.talkEl.append(h('div', { class: 'opts' }, opt(1, T.a), opt(2, T.b)));
+  }
+  /** Griff: Formularfeld mit Kaestchen, die sich mit jedem Druck fuellen. */
+  private grip(dev: Device): void {
+    const G = this.s.bureau.grab,
+      on = !!G && G.held <= 0;
+    this.input.gripped = !!G;
+    this.gripEl.classList.toggle('on', on);
+    this.pushBtn.classList.toggle('on', dev === 'touch' && (on || (!G && !!this.s.bureau.pushable && !this.s.bureau.shove)));
+    this.pushBtn.classList.toggle('big', on);
+    if (!on || !G) {
+      this.gripN = 0;
+      return;
+    }
+    if (this.gripN !== G.need) {
+      this.gripN = G.need;
+      const k =
+        dev === 'pad'
+          ? 'A / ✕'
+          : dev === 'touch'
+            ? t('a.shove')
+            : keyLabel('shove', this.set, 'kb') === '␣'
+              ? t('key.space')
+              : keyLabel('shove', this.set, 'kb');
+      this.gripT.textContent = `[ ${t(this.set.mashHold ? 'grip.hold' : 'grip.press', { k })} ]`;
+      this.gripNo.textContent = t(G.round === 1 ? 'grip.first' : 'grip.last');
+      this.gripBox.replaceChildren(...Array.from({ length: G.need }, () => h('i')));
+    }
+    const n = Math.floor(G.hits);
+    [...this.gripBox.children].forEach((e, i) => e.classList.toggle('on', i < n));
+    this.gripBar.style.width = `${Math.max(0, 1 - G.t / G.dur) * 100}%`;
+    this.gripEl.classList.toggle('hit', this.s.time - G.last < 0.09);
   }
   /** Gesprochene Zeile: Sprecher, russischer Satz, Uebersetzung und Richtung. */
   voice(id: string, dir?: number): void {
@@ -579,7 +652,14 @@ export class Hud {
       this.v.set(f.x, f.y, f.z).project(cam);
       const x = Math.min(80, Math.max(20, (this.v.x * 0.5 + 0.5) * 100)),
         y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
-      this.prompt(f.ok ? keyLabel('interact', set, dev) : '–', f.text ? f.text[lang()] : t(f.key), f.ok, x, y);
+      this.prompt(
+        f.ok ? keyLabel('interact', set, dev) : '–',
+        (f.text ? f.text[lang()] : t(f.key)) +
+          (f.kind === 'civ' && s.bureau.blocks(f.id) ? `  ·  ${keyLabel('shove', set, dev)} ${t('a.shove')}` : ''),
+        f.ok,
+        x,
+        y,
+      );
     } else if (later) {
       // Nur ein Hinweis, keine Fehlermeldung: roemische Ziffer wie auf dem Streifen
       this.v.set(later.x, later.y, later.z).project(cam);
@@ -589,6 +669,7 @@ export class Hud {
       this.prompt(r, t('prompt.section', { n: r, k: later.need }), true, x, y);
       this.prm.classList.add('sec');
     } else this.prm.style.opacity = '0';
+    this.grip(dev);
     const sg = s.sign;
     this.signEl.classList.toggle('on', !!sg);
     if (sg) {
@@ -1155,7 +1236,7 @@ export class Hud {
       }
       return e;
     };
-    return h(
+    const el = h(
       'div',
       { class: 'touch' },
       look,
@@ -1175,14 +1256,28 @@ export class Hud {
         },
       ),
       btn('II', '4vw', '80vh', () => I.tap('pause')),
+      (this.pushBtn = btn(
+        t('a.shove'),
+        'calc(4vw + 36vmin)',
+        '37vh',
+        () => {
+          I.touch.shove = true;
+          I.tap('shove');
+        },
+        () => {
+          I.touch.shove = false;
+        },
+      )),
       btn(t('a.crouch'), 'calc(4vw + 18vmin)', '37vh', (e) => {
         I.touch.crouch = !I.touch.crouch;
         e.classList.toggle('on', I.touch.crouch);
       }),
     );
+    this.pushBtn.classList.add('push');
+    return el;
   }
   dispose(): void {
-    this.input.talking = false;
+    this.input.talking = this.input.gripped = false;
     this.el.remove();
     this.route = null;
   }

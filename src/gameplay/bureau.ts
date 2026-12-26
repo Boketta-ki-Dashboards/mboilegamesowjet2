@@ -22,7 +22,24 @@ interface P3 {
   y: number;
   z: number;
 }
-export type AgentState = 'post' | 'seek' | 'approach' | 'control' | 'watch' | 'reach' | 'hold' | 'down' | 'rise' | 'stand' | 'leave';
+/** busy = in einer Szene gebunden, linger = wartet unter der Laterne, show = zeigt den Ausweis, emerge = steigt aus, flank = stellt sich dahinter */
+export type AgentState =
+  | 'busy'
+  | 'linger'
+  | 'show'
+  | 'emerge'
+  | 'flank'
+  | 'post'
+  | 'seek'
+  | 'approach'
+  | 'control'
+  | 'watch'
+  | 'reach'
+  | 'hold'
+  | 'down'
+  | 'rise'
+  | 'stand'
+  | 'leave';
 export interface Agent {
   c: Civilian;
   p: Persona;
@@ -34,9 +51,10 @@ export interface Agent {
   callT: number;
   /** Sekunden ohne Sicht auf dem Weg zum Spieler */ lost: number;
   re: number;
+  /** Wohin er sucht, solange er den Spieler nicht sieht */ goal?: P3;
   /** Fruehester naechster Ruf nach einer Wiedererkennung */ shout: number;
 }
-type JobKind = 'tail' | 'phone' | 'militia' | 'agent' | 'mate' | 'block';
+type JobKind = 'tail' | 'phone' | 'militia' | 'agent' | 'mate' | 'block' | 'greet';
 export interface Job {
   k: JobKind;
   c: Civilian;
@@ -49,6 +67,7 @@ export interface Job {
   agent?: Agent;
   /** Durchgang, den er verstellt */ way?: Passage;
   said?: boolean;
+  /** Telefoniert nur; gemeldet wird nichts */ idle?: boolean;
   /** Seite des Spielers zu Beginn: wechselt sie, ist er vorbei */ side?: number;
 }
 export interface Passage extends P3 {
@@ -230,9 +249,10 @@ export class Bureau {
   constructor(
     private s: GameSession,
     seed: number,
-    d: Difficulty,
+    readonly difficulty: Difficulty,
     save?: Partial<BureauSave> | null,
   ) {
+    const d = difficulty;
     this.prof = profile(s.num);
     this.r = rng(seed ^ 0x6d21);
     this.susp = new Suspicion(d);
@@ -286,7 +306,7 @@ export class Bureau {
       torch: s.light.on && s.lampOut <= 0,
       ran: this.ranT > 0,
       poster: this.posterT > 0,
-      file: [...new Set(this.claims.list.filter((c) => c.file).map((c) => c.slot))],
+      file: [...new Set(this.claims.list.filter((c) => c.file).flatMap((c) => [c.slot, `${c.slot}:${c.value}`]))],
       papers: this.papers,
       city: s.num,
     };
@@ -318,7 +338,13 @@ export class Bureau {
   note(deed: Deed, range = 22): boolean {
     const at = this.sight();
     let any = false;
-    if (deed === 'poster') this.posterT = 200;
+    if (deed === 'poster') {
+      this.posterT = 200;
+      this.torn = { ...at, until: this.time + 2.6 };
+      // Reissendes Papier ist weit zu hoeren: Wer in der Naehe steht, sieht auf
+      for (const c of this.s.civ.list)
+        if (!c.ctl && c.act === 'none' && Math.hypot(c.x - at.x, c.z - at.z) < 17 && Math.abs(c.y - at.y) < 4) this.hark(c, at);
+    }
     for (const c of this.s.civ.list) {
       const p = c.persona;
       if (!p || !(isState(p.duty) || (c.trait === 'report' && deed === 'poster')) || !this.sees(c, range)) continue;
@@ -326,8 +352,18 @@ export class Bureau {
       p.saw.push({ deed, at });
       p.last = at;
     }
-    if (any) this.susp.add(deed, this.time);
+    if (any) {
+      this.susp.add(deed, this.time);
+      if (deed === 'poster') this.torn = null;
+    }
     return any;
+  }
+  private torn: (Sight & { until: number }) | null = null;
+  private hark(c: Civilian, at: { x: number; z: number }): void {
+    if (c.speed > 1.6 || this.s.hidden >= 0) return;
+    c.glance = 2.6;
+    const turn = angDiff(c.yaw, Math.atan2(at.x - c.x, at.z - c.z));
+    if (Math.abs(turn) > 1.4) c.yaw += Math.sign(turn) * (Math.abs(turn) - 1.2);
   }
   // ------------------------------------------------ Eingabe vor der Bewegung
   /** Haelt fest, bremst und nimmt das Befreien entgegen. Liefert die Eingabe, mit der sich der Spieler wirklich bewegt. */
@@ -348,7 +384,10 @@ export class Bureau {
         answer: 0,
       };
     }
-    if (this.control) return { ...i, mx: 0, mz: 0, sprint: false, light: false, stun: false };
+    if (this.control) {
+      if (this.control.i === 0 && this.control.a.t < 0.8) this.turnTo(this.control.a.c, dt, 5);
+      return { ...i, mx: 0, mz: 0, sprint: false, light: false, stun: false };
+    }
     if (i.mash && !this.shove && s.hidden < 0) this.push();
     if (this.shove) {
       this.shove.t += dt;
@@ -364,26 +403,27 @@ export class Bureau {
     }
     return i;
   }
-  /** Koerper: Wer im Weg steht, wird nicht durchlaufen. */
+  /** Koerper: Wer sich in den Weg stellt, wird nicht durchlaufen; wer nur herumsteht, macht einen Schritt zur Seite. */
   body(): void {
     const p = this.s.player,
       col = this.s.level.b.col;
-    for (const c of this.solids()) {
+    for (const c of this.s.civ.list) {
+      if (!c.persona || this.shove?.c === c || c.act === 'down') continue;
       const dx = p.x - c.x,
         dz = p.z - c.z,
         d = Math.hypot(dx, dz);
       if (d >= 0.62 || Math.abs(p.y - c.y) > 1.2) continue;
-      const k = 0.62 / Math.max(d, 0.02),
-        q = col.resolve(c.x + (d < 0.02 ? 0.62 : dx * k), c.z + (d < 0.02 ? 0 : dz * k), 0.3, p.y);
-      p.x = q.x;
-      p.z = q.z;
+      const k = 0.62 / Math.max(d, 0.02);
+      if (c.act === 'block' || this.control?.a.c === c || c.act === 'reach') {
+        const q = col.resolve(c.x + (d < 0.02 ? 0.62 : dx * k), c.z + (d < 0.02 ? 0 : dz * k), 0.3, p.y);
+        p.x = q.x;
+        p.z = q.z;
+      } else if (c.role === 'agent' && !this.grab) {
+        const q = col.resolve(p.x - (d < 0.02 ? 0.62 : dx * k), p.z - (d < 0.02 ? 0 : dz * k), 0.24, c.y);
+        c.x = q.x;
+        c.z = q.z;
+      }
     }
-  }
-  private solids(): Civilian[] {
-    return [
-      ...this.jobs.filter((j) => j.k === 'block' && j.st === 'do').map((j) => j.c),
-      ...this.agents.filter((a) => !['down', 'leave'].includes(a.st)).map((a) => a.c),
-    ].filter((c) => this.shove?.c !== c);
   }
   // ------------------------------------------------ Ablauf
   update(dt: number): void {
@@ -400,6 +440,9 @@ export class Bureau {
     for (const j of [...this.jobs]) this.work(j, dt);
     for (const a of [...this.agents]) this.act(a, dt);
     if (this.control) this.question(dt);
+    // Verschwundene Plakate sprechen sich herum; das allein bringt nie mehr als Stufe 2
+    this.susp.floor = Math.min(36, s.stage * 4);
+    if (this.susp.v < this.susp.floor) this.susp.set(Math.min(this.susp.floor, this.susp.v + dt * 0.25));
     this.susp.calm(dt, {
       watched: this.watched,
       crowd: !!(s.rule.sign()?.good && s.night.rule === 'crowd') || this.crowded(),
@@ -408,6 +451,16 @@ export class Bureau {
       loud: p.sprinting || (s.light.on && this.watched),
     });
     this.tally.peak = Math.max(this.tally.peak, this.susp.peak);
+    if (this.prof.share && this.time > this.swap) {
+      const F = s.foes.find((E) => E.visible && E.dangerous),
+        A = this.agents.find((a) => this.susp.level >= 3 && ['post', 'stand', 'watch', 'approach'].includes(a.st) && this.sees(a.c));
+      if (F) this.known = { ...this.sight(), until: this.time + 40 };
+      else if (A && this.tellMilitia(this.sight(), 55)) {
+        A.c.act = A.c.act === 'none' ? 'radio' : A.c.act;
+        A.c.actT = 0;
+      }
+      if (F || A) this.swap = this.time + 26;
+    }
     if (this.susp.level !== this.level) {
       const up = this.susp.level > this.level;
       this.level = this.susp.level;
@@ -433,12 +486,23 @@ export class Bureau {
       p = s.player,
       L = this.susp.level;
     this.watched = false;
+    // Noch mit dem Plakat in der Hand vor der leeren Wand: Auch das zaehlt als gesehen
+    if (this.torn) {
+      if (this.time > this.torn.until || Math.hypot(p.x - this.torn.x, p.z - this.torn.z) > 4) this.torn = null;
+      else {
+        const keep = this.torn;
+        this.note('poster');
+        if (this.torn) this.torn = { ...keep };
+      }
+    }
     for (const c of s.civ.list) {
       const q = c.persona;
       if (!q || c.role === 'actor') continue;
       const see = this.sees(c);
       if (!see) {
         q.eyed = Math.max(0, q.eyed - dt * 0.15);
+        // Wer etwas gesehen hat, gibt es auch weiter, wenn der Spieler laengst fort ist
+        if (q.saw.length && !c.ctl && c.act === 'none' && !c.flee && (c.role === 'resident' || c.role === 'crowd')) this.consider(c, q);
         continue;
       }
       const state = isState(q.duty);
@@ -576,6 +640,7 @@ export class Bureau {
     }
     if (j.k === 'tail') return this.tail(j, dt);
     if (j.k === 'block') return this.standInWay(j, dt);
+    if (j.k === 'greet') return this.walkUp(j, dt);
     if (j.st === 'go') {
       const T = j.k === 'agent' ? j.agent!.c : j.k === 'mate' ? j.mate! : j.at,
         near = j.k === 'phone' ? 0.45 : j.k === 'mate' ? 1.4 : 5,
@@ -607,7 +672,7 @@ export class Bureau {
               ? j.mate!
               : (s.foes[0] as { x: number; z: number });
     c.yaw += angDiff(c.yaw, Math.atan2(T.x - c.x, T.z - c.z)) * (1 - Math.exp(-5 * dt));
-    if (!j.said && j.t > 0.8) {
+    if (!j.said && j.t > 0.8 && !j.idle) {
       j.said = true;
       if (j.k === 'phone') s.speak(w ? 'INW_22' : 'INF_22', 'civ', c);
       else if (j.k === 'mate') s.speak(w ? 'INW_24' : 'INF_24', 'civ', c);
@@ -618,6 +683,10 @@ export class Bureau {
       }
     }
     if (j.t < (j.k === 'phone' ? 4.8 : 3)) return;
+    if (j.idle) {
+      this.end(j);
+      return;
+    }
     if (j.k === 'mate') {
       const m = j.mate!.persona!;
       m.eyed += 2.6;
@@ -626,6 +695,45 @@ export class Bureau {
       j.p.saw = [];
     } else this.report(j);
     this.end(j);
+  }
+  /** Jemand geht telefonieren, ohne dass der Spieler gemeint sein muss. */
+  idleCall(c: Civilian): boolean {
+    const s = this.s,
+      T = s.level.b.spots
+        .filter((k) => k.kind === 'phone' && k.zone === 0 && Math.hypot(k.x - c.x, k.z - c.z) < 46)
+        .sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
+    if (!T || this.jobs.some((j) => j.k === 'phone')) return false;
+    const at = this.front(T);
+    if (!s.civ.send(c, at)) return false;
+    this.start({ k: 'phone', c, p: c.persona!, st: 'go', t: 0, at, re: 0, idle: !c.persona!.saw.length });
+    s.civ.send(c, at);
+    return true;
+  }
+  /** Ein bekannter Informant erkennt den Spieler ueber die Strasse hinweg. */
+  again(c: Civilian): boolean {
+    if (this.disguised()) return false;
+    const s = this.s,
+      p = s.player,
+      w = womanly(c.kind);
+    s.civ.start(c, 'point');
+    c.at = { x: p.x, z: p.z };
+    c.yaw = Math.atan2(p.x - c.x, p.z - c.z);
+    s.speak(w ? 'INW_23' : 'INF_23', 'civ', c);
+    c.persona!.knows = true;
+    c.persona!.saw.push({ deed: 'linger', at: this.sight() });
+    for (const E of s.foes) if (E.visible && E.dist(c) < 30) E.tell('witness', p.x, p.y, p.z);
+    this.emit('known', c, 2);
+    return true;
+  }
+  /** Gesehen von jemandem, der selbst nicht auf der Strasse steht (Fenster, Balkon). */
+  spotted(deed: Deed): void {
+    this.susp.add(deed, this.time);
+    this.known = { ...this.sight(), until: this.time + 45 };
+  }
+  dismiss(a: Agent): void {
+    if (!this.agents.includes(a)) return;
+    if (a.p.duty === 'covert' && a.post) a.st = 'post';
+    else this.leave(a);
   }
   private expose(j: Job): void {
     if (j.p.exposed || !this.s.inView(j.c.x, j.c.y + 1.4, j.c.z)) return;
@@ -692,8 +800,13 @@ export class Bureau {
       p = s.player,
       L = this.susp.level;
     // Posten der Stadt sind besetzt, bevor man sie sieht
+    // Ein Posten weit hinter dem Spieler zieht ab, damit der naechste besetzt ist
+    const far = this.agents.find(
+      (a) => a.st === 'post' && !a.p.knows && Math.hypot(a.c.x - p.x, a.c.z - p.z) > 62 && !s.inView(a.c.x, a.c.y + 1.4, a.c.z),
+    );
+    if (far) this.drop(far);
     if (this.agents.length < this.most)
-      for (const q of this.prof.posts) {
+      for (const q of [...this.prof.posts].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))) {
         if (L < q.min || this.agents.some((a) => a.post === q || (a.home && Math.hypot(a.home.x - q.x, a.home.z - q.z) < 4))) continue;
         const d = Math.hypot(q.x - p.x, q.z - p.z);
         if (d > 52 || d < 15 || s.inView(q.x, this.y(q) + 1.4, q.z)) continue;
@@ -702,8 +815,8 @@ export class Bureau {
       }
     const wanted = this.known !== null && this.time < this.known.until,
       busy = this.agents.some((a) => ['seek', 'approach', 'control', 'reach', 'hold'].includes(a.st));
-    if (busy || this.time < this.nextControl || !(L >= 3 || (wanted && L >= 2)) || s.arbiter.now || p.zone > 0) return;
-    const at = this.known ?? this.sight(),
+    if (busy || this.time < this.nextControl || !(L >= 3 || wanted) || s.arbiter.now || p.zone > 0) return;
+    const at = this.guess(),
       A = this.agents.find((a) => (a.st === 'post' || a.st === 'watch') && !a.p.knows && Math.hypot(a.c.x - p.x, a.c.z - p.z) < 45);
     if (A) {
       A.st = 'seek';
@@ -712,15 +825,31 @@ export class Bureau {
       return;
     }
     if (this.agents.length >= this.most) return;
-    const k = this.unseen(at, 20, 40);
-    if (k) this.recruit(k, 'seek', null);
-    else this.nextControl = this.time + 4;
+    const k = this.unseen(at, 14, 34, at);
+    if (k) {
+      const a = this.recruit(k, 'seek', null);
+      a.goal = { x: at.x, y: at.y, z: at.z };
+    } else this.nextControl = this.time + 4;
+  }
+  /**
+   * Wo der Spieler nach allem, was gemeldet oder gesehen wurde, jetzt sein duerfte: der letzte bekannte Ort, in seiner damaligen
+   * Richtung weitergedacht. Genauer weiss es niemand.
+   */
+  private guess(): Sight {
+    let S: Sight | null = this.known;
+    for (const c of this.s.civ.list) {
+      const q = c.persona;
+      if (q?.last && isState(q.duty) && this.time - q.last.t < 14 && q.last.t > (S?.t ?? -1)) S = q.last;
+    }
+    S ??= this.sight();
+    const u = clamp(this.time - S.t + 4, 0, 13);
+    return { ...S, x: S.x + S.dx * u * 0.8, z: S.z + S.dz * u * 0.8 };
   }
   private y(q: Post): number {
     return q.y ?? this.s.level.b.baseH(q.x, q.z);
   }
   /** Punkt ausser Sicht, von dem aus man zu Fuss zum Ziel kommt */
-  private unseen(at: { x: number; y: number; z: number }, min: number, max: number): P3 | null {
+  private unseen(at: { x: number; y: number; z: number }, min: number, max: number, ahead?: Sight): P3 | null {
     const s = this.s,
       N = s.level.nav,
       p = s.player;
@@ -728,6 +857,8 @@ export class Bureau {
       const k = Math.floor(this.r() * N.size),
         d = Math.hypot(N.x[k] - at.x, N.z[k] - at.z);
       if (d < min || d > max || N.zone[k] || N.tight[k] > 1.05 || N.door[k] >= 0 || s.level.sealed[k]) continue;
+      // Er kommt dem Spieler entgegen, statt hinterherzulaufen
+      if (ahead && i < 60 && (N.x[k] - p.x) * ahead.dx + (N.z[k] - p.z) * ahead.dz < 0) continue;
       if (Math.hypot(N.x[k] - p.x, N.z[k] - p.z) < 16 || s.inView(N.x[k], N.y[k] + 1.4, N.z[k])) continue;
       if (Math.hypot(N.x[k] - s.level.b.exit.x, N.z[k] - s.level.b.exit.z) < 14) continue;
       return { x: N.x[k], y: N.y[k], z: N.z[k] };
@@ -743,6 +874,7 @@ export class Bureau {
     return a;
   }
   private recruits = 0;
+  /** Naechster Austausch zwischen Ermittlern und Miliz */ private swap = 20;
   private drop(a: Agent): void {
     this.agents.splice(this.agents.indexOf(a), 1);
     this.s.civ.remove(a.c);
@@ -758,6 +890,7 @@ export class Bureau {
       d = Math.hypot(c.x - p.x, c.z - p.z);
     a.t += dt;
     a.re -= dt;
+    if (a.st !== 'approach' && a.st !== 'seek') a.called = false;
     c.actT += dt;
     const idle = (): void => {
         c.speed = damp(c.speed, 0, 8, dt);
@@ -801,10 +934,65 @@ export class Bureau {
           !s.arbiter.now &&
           s.stage >= 1
         )
-          if (this.susp.level >= 2 || q.strict) {
+          if (a.p.duty === 'covert') {
+            if (d < 3.4 && !a.p.met && this.converse(c)) c.act = 'none';
+          } else if (this.susp.level >= 2 || q.strict) {
             a.st = 'approach';
             a.t = a.lost = 0;
           }
+        break;
+      }
+      case 'busy':
+        idle();
+        break;
+      case 'linger': {
+        // Regungslos im Lichtkreis; ob er etwas will, zeigt sich erst nach einer Weile
+        idle();
+        c.head = damp(c.head, clamp(angDiff(c.yaw, Math.atan2(p.x - c.x, p.z - c.z)), -0.9, 0.9), 0.8, dt);
+        if (a.t > 38 || (d < 5 && a.t > 6 && this.susp.level < 3)) this.leave(a);
+        else if (d < 11 && this.susp.level >= 3 && !peril && this.sees(c) && this.time > this.nextControl && s.arbiter.can('dialog')) {
+          a.st = 'approach';
+          a.t = a.lost = 0;
+        }
+        break;
+      }
+      case 'emerge':
+        idle();
+        if (a.t > 1.3) {
+          a.st = 'seek';
+          a.t = 0;
+          c.act = 'none';
+          this.nextControl = Math.min(this.nextControl, this.time);
+        }
+        break;
+      case 'show':
+        idle();
+        this.face(c, p.x, p.z, dt, 7);
+        if (a.t > 2.3) {
+          a.st = 'approach';
+          a.t = a.lost = 0;
+          a.called = true;
+          a.callT = 0.2;
+          c.act = 'none';
+        }
+        break;
+      case 'flank': {
+        // Moskau: Waehrend der eine fragt, steht der andere im Ruecken
+        const f = p.forward(),
+          l = Math.hypot(f[0], f[2]) || 1,
+          to = { x: p.x - (f[0] / l) * 2.1, y: p.y, z: p.z - (f[2] / l) * 2.1 };
+        if (!this.control) {
+          this.leave(a);
+          break;
+        }
+        if (Math.hypot(to.x - c.x, to.z - c.z) > 0.6) {
+          if (a.re <= 0) {
+            a.re = 0.8;
+            s.civ.send(c, to);
+          }
+          s.civ.lead(c, dt, 1.7);
+        } else idle();
+        if (d < 3) this.face(c, p.x, p.z, dt, 5);
         break;
       }
       case 'seek':
@@ -846,22 +1034,23 @@ export class Bureau {
             break;
           }
           if (a.callT > 22) this.leave(a);
-        } else if (a.lost > 16 || a.t > 60) {
+        } else if (a.lost > 26 || a.t > 60) {
           this.leave(a);
           this.nextControl = this.time + this.tune.gap * 0.4;
           break;
         }
-        const to = see || a.called ? p : (this.known ?? p);
+        if (see) a.goal = { x: p.x, y: p.y, z: p.z };
+        else if (!a.goal || Math.hypot(a.goal.x - c.x, a.goal.z - c.z) < 2.2) a.goal = this.guess();
+        const to = a.called ? p : (a.goal ?? this.guess());
         if (a.re <= 0) {
           a.re = 0.7;
           if (!s.civ.send(c, to)) a.lost += 2;
         }
-        if (d > 1.7 || !see) s.civ.lead(c, dt, a.called ? 1.95 : 1.7);
+        if (d > 1.7 || !see) s.civ.lead(c, dt, a.called ? 2.05 : 1.9);
         else {
           idle();
           this.face(c, p.x, p.z, dt, 7);
         }
-        // Moskau: Ein zweiter stellt sich hinter den Spieler
         break;
       }
       case 'control':
@@ -951,9 +1140,16 @@ export class Bureau {
       L = this.susp.level,
       n = clamp(lo + (L >= 4 ? 1 : 0) + (L >= 5 ? 1 : 0) + (this.prof.long ? 1 : 0), lo, hi + (this.prof.long ? 1 : 0));
     a.st = 'control';
+    a.called = false;
     a.t = 0;
     a.c.act = 'none';
     this.control = { a, n, i: 0, strikes: 0, asked: [], q: null, follow: false, wait: 0.9, after: 'next' };
+    if (this.prof.team) {
+      const B = this.agents.find(
+        (q) => q !== a && ['post', 'stand', 'watch', 'linger'].includes(q.st) && Math.hypot(q.c.x - a.c.x, q.c.z - a.c.z) < 42,
+      );
+      if (B) Object.assign(B, { st: 'flank', t: 0, re: 0 });
+    }
     this.emit('control', a.c, n);
   }
   private question(dt: number): void {
@@ -976,7 +1172,7 @@ export class Bureau {
       this.release(k);
       return;
     }
-    const q = pick(CHECK, 'kgb', this.scene, C.asked, this.r) ?? ask('KGB_12');
+    const q = pick(CHECK, 'kgb', this.scene, C.asked, this.r, false, this.claims) ?? ask('KGB_12');
     C.q = q;
     C.asked.push(q.id);
     s.openTalk({
@@ -1140,6 +1336,7 @@ export class Bureau {
       return;
     }
     G.t += dt;
+    this.turnTo(G.a.c, dt, 9);
     if (i.mash) {
       G.hits++;
       G.last = this.time;
@@ -1166,6 +1363,13 @@ export class Bureau {
       this.tellMilitia(this.sight(), 60);
       this.emit('held', G.a.c);
     } else this.arrest();
+  }
+  /** Er zieht den Spieler zu sich herum; beim Verhoer nur sanft, danach bleibt der Blick frei. */
+  private turnTo(c: Civilian, dt: number, k: number): void {
+    const p = this.s.player,
+      a = Math.atan2(-(c.x - p.x), -(c.z - p.z));
+    p.yaw += angDiff(p.yaw, a) * (1 - Math.exp(-k * dt));
+    p.pitch = damp(p.pitch, -0.1, k * 0.7, dt);
   }
   private nearestFoe(): Militia | null {
     const p = this.s.player;
@@ -1248,17 +1452,21 @@ export class Bureau {
   /** Engstellen der Stadt: Hauseingaenge, Durchgaenge, Bruecken und die Wege zum Ausgang. */
   private ways(): void {
     const { b, nav: N, sealed } = this.s.level,
-      add = (x: number, y: number, z: number, nx: number, nz: number): void => {
+      add = (x: number, y: number, z: number, nx: number, nz: number, exact = false): void => {
         const k = N.nearest(x, y + 0.2, z, 1.5);
         if (k < 0 || sealed[k] || Math.hypot(x - b.exit.x, z - b.exit.z) < 10) return;
         if (b.posters.some((q) => Math.hypot(q.x - x, q.z - z) < 2) || b.lockers.some((q) => Math.hypot(q.x - x, q.z - z) < 1.6)) return;
         const l = Math.hypot(nx, nz) || 1;
-        this.passages.push({ x: N.x[k], y: N.y[k], z: N.z[k], nx: nx / l, nz: nz / l });
+        this.passages.push({ x: exact ? x : N.x[k], y: N.y[k], z: exact ? z : N.z[k], nx: nx / l, nz: nz / l });
       };
+    // In der Tuer steht er so dicht vor dem Rahmen, dass links und rechts niemand vorbeikommt
     for (const d of b.doors)
       if (!d.locked)
-        for (const s of [-1, 1])
-          add(d.x + Math.sin(d.yaw) * 0.95 * s, d.y, d.z + Math.cos(d.yaw) * 0.95 * s, Math.sin(d.yaw) * s, Math.cos(d.yaw) * s);
+        for (const s of [-1, 1]) {
+          const sx = Math.sin(d.yaw) * s,
+            sz = Math.cos(d.yaw) * s;
+          if (b.col.clear(d.x + sx * 0.4, d.z + sz * 0.4, 0.24, d.y, 1.6).ok) add(d.x + sx * 0.4, d.y, d.z + sz * 0.4, sx, sz, true);
+        }
     const R = this.s.night.routes.map((q) => q.via);
     for (const V of R)
       for (let i = 0; i < V.length - 1; i++) add(V[i][0], b.baseH(...V[i]), V[i][1], V[i + 1][0] - V[i][0], V[i + 1][1] - V[i][1]);
@@ -1269,6 +1477,25 @@ export class Bureau {
       ] as const)
         if (!b.col.clear(q.x + nz * 2.2, q.z + nx * 2.2, 0.3, q.y ?? b.baseH(q.x, q.z), 1.6).ok)
           add(q.x, q.y ?? b.baseH(q.x, q.z), q.z, nx, nz);
+    // Schmale Gassen und Durchgaenge: links und rechts eine Wand, vor und hinter der Stelle frei
+    const gaps: Passage[] = [];
+    for (let k = 0; k < N.size; k++) {
+      if (N.zone[k] || N.tight[k] < 1.3 || N.door[k] >= 0 || sealed[k]) continue;
+      const x = N.x[k],
+        z = N.z[k],
+        y = N.y[k];
+      if (gaps.some((g) => Math.hypot(g.x - x, g.z - z) < 9)) continue;
+      const at = (dx: number, dz: number): boolean => b.col.clear(x + dx, z + dz, 0.25, y, 1.6).ok;
+      for (const [nx, nz] of [
+        [1, 0],
+        [0, 1],
+      ])
+        if (!at(nz * 1.15, nx * 1.15) && !at(-nz * 1.15, -nx * 1.15) && at(nx * 1.6, nz * 1.6) && at(-nx * 1.6, -nz * 1.6)) {
+          gaps.push({ x, y, z, nx, nz });
+          break;
+        }
+    }
+    for (const g of gaps.slice(0, 14)) add(g.x, g.y, g.z, g.nx, g.nz);
     for (const q of this.prof.narrow ?? []) add(q[0], b.baseH(q[0], q[1]), q[1], q[2], q[3]);
   }
   private obstruct(): void {
@@ -1310,7 +1537,7 @@ export class Bureau {
   blockWay(c: Civilian, w: Passage): boolean {
     const s = this.s,
       p = s.player;
-    if (!s.civ.send(c, w)) return false;
+    if (Math.hypot(c.x - w.x, c.z - w.z) > 0.6 && !s.civ.send(c, w)) return false;
     const j: Job = {
       k: 'block',
       c,
@@ -1334,7 +1561,17 @@ export class Bureau {
       w = j.way!,
       d = Math.hypot(p.x - c.x, p.z - c.z);
     if (j.st === 'go') {
-      if (s.civ.lead(c, dt, 2) || Math.hypot(c.x - w.x, c.z - w.z) < 0.25) {
+      const e = Math.hypot(c.x - w.x, c.z - w.z);
+      if (e < 0.9 || s.civ.lead(c, dt, 2)) {
+        // Die letzten Schritte genau in die Engstelle
+        if (e > 0.08 && e < 1.6 && j.t < 9) {
+          this.nudge(c, w.x, w.z, 1.7 * dt);
+          return;
+        }
+        if (e >= 1.6) {
+          this.end(j);
+          return;
+        }
         j.st = 'do';
         j.t = 0;
         c.act = 'block';
@@ -1346,6 +1583,11 @@ export class Bureau {
     c.speed = damp(c.speed, 0, 9, dt);
     c.actT += dt;
     this.face(c, p.x, p.z, dt, 5);
+    // Er tritt dem Spieler vor die Fuesse, solange der langsam geht. Wer rennt, kommt an offenen Stellen an ihm vorbei
+    if (d < 3 && !s.talk) {
+      const u = clamp((p.x - w.x) * w.nz - (p.z - w.z) * w.nx, -0.8, 0.8);
+      this.nudge(c, w.x + w.nz * u, w.z - w.nx * u, 1.15 * dt);
+    }
     if (!j.said && d < 4.6) {
       j.said = true;
       const v = c.persona!.voice;
@@ -1356,6 +1598,15 @@ export class Bureau {
       this.passed(j);
       this.end(j);
     } else if (j.t > 18 && !s.talk) this.stepAside(j);
+  }
+  private nudge(c: Civilian, x: number, z: number, step: number): void {
+    const d = Math.hypot(x - c.x, z - c.z);
+    if (d < 0.02) return;
+    const k = Math.min(1, step / d),
+      q = this.s.level.b.col.resolve(c.x + (x - c.x) * k, c.z + (z - c.z) * k, 0.24, c.y);
+    c.walked += Math.hypot(q.x - c.x, q.z - c.z);
+    c.x = q.x;
+    c.z = q.z;
   }
   private passed(j: Job): void {
     this.tally.blocks++;
@@ -1380,8 +1631,12 @@ export class Bureau {
         break;
     c.pose = 'walk';
   }
-  /** Leertaste: die Person direkt vor dem Spieler beiseiteschieben. */
-  private push(): void {
+  /** Verstellt diese Person gerade einen Durchgang? */
+  blocks(id: number): boolean {
+    return this.jobs.some((j) => j.k === 'block' && j.st === 'do' && j.c.id === id);
+  }
+  /** Wer direkt vor dem Spieler steht und sich beiseiteschieben liesse */
+  get pushable(): Civilian | null {
     const s = this.s,
       p = s.player,
       f = p.forward(),
@@ -1398,9 +1653,17 @@ export class Bureau {
         best = c;
       }
     }
-    if (!best) return;
-    const c = best,
-      q = c.persona!,
+    return best;
+  }
+  /** Leertaste: beiseiteschieben. */
+  private push(): void {
+    const s = this.s,
+      p = s.player,
+      f = p.forward(),
+      l = Math.hypot(f[0], f[2]) || 1,
+      c = this.pushable;
+    if (!c) return;
+    const q = c.persona!,
       A = this.agents.find((a) => a.c === c);
     if (s.talk && s.talk.id === c.id) s.endTalk('left');
     if (A) {
@@ -1470,46 +1733,77 @@ export class Bureau {
     }
   }
   // ------------------------------------------------ Gespraeche auf der Strasse
-  /** Jemand spricht den Spieler von sich aus an. Ob er meldet, weiss man vorher nicht. */
+  /** Jemand geht auf den Spieler zu und spricht ihn an. Ob er meldet, weiss man vorher nicht. */
   private approachTalk(): void {
     const s = this.s,
       p = s.player;
-    if (
-      this.talksLeft <= 0 ||
-      this.time < this.nextTalk ||
-      s.talk ||
-      this.pinned ||
-      s.danger ||
-      s.hidden >= 0 ||
-      p.zone > 0 ||
-      p.sprinting ||
-      s.arbiter.now ||
-      s.runner
-    )
+    if (this.talksLeft <= 0 || this.time < this.nextTalk || !this.quietNow() || this.jobs.some((j) => j.k === 'greet')) return;
+    const c = s.civ.list
+      .filter(
+        (k) =>
+          k.persona?.curious &&
+          !k.ctl &&
+          k.act === 'none' &&
+          !k.flee &&
+          !k.leaving &&
+          k.role === 'resident' &&
+          Math.hypot(k.x - p.x, k.z - p.z) < 13 &&
+          this.sees(k, 14),
+      )
+      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    if (!c || !s.civ.send(c, p)) {
+      this.nextTalk = this.time + 1.5;
       return;
-    const c = s.civ.list.find(
-      (k) =>
-        k.persona?.curious &&
-        !k.ctl &&
-        k.act === 'none' &&
-        !k.flee &&
-        !k.leaving &&
-        k.role === 'resident' &&
-        k.speed < 1.5 &&
-        Math.hypot(k.x - p.x, k.z - p.z) < 3.2 &&
-        this.sees(k, 6),
+    }
+    this.start({ k: 'greet', c, p: c.persona!, st: 'go', t: 0, at: { x: p.x, y: p.y, z: p.z }, re: 0 });
+    s.civ.send(c, p);
+  }
+  private quietNow(): boolean {
+    const s = this.s;
+    return (
+      !s.talk &&
+      !this.pinned &&
+      !s.danger &&
+      s.hidden < 0 &&
+      s.player.zone <= 0 &&
+      !s.player.sprinting &&
+      !s.arbiter.now &&
+      !s.runner &&
+      !this.agents.some((a) => a.called)
     );
-    if (!c || !this.converse(c)) return;
-    this.talksLeft--;
-    this.nextTalk = this.time + this.tune.talks[1] * (0.8 + this.r() * 0.5);
-    s.tally.talks++;
+  }
+  private walkUp(j: Job, dt: number): void {
+    const s = this.s,
+      c = j.c,
+      p = s.player,
+      d = Math.hypot(c.x - p.x, c.z - p.z);
+    if (!this.quietNow() || d > 17 || j.t > 11) {
+      this.end(j);
+      this.nextTalk = this.time + 12;
+      return;
+    }
+    if (d < 2.5 && this.sees(c, 6)) {
+      this.end(j);
+      if (this.converse(c)) {
+        this.talksLeft--;
+        this.nextTalk = this.time + this.tune.talks[1] * (0.8 + this.r() * 0.5);
+        s.tally.talks++;
+      } else this.nextTalk = this.time + 20;
+      return;
+    }
+    if (j.re <= 0) {
+      j.re = 0.6;
+      s.civ.send(c, p);
+    }
+    if (d > 2.1) s.civ.lead(c, dt, Math.min(2.3, 1.5 + p.speed * 0.35));
+    else this.face(c, p.x, p.z, dt, 6);
   }
   /** Eroeffnet eine neue Gespraechssituation; false, wenn diese Person nichts Passendes zu fragen hat. */
   converse(c: Civilian, block: Job | null = null, force?: string): boolean {
     const s = this.s,
       q = c.persona;
     if (!q || s.talk) return false;
-    const a = force ? ask(force) : pick(STREET, q.voice, this.scene, block ? [] : q.asked, this.r, !!block);
+    const a = force ? ask(force) : pick(STREET, q.voice, this.scene, block ? [] : q.asked, this.r, !!block, this.claims);
     if (!a) return false;
     if (!block) {
       s.civ.start(c, 'chat');
@@ -1538,6 +1832,7 @@ export class Bureau {
       w = q.voice;
     this.openAsk = null;
     if (how === 'danger') return;
+    const agent = this.agents.find((a) => a.c === c);
     const v = o ? judge(o, this.claims, q.id, false, this.scene) : how === 'left' ? 'leave' : 'silent';
     if (o && v !== 'leave') this.claims.say(o, q.id, false, this.time);
     if (o?.show) this.usePaper(o.show);
@@ -1552,6 +1847,17 @@ export class Bureau {
     }
     if (O.block) {
       if (v === 'good') this.stepAside(O.block);
+      return;
+    }
+    if (agent) {
+      // Der freundliche Haendler war keiner: Passt die Antwort nicht, zieht er seinen Ausweis
+      if (v === 'contradiction' || v === 'odd') {
+        agent.st = 'show';
+        agent.t = 0;
+        c.act = 'id';
+        c.actT = 0;
+        s.speak('KGB_60', 'civ', c);
+      } else s.speak(w === 'informantin' ? 'INW_20' : 'INF_20', 'civ', c);
       return;
     }
     if (how === 'left') return;

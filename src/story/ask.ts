@@ -124,7 +124,7 @@ export interface Scene {
   torch: boolean;
   ran: boolean;
   poster: boolean;
-  /** Themen, die in der Akte stehen */ file: Slot[];
+  /** Was in der Akte steht: Themen („home“) und Aussagen („home:here“) */ file: string[];
   papers: PaperId[];
   city: number;
 }
@@ -379,7 +379,7 @@ export const CHECK: readonly Ask[] = [
   {
     id: 'KGB_19',
     voice: 'kgb',
-    when: (s) => s.file.includes('job') || s.file.includes('reason'),
+    when: (s) => s.file.includes('reason:shift'),
     paper: ['pass'],
     o: [
       ok('Von der dritten, aus dem Werk.', 'The third shift, from the plant.', 'С третьей, заводской.', { reason: 'shift' }),
@@ -397,7 +397,9 @@ export const CHECK: readonly Ask[] = [
   {
     id: 'KGB_20',
     voice: 'kgb',
-    when: (s) => s.file.includes('person') || s.file.includes('goal'),
+    when: (s) =>
+      s.file.includes('person:friend') ||
+      (!s.file.includes('person') && (s.file.includes('reason:friend') || s.file.includes('goal:friend'))),
     o: [
       ok('Sergej. Wir kennen uns aus der Schule.', 'Sergei. We know each other from school.', 'Сергей. Со школы дружим.', {
         person: 'friend',
@@ -490,9 +492,22 @@ export function judge(o: Opt, C: Claims, ear: number, official: boolean, s: Scen
   if (C.conflict(o, ear, official)) return 'contradiction';
   return o.tone ? 'odd' : 'good';
 }
+/** Laesst diese Frage nach allem, was der Spieler schon behauptet hat, noch eine stimmige Antwort zu? */
+export const fair = (a: Ask, C: Claims, s: Scene): boolean =>
+  !!a.slot ||
+  a.o!.some(
+    (o) =>
+      !o.tone &&
+      !(o.deny && s[o.deny]) &&
+      !C.list.some(
+        (c) => c.slot === o.disown || (Object.entries(o.say ?? {}) as [Slot, string][]).some(([k, v]) => clash(k, v, c.slot, c.value)),
+      ),
+  );
 /** Erste Frage: eine, die dieser Mensch noch nicht gestellt hat und die zur Lage passt. */
-export function pick(L: readonly Ask[], voice: VoiceId, s: Scene, asked: readonly string[], r: Rng, block = false): Ask | null {
-  const F = L.filter((a) => a.voice === voice && !!a.block === block && !asked.includes(a.id) && (!a.when || a.when(s)));
+export function pick(L: readonly Ask[], voice: VoiceId, s: Scene, asked: readonly string[], r: Rng, block = false, C?: Claims): Ask | null {
+  const F = L.filter(
+    (a) => a.voice === voice && !!a.block === block && !asked.includes(a.id) && (!a.when || a.when(s)) && (!C || fair(a, C, s)),
+  );
   if (!F.length) return null;
   // Was zur Stadt, zur Akte oder zur Beobachtung passt, kommt zuerst
   const w = F.map((a) => (a.city?.includes(s.city) ? 3 : 1) + (a.when && !a.city ? 2.5 : 0)),

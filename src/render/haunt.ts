@@ -12,6 +12,8 @@ import type { Quality } from './quality';
 import { patch, type Shared } from './material';
 import { Character, type CharName } from './characters';
 import type { LevelView } from './levelview';
+import { dressAgent, StateProps, statePose, tilt } from './stateview';
+import { WatchView } from './watchview';
 
 export const canvas = (w: number, h: number): HTMLCanvasElement => {
   const c = document.createElement('canvas');
@@ -371,6 +373,9 @@ interface Slot {
   tick: number;
   breath: number;
   acc: number;
+  props: StateProps;
+  /** Aktentasche des Ermittlers */ case: THREE.Object3D | null;
+  /** Ruck des Spielers im Griff */ strain: number;
 }
 /** Glimmende Papirossa und Besen: kleine Requisiten der Bewohner. */
 function makeBroom(own: (o: { dispose(): void }) => void): THREE.Group {
@@ -406,6 +411,7 @@ export class HauntView {
   };
   private slots: Slot[] = [];
   private puffs: Puffs;
+  readonly watch: WatchView;
   private sil: { m: THREE.Mesh; t: number; dur: number; gaze: number }[] = [];
   private blobs: THREE.InstancedMesh;
   private res: { dispose(): void }[] = [];
@@ -425,6 +431,8 @@ export class HauntView {
   ) {
     this.puffs = new Puffs(lv.shared, q.particles > 5000 ? 150 : 80);
     this.root.add(this.puffs.obj);
+    this.watch = new WatchView(L, lv);
+    this.root.add(this.watch.root);
     // Silhouette hinter der Gardine
     const cv = canvas(96, 128),
       g = cv.getContext('2d')!;
@@ -513,11 +521,13 @@ export class HauntView {
           : (['man', 'woman', 'worker', 'man'] as const)),
         ...crowd,
       ],
+      // Ermittler: hoechstens drei zugleich (bureau.ts)
+      staff: CharName[] = ['agent', 'agent', 'agent'],
       [gh, sh, fr, ...cs] = await Promise.all([
         Character.load(A, 'ghost', S, this.q),
         Character.load(A, 'man', S, this.q),
         Character.load(A, 'misha', S, this.q),
-        ...names.map((n) => Character.load(A, n, S, this.q)),
+        ...[...names, ...staff].map((n) => Character.load(A, n, S, this.q)),
       ]);
     this.ghost = new GhostView(gh, S);
     this.root.add(gh.root);
@@ -536,7 +546,24 @@ export class HauntView {
       c.root.add(bag);
       c.root.visible = false;
       this.root.add(c.root);
-      this.slots.push({ bag, c, name: names[i], id: -1, phase: 0, walked: 0, broom: br, tick: i, breath: i * 0.4, acc: 0 });
+      const props = new StateProps(own);
+      c.root.add(props.paper, props.badge, props.set);
+      const name = [...names, ...staff][i];
+      this.slots.push({
+        bag,
+        c,
+        name,
+        id: -1,
+        phase: 0,
+        walked: 0,
+        broom: br,
+        tick: i,
+        breath: i * 0.4,
+        acc: 0,
+        props,
+        case: name === 'agent' ? c.hang('P_case', 'hand_l') : null,
+        strain: 0,
+      });
     });
   }
   /** Figuren, die nicht in den nur gelegentlich erneuerten Mondschatten gehoeren. */
@@ -633,6 +660,7 @@ export class HauntView {
       }
     }
     this.people(dt, t, s, p);
+    this.watch.update(dt, t, s, cam, (x, y, z, vx, vz, k) => this.puffs.emit(t, x, y, z, vx, 0.03, vz, k));
     // Atem der Miliz: im Lauf stossweise, nach dem Sprint schwer
     if (E.visible && s.state === 'playing') {
       this.foeBreath -= dt;
@@ -706,14 +734,18 @@ export class HauntView {
     for (const c of live) {
       let q = this.slots.find((k) => k.id === c.id);
       if (!q) {
-        q = this.slots.find((k) => k.id < 0 && k.name === KIND[c.kind]) ?? this.slots.find((k) => k.id < 0);
+        const agent = c.persona && (c.persona.voice === 'kgb' || c.role === 'agent') && c.persona.duty !== 'covert';
+        q =
+          this.slots.find((k) => k.id < 0 && k.name === (agent ? 'agent' : KIND[c.kind])) ??
+          this.slots.find((k) => k.id < 0 && k.name !== 'agent');
         if (!q) continue;
         q.id = c.id;
         q.walked = c.walked;
-        q.c.tint(c.tint, c.kind === 'clerk', q.name === 'worker');
+        if (q.name === 'agent') dressAgent(q.c, c.persona!.id, c.persona!.prop);
+        else q.c.tint(c.tint, c.kind === 'clerk', q.name === 'worker');
         q.c.root.scale.setScalar(c.size);
         q.broom.visible = c.kind === 'janitor' && q.name === 'worker' && c.role === 'resident';
-        q.bag.visible = c.bag && !q.broom.visible && q.name !== 'woman';
+        q.bag.visible = c.bag && !q.broom.visible && q.name !== 'woman' && q.name !== 'agent';
       }
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       q.acc += dt;
@@ -725,8 +757,11 @@ export class HauntView {
         q.acc = 0;
         continue;
       }
-      q.c.root.position.set(c.x, c.y, c.z);
-      q.c.root.rotation.y = c.yaw;
+      const tl = tilt(c);
+      q.c.root.position.set(c.x, c.y + tl.y, c.z);
+      q.c.root.rotation.set(tl.a, c.yaw, 0, 'YXZ');
+      const G = s.bureau.grab;
+      q.strain = damp(q.strain, G && G.a.c === c && s.time - G.last < 0.16 ? 1 : 0, 18, dt);
       // Ferne Figuren bewegen sich mit halber oder viertel Bildrate
       const every = d < 15 ? 1 : d < 30 ? 2 : 4;
       if ((this.frame + q.tick) % every === 0) {
@@ -756,6 +791,7 @@ export class HauntView {
     q.id = -1;
     q.c.root.visible = false;
     q.broom.visible = q.bag.visible = false;
+    q.props.hide();
   }
   private pose(q: Slot, c: Civilian, t: number, dt: number): void {
     const r = q.c.rig,
@@ -769,7 +805,9 @@ export class HauntView {
     if (old) r.rot('spine_03', 0.14, 0);
     r.rot('neck_01', 0.05, c.head * 0.4, 0);
     r.rot('head', 0.04, c.head * 0.6, 0);
-    if (c.speed < 0.2) {
+    if (statePose(r, c, t, q.strain)) {
+      // Haltung steht
+    } else if (c.speed < 0.2) {
       for (const [k, e] of [
         [1, 'l'],
         [-1, 'r'],
@@ -910,9 +948,22 @@ export class HauntView {
       q.bag.position.copy(H);
       q.bag.rotation.x = Math.sin(q.phase) * 0.12 * Math.min(1, c.speed);
     }
+    q.props.update(r, c, t);
+    if (q.case && c.persona?.prop === 'case') {
+      // Zum Zugreifen laesst er sie fallen; sie steht neben ihm im Schnee, bis er wieder steht
+      const drop = c.act === 'reach' || c.act === 'hold' || c.act === 'down' || c.act === 'rise';
+      q.case.visible = !drop;
+    }
+    if (q.case?.visible) {
+      // Am Boden liegt sie neben ihm, sonst haengt sie senkrecht an der Hand
+      r.current('middle_01_l', q.case.position);
+      q.case.position.y -= 0.02;
+      q.case.rotation.set(Math.sin(q.phase) * 0.08 * Math.min(1, c.speed), 0, 0);
+    }
   }
   dispose(): void {
     this.puffs.dispose();
+    this.watch.dispose();
     this.res.forEach((r) => r.dispose());
     this.friend?.dispose();
     [this.ghost?.c, this.shadow?.c, ...this.slots.map((q) => q.c)].forEach((c) => c?.dispose());

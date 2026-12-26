@@ -166,6 +166,32 @@ describe('Gespraeche und Aussagengedaechtnis', () => {
       expect(O.some((q) => !q.show && judge(q, new Claims(), 1, true, S) === 'good')).toBe(true);
     }
   });
+  it('eine ganze Nacht lang laesst jede gestellte Frage eine stimmige Antwort zu', () => {
+    for (let run = 0; run < 300; run++) {
+      const r = rng(run * 13 + 5),
+        C = new Claims(),
+        asked: string[] = [];
+      for (let k = 0; k < 9; k++) {
+        const voice = (['informant', 'informantin', 'pendler', 'frau', 'kgb'] as const)[Math.floor(r() * 5)],
+          off = voice === 'kgb',
+          s = {
+            ...S,
+            ran: r() < 0.5,
+            torch: r() < 0.5,
+            poster: r() < 0.5,
+            city: 1 + Math.floor(r() * 15),
+            file: C.list.flatMap((c) => [c.slot, `${c.slot}:${c.value}`]),
+          },
+          a = pick(off ? CHECK : STREET, voice, s, asked, r, false, C);
+        if (!a) continue;
+        asked.push(a.id);
+        const O = options(a, C, 1, off, [], r, r() < 0.5),
+          good = O.filter((o) => judge(o, C, 1, true, s) === 'good');
+        expect([a.id, good.length > 0]).toEqual([a.id, true]);
+        C.say(good[Math.floor(r() * good.length)], 1, true, k);
+      }
+    }
+  });
   it('Fragen passen zur Lage: Nach der Lampe fragt nur, wer sie sehen kann, nach der Akte nur ein Ermittler mit Akte', () => {
     const r = rng(2);
     for (let i = 0; i < 300; i++) {
@@ -173,7 +199,10 @@ describe('Gespraeche und Aussagengedaechtnis', () => {
       expect(['KGB_19', 'KGB_20', 'KGB_21', 'KGB_22', 'KGB_17', 'KGB_15', 'KGB_24']).not.toContain(pick(CHECK, 'kgb', S, [], r)!.id);
     }
     const seen = new Set(
-      Array.from({ length: 400 }, () => pick(CHECK, 'kgb', { ...S, file: ['home', 'job'], ran: true, city: 3 }, [], r)!.id),
+      Array.from(
+        { length: 400 },
+        () => pick(CHECK, 'kgb', { ...S, file: ['home', 'home:far', 'reason', 'reason:shift'], ran: true, city: 3 }, [], r)!.id,
+      ),
     );
     for (const id of ['KGB_21', 'KGB_19', 'KGB_17', 'KGB_24']) expect(seen.has(id)).toBe(true);
   });

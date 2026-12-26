@@ -72,6 +72,10 @@ export class GameView {
   private capFrom = new THREE.Vector3();
   private capStarted = false;
   private reach = 0;
+  private gripK = 0;
+  private shoveK = 0;
+  private tug = 0;
+  /** Seite des letzten Rucks */ private tugS = 1;
   private kick = 0;
   glitch = 0;
   private roll = 0;
@@ -262,6 +266,12 @@ export class GameView {
     s.bus.on('collect', () => {
       this.reach = 1;
     });
+    s.bus.on('state', (e) => {
+      if (e.k === 'tug' || e.k === 'grab' || e.k === 'free') {
+        this.tug = 1;
+        this.tugS = -this.tugS;
+      }
+    });
     s.bus.on('look', (e) => {
       this.glitch = Math.max(this.glitch, 0.75 * e.k);
     });
@@ -317,7 +327,29 @@ export class GameView {
         z = p.z - Math.sin(p.yaw) * bx,
         yaw = p.yaw,
         pitch = p.pitch;
-      const roll = Math.sin(p.bob) * 0.0035 * bob * run;
+      let roll = Math.sin(p.bob) * 0.0035 * bob * run;
+      // Im Griff: Er zieht einen zu sich, jeder Ruck reisst den Kopf zurueck. Beim Schieben geht die Schulter vor
+      const B = s.bureau,
+        gr = B.grab;
+      this.gripK = damp(this.gripK, gr ? 1 : 0, gr ? 14 : 7, dt);
+      this.shoveK = damp(this.shoveK, B.shove ? 1 : 0, 12, dt);
+      if (this.gripK > 0.01) {
+        const calm = st.calm || st.shake < 0.05 ? 0.3 : st.shake,
+          pull = gr && gr.held <= 0 ? 0.05 + 0.02 * Math.sin(this.t * 5.1) : 0.02,
+          tug = this.tug,
+          k = this.gripK * calm;
+        x -= Math.sin(yaw) * (pull - tug * 0.085) * k;
+        z -= Math.cos(yaw) * (pull - tug * 0.085) * k;
+        y -= (0.035 + 0.02 * tug) * this.gripK;
+        yaw += (Math.sin(this.t * 3.7) * 0.016 + tug * this.tugS * 0.07) * k;
+        pitch += (0.07 * tug + Math.sin(this.t * 4.9) * 0.012) * k;
+        roll += (this.tugS * tug * 0.06 + Math.sin(this.t * 2.9) * 0.014) * k;
+      }
+      this.tug = damp(this.tug, 0, 9, dt);
+      if (this.shoveK > 0.01) {
+        roll -= 0.035 * this.shoveK * st.shake;
+        pitch -= 0.03 * this.shoveK * st.shake;
+      }
       if (s.hidden >= 0) {
         const l = this.L.b.lockers[s.hidden],
           sx = Math.sin(l.yaw),
@@ -355,7 +387,7 @@ export class GameView {
         lightOn: s.light.on && s.lampOut <= 0,
         hidden: s.hidden >= 0,
         t: this.t,
-        reach: this.reach,
+        reach: Math.max(this.reach, this.shoveK, this.gripK * (0.62 + 0.3 * this.tug)),
       });
       this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
     }
@@ -435,6 +467,11 @@ export class GameView {
       this.lampI = 1;
       W.set(-Math.sin(s.player.yaw), -0.16, -Math.cos(s.player.yaw)).normalize();
     } else W.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    if (this.gripK > 0.02) {
+      W.x += (Math.sin(this.t * 9.7) * 0.16 + this.tug * this.tugS * 0.3) * this.gripK;
+      W.y += (Math.sin(this.t * 7.3) * 0.12 - 0.18 + this.tug * 0.25) * this.gripK;
+      W.normalize();
+    }
     if (this.aimless > 0) {
       const k = Math.min(1, this.aimless * 3.2);
       W.x += Math.sin(this.t * 13) * 0.7 * k;
@@ -473,6 +510,8 @@ export class GameView {
     this.flash.d.copy(W);
     this.flash.i = I * 2.4;
     if (s.state !== 'capture' && s.ghost.state !== 'HIT') this.scareL.intensity = 0;
+    // Streulicht der verrissenen Lampe auf seinem Gesicht
+    if (this.gripK > 0.05 && s.state === 'playing') this.faceLight(cam, 1.5 * this.gripK, 0xffdcae);
   }
   private adapt = 1;
   private lampWas = false;

@@ -28,6 +28,7 @@ export const COOL_AFTER = 18;
 export class Suspicion {
   v = 0;
   /** Hoechster Wert dieses Versuchs */ max = 0;
+  /** Allgemeiner Druck der Nacht: Darunter faellt der Verdacht nicht von allein */ floor = 0;
   readonly log: { t: number; deed: Deed; v: number }[] = [];
   /** Sekunden seit der letzten Beobachtung */ private unseen = 0;
   constructor(private d: Difficulty) {}
@@ -62,6 +63,6 @@ export class Suspicion {
     this.unseen = o.watched || o.hunted ? 0 : this.unseen + dt;
     if (o.hunted || o.loud) return;
     const k = o.paper ? 2 : o.crowd ? 1.2 : this.unseen > COOL_AFTER ? 0.4 : o.watched ? 0 : 0.08;
-    if (k) this.set(this.v - k * dt);
+    if (k && this.v > this.floor) this.set(Math.max(this.floor, this.v - k * dt));
   }
 }

@@ -15,11 +15,13 @@ import { Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleS
 import { ANSWER_TIME, TalkClock, type Talk } from './talk';
 import { farewell, gestureOf, holds, opening, reaction, type Know } from '../story/chat';
 import { type Mission, type MissionHost, type MissionSave } from './mission';
+import type { PaperId } from '../story/ask';
 import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
 import { DAILY_ACT, Things } from './things';
 import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
+import { Surveil, type WatchEvent } from './surveil';
 import type { Volga } from './volga';
 import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
@@ -63,7 +65,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat';
   id: number;
   key: string;
   /** Eigene Beschriftung statt eines Textschluessels */ text?: L10n;
@@ -100,6 +102,7 @@ export interface SessionEvents {
   /** Ereignis der Stadtregel, siehe rules.ts */ rule: RuleEvent;
   /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
   /** Staatliche Ueberwachung, siehe bureau.ts */ state: StateEvent;
+  /** Ueberwachungsereignis, siehe surveil.ts */ watch: WatchEvent;
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
   /** Reservebatterie eingelegt */ spare: { gain: number };
@@ -130,6 +133,7 @@ export interface SessionOpts {
   /** Stelle des letzten Hinterhalts in dieser Stadt; sie kommt nicht zweimal hintereinander vor */ avoid?: string;
   /** Nur fuer Tests und Spieltest-Szenen: Hinterhalt vorgeben oder ausschliessen */ plan?: Plan | null;
   /** Stand der Aufgabe (Zusatzkampagne) */ mission?: MissionSave | null;
+  /** Papiere, die von Anfang an in der Tasche stecken */ papers?: readonly PaperId[];
   /** Verdacht, Aussagen und Gedaechtnis eines geladenen Versuchs (seit 0.13) */ state?: Partial<BureauSave> | null;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
@@ -195,7 +199,10 @@ export class GameSession {
   readonly civ: Civilians;
   /** Informanten, Ermittler, Kontrollen */ readonly bureau: Bureau;
   /** Verhindert, dass zwei erzwungene Ereignisse zusammenfallen */ readonly arbiter: Arbiter;
-  /** Schwarzer Dienstwagen; null in Tests ohne Regie */ readonly volga: Volga | null = null;
+  /** Ueberwachungsereignisse, Dienstwagen, auffindbare Papiere */ readonly surveil: Surveil;
+  get volga(): Volga {
+    return this.surveil.car;
+  }
   /** Vorfuehrung der Stadtregel in den ersten Sekunden; null nach dem Laden und in Tests ohne Regie */ readonly demo: DemoPlay | null;
   readonly dir: HorrorDirector;
   readonly ghost: Phantom;
@@ -297,6 +304,8 @@ export class GameSession {
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
+    this.surveil = new Surveil(this, this.bureau, seed, o.state?.found);
+    for (const q of o.papers ?? []) if (!this.bureau.papers.includes(q)) this.bureau.papers.push(q);
     if (!o.quiet) this.civ.cast = this.bureau.cast;
     this.civ.mole = !!this.bureau.prof.crowd;
     this.civ.onSay = (c, id, seen) => {
@@ -593,6 +602,7 @@ export class GameSession {
     for (const E of this.foes) this.separate(E);
     this.people(dt);
     if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
+    if (!this.o.quiet) this.surveil.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
     this.chatter(dt);
@@ -818,6 +828,23 @@ export class GameSession {
         z: q.z,
       });
     }
+    this.surveil.finds.forEach((q, k) => {
+      if (!q.taken && Math.abs(q.y - p.y) < 1.5)
+        put(this.aim(q.x, q.y + 0.14, q.z, 2.4, 0.6), {
+          kind: 'paper',
+          id: k,
+          key: 'prompt.paper.' + q.id,
+          ok: true,
+          x: q.x,
+          y: q.y + 0.2,
+          z: q.z,
+        });
+    });
+    if (!best) {
+      const q = this.surveil.seat(),
+        f = p.forward();
+      if (q) return { kind: 'seat', id: 0, key: 'prompt.news', ok: true, x: p.x + f[0] * 1.2, y: p.eye - 0.25, z: p.z + f[2] * 1.2 };
+    }
     b.batteries.forEach((q, k) => {
       if (!this.batteriesTaken.has(k))
         put(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6), {
@@ -919,6 +946,11 @@ export class GameSession {
         this.bus.emit('doorLocked', {});
         this.bus.emit('hint', { key: 'hint.exitLocked' });
       } else this.setDoor(f.id, !this.doorOn[f.id], 'player');
+    } else if (f.kind === 'paper') this.surveil.take(f.id);
+    else if (f.kind === 'seat') {
+      this.bureau.reading = 26;
+      this.light.on = false;
+      this.bus.emit('state', { k: 'paper', x: f.x, y: f.y, z: f.z, n: 0, id: 'news' });
     } else {
       this.batteriesTaken.add(f.id);
       this.light.recharge(35);
@@ -1360,7 +1392,8 @@ export class GameSession {
     if (by === 'player') this.heard(q.x, q.y, q.z, 7 * this.mods.handling);
   }
   private doorAnim(dt: number): void {
-    for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 6, dt);
+    for (let i = 0; i < this.doorA.length; i++)
+      this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : this.surveil.cracks.has(i) ? 0.13 : 0, this.doorOn[i] ? 6 : 4, dt);
     for (let i = 0; i < this.lockerOpen.length; i++) {
       const t =
         (this.hidden === i &&

@@ -2,7 +2,20 @@ import type { Difficulty } from '../gameplay/difficulty';
 import type { Lang } from '../levels/types';
 import type { QualityName } from '../render/quality';
 export type Action =
-  'forward' | 'back' | 'left' | 'right' | 'sprint' | 'crouch' | 'interact' | 'light' | 'stun' | 'map' | 'inventory' | 'pause' | 'spare';
+  | 'forward'
+  | 'back'
+  | 'left'
+  | 'right'
+  | 'sprint'
+  | 'crouch'
+  | 'interact'
+  | 'light'
+  | 'stun'
+  | 'map'
+  | 'inventory'
+  | 'pause'
+  | 'spare'
+  | 'shove';
 export interface Settings {
   v: number;
   lang: Lang;
@@ -47,6 +60,7 @@ export interface Settings {
   reducedMotion: boolean;
   /** Weniger Lichtblitze */ calmFlash: boolean;
   /** Weniger Kamerabewegung */ calmCam: boolean;
+  /** Losreissen durch Halten statt durch wiederholtes Druecken */ mashHold: boolean;
 }
 export const DEFAULT_KEYS: Record<Action, string> = {
   forward: 'KeyW',
@@ -62,6 +76,7 @@ export const DEFAULT_KEYS: Record<Action, string> = {
   inventory: 'KeyI',
   pause: 'Escape',
   spare: 'KeyB',
+  shove: 'Space',
 };
 export const DEFAULTS: Settings = {
   v: 1,
@@ -107,13 +122,14 @@ export const DEFAULTS: Settings = {
   reducedMotion: false,
   calmFlash: false,
   calmCam: false,
+  mashHold: false,
 };
 export const GROUPS = {
   gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp'],
   graphics: ['quality', 'scale', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
   audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'enemy', 'scareVol', 'dynamic', 'softHorror'],
   controls: ['sens', 'padSens', 'deadzone', 'invertY', 'vibration', 'touch', 'keys'],
-  access: ['calmFlash', 'calmCam', 'headBob', 'shake', 'fov', 'glitch', 'scare', 'subtitles', 'bigText', 'reducedMotion'],
+  access: ['mashHold', 'calmFlash', 'calmCam', 'headBob', 'shake', 'fov', 'glitch', 'scare', 'subtitles', 'bigText', 'reducedMotion'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 export type GroupName = keyof typeof GROUPS;
 export const RANGE: Partial<Record<keyof Settings, [number, number, number]>> = {
