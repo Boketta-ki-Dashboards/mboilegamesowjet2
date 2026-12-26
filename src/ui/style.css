@@ -1537,6 +1537,97 @@ input[type='range'].f::-moz-range-thumb {
     font-size: 1.05rem;
   }
 }
+/* Zweites Blatt des Ergebnisscheins und die Stempel der Akte */
+.slip .file2 {
+  margin: 0 0 1.1rem;
+  padding-top: 0.6rem;
+  border-top: 3px double #7c7257;
+}
+.slip .file2 h3 {
+  font: 600 1.12rem var(--f);
+  margin: 0 0 0.4rem;
+}
+.slip .file2 h3 small {
+  margin-left: 0.7rem;
+  font: 400 0.95rem var(--s);
+  color: #6a6047;
+}
+.slip .file2 dl {
+  grid-template-columns: 1fr auto 1fr auto;
+  column-gap: 1.1rem;
+  font-size: 1rem;
+  margin: 0;
+}
+.slip .aw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  margin-top: 0.9rem;
+}
+.slip .aw div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.8rem;
+  align-items: center;
+}
+.slip .aw i,
+.award i {
+  grid-row: span 2;
+  font: 700 1.05rem var(--f);
+  color: #a3241d;
+  border: 3px double #a3241d;
+  padding: 0.15rem 0.5rem;
+  transform: rotate(-4deg);
+}
+.slip .aw span {
+  font: 400 0.92rem var(--s);
+  color: #574e39;
+}
+.awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.7rem;
+  margin: 0.2rem 0 1.6rem;
+}
+.award {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  justify-items: start;
+  background: #cfc5a3;
+  color: #241f17;
+  padding: 0.7rem 0.9rem;
+}
+.award i {
+  grid-row: auto;
+  margin-bottom: 0.35rem;
+}
+.award b {
+  font: 600 1.15rem var(--f);
+}
+.award span {
+  font: 400 0.98rem/1.3 var(--s);
+}
+.award small {
+  font-family: var(--m);
+  color: #6a6047;
+}
+.award.no {
+  background: rgba(207, 197, 163, 0.1);
+  color: #a89f86;
+}
+.award.no i {
+  color: #7a705a;
+  border-color: #6a6049;
+}
+.award.no small {
+  color: #948a70;
+}
+@media (max-width: 720px) {
+  .slip .file2 dl {
+    grid-template-columns: 1fr auto;
+  }
+}
 /* Ende/Pause */
 .end {
   background: #050608;

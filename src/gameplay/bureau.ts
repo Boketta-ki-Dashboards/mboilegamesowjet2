@@ -1,6 +1,21 @@
 import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { Militia } from '../enemies/militia';
-import { ask, CHECK, Claims, judge, options, pick, STREET, type Ask, type Claim, type Opt, type PaperId, type Scene } from '../story/ask';
+import {
+  ask,
+  CHECK,
+  Claims,
+  judge,
+  options,
+  PAPERS,
+  pick,
+  POOL,
+  STREET,
+  type Ask,
+  type Claim,
+  type Opt,
+  type PaperId,
+  type Scene,
+} from '../story/ask';
 import { Cast, isState, person, womanly, type Persona, type Sight } from './cast';
 import type { Civilian } from './civilians';
 import type { Difficulty } from './difficulty';
@@ -159,6 +174,46 @@ export interface BureauSave {
   alibi: boolean;
   papers: PaperId[];
   found: number[];
+}
+/** Gespeicherten Stand pruefen; Unbekanntes faellt weg, fehlende Felder erhalten sichere Werte. */
+export function cleanBureau(v: unknown): BureauSave | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>,
+    n = (q: unknown, hi: number): number => (typeof q === 'number' && isFinite(q) ? Math.min(hi, Math.max(0, q)) : 0),
+    obj = (q: unknown): Record<string, unknown> => (q && typeof q === 'object' ? (q as Record<string, unknown>) : {}),
+    ints = (q: unknown): number[] => (Array.isArray(q) ? q.filter((k): k is number => Number.isInteger(k)) : []),
+    t = obj(o.tally),
+    slots = Object.keys(POOL) as Claim['slot'][];
+  return {
+    v: n(o.v, 100),
+    max: n(o.max, 100),
+    alibi: o.alibi === true,
+    claims: (Array.isArray(o.claims) ? o.claims : []).slice(0, 40).flatMap((q: unknown): Claim[] => {
+      const c = obj(q),
+        s = slots.find((k) => k === c.slot);
+      return s && typeof c.value === 'string' && c.value in POOL[s]
+        ? [{ slot: s, value: c.value, t: n(c.t, 1e6), ears: ints(c.ears), file: c.file === true }]
+        : [];
+    }),
+    cast: (Array.isArray(o.cast) ? o.cast : []).flatMap((q: unknown) => {
+      const c = obj(q);
+      return Number.isInteger(c.id)
+        ? [
+            {
+              id: c.id as number,
+              knows: c.knows === true,
+              exposed: c.exposed === true,
+              asked: Array.isArray(c.asked) ? c.asked.filter((k): k is string => typeof k === 'string') : [],
+            },
+          ]
+        : [];
+    }),
+    tally: Object.fromEntries(
+      Object.entries(NO_STATE).map(([k, d]) => [k, Math.max(d, Math.floor(n(t[k], 1e4)))]),
+    ) as unknown as StateTally,
+    papers: (Array.isArray(o.papers) ? o.papers : []).filter((q): q is PaperId => typeof q === 'string' && q in PAPERS),
+    found: ints(o.found),
+  };
 }
 interface Tune {
   answer: number;
@@ -919,23 +974,42 @@ export class Bureau {
           this.emit('report', c, this.susp.level);
         }
         if (c.act === 'radio' && c.actT > 4) c.act = 'none';
+        const q = a.post,
+          free = !peril && !s.talk && !s.arbiter.now && s.hidden < 0;
+        // Verdeckte Posten: ein Haendler oder jemand vom Personal kommt heran und fragt etwas Beilaeufiges
+        if (a.st === 'post' && a.p.duty === 'covert' && !a.p.met && free && see && d < 9 && s.surveil.begun && !p.sprinting) {
+          if (d < 2.6) {
+            if (this.converse(c)) c.act = 'none';
+          } else {
+            if (a.re <= 0) {
+              a.re = 0.8;
+              s.civ.send(c, p);
+            }
+            s.civ.lead(c, dt, 1.5);
+          }
+          break;
+        }
+        if (a.st === 'post' && a.p.duty === 'covert' && a.home && Math.hypot(a.home.x - c.x, a.home.z - c.z) > 1.2) {
+          if (a.re <= 0) {
+            a.re = 2;
+            s.civ.send(c, a.home);
+          }
+          s.civ.lead(c, dt, 1.2);
+          break;
+        }
         // Kontrollstelle: Wer hier durch will, wird angesprochen
-        const q = a.post;
         if (
           a.st === 'post' &&
+          a.p.duty !== 'covert' &&
           q?.check &&
           see &&
           !a.p.knows &&
           d < q.check &&
-          !peril &&
+          free &&
           this.time > this.nextControl &&
-          !s.talk &&
-          !s.arbiter.now &&
-          s.stage >= 1
+          s.surveil.begun
         )
-          if (a.p.duty === 'covert') {
-            if (d < 3.4 && !a.p.met && this.converse(c)) c.act = 'none';
-          } else if (this.susp.level >= 2 || q.strict) {
+          if (this.susp.level >= 2 || q.strict) {
             a.st = 'approach';
             a.t = a.lost = 0;
           }

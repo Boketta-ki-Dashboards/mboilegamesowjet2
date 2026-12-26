@@ -3,6 +3,9 @@ import { closets, rooms, type Plan } from '../enemies/plan';
 import { levelIds } from './progress';
 import type { GameSession, SessionOpts } from './session';
 import { Crowd } from './rules';
+import type { Agent, AgentState } from './bureau';
+import type { Duty } from './cast';
+import type { Civilian } from './civilians';
 
 /**
  * Spieltest-Szenen: ein Knopf, ein reproduzierbarer Einstieg. Sie benutzen dieselben Systeme wie die Kampagne und lesen oder
@@ -63,6 +66,36 @@ const L = (de: string, en: string, ru: string): L10n => ({ de, en, ru }),
       left -= l;
     }
     if (q) s.player.place(q.x, q.y, q.z, Math.atan2(-(at.x - q.x), -(at.z - q.z)));
+  };
+/** Bewohner mit bestimmter Rolle, `d` Meter voraus und `side` Meter nach rechts, dem Spieler zugewandt */
+const folk = (s: GameSession, duty: Duty, d: number, side = 0, ok: (kind: string) => boolean = () => true): Civilian => {
+    const p = s.player,
+      q = s.bureau.cast.take((k) => k.duty === duty && ok(k.kind)) ?? s.bureau.cast.take((k) => k.duty === duty)!,
+      x = p.x - Math.sin(p.yaw) * d + Math.cos(p.yaw) * side,
+      z = p.z - Math.cos(p.yaw) * d - Math.sin(p.yaw) * side,
+      c = s.civ.agent(q, { x, y: p.y, z });
+    q.curious = false;
+    return Object.assign(c, {
+      role: 'resident' as const,
+      ctl: false,
+      yaw: Math.atan2(p.x - c.x, p.z - c.z),
+      t: 60,
+      pose: 'stand' as const,
+      trait: 'quiet' as const,
+    });
+  },
+  man = (s: GameSession, st: AgentState, d: number, side = 0): Agent => {
+    const p = s.player,
+      a = s.bureau.recruit(
+        { x: p.x - Math.sin(p.yaw) * d + Math.cos(p.yaw) * side, y: p.y, z: p.z - Math.cos(p.yaw) * d - Math.sin(p.yaw) * side },
+        st,
+        null,
+      );
+    a.c.yaw = Math.atan2(p.x - a.c.x, p.z - a.c.z);
+    return a;
+  },
+  told = (s: GameSession, slot: 'reason' | 'home' | 'job', value: string): void => {
+    s.bureau.claims.list.push({ slot, value, t: 0, ears: [1], file: true });
   };
 export const PROBES: Probe[] = [
   {
@@ -390,6 +423,245 @@ export const PROBES: Probe[] = [
       away(s, 10);
       s.time = 28;
       Object.assign(s.enemy, { x: 12, y: 0, z: 20, yaw: Math.PI, state: 'PATROL', sighted: true });
+    },
+  },
+  // ------------------------------------------------ 0.13: die Augen des Staates
+  {
+    id: 'kontrolle',
+    level: 4,
+    posters: 3,
+    at: { x: -6, z: 46, yaw: 0.2 },
+    seed: 21,
+    name: L('Leningrad: Ihre Papiere, bitte', 'Leningrad: your papers, please', 'Ленинград: ваши документы'),
+    todo: L(
+      'Ein Mann im Mantel kommt auf dich zu. Bleib stehen und antworte mit 1 bis 4. Merk dir, was du sagst.',
+      'A man in an overcoat walks towards you. Stand still and answer with 1 to 4. Remember what you say.',
+      'К тебе идёт человек в пальто. Стой и отвечай клавишами 1–4. Запоминай, что говоришь.',
+    ),
+    setup: (s) => {
+      away(s, 90);
+      s.bureau.susp.set(45);
+      man(s, 'approach', 9);
+    },
+  },
+  {
+    id: 'widerspruch',
+    level: 6,
+    posters: 4,
+    at: { x: -30, z: 22, yaw: -0.8 },
+    seed: 22,
+    name: L('Swerdlowsk: die zweite Aussage', 'Sverdlovsk: the second statement', 'Свердловск: вторые показания'),
+    todo: L(
+      'Einem Passanten hast du erzählt: Meine Schicht ist gerade zu Ende. Er hat es weitergesagt. Bleib bei deiner Geschichte.',
+      'You told a passer-by: my shift has just ended. He passed it on. Stick to your story.',
+      'Прохожему ты сказал: смена только что кончилась. Он передал дальше. Держись своей истории.',
+    ),
+    setup: (s) => {
+      away(s, 90);
+      s.bureau.susp.set(62);
+      told(s, 'reason', 'shift');
+      man(s, 'approach', 7);
+    },
+  },
+  {
+    id: 'griff',
+    level: 8,
+    posters: 5,
+    at: { x: -30, z: 40, yaw: 0.6 },
+    seed: 23,
+    name: L('Magadan: im Griff', 'Magadan: held', 'Магадан: в захвате'),
+    todo: L(
+      'Er greift zu. Leertaste immer wieder drücken, bis du frei bist. Dann lauf.',
+      'He grabs you. Press space repeatedly until you are free. Then run.',
+      'Он хватает тебя. Жми пробел, пока не вырвешься. Потом беги.',
+    ),
+    setup: (s) => {
+      away(s, 90);
+      s.bureau.susp.set(60);
+      const a = man(s, 'reach', 1.8);
+      a.t = -1.6;
+      a.c.act = 'reach';
+      a.c.actT = -1.2;
+    },
+  },
+  {
+    id: 'informant',
+    level: 1,
+    posters: 3,
+    at: { x: -27, z: 15, yaw: -1 },
+    seed: 24,
+    name: L('Workuta: der Anruf', 'Vorkuta: the phone call', 'Воркута: звонок'),
+    todo: L(
+      'Der Mann vor dir hat gesehen, wie du ein Plakat genommen hast. Sieh, wohin er geht.',
+      'The man ahead saw you take a poster. See where he goes.',
+      'Человек впереди видел, как ты снял плакат. Смотри, куда он пойдёт.',
+    ),
+    setup: (s) => {
+      away(s, 60);
+      const c = folk(s, 'informant', 5, 0, (k) => k !== 'woman' && k !== 'clerk'),
+        p = s.player;
+      s.bureau.susp.set(42);
+      c.persona!.saw.push({ deed: 'poster', at: { x: p.x, y: p.y, z: p.z, dx: 0, dz: 0, t: 0 } });
+      s.bureau.hurry({ job: true });
+    },
+  },
+  {
+    id: 'sperre',
+    level: 1,
+    posters: 5,
+    at: { x: -30, z: 47, yaw: 0 },
+    seed: 25,
+    name: L('Workuta: jemand steht in der Tür', 'Vorkuta: someone in the doorway', 'Воркута: кто-то в дверях'),
+    todo: L(
+      'Die Miliz ist hinter dir, der Eingang ist verstellt. Leertaste: beiseiteschieben. Oder lauf außen herum.',
+      'The militia is behind you and the entrance is blocked. Space: push aside. Or run around.',
+      'Милиция сзади, вход загорожен. Пробел — оттолкнуть. Или беги в обход.',
+    ),
+    setup: (s) => {
+      const B = s.bureau,
+        col = s.level.b.col,
+        // Eine Haustuer mit freiem Vorplatz, von aussen
+        w = B.passages.find(
+          (q) =>
+            s.level.b.doors.some((d) => Math.hypot(d.x - q.x, d.z - q.z) < 0.5) &&
+            [1.5, 4, 7, 10, 14, 18].every((k) => {
+              const g = col.clear(q.x + q.nx * k, q.z + q.nz * k, 0.3, q.y, 1.6);
+              return g.ok && col.ground(q.x + q.nx * k, q.z + q.nz * k, q.y + 0.5).zone === 0;
+            }),
+        );
+      if (!w) return;
+      s.player.place(w.x + w.nx * 7, w.y, w.z + w.nz * 7, Math.atan2(w.nx, w.nz));
+      s.player.y = col.ground(s.player.x, s.player.z, w.y + 0.5).y;
+      const c = folk(s, 'citizen', 5.4);
+      B.blockWay(c, w);
+      const E = s.enemy,
+        x = w.x + w.nx * 20,
+        z = w.z + w.nz * 20;
+      Object.assign(E, { x, z, y: s.level.b.baseH(x, z), yaw: Math.atan2(-w.nx, -w.nz), state: 'ALERT', t: 0, sighted: true, grace: 0 });
+    },
+  },
+  {
+    id: 'erkannt',
+    level: 10,
+    posters: 5,
+    at: { x: -6, z: 14, yaw: 0 },
+    seed: 26,
+    name: L('Moskau: Da ist er!', 'Moscow: there he is!', 'Москва: вот он!'),
+    todo: L(
+      'Aus dem Griff dieses Mannes hast du dich vorhin befreit. Er bleibt, wo er ist, aber er ruft. Geh außen herum.',
+      'You broke free from this man earlier. He stays where he is, but he shouts. Go around.',
+      'От этого человека ты уже вырвался. Он стоит на месте, но кричит. Обойди стороной.',
+    ),
+    setup: (s) => {
+      const a = man(s, 'stand', 13.5);
+      a.p.knows = true;
+      a.home = { x: a.c.x, y: a.c.y, z: a.c.z };
+      a.shout = 4;
+      s.bureau.susp.set(72);
+      away(s, 5);
+    },
+  },
+  {
+    id: 'wolga',
+    level: 10,
+    posters: 4,
+    at: { x: -20, z: -4, yaw: 1.4 },
+    seed: 27,
+    name: L('Moskau: der schwarze Wolga', 'Moscow: the black Volga', 'Москва: чёрная «Волга»'),
+    todo: L(
+      'Warte am Straßenrand. Ein Wagen hält, jemand steigt aus.',
+      'Wait at the roadside. A car stops, someone gets out.',
+      'Подожди у дороги. Остановится машина, кто-то выйдет.',
+    ),
+    setup: (s) => {
+      away(s, 90);
+      s.bureau.susp.set(64);
+      s.surveil.bring('drop');
+    },
+  },
+  {
+    id: 'alibi',
+    level: 3,
+    posters: 8,
+    at: { x: -8, z: 40, yaw: 0.2 },
+    seed: 28,
+    name: L('Murmansk: Er gehört zu mir', 'Murmansk: he is with me', 'Мурманск: он со мной'),
+    todo: L(
+      'Mischa steht neben dir. Verstrick dich zweimal in Widersprüche: Einmal je Kapitel hilft er dir heraus.',
+      'Misha is right beside you. Contradict yourself twice: once per chapter he talks you out of it.',
+      'Миша рядом. Запутайся дважды: раз за главу он тебя выручит.',
+    ),
+    opts: { misha: { phase: 'follow', first: true, second: true, met: true } },
+    setup: (s) => {
+      const p = s.player,
+        F = s.friend;
+      away(s, 120);
+      Object.assign(F, { x: p.x + 1.4, z: p.z + 0.5, y: p.y });
+      s.bureau.susp.set(66);
+      told(s, 'reason', 'shift');
+      told(s, 'home', 'here');
+      man(s, 'approach', 6);
+    },
+  },
+  {
+    id: 'zeitung',
+    level: 1,
+    posters: 4,
+    at: { x: 17.4, z: -3.8, yaw: 2.9 },
+    seed: 29,
+    name: L('Workuta: hinter der Zeitung', 'Vorkuta: behind the newspaper', 'Воркута: за газетой'),
+    todo: L(
+      'Zwei Leute sehen zu dir herüber. Bleib stehen und schlag mit E die Zeitung auf, bis sie das Interesse verlieren.',
+      'Two people are looking at you. Stand still and open the newspaper with E until they lose interest.',
+      'На тебя смотрят двое. Стой и разверни газету клавишей E, пока им не станет скучно.',
+    ),
+    opts: { papers: ['news'] },
+    setup: (s) => {
+      away(s, 60);
+      s.bureau.susp.set(55);
+      folk(s, 'informant', 8, -2);
+      folk(s, 'citizen', 9, 2.5);
+    },
+  },
+  {
+    id: 'haendler',
+    level: 15,
+    posters: 0,
+    at: { x: 0, z: 26, yaw: 0 },
+    seed: 30,
+    name: L('Taschkent: ein freundlicher Händler', 'Tashkent: a friendly trader', 'Ташкент: приветливый торговец'),
+    todo: L(
+      'Der Mann zwischen den Ständen fragt dich etwas. Überleg dir die Antwort gut.',
+      'The man between the stalls asks you something. Think before you answer.',
+      'Человек между прилавками о чём-то спросит. Подумай, прежде чем ответить.',
+    ),
+    opts: { mission: { step: 0, v: {} } },
+    setup: (s) => {
+      away(s, 60);
+      const q = s.bureau.prof.posts[0],
+        a = s.bureau.recruit({ x: q.x, y: s.level.b.baseH(q.x, q.z), z: q.z }, 'post', { ...q, check: 6, strict: true });
+      a.c.yaw = 0;
+      s.time = 24;
+    },
+  },
+  {
+    id: 'dreier',
+    level: 14,
+    posters: 0,
+    at: { x: 14, z: 24, yaw: 0 },
+    seed: 31,
+    name: L('Odessa: sie sprechen miteinander', 'Odesa: they talk to each other', 'Одесса: они переговариваются'),
+    todo: L(
+      'Der Ermittler vor dir meldet dich beiden Beamten per Funk. Verschwinde, bevor sie da sind.',
+      'The investigator ahead reports you to both officers by radio. Get away before they arrive.',
+      'Следователь впереди передаёт о тебе обоим милиционерам. Уходи, пока они не пришли.',
+    ),
+    opts: { mission: { step: 1, v: { seen: 3 } } },
+    setup: (s) => {
+      s.bureau.susp.set(64);
+      const a = man(s, 'stand', 15);
+      a.home = { x: a.c.x, y: a.c.y, z: a.c.z };
+      s.foes.forEach((e) => (e.grace = 3));
     },
   },
 ];

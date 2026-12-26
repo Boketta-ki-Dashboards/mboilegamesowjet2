@@ -1894,6 +1894,7 @@ export class GameSession {
     gear: Loadout;
     spent: { spare: boolean; vest: boolean };
     mission?: MissionSave;
+    state: BureauSave;
   } | null {
     return this.state === 'playing'
       ? {
@@ -1906,6 +1907,7 @@ export class GameSession {
           gear: { ...this.gear },
           spent: { ...this.spent },
           ...(this.goal ? { mission: this.goal.save() } : {}),
+          state: this.bureau.pack(this.surveil.taken),
         }
       : null;
   }

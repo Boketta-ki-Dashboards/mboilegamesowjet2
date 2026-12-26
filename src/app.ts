@@ -8,6 +8,8 @@ import { SaveStore, type Checkpoint } from './gameplay/save';
 import { Bot } from './gameplay/bot';
 import { SHOT, type RideKind } from './gameplay/film';
 import { GEAR, geared, type GearId } from './gameplay/gear';
+import type { AwardId } from './gameplay/awards';
+import type { PaperId } from './story/ask';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
 import { entry, isExtra, LEVELS, LEVEL_COUNT } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
@@ -597,6 +599,8 @@ export class App {
               gear: cp ? cp.gear : this.save.data.gear,
               spent: cp?.spent,
               mission: cp?.mission ?? null,
+              state: cp?.state ?? null,
+              papers: !cp && this.save.data.dossier.carry ? [this.save.data.dossier.carry] : undefined,
             },
       );
     if (cp) s.time = cp.time;
@@ -719,6 +723,8 @@ export class App {
       else if (e.k === 'tug') this.input.rumble(0.45, 60);
       else if (e.k === 'free') this.input.rumble(0.8, 200);
       else if (e.k === 'shove') this.input.rumble(0.5, 140);
+      if (!this.scene && e.k === 'found' && e.id) this.save.found(e.id as PaperId);
+      if (!this.scene && e.k === 'free' && this.save.award('entkommen', this.level)) this.early.push('entkommen');
       if (e.k === 'alibi') H.sound('hint.alibi');
       else if (e.k === 'paper') H.sound('hint.paper.' + e.id);
       else if (e.k === 'found') H.sound('hint.found.' + e.id);
@@ -902,7 +908,9 @@ export class App {
       newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
       item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
       charm: !this.scene && !had && isExtra(this.level) ? this.level : 0,
+      awards: this.scene ? [] : [...this.early, ...this.save.file(this.level, s.bureau.tally, s.bureau.susp.level)],
     };
+    this.early = [];
     // Das erste Andenken haengt sofort an der Lampe
     if (this.result.charm && !this.save.data.extra.charm) this.save.charm(this.level);
     this.state = 'OUTRO';
@@ -919,12 +927,14 @@ export class App {
     this.cues = [...(RIDE_CUES[d.night.film.kind] ?? RIDE_CUES.bus)];
     this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], still }, () => this.skipOutro()));
   }
-  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: number } = {
+  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: number; awards: AwardId[] } = {
     next: null,
     newBest: false,
     item: null,
     charm: 0,
+    awards: [],
   };
+  /** Schon waehrend des Laufs verdient, auf dem Ergebnisschein noch zu zeigen */ private early: AwardId[] = [];
   private outroT = 0;
   /** Klaenge der Abfahrt mit ihrer Filmzeit; jeder erklingt einmal */ private cues: Cue[] = [];
   /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;
@@ -942,7 +952,7 @@ export class App {
     if (this.state !== 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      { next, newBest, item, charm } = this.result,
+      { next, newBest, item, charm, awards } = this.result,
       st = this.save.book(this.level).stats[this.level],
       kit = geared(s.gear);
     this.guard = performance.now() + 650;
@@ -977,6 +987,8 @@ export class App {
         probe: !!this.scene,
         goal: s.goal ? { unit: s.goal.unit, count: s.goal.count } : undefined,
         charm,
+        state: { ...s.bureau.tally },
+        awards,
       }),
     );
   }

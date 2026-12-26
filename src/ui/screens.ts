@@ -1,7 +1,10 @@
 import { PROBES } from '../gameplay/probe';
 import { ruleGlyph } from './glyph';
 import { listenRoom } from './listen';
-import { GEAR, gear as gearOf, type GearId, type Loadout, type Slot } from '../gameplay/gear';
+import { GEAR, gear as gearOf, PAPER_ITEMS, type GearId, type Loadout, type Slot } from '../gameplay/gear';
+import { AWARDS, TOUGH, type AwardId } from '../gameplay/awards';
+import type { StateTally } from '../gameplay/bureau';
+import type { PaperId } from '../story/ask';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, numberOf } from '../levels';
@@ -655,6 +658,28 @@ export class Screens {
       }
       G.append(h('h3', {}, `${L.num}. ${L.city[lang()]}`), pp);
     });
+    // Auszeichnungen der Ueberwachungsakte stehen vor den Plakaten
+    const D = a.save.data.dossier,
+      l = lang();
+    G.prepend(
+      h('h3', {}, `${t('aw.title')} · ${Object.keys(D.awards).length}/${AWARDS.length}`),
+      h(
+        'div',
+        { class: 'awards' },
+        ...AWARDS.map((q) => {
+          const n = D.awards[q.id],
+            city = n ? entry(n)?.city[l] : null;
+          return h(
+            'div',
+            { class: 'award' + (n ? '' : ' no'), 'data-a': q.id },
+            h('i', { lang: 'ru' }, n ? q.stamp : '·  ·  ·'),
+            h('b', {}, q.name[l]),
+            h('span', {}, q.how[l]),
+            h('small', {}, city ?? (q.id === 'luegner' ? `${Math.min(TOUGH, D.tough)}/${TOUGH}` : t('aw.open'))),
+          );
+        }),
+      ),
+    );
     show(a.save.data.archive[a.save.data.archive.length - 1] ?? 'l01-p01');
     return this.file(`${t('arc.title')} · ${got.size}/90`, h('div', { class: 'arc' }, G, det));
   }
@@ -720,8 +745,11 @@ export class Screens {
           h(
             'span',
             {},
-            [L.body, L.kit]
-              .map((q) => (q ? gearOf(q).name[l] : null))
+            [
+              L.body ? gearOf(L.body).name[l] : null,
+              L.kit ? gearOf(L.kit).name[l] : null,
+              d.dossier.carry ? PAPER_ITEMS.find((q) => q.id === d.dossier.carry)!.name[l] : null,
+            ]
               .filter(Boolean)
               .join(' · ') || t('gear.none'),
           ),
@@ -755,6 +783,40 @@ export class Screens {
                 );
               }),
             ),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'slot' },
+          h('h3', {}, t('gear.papers')),
+          h(
+            'div',
+            { class: 'items' },
+            ...PAPER_ITEMS.map((g, i) => {
+              const own = d.dossier.papers.includes(g.id),
+                on = d.dossier.carry === g.id;
+              return h(
+                'button',
+                {
+                  class: 'item paper' + (own ? '' : ' lock') + (on ? ' on' : ''),
+                  type: 'button',
+                  'data-k': 'p-' + g.id,
+                  'aria-pressed': String(on),
+                  onclick: () => {
+                    if (!own) {
+                      a.toast(t('gear.unfound'));
+                      return;
+                    }
+                    a.save.carry(on ? null : (g.id as PaperId));
+                    a.audio.play('rustle_' + (i % 3), { gain: 0.5, dry: true });
+                    draw('p-' + g.id);
+                  },
+                },
+                h('small', {}, `Д–${i + 1}`),
+                h('b', {}, own ? g.name[l] : '— — —'),
+                h('span', {}, own ? g.effect[l] : t('gear.unfound')),
+              );
+            }),
           ),
         ),
       );
@@ -919,6 +981,8 @@ export class Screens {
     misha: 'with' | 'behind' | 'away';
     /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number] };
     charm?: number;
+    /** Ueberwachungsakte dieses Laufs */ state: StateTally;
+    awards: AwardId[];
   }): HTMLElement {
     const a = this.a,
       L = entry(o.level)!,
@@ -966,6 +1030,34 @@ export class Screens {
               )
             : []),
           ...(o.probe ? [] : row(t('done.runs'), `${o.runs}×`, o.badge ? '★' : '')),
+        ),
+        // Zweites Blatt: was der Staat in dieser Nacht notiert hat
+        h(
+          'section',
+          { class: 'file2' },
+          h('h3', {}, h('span', { lang: 'ru' }, 'НАРУЖНОЕ НАБЛЮДЕНИЕ'), lang() === 'ru' ? null : h('small', {}, t('st.title'))),
+          h(
+            'dl',
+            {},
+            ...row(t('st.talks'), String(o.state.talks)),
+            ...row(t('st.passed'), String(o.state.passed)),
+            ...row(t('st.failed'), String(o.state.failed)),
+            ...row(t('st.freed'), String(o.state.freed)),
+            ...row(t('st.reports'), String(o.state.reports)),
+            ...row(t('st.exposed'), String(o.state.exposed)),
+            ...row(t('st.blocks'), String(o.state.blocks)),
+            ...row(t('st.peak'), `${['I', 'II', 'III', 'IV', 'V'][o.state.peak - 1]} / V`),
+          ),
+          o.awards.length
+            ? h(
+                'div',
+                { class: 'aw' },
+                ...o.awards.map((id) => {
+                  const q = AWARDS.find((k) => k.id === id)!;
+                  return h('div', {}, h('i', { lang: 'ru' }, q.stamp), h('b', {}, q.name[l]), h('span', {}, q.how[l]));
+                }),
+              )
+            : null,
         ),
         item
           ? h(

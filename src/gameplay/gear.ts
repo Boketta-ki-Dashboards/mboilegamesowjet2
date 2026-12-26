@@ -1,4 +1,5 @@
 import type { L10n } from '../levels/types';
+import type { PaperId } from '../story/ask';
 
 /**
  * Ausruestung: zehn dauerhafte Belohnungen, eine je Kapitel. Zwei Plaetze, keiner stapelt sich mit sich selbst; Prozente
@@ -103,6 +104,52 @@ export const GEAR: readonly Gear[] = [
     ),
   },
 ];
+/** Papiere: dritter Platz der Tasche. Freigeschaltet, sobald man eines in einer Stadt gefunden hat. */
+export interface Paper {
+  id: PaperId;
+  name: L10n;
+  effect: L10n;
+}
+export const PAPER_ITEMS: readonly Paper[] = [
+  {
+    id: 'pass',
+    name: T('Betriebsausweis', 'Works pass', 'Заводской пропуск'),
+    effect: T(
+      'Zusätzliche Antwort auf Fragen nach der Arbeit; die Kontrolle ist eine Frage kürzer',
+      'Extra answer to questions about work; the check is one question shorter',
+      'Дополнительный ответ о работе; проверка короче на вопрос',
+    ),
+  },
+  {
+    id: 'ticket',
+    name: T('Straßenbahnfahrkarte', 'Tram ticket', 'Трамвайный билет'),
+    effect: T(
+      'Zusätzliche Antwort auf Fragen nach dem Ziel',
+      'Extra answer to questions about where you are going',
+      'Дополнительный ответ на вопрос «куда?»',
+    ),
+  },
+  {
+    id: 'news',
+    name: T('Gefaltete Zeitung', 'Folded newspaper', 'Свёрнутая газета'),
+    effect: T(
+      'Wo andere warten, unauffällig lesen: Der Verdacht sinkt schneller',
+      'Read where others wait: suspicion drops faster',
+      'Читать там, где ждут другие: подозрение падает быстрее',
+    ),
+  },
+  {
+    id: 'coat',
+    name: T('Ersatzmantel', 'Spare coat', 'Запасное пальто'),
+    effect: T('Verhindert einmal, dass dich jemand wiedererkennt', 'Prevents being recognised once', 'Один раз не дадут себя узнать'),
+  },
+  {
+    id: 'letter',
+    name: T('Empfehlungsschreiben', 'Letter of recommendation', 'Рекомендательное письмо'),
+    effect: T('Beendet einmal eine Personenkontrolle', 'Ends one identity check', 'Один раз прекращает проверку'),
+  },
+];
+export const isPaper = (v: unknown): v is PaperId => PAPER_ITEMS.some((q) => q.id === v);
 export interface Loadout {
   body: GearId | null;
   kit: GearId | null;

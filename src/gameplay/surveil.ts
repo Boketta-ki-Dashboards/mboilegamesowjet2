@@ -209,7 +209,7 @@ export class Surveil {
   private wishT = 0;
   /** Laeuft die Nacht schon? In den Zusatznaechten zaehlt die Zeit, nicht die Zahl der Plakate. */
   get begun(): boolean {
-    return this.s.stage >= 1 || (this.s.num > 10 && this.s.time > 35);
+    return this.s.stage >= 1 || (this.s.num > 10 && this.s.time > 20);
   }
   private any(): boolean {
     const L = this.B.susp.level,

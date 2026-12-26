@@ -35,6 +35,42 @@ describe('Spieltest-Szenen', () => {
     run(b, 1);
     expect([a.player.x, a.enemy.x, a.enemy.state, a.friend.x]).toEqual([b.player.x, b.enemy.x, b.enemy.state, b.friend.x]);
   });
+  // Jede neue Szene fuehrt ohne Zutun des Spielers zu dem, was sie zeigen soll
+  it.each([
+    ['kontrolle', 8, 'control'],
+    ['widerspruch', 8, 'control'],
+    ['griff', 4, 'grab'],
+    ['informant', 40, 'report'],
+    ['sperre', 5, 'block'],
+    ['erkannt', 8, 'known'],
+    ['wolga', 40, 'called'],
+    ['alibi', 8, 'control'],
+  ] as const)('%s: innerhalb von %i Sekunden geschieht „%s“', async (id, sec, what) => {
+    const s = await make(id),
+      ev: string[] = [];
+    s.bus.on('state', (e) => ev.push(e.k));
+    run(s, sec, () => ev.includes(what));
+    expect(ev).toContain(what);
+    expect(s.state).toBe('playing');
+  });
+  it('zeitung: E schlaegt die Zeitung auf, der Verdacht sinkt; haendler fragt; Odessa: beide Beamte erfahren es', async () => {
+    const z = await make('zeitung');
+    run(z, 1);
+    expect(z.focus?.kind).toBe('seat');
+    const v = z.bureau.susp.v;
+    z.tick(DT, { ...NO_INPUT, interact: true });
+    run(z, 12);
+    expect(z.bureau.reading).toBeGreaterThan(0);
+    expect(v - z.bureau.susp.v).toBeGreaterThan(15);
+    const h = await make('haendler');
+    // Zwischen die Staende gehen
+    for (let t = 0; t < 6 && !h.talk; t += DT) h.tick(DT, { ...NO_INPUT, mz: -1 });
+    expect(h.talk?.who).toBe('ask');
+    const o = await make('dreier'),
+      told = o.foes.map((e) => vi.spyOn(e, 'tell'));
+    run(o, 30, () => told.every((t) => t.mock.calls.length > 0));
+    for (const t of told) expect(t.mock.calls.length).toBeGreaterThan(0);
+  });
   it('Wolgograd: jemand wartet am Automaten, sieht her, und der Beamte hoert das Glas', async () => {
     const s = await make('wasser'),
       d = s.level.b.devices.find((q) => q.kind === 'water')!,

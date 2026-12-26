@@ -2,7 +2,11 @@ import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
 import type { Difficulty } from './difficulty';
 import type { FriendSave, Phase } from './friend';
-import { cleanLoadout, geared, NONE, type Loadout } from './gear';
+import { cleanLoadout, geared, isPaper, NONE, type Loadout } from './gear';
+import { AWARDS, earned, type AwardId } from './awards';
+import { cleanBureau, type BureauSave, type StateTally } from './bureau';
+import type { Level } from './suspicion';
+import type { PaperId } from '../story/ask';
 import { cleanMission, type MissionSave } from './mission';
 export const SCHEMA = 3;
 export const SAVE_KEY = 'vorkuta1976.save';
@@ -32,6 +36,7 @@ export interface Checkpoint {
   /** Ausruestung dieses Laufs und was davon schon verbraucht ist (seit 0.11) */ gear: Loadout;
   spent: { spare: boolean; vest: boolean };
   /** Stand der Aufgabe in der Zusatzkampagne (seit 0.12) */ mission?: MissionSave;
+  /** Verdacht, Aussagen, Gedaechtnis und Papiere (seit 0.13); fehlt bei aelteren Staenden */ state?: BureauSave;
 }
 /** Eigener Fortschritt der fuenf Zusatznaechte; der Stand der zehn Kapitel bleibt davon unberuehrt. */
 export interface ExtraSave {
@@ -39,6 +44,13 @@ export interface ExtraSave {
   stats: Record<number, LevelStat>;
   checkpoint: Checkpoint | null;
   /** Angehaengtes Andenken: Kapitelnummer oder 0 */ charm: number;
+}
+/** Akte der Ueberwachung ueber alle Kapitel hinweg (seit 0.13). */
+export interface Dossier {
+  /** Auszeichnung -> Kapitel, in dem sie zuerst verdient wurde */ awards: Partial<Record<AwardId, number>>;
+  /** Bestandene anspruchsvolle Kontrollen insgesamt */ tough: number;
+  /** Jemals gefundene Papiere */ papers: PaperId[];
+  /** Eines davon steckt beim naechsten Start in der Tasche */ carry: PaperId | null;
 }
 export interface SaveData {
   schemaVersion: number;
@@ -55,6 +67,7 @@ export interface SaveData {
   /** Stelle des letzten Hinterhalts je Stadt (seit 0.11) */ ambush: Record<number, string>;
   /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
   /** Zusatzkampagne (seit 0.12) */ extra: ExtraSave;
+  /** Ueberwachungsakte (seit 0.13) */ dossier: Dossier;
   settings: Settings;
 }
 export interface StorageLike {
@@ -77,6 +90,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   ambush: {},
   gear: { ...NONE },
   extra: { completed: [], stats: {}, checkpoint: null, charm: 0 },
+  dossier: { awards: {}, tough: 0, papers: [], carry: null },
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -137,6 +151,7 @@ const common = (c: Record<string, unknown>, completed: number[]): Omit<Checkpoin
     spare: (c.spent as Record<string, unknown> | undefined)?.spare === true,
     vest: (c.spent as Record<string, unknown> | undefined)?.vest === true,
   },
+  ...(cleanBureau(c.state) ? { state: cleanBureau(c.state)! } : {}),
 });
 /** Validiert und migriert beliebige gespeicherte Daten (v1: unlockedLevelIds "l01".., v2: ohne checkpoint). */
 export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 'new' | 'corrupt' | 'migrated' } {
@@ -188,6 +203,17 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
       ];
       if (ids.length >= 3) d.checkpoint = { ...common(c, d.completed), level: l, collected: ids };
     }
+  }
+  const q = o.dossier && typeof o.dossier === 'object' ? (o.dossier as Record<string, unknown>) : null;
+  if (q) {
+    const A = q.awards && typeof q.awards === 'object' ? (q.awards as Record<string, unknown>) : {};
+    for (const a of AWARDS) {
+      const n = num(A[a.id], 0, EXTRA_LAST, 0);
+      if (n >= 1) d.dossier.awards[a.id] = Math.floor(n);
+    }
+    d.dossier.tough = Math.floor(num(q.tough, 0, 1e4, 0));
+    d.dossier.papers = Array.isArray(q.papers) ? [...new Set(q.papers.filter(isPaper))] : [];
+    d.dossier.carry = isPaper(q.carry) && d.dossier.papers.includes(q.carry) ? q.carry : null;
   }
   const x = o.extra && typeof o.extra === 'object' ? (o.extra as Record<string, unknown>) : null;
   if (x) {
@@ -305,6 +331,30 @@ export class SaveStore {
     this.data.ambush[level] = key;
     this.write();
   }
+  /** Papier zum ersten Mal gefunden: Es laesst sich kuenftig vor dem Start einstecken. */
+  found(p: PaperId): void {
+    if (this.data.dossier.papers.includes(p)) return;
+    this.data.dossier.papers.push(p);
+    this.write();
+  }
+  carry(p: PaperId | null): void {
+    this.data.dossier.carry = p && this.data.dossier.papers.includes(p) ? p : null;
+    this.write();
+  }
+  award(id: AwardId, level: number): boolean {
+    if (this.data.dossier.awards[id]) return false;
+    this.data.dossier.awards[id] = level;
+    this.write();
+    return true;
+  }
+  /** Kapitelabschluss: liefert die neu verdienten Auszeichnungen. */
+  file(level: number, t: StateTally, now: Level): AwardId[] {
+    this.data.dossier.tough += t.tough;
+    const fresh = earned(t, now, this.data.dossier.tough).filter((a) => !this.data.dossier.awards[a]);
+    for (const a of fresh) this.data.dossier.awards[a] = level;
+    this.write();
+    return fresh;
+  }
   equip(l: Loadout): void {
     this.data.gear = cleanLoadout(l, this.data.completed);
     this.write();
@@ -316,8 +366,11 @@ export class SaveStore {
   resetCampaign(): void {
     const s = this.data.settings,
       w = this.data.warned,
-      x = this.data.extra;
+      x = this.data.extra,
+      q = this.data.dossier;
     this.data = freshSave(s);
+    // Auszeichnungen und gefundene Papiere sind dauerhaft
+    this.data.dossier = q;
     // Die Zusatznaechte sind ein eigenes Buch und bleiben bestehen
     this.data.extra = x;
     this.data.warned = w;
