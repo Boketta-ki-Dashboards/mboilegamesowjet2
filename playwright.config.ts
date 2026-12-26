@@ -13,7 +13,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/',
     viewport: { width: 480, height: 300 },
     screenshot: 'only-on-failure',
-    actionTimeout: 20_000,
+    // Klicks warten auf zwei ruhige Bilder; ohne Grafikkarte kann das erste Bild laenger als 20 s brauchen
+    actionTimeout: 60_000,
   },
   projects: [
     {
