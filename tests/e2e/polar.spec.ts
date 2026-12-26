@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import type { WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { GameSession } from '../../src/gameplay/session';
 import type { BuiltLevel } from '../../src/levels/types';
 import type { GameView } from '../../src/render/gameview';
 import { botUntil, expect, open, play, state, step, test } from './game';
+
+const VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
 
 /** Innenleben der App, das nur dieser Bildtest braucht. */
 interface Inner {
@@ -15,7 +18,7 @@ interface Inner {
 
 test('Version, neue Einstellungen und deren Speicherung', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.menu')).toContainText('V0.13.0 — DIE AUGEN DES STAATES');
+  await expect(page.locator('.menu')).toContainText(`V${VERSION} — DIE AUGEN DES STAATES`);
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'Barrierearmut' }).click();
   for (const n of ['Weniger Lichtblitze', 'Weniger Kamerabewegung'])
