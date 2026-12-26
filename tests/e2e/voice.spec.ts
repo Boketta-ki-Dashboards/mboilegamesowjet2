@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, open, state, step, test, waitPlaying } from './game';
 
 /**
- * Sprachaufnahmen im echten Browser. Solange es keine gibt, vertritt eine vorhandene Fluesteraufnahme (3,1 s) jede Zeile:
+ * Sprachaufnahmen im echten Browser. Eine Fluesteraufnahme von 3,1 s vertritt jede Zeile, damit alle gleich lang sind:
  * Geprueft wird die Technik, nicht der Klang.
  */
 const CLIP = readFileSync('public/assets/audio/wh_stop.mp3'),

@@ -186,14 +186,18 @@ def clips():
     L = [(l['id'], l['ru'], f'{A}/voice/{l["id"]}.mp3') for l in json.load(open('src/story/lines.json'))['lines'] if l['id'] in have]
     if not L:
         return print('Noch keine Aufnahmen vorhanden.')
-    bad = 0
+    bad, K = 0, []
     with Pool(int(os.environ.get('P', os.cpu_count() or 2))) as pool:
         for i, k, syl, ru, t in pool.imap(clip, L):
             w = [m for m, c in (('Wortlaut', k < 0.8), ('sehr langsam', syl < 2), ('sehr schnell', syl > 8.5)) if c]
             bad += bool(w)
+            K.append((k, i, ru, t))
             if w or len(L) < 12:
                 print(f'{i:11} {k:.2f} {syl:4} Silben/s  {", ".join(w) or "ok":14} soll: {ru} | erkannt: {t}')
-    print(f'{len(L)} Aufnahmen geprueft, {bad} bitte gezielt anhoeren')
+    print(f'{len(L)} Aufnahmen geprueft, {sum(k == 1 for k, *_ in K)} buchstabengetreu erkannt, {bad} bitte gezielt anhoeren')
+    for k, i, ru, t in sorted(K)[:20]:
+        if k < 1:
+            print(f'  {i:11} {k:.2f} soll: {ru} | erkannt: {t}')
 
 
 if __name__ == '__main__' and '--clips' in sys.argv:

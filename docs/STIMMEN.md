@@ -2,16 +2,16 @@
 
 ## Stand
 
-**Acht von 176 Zeilen sind aufgenommen**, eine je Rolle. Die übrigen erscheinen wie bisher als Untertitel mit Sprecher und Richtung. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
+**Alle 176 Zeilen sind aufgenommen**, zusammen gut fünf Minuten Sprache. Untertitel mit Sprecher und Richtung laufen weiterhin mit.
 
 | | |
 | --- | --- |
 | geschrieben und im Spiel | 176 Zeilen, 4.277 Zeichen |
 | Stimmen ausgewählt | 8 von 8, siehe [VOICE_CASTING.md](VOICE_CASTING.md) (gemessen, nicht angehört) |
 | Zugang zum Sprachdienst | vorhanden, als Network Secret der Cloud-Umgebung; Lesen geprüft |
-| Aufnahmen erzeugt | 8 Hörproben am 26. Dezember 2026, 220 Zeichen; es fehlen 168 Zeilen mit 4.057 Zeichen |
-| Wortlaut geprüft | 8 von 8, eine Spracherkennung versteht jeden Satz vollständig |
-| von einem Menschen angehört | 0 |
+| Aufnahmen erzeugt | 176 von 176 am 26. Dezember 2026, 4.277 Zeichen in zwei freigegebenen Schritten (220 und 4.057) |
+| Wortlaut geprüft | mit einer Spracherkennung: 173 von 176 buchstabengetreu, bei `MISCHA_05`, `BUE_02` und `FRA_06` nur gleich klingende Endungen |
+| von einem Menschen angehört | acht Hörproben sind freigegeben, die übrigen 168 noch nicht angehört |
 
 Der **Hörraum** (Kapitel auswählen, ganz unten) zeigt zuerst die acht Hörproben, danach jede Zeile nach Rolle. Sobald eine Aufnahme da ist, lässt sie sich dort trocken oder wie im Spiel abspielen.
 
@@ -34,6 +34,8 @@ Niemals in den Chat, ins Repository oder mit dem Vorsatz `VITE_`.
 
 ### Ablauf
 
+Für neue oder geänderte Zeilen. Was unverändert ist, wird nicht noch einmal erzeugt.
+
 1. Trockenlauf der acht Hörproben mit kostenloser Prüfung von Modell, Stimmen und Preis:
 
    ```bash
@@ -46,10 +48,10 @@ Niemals in den Chat, ins Repository oder mit dem Vorsatz `VITE_`.
    node tools/voice/export.mjs --proben --proxy --send --max-chars 250
    ```
 
-3. Nach der zweiten Freigabe alles Übrige (4.057 Zeichen):
+3. Nach der zweiten Freigabe alles, was fehlt. Die Obergrenze richtet sich nach dem Trockenlauf:
 
    ```bash
-   node tools/voice/export.mjs --alle --proxy --send --max-chars 4100
+   node tools/voice/export.mjs --alle --proxy --send --max-chars 500
    ```
 
 4. Wortlaut prüfen, registrieren und bauen:
@@ -82,9 +84,16 @@ Jede Aufnahme liegt sofort roh in `.voice-cache/roh` und wird danach einzeln ein
 
 Die Aufnahmen sind mit KI erzeugt und nicht frei: Es gelten die ElevenLabs-Bedingungen des Kontos. Vor einer Veröffentlichung ist zu prüfen, ob dessen Tarif kommerzielle Nutzung erlaubt.
 
+### Zum gezielten Anhören
+
+- `SWE_03` (Zeuge, Swerdlowsk) ist sehr schnell gesprochen.
+- Leicht schwächere Tonqualität in der Messung: `WOR_01`, `BUE_09`, `MISCHA_05`, `KGB_11`, `WOL_03`.
+
+Eine einzelne Zeile neu aufzunehmen kostet nur ihre eigenen Zeichen: Sprechweise in `regie.json` ändern, dann `--only`.
+
 ### Noch nicht geprüft
 
-- **Unterbrechung beim echten Dienst.** Der Versand der acht Hörproben lief ohne Fehler durch. Abbruch und Fortsetzung sind gegen einen nachgebauten Dienst getestet (`tests/unit/voice.test.ts`).
+- **Unterbrechung beim echten Dienst.** Beide Versände liefen ohne Fehler durch. Abbruch und Fortsetzung sind gegen einen nachgebauten Dienst getestet (`tests/unit/voice.test.ts`).
 - **Guthaben und Tarif.** Dem Schlüssel fehlt das Recht `user_read`; das Programm kann den Kontostand nicht sehen. Reicht er nicht, bricht der Dienst ab, Fertiges bleibt.
 
 ## Im Spiel

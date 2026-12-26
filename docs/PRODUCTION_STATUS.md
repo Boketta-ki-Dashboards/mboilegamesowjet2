@@ -33,7 +33,7 @@ Vorgabe von Niklas Boketta:
 | Nie zwei erzwungene Ereignisse zugleich | `surveil.test.ts`: zehn Läufe in fünf Städten auf „Albtraum“ |
 | Spielstand aus 0.12, Kapitelneustart, kaputte Angaben | `dossier.test.ts`, `save.test.ts` |
 | Tastatur, Controller, Touch, Haltefunktion | `state.spec.ts` |
-| Fehlende Sprachdateien | `cities.spec.ts`; 168 von 176 Zeilen laufen derzeit ohne Aufnahme |
+| Fehlende Sprachdateien | `cities.spec.ts`; eine defekte Datei stoppt weder Untertitel noch Spiel |
 | PS1-Filter | `state.spec.ts` läuft mit eingeschaltetem Filter; Bilder `docs/evidence/013-*.jpg` |
 
 ## Nachweise zum Auftrag 0.11 und 0.12
@@ -190,7 +190,7 @@ Zum Vergleich 0.12.0:
 ## Bekannte Grenzen
 
 - Nicht auf echtem Mac, iPhone, Controller oder mit echter Grafikkarte getestet.
-- **168 von 176 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Acht Hörproben sind erzeugt, eine je Rolle; beurteilt hat sie noch niemand, siehe [STIMMEN.md](STIMMEN.md) und [VOICE_CASTING.md](VOICE_CASTING.md).
+- **Stimmen:** Alle 176 Zeilen sind aufgenommen (KI-erzeugt mit ElevenLabs). Die acht Hörproben sind freigegeben, die übrigen 168 hat noch niemand angehört. Durchsagen, Funk, zwei Milizrufe und das Flüstern sind weiterhin einfache Computerstimmen, siehe [STIMMEN.md](STIMMEN.md).
 - Musik, Durchsagen, Funk und alle Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
 - Georgische und ukrainische Aufschriften hat kein Muttersprachler geprüft.
 - **0.13:** Wie bedrohlich sich Informanten und Kontrollen anfühlen, hat noch kein Mensch beurteilt. Der Testspieler misst nur, ob es schaffbar ist.
@@ -220,7 +220,7 @@ Zum Vergleich 0.12.0:
 ## Nächste Schritte
 
 1. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
-2. Die acht Hörproben anhören und den Rest freigeben (4.057 Zeichen), siehe [STIMMEN.md](STIMMEN.md).
+2. Aufnahmen im Spiel anhören, auffällige Zeilen nennen, siehe [STIMMEN.md](STIMMEN.md).
 3. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
 4. Logo nach `assets/branding/` hochladen.
 5. Später und nur auf Wunsch: GitHub Pages aktivieren.

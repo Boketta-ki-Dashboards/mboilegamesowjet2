@@ -15,6 +15,7 @@ import M from '../../src/story/lines.json';
 import G from '../../tools/voice/regie.json';
 import V from '../../tools/voice/voices.json';
 import C from '../../tools/voice/casting.json';
+import I from '../../public/assets/audio/voice.json';
 
 type Pick = { id: string; name: string; note: number };
 const roles = Object.keys(M.voices) as (keyof typeof V.voices)[];
@@ -60,6 +61,18 @@ describe('Sprachplan', () => {
     expect(M.lines.reduce((a, l) => a + P.count(l.ru), 0)).toBe(4277);
     expect(roles.length).toBe(8);
     expect(P.check(M, G).bad).toEqual([]);
+  });
+  it('jede Zeile hat eine Aufnahme, die zu Text, Stimme und Sprechweise passt', () => {
+    const clips = I.clips as Record<string, { hash: string; dur: number; voice: string }>,
+      L = P.plan(M, G, V, (id: string) => clips[id]?.hash) as { l: { id: string; ru: string }; fresh: boolean }[];
+    // Schlaegt an, sobald ein Text geaendert, aber nicht neu gesprochen wurde
+    expect(L.filter((p) => p.fresh).map((p) => p.l.id)).toEqual([]);
+    expect(Object.keys(clips).length).toBe(M.lines.length);
+    for (const { l } of L) {
+      expect(statSync(`public/assets/audio/voice/${l.id}.mp3`).size).toBeGreaterThan(4000);
+      expect(clips[l.id].dur).toBeGreaterThan(0.5);
+      expect(clips[l.id].dur).toBeLessThan(6);
+    }
   });
   it('Sprechweise bleibt im erlaubten Bereich und natuerlich schnell; nirgends pauschal 1,2', () => {
     for (const l of M.lines) {

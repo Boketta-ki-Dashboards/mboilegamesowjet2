@@ -104,7 +104,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.13.0 (etwa zehn Minuten)
+### Zuerst: neu in 0.13 (etwa zehn Minuten)
 
 Steht unten rechts im Menü **V0.13.1 — DIE AUGEN DES STAATES**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
@@ -116,6 +116,8 @@ Steht unten rechts im Menü **V0.13.1 — DIE AUGEN DES STAATES**? Wenn nicht: S
 4. **Workuta: der Anruf.** Folge dem Mann bis zur Telefonzelle.
 5. **Workuta: jemand steht in der Tür.** Reicht der Vorsprung, um ihn wegzuschieben?
 6. **Moskau: der schwarze Wolga.** Hörst du den Motor, bevor du ihn siehst? Kommt er aus der richtigen Richtung?
+
+**Stimmen (0.13.1), am besten mit Kopfhörern:** Kommt die Stimme aus der Richtung der Person? Wird sie hinter einer Tür und im Schrank dumpfer? Passt der Untertitel zum Satz? Erkennst du Miliz und KGB sofort auseinander? Alle Zeilen einzeln gibt es im **Hörraum**.
 
 Danach ein normales Kapitel, am besten Moskau auf „Standard“. Achte auf drei Dinge: Ist es beunruhigend oder nur lästig? Kommen Kontrollen zu oft? Klingen Motor und Stoff echt?
 
