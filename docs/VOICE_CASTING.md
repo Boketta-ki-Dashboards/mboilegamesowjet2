@@ -39,7 +39,7 @@ Warum:
 - **Informant:** Lädt im Beispiel vertraulich zum Kaffee ein, um etwas zu erzählen. Völlig gewöhnlich, nichts verrät die Rolle.
 - **Informantin:** Warm, lebhafte Betonung, unpoliert wie eine Nachbarin. Tonqualität des Beispiels nur mittel (2,99), deshalb bei der Hörprobe besonders darauf achten.
 
-Alle acht kosten den normalen Satz (Faktor 1). Keine wurde bisher in deine Bibliothek aufgenommen, denn laut Anbieter geht es auch ohne. Lehnt der Dienst eine ab, nimmt `casting.mjs --hinzufuegen` sie auf, ohne etwas zu löschen oder zu ersetzen.
+Alle acht kosten den normalen Satz (Faktor 1). Keine wurde in deine Bibliothek aufgenommen; die Hörproben ließen sich auch so erzeugen. Lehnt der Dienst eine ab, nimmt `casting.mjs --hinzufuegen` sie auf, ohne etwas zu löschen oder zu ersetzen.
 
 ## Ersatz
 

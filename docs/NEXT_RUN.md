@@ -5,7 +5,7 @@ Auftrag: [auftraege/AUFTRAG_0.13.1.txt](auftraege/AUFTRAG_0.13.1.txt) (russische
 | | |
 | --- | --- |
 | Zweig | `claude/modest-wozniak-1sgyq0` (nur hierhin pushen, kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
-| Stimmen | acht ausgewählt, Zugang über Network Secret geprüft, **noch nichts gesendet** |
+| Stimmen | acht ausgewählt, **acht Hörproben erzeugt** (220 Zeichen), für den Rest fehlt die Freigabe |
 
 ## Etappen
 
@@ -13,12 +13,13 @@ Auftrag: [auftraege/AUFTRAG_0.13.1.txt](auftraege/AUFTRAG_0.13.1.txt) (russische
 - [x] Exporter mit Proxy-Modus, Preisprüfung, fester Grenze, Fortsetzen
 - [x] Einbau: Sprecherpult, mitlaufende Stimme, Untertitel, Mundbewegung, Hörraum
 - [x] Trockenlauf der acht Hörproben: 220 Zeichen, voraussichtlich 220 Credits
-- [ ] **Freigabe 1** von Niklas Boketta für die acht Hörproben
-- [ ] Hörproben erzeugen, `analyse.py --clips`, committen, Vorschau, anhören lassen
+- [x] **Freigabe 1** von Niklas Boketta für die acht Hörproben
+- [x] Hörproben erzeugt, Wortlaut geprüft, committet, in Vorschau und Hörraum
+- [ ] Urteil von Niklas Boketta über die acht Stimmen, notfalls einzelne tauschen
 - [ ] **Freigabe 2** für die übrigen 168 Zeilen (4.057 Zeichen)
 - [ ] Vollproduktion, Wortlaut prüfen, `assets:register`, Tests, Vorschau
 
-Die Befehle stehen in [STIMMEN.md](STIMMEN.md). Findet der Dienst eine Stimme nicht: `casting.mjs --proxy --hinzufuegen`, das ist freigegeben, solange nichts gelöscht, ersetzt oder gekauft wird.
+Die Befehle stehen in [STIMMEN.md](STIMMEN.md). Findet der Dienst eine Stimme nicht: `casting.mjs --proxy --hinzufuegen`, das ist freigegeben, solange nichts gelöscht, ersetzt oder gekauft wird. Bei den Hörproben war es nicht nötig.
 
 ## Danach offen
 

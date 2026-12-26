@@ -7,3 +7,4 @@ playwright-report
 
 # Casting: geladene Hoerbeispiele und Zwischenergebnisse
 .voice-cache/
+__pycache__/

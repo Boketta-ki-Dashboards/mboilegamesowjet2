@@ -2,7 +2,22 @@
 
 > Automatisch erzeugt aus `tools/asset-sources.json` mit `npm run assets:register`. Nicht von Hand ändern.
 
-Alle fremden Inhalte im Spiel stehen unter CC0, MIT oder OFL. Es wurden keine Inhalte ohne klare Lizenz verwendet.
+Alle fremden Inhalte im Spiel stehen unter CC0, MIT oder OFL, ausgenommen die Sprachaufnahmen: Für sie gelten die Bedingungen von ElevenLabs. Es wurden keine Inhalte ohne klare Lizenz verwendet.
+
+## Sprachaufnahmen (ElevenLabs)
+
+Mit KI erzeugt (Modell `eleven_multilingual_v2`) aus den eigenen Texten in `src/story/lines.json`, mit öffentlichen Stimmen der ElevenLabs Voice Library. **Nicht frei weiterverwendbar:** Es gelten die Bedingungen des Kontos, mit dem sie erzeugt wurden. Vor einer Veröffentlichung oder kommerziellen Nutzung ist zu prüfen, ob dessen Tarif sie erlaubt.
+
+| Datei | Rolle | Stimme |
+| --- | --- | --- |
+| `audio/voice/FRAU_01.mp3` | frau | Babushka Valya - Grandma Storyteller |
+| `audio/voice/INF_01.mp3` | informant | Maxim - Conversational & Natural |
+| `audio/voice/INW_01.mp3` | informantin | Marina - Warm, Expressive |
+| `audio/voice/KGB_02.mp3` | kgb | Alexei - Gravelly, Measured |
+| `audio/voice/MILIZ_01.mp3` | miliz | Nester Surovy - Gravely yet Refined |
+| `audio/voice/MISCHA_01.mp3` | mischa | Dima Cernousov - Calm Mentor |
+| `audio/voice/PENDLER_01.mp3` | pendler | Max- Alive and Emotional |
+| `audio/voice/ZEUGE_01.mp3` | zeuge | Evelon - Intimidating and Energetic |
 
 ## Plakate
 

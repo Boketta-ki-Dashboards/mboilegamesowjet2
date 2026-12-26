@@ -2,14 +2,15 @@
 
 ## Stand
 
-**Im Spiel ist noch keine neue Stimme zu hören.** Alle 176 Zeilen aus `src/story/lines.json` sind geschrieben, eingebaut und als Untertitel mit Sprecher und Richtung zu lesen. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
+**Acht von 176 Zeilen sind aufgenommen**, eine je Rolle. Die übrigen erscheinen wie bisher als Untertitel mit Sprecher und Richtung. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
 
 | | |
 | --- | --- |
 | geschrieben und im Spiel | 176 Zeilen, 4.277 Zeichen |
 | Stimmen ausgewählt | 8 von 8, siehe [VOICE_CASTING.md](VOICE_CASTING.md) (gemessen, nicht angehört) |
 | Zugang zum Sprachdienst | vorhanden, als Network Secret der Cloud-Umgebung; Lesen geprüft |
-| Aufnahmen erzeugt | 0, wartet auf Freigabe der acht Hörproben (220 Zeichen) |
+| Aufnahmen erzeugt | 8 Hörproben am 26. Dezember 2026, 220 Zeichen; es fehlen 168 Zeilen mit 4.057 Zeichen |
+| Wortlaut geprüft | 8 von 8, eine Spracherkennung versteht jeden Satz vollständig |
 | von einem Menschen angehört | 0 |
 
 Der **Hörraum** (Kapitel auswählen, ganz unten) zeigt zuerst die acht Hörproben, danach jede Zeile nach Rolle. Sobald eine Aufnahme da ist, lässt sie sich dort trocken oder wie im Spiel abspielen.
@@ -77,11 +78,14 @@ Jede Aufnahme liegt sofort roh in `.voice-cache/roh` und wird danach einzeln ein
 
 `.github/workflows/voice.yml` macht dasselbe auf GitHub, nur von Hand und voreingestellt als Trockenlauf. Der Schlüssel gehört dann in die geschützte Umgebung `stimmen` (Settings → Environments). GitHub zeigt den Startknopf erst, wenn die Datei auch auf `main` liegt.
 
+### Rechte
+
+Die Aufnahmen sind mit KI erzeugt und nicht frei: Es gelten die ElevenLabs-Bedingungen des Kontos. Vor einer Veröffentlichung ist zu prüfen, ob dessen Tarif kommerzielle Nutzung erlaubt.
+
 ### Noch nicht geprüft
 
-- **Der echte Versand.** Ablauf, Abbruch und Fortsetzung sind gegen einen nachgebauten Dienst getestet (`tests/unit/voice.test.ts`).
+- **Unterbrechung beim echten Dienst.** Der Versand der acht Hörproben lief ohne Fehler durch. Abbruch und Fortsetzung sind gegen einen nachgebauten Dienst getestet (`tests/unit/voice.test.ts`).
 - **Guthaben und Tarif.** Dem Schlüssel fehlt das Recht `user_read`; das Programm kann den Kontostand nicht sehen. Reicht er nicht, bricht der Dienst ab, Fertiges bleibt.
-- **Ob der Schlüssel Text to Speech darf.** Das zeigt sich erst beim ersten Versand.
 
 ## Im Spiel
 

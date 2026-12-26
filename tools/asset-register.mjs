@@ -11,6 +11,15 @@ const walk = (d) =>
     e.isDirectory() ? walk(join(d, e.name)) : [relative(ROOT, join(d, e.name)).replaceAll('\\', '/')],
   );
 
+const CLIPS = JSON.parse(readFileSync(join(ROOT, 'audio/voice.json'), 'utf8')).clips,
+  CAST = JSON.parse(readFileSync('tools/voice/casting.json', 'utf8')).rollen;
+const voice = (id) => {
+  const c = CLIPS[id];
+  return c
+    ? { source: S.voices.url, author: `ElevenLabs, Stimme „${CAST[c.voice].wahl.name}“`, license: S.voices.license, note: S.voices.note }
+    : null;
+};
+
 /** Ordnet einer Datei Herkunft, Urheber und Lizenz zu; null = nicht registriert. */
 export function lookup(f) {
   const mh = S.makehuman.files[f];
@@ -19,6 +28,8 @@ export function lookup(f) {
     p = /^models\/props\/(.+)\.glb$/.exec(f),
     q = t ? S.polyhaven.textures[t[1]] : p ? S.polyhaven.props[p[1]] : null;
   if (q) return { source: q.url, author: q.authors.join(', '), license: S.polyhaven.license };
+  // Sprachaufnahmen sind weder eigene Arbeit noch frei: eigener Eintrag mit Stimme und Bedingungen
+  if (f.startsWith('audio/voice/')) return voice(f.slice(12, -4));
   const o = S.own.items.find(([k]) => f.startsWith(k));
   return o ? { source: 'eigene Arbeit', author: 'Projekt VORKUTA 1976', license: S.own.license, note: o[1] } : null;
 }
@@ -56,7 +67,15 @@ export function register() {
     '> Automatisch erzeugt aus `tools/asset-sources.json` mit `npm run assets:register`. Nicht von Hand ändern.',
     '',
   );
-  L.push('Alle fremden Inhalte im Spiel stehen unter CC0, MIT oder OFL. Es wurden keine Inhalte ohne klare Lizenz verwendet.', '');
+  L.push(
+    'Alle fremden Inhalte im Spiel stehen unter CC0, MIT oder OFL, ausgenommen die Sprachaufnahmen: Für sie gelten die Bedingungen von ElevenLabs. Es wurden keine Inhalte ohne klare Lizenz verwendet.',
+    '',
+  );
+  L.push('## Sprachaufnahmen (ElevenLabs)', '', S.voices.text, '');
+  row('Datei', 'Rolle', 'Stimme');
+  row('---', '---', '---');
+  for (const [id, c] of Object.entries(CLIPS)) row(`\`audio/voice/${id}.mp3\``, c.voice, CAST[c.voice].wahl.name);
+  L.push('');
   L.push(
     '## Plakate',
     '',

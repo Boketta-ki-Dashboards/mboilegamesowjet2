@@ -1,4 +1,10 @@
 {
+  "voices": {
+    "url": "https://elevenlabs.io",
+    "license": "Nutzung nach den ElevenLabs-Bedingungen des verwendeten Kontos",
+    "note": "Mit KI erzeugt (eleven_multilingual_v2) aus eigenen Texten",
+    "text": "Mit KI erzeugt (Modell `eleven_multilingual_v2`) aus den eigenen Texten in `src/story/lines.json`, mit öffentlichen Stimmen der ElevenLabs Voice Library. **Nicht frei weiterverwendbar:** Es gelten die Bedingungen des Kontos, mit dem sie erzeugt wurden. Vor einer Veröffentlichung oder kommerziellen Nutzung ist zu prüfen, ob dessen Tarif sie erlaubt."
+  },
   "note": "Quelle der Wahrheit fuer Herkunft und Lizenz. docs/ASSET_LICENSES.md und public/assets/manifest.json werden daraus erzeugt: npm run assets:register",
   "polyhaven": {
     "license": "CC0-1.0",

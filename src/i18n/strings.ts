@@ -329,9 +329,9 @@ export const STR = {
   'listen.has': ['Aufnahme vorhanden', 'Recording available', 'Запись есть'],
   'listen.none': ['nur Untertitel, noch keine Aufnahme', 'subtitles only, no recording yet', 'только субтитры, записи пока нет'],
   'listen.note': [
-    'Natürliche Stimmen: {n} von {m} aufgenommen. Funk, Rufe, Durchsagen und Flüstern sind computererzeugt.',
-    'Natural voices: {n} of {m} recorded. Radio, shouts, announcements and whispers are computer-generated.',
-    'Естественные голоса: записано {n} из {m}. Рация, окрики, объявления и шёпот синтезированы.',
+    'Sprachaufnahmen: {n} von {m}, mit ElevenLabs erzeugt. Funk, Rufe, Durchsagen und Flüstern stammen noch aus einfacher Computerstimme.',
+    'Voice recordings: {n} of {m}, generated with ElevenLabs. Radio, shouts, announcements and whispers still use a basic computer voice.',
+    'Записи голосов: {n} из {m}, созданы в ElevenLabs. Рация, окрики, объявления и шёпот пока звучат простым синтезом.',
   ],
   'done.again': ['Kapitel wiederholen', 'Repeat chapter', 'Повторить главу'],
   'done.probe': [

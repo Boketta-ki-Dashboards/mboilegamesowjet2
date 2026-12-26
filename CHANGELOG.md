@@ -1,11 +1,12 @@
 # Änderungen
 
-## 0.13.1 – Vorbereitung der russischen Stimmen (26. Dezember 2026)
+## 0.13.1 – Russische Stimmen, erste acht Hörproben (26. Dezember 2026)
 
 Grundlage: 0.13.0, Commit `5ffc93f`. Spielregeln, Balance, Städte und Dialoge sind unverändert.
 
 ### Neu
 
+- **Acht Hörproben:** je Rolle ein gesprochener Satz, im Hörraum und im Spiel. Die übrigen 168 Zeilen bleiben vorerst Untertitel.
 - **Besetzung:** Acht verschiedene russische Muttersprachler für acht Rollen, ohne Aufpreis, siehe [docs/VOICE_CASTING.md](docs/VOICE_CASTING.md). Gelesen und gemessen, nicht angehört.
 - **Casting-Werkzeug:** durchsucht eigene Bibliothek und Voice Library, misst Hörbeispiele, erstellt Ranglisten.
 - **Exporter:** Proxy-Modus für Network Secrets, Preis- und Stimmenprüfung vor jedem Versand, feste Grenze von 250 Zeichen für die Hörproben, Fortsetzen ohne doppelte Kosten, Prüfung des Wortlauts nach der Aufnahme.
