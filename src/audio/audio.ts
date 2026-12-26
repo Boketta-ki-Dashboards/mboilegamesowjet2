@@ -6,6 +6,7 @@ interface LoopH {
   src: AudioBufferSourceNode;
   pan?: PannerNode;
   target: number;
+  /** Nur bei Quellen mit Ort */ at?: { p: PannerNode; f: BiquadFilterNode };
 }
 export interface PlayOpt {
   bus?: Bus;
@@ -174,6 +175,7 @@ export class AudioEngine {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
+      void this.pack(5, 'sfx6');
       if (this.wantExtra) void this.loadExtra();
     } catch (e) {
       console.warn('Audio nicht verfuegbar', e);
@@ -185,20 +187,22 @@ export class AudioEngine {
   loadExtra(): Promise<void> {
     this.wantExtra = true;
     if (!this.ctx || !this.ready) return Promise.resolve();
-    return (this.extra ??= (async () => {
-      try {
-        const [q, s] = await Promise.all([
-          fetch(BASE + 'audio/sfx5.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
-          fetch(BASE + 'audio/sfx5.flac')
-            .then((r) => r.arrayBuffer())
-            .then((r) => this.ctx!.decodeAudioData(r)),
-        ]);
-        this.sprites[4] = s;
-        for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], 4];
-      } catch (e) {
-        console.warn('Klangpaket 5 nicht verfuegbar', e);
-      }
-    })());
+    return (this.extra ??= this.pack(4, 'sfx5'));
+  }
+  /** Ein Klangpaket nachladen; fehlt es, bleibt das Spiel sonst unveraendert hoerbar. */
+  private async pack(i: number, name: string): Promise<void> {
+    try {
+      const [q, s] = await Promise.all([
+        fetch(`${BASE}audio/${name}.json`).then((r) => r.json() as Promise<Record<string, [number, number]>>),
+        fetch(`${BASE}audio/${name}.flac`)
+          .then((r) => r.arrayBuffer())
+          .then((r) => this.ctx!.decodeAudioData(r)),
+      ]);
+      this.sprites[i] = s;
+      for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
+    } catch (e) {
+      console.warn(`Klangpaket ${name} nicht verfuegbar`, e);
+    }
   }
   apply(): void {
     if (!this.ctx) return;
@@ -357,10 +361,28 @@ export class AudioEngine {
     return b.duration;
   }
   /** Endlosschleife anfordern; target 0 blendet aus und gibt die Quelle frei. */
-  loop(id: string, target: number, bus: Bus = 'ambient', tc = 1.2): void {
+  loop(
+    id: string,
+    target: number,
+    bus: Bus = 'ambient',
+    tc = 1.2,
+    o?: { x: number; y: number; z: number; rate: number; muffle: number; ref?: number },
+  ): void {
     if (!this.ctx) return;
     const h = this.loops.get(id);
     if (h) {
+      if (h.at && o) {
+        // Bewegte Quelle: Ort, Tonhoehe und Verdeckung laufen mit
+        const t = this.ctx.currentTime,
+          p = h.at.p;
+        if (p.positionX) {
+          p.positionX.setTargetAtTime(o.x, t, 0.05);
+          p.positionY.setTargetAtTime(o.y, t, 0.05);
+          p.positionZ.setTargetAtTime(o.z, t, 0.05);
+        }
+        h.at.f.frequency.setTargetAtTime(9000 * Math.pow(0.055, Math.min(1, o.muffle)), t, 0.2);
+        h.src.playbackRate.setTargetAtTime(o.rate, t, 0.25);
+      }
       if (Math.abs(h.target - target) < 0.004) return;
       h.target = target;
       h.g.gain.setTargetAtTime(target, this.ctx.currentTime, tc);
@@ -369,8 +391,18 @@ export class AudioEngine {
     if (target <= 0.001) return;
     const g = this.ctx.createGain();
     g.gain.value = 0;
-    g.connect(this.bus[bus]);
     const ph: LoopH = { g, src: this.ctx.createBufferSource(), target };
+    if (o) {
+      const p = this.pan({ at: o, ref: o.ref ?? 5, roll: 1.1, max: 90 }),
+        f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 9000 * Math.pow(0.055, Math.min(1, o.muffle));
+      g.connect(f);
+      f.connect(p);
+      p.connect(this.bus[bus]);
+      ph.src.playbackRate.value = o.rate;
+      ph.at = { p, f };
+    } else g.connect(this.bus[bus]);
     this.loops.set(id, ph);
     void this.file(id).then((b) => {
       if (!b || this.loops.get(id) !== ph) return;
@@ -398,6 +430,8 @@ export class AudioEngine {
           }
           h.src.disconnect();
           h.g.disconnect();
+          h.at?.f.disconnect();
+          h.at?.p.disconnect();
         }, tc * 5000);
       }
   }

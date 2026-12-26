@@ -193,6 +193,93 @@ export class AudioDirector {
         echo: loud ? 1.2 : 0.7,
       });
     });
+    b.on('state', (e) => {
+      const q = this.src(e.x, e.y + 1.2, e.z),
+        dir = this.dir(e.x, e.z),
+        stone = L.b.col.ground(e.x, e.z, e.y + 0.4).surface !== 'snow';
+      switch (e.k) {
+        case 'phone':
+          A.play('receiver', { ...q, gain: 1, ref: 3 });
+          this.later.push({ t: 0.55, f: () => A.play('dial', { ...q, gain: 1.1, ref: 3.4 }) });
+          this.cue({ key: 'cue.dial', dir });
+          break;
+        case 'control':
+          this.later.push({ t: 0.35, f: () => A.play('folder', { ...q, gain: 0.8, ref: 2 }) });
+          break;
+        case 'answer':
+          // Er schreibt mit: Die Seite blaettert bei jeder Antwort, egal wie sie ausfiel
+          if (s.bureau.control) this.later.push({ t: 0.5, f: () => A.play('page_' + r(2), { ...q, gain: 0.7, ref: 2 }) });
+          break;
+        case 'grab':
+          A.play('grab', { gain: 0.8 });
+          A.play('tug_0', { gain: 0.9 });
+          A.play('strain_' + r(3), { gain: 0.6, dry: true });
+          this.shaken = Math.max(this.shaken, 3.5);
+          break;
+        case 'tug':
+          A.play('tug_' + (e.n % 3), { gain: 0.75, rate: 0.92 + Math.random() * 0.18, limit: 3, id: 'tug' });
+          if (e.n % 2 === 0) A.play('strain_' + r(3), { gain: 0.5, rate: 0.95 + Math.random() * 0.12, limit: 1, id: 'strain', dry: true });
+          break;
+        case 'free':
+          A.play('break_free', { gain: 0.95 });
+          this.later.push({
+            t: 0.62,
+            f: () => A.play(stone ? 'fall_stone' : 'fall_snow', { ...this.src(e.x, e.y + 0.2, e.z), gain: 1.3, ref: 4 }),
+          });
+          this.cue({ key: 'cue.fall', dir });
+          break;
+        case 'shove':
+          A.play('tug_1', { gain: 0.7, rate: 0.85 });
+          A.play('mantle_' + r(3), { ...q, gain: 0.8, ref: 2 });
+          break;
+        case 'paper':
+          A.play(e.id === 'coat' ? 'mantle_1' : 'rustle_' + r(3), { gain: 0.6, dry: true });
+          break;
+        case 'found':
+          A.play(e.id === 'coat' ? 'mantle_0' : 'rustle_' + r(3), { gain: 0.7 });
+          break;
+        default:
+          break;
+      }
+    });
+    b.on('watch', (e) => {
+      const q = this.src(e.x, e.y, e.z),
+        dir = this.dir(e.x, e.z);
+      switch (e.id) {
+        case 'curtain':
+          A.play('drape', { ...q, muffle: Math.max(0.3, q.muffle), gain: 1.2, ref: 5 });
+          break;
+        case 'hush':
+          // Gemurmel, bis der Spieler nahe ist; dann bricht es mitten im Satz ab
+          this.talkAt = e.ref === 0 ? { x: e.x, y: e.y, z: e.z } : null;
+          this.talkT = 0;
+          break;
+        case 'crack':
+          A.play('hinge', { ...q, gain: 1.1, ref: 3 });
+          this.later.push({ t: 2.7, f: () => A.play('door_close_' + r(3), { ...q, gain: 0.55, ref: 3 }) });
+          this.cue({ key: 'cue.creak', dir });
+          break;
+        case 'ring':
+          for (let i = 0; i < 4; i++)
+            this.later.push({ t: i * 2.6, f: () => A.play('phone', { ...this.src(e.x, e.y, e.z), gain: 1.1, ref: 4, echo: 1.4 }) });
+          this.cue({ key: 'cue.phone', dir });
+          break;
+        case 'radio':
+          A.play('radio_far_' + r(2), { ...q, bus: 'enemy', gain: 1, ref: 4 });
+          this.cue({ key: 'cue.radio', dir });
+          break;
+        case 'badge':
+          A.play('mantle_2', { ...q, gain: 0.9, ref: 2 });
+          this.later.push({ t: 0.9, f: () => A.play('page_0', { ...q, gain: 0.8, ref: 2 }) });
+          break;
+        case 'carWait':
+        case 'carShadow':
+          this.cue({ key: 'cue.engine', dir });
+          break;
+        default:
+          break;
+      }
+    });
     b.on('helped', () => A.play('battery', { gain: 0.65 }));
     b.on('rule', (e) => this.rule(e));
     b.on('siren', (e) => {
@@ -407,7 +494,11 @@ export class AudioDirector {
       this.feet.set(c.id, k);
       if (was === undefined || k <= was || c.speed < 0.3) continue;
       const g = this.L.b.col.ground(c.x, c.z, c.y).surface,
-        [p, n] = STEP[g];
+        hard = c.role === 'agent' && g !== 'snow' && g !== 'gravel' && g !== 'metal',
+        [p, n] = hard ? (['shoe_', 5] as const) : STEP[g];
+      // Lange Maentel hoert man bei jedem dritten Schritt
+      if (c.role === 'agent' && d < 11 && k % 3 === 0)
+        this.A.play('mantle_' + (Math.abs(k) % 3), { ...this.src(c.x, c.y + 0.9, c.z), gain: 0.4, ref: 1.8, id: 'mantle', limit: 2 });
       this.A.play(p + (Math.abs(k) % n), {
         ...this.src(c.x, c.y + 0.1, c.z),
         gain: c.speed > 2.4 ? 0.9 : 0.4,
@@ -539,6 +630,44 @@ export class AudioDirector {
         break;
     }
   }
+  private talkAt: { x: number; y: number; z: number } | null = null;
+  private talkT = 0;
+  private carDoor = 0;
+  /** Dienstwagen und Gemurmel: beide haben einen Ort und bewegen sich mit ihm. */
+  private car(dt: number): void {
+    const { A, s } = this,
+      C = s.volga;
+    if (C.active) {
+      const p = C.pose(),
+        y = this.L.b.baseH(p.x, p.z) + 0.7,
+        q = this.src(p.x, y, p.z);
+      A.loop('loop_volga', 0.85, 'sfx', 0.6, {
+        x: p.x,
+        y,
+        z: p.z,
+        rate: 0.96 + Math.min(1, p.v / 7) * 0.75,
+        muffle: q.muffle * 0.8,
+        ref: 4.5,
+      });
+      if (p.door > 0.05 && this.carDoor <= 0.05) A.play('car_open', { ...q, gain: 1.2, ref: 4 });
+      if (p.door < 0.12 && this.carDoor >= 0.12) A.play('car_close', { ...q, gain: 1.4, ref: 5 });
+      this.carDoor = p.door;
+    } else {
+      this.carDoor = 0;
+      A.loop('loop_volga', 0, 'sfx', 0.8);
+    }
+    const T = this.talkAt;
+    if (!T) return;
+    this.talkT -= dt;
+    const P = s.player,
+      d = Math.hypot(T.x - P.x, T.z - P.z);
+    if (d > 50) this.talkAt = null;
+    else if (this.talkT <= 0 && d < 24 && d > 7.5) {
+      this.talkT = 5.6;
+      A.play('murmur', { ...this.src(T.x, T.y, T.z), bus: 'voice', gain: 0.9, ref: 3.2, roll: 1.3, limit: 1 });
+      this.cue({ key: 'cue.murmur', dir: this.dir(T.x, T.z) });
+    }
+  }
   private later: { t: number; f: () => void }[] = [];
   private gait = 0;
   private pant = 0;
@@ -579,6 +708,7 @@ export class AudioDirector {
       A.loop(this.motor, 0, 'sfx', 0.6);
       this.motor = '';
     }
+    this.car(dt);
     const wind = s.stage >= 6 ? 1.25 : 1;
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
     if (e.amb2) A.loop(e.amb2, inside ? 0.15 : 0.45);

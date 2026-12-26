@@ -42,7 +42,7 @@ export const SCENES = {
     folk: true,
     level: 1,
     fresh: true,
-    run: `${kit} s.enemy.grace = 1e6; const w = U.passages.find((q) => q.z > 40 || q.x < -20) ?? U.passages[0], m1 = s.civ.list.find((k) => k.persona); put(w.x + w.nx * 3, w.z + w.nz * 3, Math.atan2(w.nx, w.nz)); m1.x = w.x + w.nx; m1.z = w.z + w.nz; m1.y = w.y; U.blockWay(m1, w); up(80); look(m1.x, m1.y + 1.3, m1.z); up(4); hud(); return [m1.act, s.focus?.key, U.passages.length];`,
+    run: `${kit} s.enemy.grace = 1e6; up(3); const w = U.passages.find((q) => q.x < -20 && b.doors.some((d) => Math.hypot(d.x - q.x, d.z - q.z) < 0.5) && c.clear(q.x + q.nx * 3, q.z + q.nz * 3, 0.3, q.y, 1.6).ok && !c.ground(q.x + q.nx * 3, q.z + q.nz * 3, q.y + 0.5).zone), m1 = s.civ.list.find((k) => k.persona); put(w.x + w.nx * 3, w.z + w.nz * 3, Math.atan2(w.nx, w.nz)); m1.x = w.x + w.nx * 1.4; m1.z = w.z + w.nz * 1.4; m1.y = w.y; U.blockWay(m1, w); up(80); look(m1.x, m1.y + 1.3, m1.z); up(4); hud(); return [m1.act, s.focus?.key, U.passages.length];`,
   },
   'kgb-w2-schieben': {
     folk: true,
@@ -53,7 +53,7 @@ export const SCENES = {
     folk: true,
     level: 4,
     fresh: true,
-    run: `${kit} s.enemy.grace = 1e6; const m1 = s.civ.list.find((k) => k.persona && k.kind === 'man') ?? s.civ.list[0]; put(-6, 46, 0.2); Object.assign(m1, { x: P.x - Math.sin(P.yaw) * 2.4, z: P.z - Math.cos(P.yaw) * 2.4, y: P.y, pose: 'read', t: 99, act: 'none', path: [], i: 0, speed: 0, yaw: P.yaw + Math.PI + Math.PI, role: 'resident' }); m1.yaw = Math.atan2(P.x - m1.x, P.z - m1.z); s.light.on = true; up(50); hud(); return [m1.kind, m1.pose, m1.persona?.duty];`,
+    run: `${kit} s.enemy.grace = 1e6; up(3); const m1 = s.civ.list.find((k) => k.persona && k.kind === 'man') ?? s.civ.list[0]; put(-6, 46, 0.2); Object.assign(m1, { x: P.x - Math.sin(P.yaw) * 2.4, z: P.z - Math.cos(P.yaw) * 2.4, y: P.y, pose: 'read', t: 99, act: 'none', path: [], i: 0, speed: 0, yaw: P.yaw + Math.PI + Math.PI, role: 'resident' }); m1.yaw = Math.atan2(P.x - m1.x, P.z - m1.z); s.light.on = true; up(50); hud(); return [m1.kind, m1.pose, m1.persona?.duty];`,
   },
   'car-1-steht': {
     level: 1,

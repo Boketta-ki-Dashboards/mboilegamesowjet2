@@ -1536,7 +1536,11 @@ export class Bureau {
   blockWay(c: Civilian, w: Passage): boolean {
     const s = this.s,
       p = s.player;
-    if (Math.hypot(c.x - w.x, c.z - w.z) > 0.6 && !s.civ.send(c, w)) return false;
+    // Der letzte Wegpunkt liegt auf der Seite des Spielers: Direkt an der Schwelle beginnt schon der Tuerknoten
+    const sd = Math.sign((p.x - w.x) * w.nx + (p.z - w.z) * w.nz) || 1,
+      at = { x: w.x + w.nx * sd * 0.85, y: w.y, z: w.z + w.nz * sd * 0.85 };
+    if (!s.civ.send(c, at) && (Math.hypot(c.x - w.x, c.z - w.z) > 2.2 || !s.level.b.col.los(c.x, c.y + 1, c.z, w.x, w.y + 1, w.z)))
+      return false;
     const j: Job = {
       k: 'block',
       c,
@@ -1549,7 +1553,7 @@ export class Bureau {
       side: Math.sign((p.x - w.x) * w.nx + (p.z - w.z) * w.nz) || 1,
     };
     this.start(j);
-    s.civ.send(c, w);
+    s.civ.send(c, at);
     this.nextBlock = this.time + this.tune.block * (0.8 + this.r() * 0.5);
     return true;
   }
@@ -1561,13 +1565,13 @@ export class Bureau {
       d = Math.hypot(p.x - c.x, p.z - c.z);
     if (j.st === 'go') {
       const e = Math.hypot(c.x - w.x, c.z - w.z);
-      if (e < 0.9 || s.civ.lead(c, dt, 2)) {
+      if (e < 1.35 || (!c.path.length && e < 2.2) || s.civ.lead(c, dt, 2)) {
         // Die letzten Schritte genau in die Engstelle
-        if (e > 0.08 && e < 1.6 && j.t < 9) {
+        if (e > 0.08 && e < 2.2 && j.t < 9) {
           this.nudge(c, w.x, w.z, 1.7 * dt);
           return;
         }
-        if (e >= 1.6) {
+        if (e >= 2.2) {
           this.end(j);
           return;
         }

@@ -47,6 +47,7 @@ function hull(top: P2[], y0: number, x0: number, x1: number, arch: number | null
     depth: w - bevel * 2,
     bevelEnabled: true,
     bevelSize: bevel,
+    bevelOffset: -bevel,
     bevelThickness: bevel,
     bevelSegments: 4,
     curveSegments: 14,
@@ -517,7 +518,7 @@ export class Gaz24 {
       ),
       geo = own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     for (const [x, z, sx, sz, c, k] of [
-      [-3.1, 0, 2.4, 2.6, 0xff2010, 0.16],
+      [-3.1, 0, 2.4, 2.6, 0xff2010, 0.09],
       [6.4, 0.2, 9.5, 4.6, 0xffe2b0, 0.4],
       [0, 0, 5.6, 2.7, 0x000000, 0],
     ] as const) {
