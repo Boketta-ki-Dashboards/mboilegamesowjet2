@@ -1,15 +1,18 @@
 import type { Answer } from '../story/lines';
 import type { Reply, Opening } from '../story/chat';
+import type { Opt } from '../story/ask';
 import { rng, type Rng } from '../engine/math';
 
 /** Hoechstens eine Ansprache gleichzeitig; der Spieler behaelt dabei Blick und Bewegung. */
 export interface Talk {
-  who: 'commuter' | 'woman' | 'friend' | 'civ';
+  /** ask = neue Gespraechssituation mit bis zu vier Antworten, kgb = Personenkontrolle */
+  who: 'commuter' | 'woman' | 'friend' | 'civ' | 'ask' | 'kgb';
   /** Bewohner-Nummer, bei Mischa -1 */ id: number;
   line: string;
   /** Folgezeile nach dieser vielen Sekunden (Begruessung, dann Angebot) */ then?: { line: string; at: number };
   /** Beschriftungen: Antwortschluessel oder die Batteriehilfe */ a: Answer | Reply | 'help' | null;
   b: Answer | Reply | 'later' | null;
+  /** Bis zu vier Antworten; ersetzt a und b */ opts?: Opt[];
   /** Zugewinn in Prozentpunkten, vor der Annahme sichtbar */ gain: number;
   t: number;
   /** Freiwilliges Gespraech: bestimmt die Reaktion */ topic?: Opening['topic'];

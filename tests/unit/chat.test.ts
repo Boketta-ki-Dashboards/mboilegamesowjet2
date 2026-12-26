@@ -47,12 +47,14 @@ const ask = (s: GameSession, c: Civilian): void => {
 const know = (s: GameSession, c: Civilian, sees = false): Parameters<typeof opening>[0] => ({ s, c, sees });
 
 describe('Dialogbestand', () => {
-  it('78 Zeilen, nach ID zusammengefuehrt, die 18 urspruenglichen unveraendert', () => {
-    expect(LINES).toHaveLength(78);
-    expect(new Set(LINES.map((l) => l.id)).size).toBe(78);
+  it('die 78 Zeilen des Auftrags 0.11 unveraendert, dazu die neuen von 0.13, jede ID einmal', () => {
+    expect(new Set(LINES.map((l) => l.id)).size).toBe(LINES.length);
     const J = new Map((dialogs.lines as { id: string; ru: string; de: string; voice: string }[]).map((l) => [l.id, l]));
-    for (const l of LINES) expect(l).toMatchObject({ ru: J.get(l.id)!.ru, de: J.get(l.id)!.de, voice: J.get(l.id)!.voice });
-    expect(LINES.reduce((n, l) => n + l.ru.length, 0)).toBe(1692);
+    const old = LINES.filter((l) => J.has(l.id));
+    expect(old).toHaveLength(78);
+    for (const l of old) expect(l).toMatchObject({ ru: J.get(l.id)!.ru, de: J.get(l.id)!.de, voice: J.get(l.id)!.voice });
+    expect(old.reduce((n, l) => n + l.ru.length, 0)).toBe(1692);
+    expect(LINES.length - old.length).toBeGreaterThanOrEqual(60);
   });
   it('jede Bedingung gehoert zu einer wirklichen Zeile, jede Antwort hat drei Sprachen', () => {
     for (const id of Object.keys(FACTS)) expect(() => line(id)).not.toThrow();
@@ -63,6 +65,8 @@ describe('Dialogbestand', () => {
 describe('Bewohner ansprechen', () => {
   it.each(Array.from({ length: 10 }, (_, i) => i + 1))('Stadt %i: mindestens vier von fuenf Bewohner reagieren auf E', async (n) => {
     const s = await sit(n);
+    // Kontrollen sind ein eigener Test; hier geht es um das Ansprechen selbst
+    s.bureau.update = () => undefined;
     let tried = 0,
       ok = 0;
     for (let r = 0; r < 14; r++) {
@@ -101,6 +105,8 @@ describe('Bewohner ansprechen', () => {
     const s = await sit(10),
       c = beside(s),
       said: string[] = [];
+    // Ohne Rolle: die Gespraeche aus 0.11
+    c.persona = undefined;
     s.bus.on('line', (e) => said.push(e.id));
     ask(s, c);
     expect(s.talk).toMatchObject({ who: 'civ', line: 'MOS_01', a: 'yes', b: 'no' });

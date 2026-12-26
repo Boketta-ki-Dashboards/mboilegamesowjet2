@@ -3,17 +3,41 @@ import type { BuiltLevel } from '../levels/types';
 import type { Militia } from '../enemies/militia';
 import type { Haunt, Pt2, Trait } from './night';
 import type { DemoAct } from './demo';
+import { isState, type Cast, type Persona } from './cast';
 
 /**
  * Zivile Bewohner. Keine Gegner und nie ein Hindernis: sie weichen aus, blockieren keine Tueren und verschwinden nur ungesehen.
  * Eigener Zufallsgenerator, damit sie den Ablauf der Miliz nicht veraendern.
  */
 export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk';
-export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait';
+export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait' | 'read';
 /** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
-export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor';
+/** agent: Ermittler, gefuehrt von bureau.ts */
+export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor' | 'agent';
 /** Laufende Handlung mit Anfang und Ende: hinsehen, zeigen, abwenden, warnen, fragen. */
-export type CivAct = 'none' | 'notice' | 'point' | 'away' | 'warn' | 'ask' | 'bye' | 'chat';
+export type CivAct =
+  | 'none'
+  | 'notice'
+  | 'point'
+  | 'away'
+  | 'warn'
+  | 'ask'
+  | 'bye'
+  | 'chat'
+  // Ueberwachung: telefonieren, jemandem etwas sagen, im Weg stehen, taumeln, fallen, aufstehen, zugreifen, festhalten …
+  | 'phone'
+  | 'tell'
+  | 'block'
+  | 'stagger'
+  | 'down'
+  | 'rise'
+  | 'reach'
+  | 'hold'
+  | 'halt'
+  | 'cry'
+  | 'radio'
+  | 'nod'
+  | 'id';
 export interface Civilian {
   id: number;
   kind: CivKind;
@@ -46,6 +70,8 @@ export interface Civilian {
   /** Handlung einer Vorfuehrung oder Geste im Gespraech */ gesture?: DemoAct | 'nod' | 'shrug' | 'shake';
   /** Schon gesagte Zeilen */ said?: string[];
   /** Worauf er beim Sprechen zeigt */ at?: { x: number; z: number } | null;
+  /** Person der Nacht mit Rolle und Gedaechtnis (cast.ts) */ persona?: Persona;
+  /** Wird gerade von der Ueberwachung gefuehrt; das gewoehnliche Verhalten ruht */ ctl?: boolean;
 }
 export interface Sighting {
   x: number;
@@ -71,6 +97,8 @@ export class Civilians {
   onLeave: (c: Civilian) => void = () => {};
   /** Zeuge ruft (Meldung an den Beamten), warnt oder spricht: Kennung der Sprachzeile. */
   onSay: (c: Civilian, line: string, seen?: Sighting) => void = () => {};
+  /** Verdeckte Mitarbeiter in der Pendlergruppe */ mole = false;
+  /** Besetzung der Nacht; ohne sie sind alle namenlos (Tests) */ cast: Cast | null = null;
   /** Umgebung der noch haengenden Plakate (setzt die Sitzung). */ places: P3[] = [];
   /** So viele moegliche Zeugen stehen in dieser Nacht noch in Sichtweite eines Plakats. */ onlookers = 0;
   /** Orte, an denen jemand wartet, sobald man kommt (Wasserautomat); je Nacht einmal */ spots: P3[] = [];
@@ -142,16 +170,16 @@ export class Civilians {
     }
     return -1;
   }
-  private route(c: Civilian, k: number): boolean {
+  private route(c: Civilian, k: number, limit = 9000): boolean {
     const N = this.L.nav,
-      q = N.path(c.x, c.y, c.z, N.x[k], N.y[k], N.z[k], 9000);
+      q = N.path(c.x, c.y, c.z, N.x[k], N.y[k], N.z[k], limit);
     if (!q || q.length < 2 || q.some((n) => n.door >= 0)) return false;
     c.path = q;
     c.i = 1;
     c.pose = 'walk';
     return true;
   }
-  private spawn(k: number): Civilian {
+  private spawn(k: number, prefer?: (p: Persona) => boolean): Civilian {
     const N = this.L.nav,
       r = this.r,
       kind = KINDS[Math.floor(r() * KINDS.length)],
@@ -184,8 +212,84 @@ export class Civilians {
         lean: 0,
         delay: 0,
       };
+    const p = this.cast?.take(prefer);
+    if (p) {
+      // Dieselbe Person sieht immer gleich aus: So laesst sie sich wiedererkennen
+      Object.assign(c, { persona: p, kind: p.kind, tint: p.tint, size: p.size, pace: p.pace, bag: p.prop === 'bag' });
+      if (isState(p.duty)) c.trait = 'report';
+      if (p.prop === 'paper') c.pose = 'read';
+    }
     this.list.push(c);
     return c;
+  }
+  /** Ermittler auf die Strasse stellen; gefuehrt wird er von bureau.ts. */
+  agent(p: Persona, at: P3): Civilian {
+    const k = this.L.nav.nearest(at.x, at.y + 0.2, at.z, 2),
+      N = this.L.nav,
+      keep = this.cast;
+    this.cast = null;
+    const c = this.spawn(Math.max(0, k));
+    this.cast = keep;
+    const q = k >= 0 ? { x: N.x[k], y: N.y[k], z: N.z[k] } : at;
+    return Object.assign(c, {
+      ...q,
+      persona: p,
+      kind: p.kind,
+      tint: p.tint,
+      size: p.size,
+      pace: p.pace,
+      role: 'agent' as const,
+      ctl: true,
+      bag: false,
+      act: 'none' as const,
+      pose: 'stand' as const,
+      walked: 0,
+      trait: 'quiet' as const,
+    });
+  }
+  remove(c: Civilian): void {
+    this.list = this.list.filter((q) => q !== c);
+  }
+  /** Weg zu einem Punkt, ohne geschlossene Tueren; false, wenn es keinen gibt. */
+  send(c: Civilian, to: P3): boolean {
+    const N = this.L.nav,
+      k = N.nearest(to.x, to.y, to.z, 2.2);
+    return k >= 0 && this.route(c, k, 30000);
+  }
+  /** Einen Schritt auf dem gesetzten Weg gehen; true = angekommen. */
+  lead(c: Civilian, dt: number, pace: number): boolean {
+    const w = c.path[c.i];
+    if (!w) {
+      c.speed = damp(c.speed, 0, 7, dt);
+      return true;
+    }
+    this.walk(c, w, pace, dt);
+    return c.i >= c.path.length;
+  }
+  /** Naechster Schritt zum Wegpunkt `w`: drehen, beschleunigen, an Waenden entlang. */
+  private walk(c: Civilian, w: P3, pace: number, dt: number): void {
+    const col = this.L.b.col,
+      dx = w.x - c.x,
+      dz = w.z - c.z,
+      d = Math.hypot(dx, dz);
+    if (d < 0.35) {
+      c.i++;
+      return;
+    }
+    const a = Math.atan2(dx, dz),
+      turn = angDiff(c.yaw, a);
+    c.yaw += turn * (1 - Math.exp(-4 * dt));
+    c.lean = damp(c.lean, clamp(turn, -0.9, 0.9), 3, dt);
+    c.speed = damp(c.speed, pace * (Math.abs(turn) > 1 ? 0.3 : 1), 4, dt);
+    const s = Math.min(c.speed * dt, d),
+      q = col.resolve(c.x + (dx / d) * s, c.z + (dz / d) * s, 0.26, c.y),
+      g = col.ground(q.x, q.z, c.y);
+    if (Math.abs(g.y - c.y) < 0.55) {
+      c.walked += Math.hypot(q.x - c.x, q.z - c.z);
+      c.x = q.x;
+      c.z = q.z;
+      c.y = g.y;
+    } else c.i = c.path.length;
   }
   /**
    * Buswechsel: mehrere Pendler steigen aus und gehen quer ueber den Platz, jeder mit eigenem Tempo und Versatz.
@@ -201,7 +305,8 @@ export class Civilians {
         a = off(from, 3.4),
         z = off(to, 3);
       if (a < 0 || z < 0) continue;
-      const c = this.spawn(a);
+      // In Nowosibirsk geht manchmal einer mit, der nicht zur Schicht gehoert
+      const c = this.spawn(a, this.mole && i === 2 ? (p) => p.duty === 'covert' : undefined);
       c.role = 'crowd';
       c.pace = 1.25 + this.r() * 0.35;
       c.delay = i * 0.55 + this.r() * 0.5;
@@ -334,7 +439,7 @@ export class Civilians {
         return d < 70 && f > 0.25 && col.los(p.x, p.eye, p.z, x, y + 1.5, z);
       };
     const want = this.target(stage),
-      stay = this.list.filter((c) => !c.leaving && c.role === 'resident');
+      stay = this.list.filter((c) => !c.leaving && !c.ctl && c.role === 'resident');
     if (!this.started) {
       this.started = true;
       const H = this.haunts.filter((h) => Math.hypot(h.x - p.x, h.z - p.z) < 60);
@@ -366,7 +471,8 @@ export class Civilians {
         if (k >= 0) this.spawn(k);
       }
       // Weit zurueckgelassene Bewohner ruecken unbemerkt nach
-      for (const c of this.list) if (c.role === 'resident' && Math.hypot(c.x - p.x, c.z - p.z) > 62 && !seen(c.x, c.y, c.z)) c.t = -999;
+      for (const c of this.list)
+        if (c.role === 'resident' && !c.ctl && Math.hypot(c.x - p.x, c.z - p.z) > 62 && !seen(c.x, c.y, c.z)) c.t = -999;
       this.list = this.list.filter((c) => c.t !== -999);
     }
     this.lookT -= dt;
@@ -377,7 +483,7 @@ export class Civilians {
     }
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {
-      if (c.role === 'actor') continue;
+      if (c.role === 'actor' || c.ctl) continue;
       if (c.act === 'chat' && !c.flee && !(hunt && E.dist(c) < 20)) {
         this.perform(c, dt, p);
         continue;
@@ -411,42 +517,20 @@ export class Civilians {
       }
       const w = c.path[c.i];
       if (w) {
-        const dx = w.x - c.x,
-          dz = w.z - c.z,
-          d = Math.hypot(dx, dz);
-        if (d < 0.35) {
-          c.i++;
-          if (c.i >= c.path.length) {
-            c.t = 6 + this.r() * 16;
-            c.pose = (['stand', 'smoke', 'watch', 'wait'] as const)[Math.floor(this.r() * 4)];
-            // Eingestiegen: am Bus endet der Weg
-            if (c.role === 'crowd') c.t = -999;
-            else if (c.haunt) {
-              c.yaw = c.haunt.yaw;
-              c.pose = c.haunt.pose;
-              c.t = 18 + this.r() * 22;
-            }
+        this.walk(c, w, c.flee ? 3.5 : c.role === 'commuter' && !c.leaving ? 3.25 : c.pace, dt);
+        if (c.i >= c.path.length && Math.hypot(w.x - c.x, w.z - c.z) < 0.35) {
+          c.t = 6 + this.r() * 16;
+          c.pose =
+            c.persona?.prop === 'paper' && this.r() < 0.6
+              ? 'read'
+              : (['stand', 'smoke', 'watch', 'wait'] as const)[Math.floor(this.r() * 4)];
+          // Eingestiegen: am Bus endet der Weg
+          if (c.role === 'crowd') c.t = -999;
+          else if (c.haunt) {
+            c.yaw = c.haunt.yaw;
+            c.pose = c.haunt.pose;
+            c.t = 18 + this.r() * 22;
           }
-        } else {
-          const a = Math.atan2(dx, dz),
-            turn = angDiff(c.yaw, a);
-          c.yaw += turn * (1 - Math.exp(-4 * dt));
-          c.lean = damp(c.lean, clamp(turn, -0.9, 0.9), 3, dt);
-          c.speed = damp(
-            c.speed,
-            (c.flee ? 3.5 : c.role === 'commuter' && !c.leaving ? 3.25 : c.pace) * (Math.abs(turn) > 1 ? 0.3 : 1),
-            4,
-            dt,
-          );
-          const s = Math.min(c.speed * dt, d),
-            q = col.resolve(c.x + (dx / d) * s, c.z + (dz / d) * s, 0.26, c.y),
-            g = col.ground(q.x, q.z, c.y);
-          if (Math.abs(g.y - c.y) < 0.55) {
-            c.walked += Math.hypot(q.x - c.x, q.z - c.z);
-            c.x = q.x;
-            c.z = q.z;
-            c.y = g.y;
-          } else c.i = c.path.length;
         }
       } else {
         c.speed = damp(c.speed, 0, 7, dt);
@@ -476,12 +560,13 @@ export class Civilians {
     this.list = this.list.filter((c) => c.t !== -999 || c.role !== 'crowd');
     // Verabschiedete verschwinden erst ausser Sicht
     const gone = this.list.filter(
-      (c) => c.leaving && (c.i >= c.path.length || c.flee) && !seen(c.x, c.y, c.z) && Math.hypot(c.x - p.x, c.z - p.z) > 9,
+      (c) => c.leaving && !c.ctl && (c.i >= c.path.length || c.flee) && !seen(c.x, c.y, c.z) && Math.hypot(c.x - p.x, c.z - p.z) > 9,
     );
     if (gone.length) {
       gone.forEach((c) => this.onLeave(c));
       this.list = this.list.filter((c) => !gone.includes(c));
     }
+    this.cast?.sync(this.list);
   }
   /** Handlungen mit Ablauf. Liefert true, solange die Person dafuer stehen bleibt. */
   private perform(c: Civilian, dt: number, p: { x: number; y: number; z: number }): boolean {

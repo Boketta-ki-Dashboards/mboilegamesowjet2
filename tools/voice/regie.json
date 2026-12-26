@@ -5,7 +5,10 @@
     "pendler": "Hastig, haelt zwischen zwei Gedanken kurz inne. Hoeflich, will weiter.",
     "frau": "Aeltere Frau, muede und praktisch. Im Freien etwas lauter, nie weinerlich.",
     "zeuge": "Ruft in eine bestimmte Richtung. MUR, SWE, WLA und KIE spricht er in normaler Lautstaerke.",
-    "miliz": "Kontrolliert, tief und kurz. Laut erst bei unmittelbarer Gefahr (MILIZ_01, JAG_03). Funk entsteht im Spiel, nicht in der Aufnahme."
+    "miliz": "Kontrolliert, tief und kurz. Laut erst bei unmittelbarer Gefahr (MILIZ_01, JAG_03). Funk entsteht im Spiel, nicht in der Aufnahme.",
+    "kgb": "Maennlich, 45 bis 55. Ruhig, kontrolliert, nie laut ausser bei KGB_40, KGB_42 und KGB_50 bis KGB_53. Pausen wirken staerker als Druck.",
+    "informant": "Maennlich, 30 bis 45. Freundlich und vollkommen gewoehnlich. Nichts darf verraten, dass er zuhoert. Erst INF_21 bis INF_23 kuehler.",
+    "informantin": "Weiblich, 40 bis 60. Neugierig, warm, scheinbar hilfsbereit. INW_22 leise in den Hoerer."
   },
   "zeilen": {
     "MISCHA_02": "gefluestert, Mund nah am Mikrofon",
@@ -19,7 +22,28 @@
     "MILIZ_02": "in das Funkgeraet, knapp",
     "JAG_01": "in das Funkgeraet, knapp",
     "JAG_03": "Schreck und Schmerz, kein Schrei",
-    "JAG_07": "in das Funkgeraet, fragend"
+    "JAG_07": "in das Funkgeraet, fragend",
+    "INF_22": "halblaut in den Hoerer, sachlich",
+    "INF_23": "zu einem Dritten, zeigt",
+    "INW_22": "halblaut in den Hoerer",
+    "INW_23": "lauter Ruf ueber die Strasse",
+    "BUE_09": "erschrocken, veraergert",
+    "FRA_09": "erschrocken, laut",
+    "KGB_01": "gerufen, aber beherrscht",
+    "KGB_40": "scharf, dicht am Ohr",
+    "KGB_41": "leise, dicht am Ohr",
+    "KGB_42": "laut nach hinten gerufen",
+    "KGB_50": "lauter Ruf, Arm ausgestreckt",
+    "KGB_51": "lauter Ruf",
+    "KGB_52": "lauter Ruf",
+    "KGB_53": "lauter Ruf, Richtung",
+    "KGB_60": "leise, beinahe hoeflich",
+    "KGB_61": "in das Funkgeraet, knapp",
+    "KGB_62": "in das Funkgeraet, knapp",
+    "KMI_04": "leise",
+    "KMI_05": "schnell und leise",
+    "KMI_06": "freundlich zu einem Dritten, ueberspielt die Angst",
+    "KMI_07": "gefluestert"
   },
   "proben": ["MISCHA_01", "PENDLER_01", "FRAU_01", "ZEUGE_01", "MILIZ_01"]
 }

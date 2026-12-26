@@ -3,6 +3,7 @@ import type { NavPoint } from '../world/navgrid';
 import { standNode } from '../levels/validate';
 import type { BuiltLevel } from '../levels/types';
 import { type GameSession, type InputFrame, NO_INPUT } from './session';
+import { clash, type Slot } from '../story/ask';
 
 /** Netzknoten, von dem aus sich ein Bedienpunkt mit freier Sicht benutzen laesst. */
 export function reachDevice(L: BuiltLevel, d: { x: number; y: number; z: number; yaw: number }): number {
@@ -37,6 +38,9 @@ export class Bot {
   private re = 0;
   private press = 0;
   log: string[] = [];
+  /** Wie oft er bei seiner eigenen Geschichte bleibt (0 bis 1) */ wit = 0.85;
+  /** Tastendruecke je Sekunde beim Losreissen */ hands = 5;
+  private thinking = 0;
   fight = true;
   sprint = false;
   constructor(readonly s: GameSession) {}
@@ -73,6 +77,54 @@ export class Bot {
     f.lookY = clamp(-(pit - p.pitch) * k, -0.2, 0.2);
     return Math.abs(dy) + Math.abs(pit - p.pitch);
   }
+  /** Ansprachen, Kontrollen, Griffe und Leute, die im Weg stehen. */
+  private social(f: InputFrame): boolean {
+    const s = this.s,
+      B = s.bureau,
+      T = s.talk;
+    if (B.grab) {
+      if (this.press === 0) {
+        f.mash = true;
+        this.press = Math.round(60 / this.hands);
+      }
+      return true;
+    }
+    if (T?.opts) {
+      // Eine Weile lesen, dann antworten
+      if (++this.thinking > 95) {
+        this.thinking = 0;
+        const fair = T.opts.flatMap((o, i) => {
+          const L = Object.entries(o.say ?? {}) as [Slot, string][],
+            lie = B.claims.list.some((c) => L.some(([k, v]) => clash(k, v, c.slot, c.value)) || o.disown === c.slot);
+          return o.leave || o.tone || lie ? [] : [i];
+        });
+        const free = T.opts.length - 1,
+          pick = s.rng() < this.wit && fair.length ? fair[Math.floor(s.rng() * fair.length)] : Math.floor(s.rng() * free);
+        f.answer = (pick + 1) as 1 | 2 | 3 | 4;
+      }
+      return B.pinned;
+    }
+    this.thinking = 0;
+    if (B.control) return true;
+    const A = B.agents.find((a) => a.called);
+    if (A && !s.danger && s.hidden < 0) {
+      this.turn(f, A.c.x, A.c.y + 1.5, A.c.z, 0.3);
+      return true;
+    }
+    const p = s.player,
+      w = p.forward(),
+      c = s.civ.list.find(
+        (k) =>
+          (k.act === 'block' || k.role === 'agent') &&
+          Math.hypot(k.x - p.x, k.z - p.z) < 1.15 &&
+          (k.x - p.x) * w[0] + (k.z - p.z) * w[2] > 0.5,
+      );
+    if (c && c.act === 'block' && this.press === 0) {
+      f.mash = true;
+      this.press = 40;
+    }
+    return false;
+  }
   step(): InputFrame {
     const s = this.s,
       p = s.player,
@@ -81,6 +133,14 @@ export class Bot {
       b = s.level.b;
     if (this.press > 0) this.press--;
     if (s.canSee) this.foe = { x: s.enemy.x, z: s.enemy.z, t: s.time };
+    if (this.social(f)) return f;
+    const word = f.answer,
+      shove = f.mash,
+      g = this.walkOn(f, p, N, b);
+    return { ...g, answer: word, mash: shove };
+  }
+  private walkOn(f: InputFrame, p: GameSession['player'], N: BuiltLevel['nav'], b: BuiltLevel['b']): InputFrame {
+    const s = this.s;
     if (
       this.fight &&
       s.enemy.visible &&

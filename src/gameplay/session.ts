@@ -18,6 +18,9 @@ import { type Mission, type MissionHost, type MissionSave } from './mission';
 import { mods, NONE, type Loadout, type Mods } from './gear';
 import { Friend, gain, type FriendSave } from './friend';
 import { DAILY_ACT, Things } from './things';
+import { Arbiter } from './arbiter';
+import { Bureau, type BureauSave, type StateEvent } from './bureau';
+import type { Volga } from './volga';
 import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
 import { doorAt, RIDE, SHOT } from './film';
@@ -39,7 +42,10 @@ export interface InputFrame {
   stun: boolean;
   /** E bzw. A wird gehalten */ holding?: boolean;
   /** Reservebatterie einlegen */ spare?: boolean;
-  /** Antwort auf eine Ansprache: 1 = erste, 2 = zweite, 0 oder fehlend = keine */ answer?: 0 | 1 | 2;
+  /** Antwort auf eine Ansprache: 1 bis 4, 0 oder fehlend = keine */ answer?: 0 | 1 | 2 | 3 | 4;
+  /** Einzelner Druck auf Leertaste, A oder die Schaltflaeche: losreissen oder beiseiteschieben */ mash?: boolean;
+  /** Dieselbe Taste wird gehalten; zaehlt nur mit der Barrierehilfe `assist` */ mashing?: boolean;
+  assist?: boolean;
 }
 export const NO_INPUT: InputFrame = {
   mx: 0,
@@ -93,6 +99,7 @@ export interface SessionEvents {
   siren: { kind: SirenKind; x0: number; z0: number; x1: number; z1: number; cx: number; cz: number; dur: number; gain: number };
   /** Ereignis der Stadtregel, siehe rules.ts */ rule: RuleEvent;
   /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
+  /** Staatliche Ueberwachung, siehe bureau.ts */ state: StateEvent;
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: { id: string; who: 'friend' | 'civ' | 'miliz'; x: number; y: number; z: number };
   /** Reservebatterie eingelegt */ spare: { gain: number };
@@ -123,6 +130,7 @@ export interface SessionOpts {
   /** Stelle des letzten Hinterhalts in dieser Stadt; sie kommt nicht zweimal hintereinander vor */ avoid?: string;
   /** Nur fuer Tests und Spieltest-Szenen: Hinterhalt vorgeben oder ausschliessen */ plan?: Plan | null;
   /** Stand der Aufgabe (Zusatzkampagne) */ mission?: MissionSave | null;
+  /** Verdacht, Aussagen und Gedaechtnis eines geladenen Versuchs (seit 0.13) */ state?: Partial<BureauSave> | null;
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
 /** Gemessene Werte eines Versuchs fuer den Dienstschein. */
@@ -185,6 +193,9 @@ export class GameSession {
   private readonly script: Fx[][];
   exitOpen = false;
   readonly civ: Civilians;
+  /** Informanten, Ermittler, Kontrollen */ readonly bureau: Bureau;
+  /** Verhindert, dass zwei erzwungene Ereignisse zusammenfallen */ readonly arbiter: Arbiter;
+  /** Schwarzer Dienstwagen; null in Tests ohne Regie */ readonly volga: Volga | null = null;
   /** Vorfuehrung der Stadtregel in den ersten Sekunden; null nach dem Laden und in Tests ohne Regie */ readonly demo: DemoPlay | null;
   readonly dir: HorrorDirector;
   readonly ghost: Phantom;
@@ -284,6 +295,10 @@ export class GameSession {
     this.enemy = this.foes[0];
     this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
+    this.arbiter = new Arbiter(this);
+    this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
+    if (!o.quiet) this.civ.cast = this.bureau.cast;
+    this.civ.mole = !!this.bureau.prof.crowd;
     this.civ.onSay = (c, id, seen) => {
       // Eine Warnung vor dem Beamten gibt es nur, wenn sie stimmt
       this.speak(id.startsWith('WARNUNG') && !holds(id, this.know(c)) ? farewell(c) : id, 'civ', c);
@@ -516,6 +531,10 @@ export class GameSession {
     }
     const p = this.player,
       b = this.level.b;
+    this.arbiter.tick();
+    // Festgehalten, im Verhoer oder beim Schieben: die Ueberwachung entscheidet, was von der Eingabe uebrig bleibt
+    i = this.bureau.filter(dt, i);
+    if ((this.state as SessionState) !== 'playing') return;
     this.quoteDue();
     this.light.update(dt);
     if (this.lampOut > 0) this.lampOut -= dt;
@@ -535,6 +554,7 @@ export class GameSession {
         if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
         this.heard(p.x, p.y, p.z, r);
       }
+      this.bureau.body();
     }
     if (this.state !== 'playing') return;
     this.style.sprint += p.sprinting ? dt : 0;
@@ -543,10 +563,10 @@ export class GameSession {
       this.tally.feat += dt;
     this.style.light += this.light.on && this.lampOut <= 0 && p.zone === 0 ? dt : 0;
     if (this.light.on && p.zone === 0) this.shone = { x: p.x, y: p.y, z: p.z, t: this.time };
-    this.focus = this.hidden >= 0 ? null : this.findFocus();
+    this.focus = this.hidden >= 0 || this.bureau.pinned ? null : this.findFocus();
     this.holding(dt, i);
     if (this.talk && i.answer) this.reply(i.answer);
-    else if (i.interact) this.interact();
+    else if (i.interact && !this.bureau.pinned) this.interact();
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
     if (i.spare) this.useSpare();
     this.litT -= dt;
@@ -564,12 +584,15 @@ export class GameSession {
     this.canSee = this.enemyVisible(this.enemy);
     for (const E of [...this.foes]) {
       if (this.daze > 0 || this.ghosting) E.grace = Math.max(E.grace, 1);
+      // Waehrend eines erzwungenen Verhoers oder Griffs kann ihn die Miliz nicht toeten
+      if (this.bureau.pinned) E.grace = Math.max(E.grace, 1.2);
       E.update(dt, this.view(E), E === this.enemy ? this.canSee : this.enemyVisible(E));
       if (this.state !== 'playing') return;
     }
     this.pursuit();
     for (const E of this.foes) this.separate(E);
     this.people(dt);
+    if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
     this.chatter(dt);
@@ -765,7 +788,10 @@ export class GameSession {
     // Bewohner: jeder, der nicht gerade flieht, laesst sich ansprechen; Dinge in der Naehe gehen vor
     if (!this.talk && !this.danger)
       for (const c of this.civ.list) {
-        if (c.flee || c.role === 'actor' || c.role === 'commuter' || c.delay > 0 || c.act !== 'none' || Math.abs(p.y - c.y) > 1.5) continue;
+        if (c.flee || c.role === 'actor' || c.role === 'commuter' || c.role === 'agent' || c.delay > 0 || Math.abs(p.y - c.y) > 1.5)
+          continue;
+        // Wer im Weg steht oder gerade telefoniert, laesst sich ansprechen
+        if (c.act !== 'none' && c.act !== 'block' && c.act !== 'phone') continue;
         const q = this.aim(c.x, c.y + 1.35 * c.size, c.z, 2.9, 0.85);
         put(q < 0 ? q : q + 0.6, { kind: 'civ', id: c.id, key: 'prompt.talk', ok: true, x: c.x, y: c.y + 1.45, z: c.z });
       }
@@ -902,6 +928,7 @@ export class GameSession {
   private onCollected(id: string): void {
     this.stage = this.collected.size;
     this.demo?.end();
+    this.bureau.note('poster');
     this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage });
     this.enemy.setStage(this.stage, STAGES[this.stage]);
     this.friend.setCount(this.stage, this.friend.dist(this.player) < 14);
@@ -974,6 +1001,17 @@ export class GameSession {
         );
     return [...P, ...A].filter((q) => Math.hypot(q.x - e.x, q.z - e.z) > 14);
   }
+  /** Festnahme durch den Ermittler: Die herbeigerufene Miliz steht hinter dem Spieler, dann gilt der gewohnte Ablauf. */
+  arrest(): void {
+    if (this.state !== 'playing') return;
+    const E = this.enemy,
+      p = this.player,
+      f = p.forward(),
+      l = Math.hypot(f[0], f[2]) || 1,
+      q = this.level.b.col.resolve(p.x - (f[0] / l) * 0.9, p.z - (f[2] / l) * 0.9, 0.28, p.y);
+    Object.assign(E, { x: q.x, y: p.y, z: q.z, yaw: Math.atan2(p.x - q.x, p.z - q.z), state: 'CAPTURE', t: 0 });
+    this.enemyEvent('capture', { kind: 'touch' }, E);
+  }
   /** Zaehlt Jagden, die knapp waren und trotzdem abgeschuettelt wurden. */
   private pursuit(): void {
     const E = this.enemy;
@@ -996,12 +1034,16 @@ export class GameSession {
     return this.foes.some((E) => E.dangerous || (E.visible && E.dist(this.player) < 11)) || this.daze > 0 || this.ghosting;
   }
   /** Der Geist handelt gerade (vom ersten Blick bis zum Treffer). */
-  private get ghosting(): boolean {
+  get ghosting(): boolean {
     const g = this.ghost.state;
     return g === 'NOTICE' || g === 'SNAP' || g === 'RUSH' || g === 'HIT';
   }
   /** Karte offen oder Bild geblendet: der Spieler kann gerade nichts deutlich sehen (setzt die Anwendung). */ covered = false;
-  private speak(id: string, who: 'friend' | 'civ' | 'miliz', q: { x: number; y: number; z: number }): void {
+  /** Umgebungslicht am Platz des Spielers */
+  get ambient(): number {
+    return this.litCache;
+  }
+  speak(id: string, who: 'friend' | 'civ' | 'miliz', q: { x: number; y: number; z: number }): void {
     this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z });
   }
   private people(dt: number): void {
@@ -1034,7 +1076,10 @@ export class GameSession {
       }
       const c = T.id >= 0 ? this.civ.list.find((q) => q.id === T.id) : null,
         d = T.who === 'friend' ? F.dist(p) : c ? Math.hypot(c.x - p.x, c.z - p.z) : 99;
-      if (this.danger || this.hidden >= 0) this.endTalk('danger');
+      if (T.who === 'kgb') {
+        // Eine Kontrolle beendet nur der Ermittler oder die Zeit
+        if (T.t > T.dur) this.endTalk('time');
+      } else if (this.danger || this.hidden >= 0) this.endTalk('danger');
       else if (d > (T.who === 'friend' ? 3.6 : 6.5)) this.endTalk('left');
       else if (T.t > T.dur) this.endTalk('time');
       return;
@@ -1146,7 +1191,11 @@ export class GameSession {
   private chat(id: number): void {
     const c = this.civ.list.find((q) => q.id === id);
     if (!c || this.talk) return;
+    // Wer im Weg steht, will ueberredet werden; andere fragen manchmal zurueck
+    if (this.bureau.plead(c)) return;
+    this.bureau.tally.free++;
     const o = opening(this.know(c));
+    if (c.persona && ((c.persona.curious && !c.persona.asked.length) || !o) && this.bureau.converse(c)) return;
     this.civ.start(c, 'chat');
     if (!o) {
       // Alles gesagt: ein Abschied und ein Nicken
@@ -1158,6 +1207,16 @@ export class GameSession {
     this.tellBy(c, o.line);
     this.talk = { who: 'civ', id: c.id, line: o.line, a: o.a, b: o.b, gain: 0, dur: 7.5, t: 0, topic: o.topic };
     this.bus.emit('talk', { open: this.talk, how: 'open' });
+  }
+  /** Eine Reaktion am Ende einer neuen Gespraechssituation; danach geht die Person weiter. */
+  tellCiv(c: Civilian, id: string): void {
+    if (c.act !== 'chat') this.civ.start(c, 'chat');
+    this.tellBy(c, id);
+    this.words.push({ t: this.time + 2.4, c, id: '', last: false });
+  }
+  /** Ein Hinweis, der in diesem Augenblick stimmt, oder nichts. */
+  honest(c: Civilian): string | null {
+    return opening(this.know(c))?.line ?? null;
   }
   private speech(): void {
     if (!this.words.length) return;
@@ -1175,15 +1234,26 @@ export class GameSession {
   private letGo(c: Civilian): void {
     Object.assign(c, { act: 'none', gesture: undefined, at: null, t: Math.min(c.t, 2.5) });
   }
-  private openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then'> & { gain?: number; dur?: number }): void {
+  openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then' | 'opts'> & { gain?: number; dur?: number }): void {
     this.talk = { gain: 0, dur: ANSWER_TIME, t: 0, ...t };
+    this.bureau.offered(t.opts ?? []);
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
     this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
     this.bus.emit('talk', { open: this.talk, how: 'open' });
   }
-  private reply(i: 1 | 2): void {
+  private reply(i: 1 | 2 | 3 | 4): void {
     const T = this.talk;
     if (!T || T.t < 0.2) return;
+    if (T.opts) {
+      if (!T.opts[i - 1]) return;
+      const c = this.civ.list.find((q) => q.id === T.id);
+      this.talk = null;
+      this.bus.emit('talk', { open: null, how: 'a' });
+      this.bureau.answer(i - 1);
+      if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
+      return;
+    }
+    if (i !== 1 && i !== 2) return;
     if (T.who === 'friend') {
       const F = this.friend,
         which = F.offer;
@@ -1218,11 +1288,18 @@ export class GameSession {
     }
     this.endTalk(i === 1 ? 'a' : 'b');
   }
-  private endTalk(how: SessionEvents['talk']['how']): void {
+  endTalk(how: SessionEvents['talk']['how']): void {
     const T = this.talk;
     if (!T) return;
     this.talk = null;
     const c = this.civ.list.find((q) => q.id === T.id);
+    if (T.opts) {
+      this.bus.emit('talk', { open: null, how });
+      // Im Verhoer wertet die Kontrolle das Schweigen selbst
+      if (T.who === 'ask') this.bureau.answer(-1, how === 'left' || how === 'danger' ? how : undefined);
+      if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
+      return;
+    }
     if (c && T.who === 'civ') {
       if (how === 'time') this.tellBy(c, farewell(c));
       if (how === 'time') this.words.push({ t: this.time + 1.6, c, id: '', last: false });
@@ -1398,6 +1475,7 @@ export class GameSession {
       E.stun();
       this.bus.emit('stun', { energy: this.light.energy });
       this.speak('JAG_03', 'miliz', E);
+      this.bureau.note('stun');
       return;
     }
     if (stunOnly) {
@@ -1692,13 +1770,13 @@ export class GameSession {
       hunted,
       searching: E.state === 'SEARCH' || (E.visible && E.dist(p) < 14),
       threat: this.threat,
-      ghost: G.active || !!this.talk || !!this.runner,
+      ghost: G.active || !!this.talk || !!this.runner || this.bureau.pinned || this.bureau.agents.some((a) => a.called),
       dazed: this.daze > 0,
       lampLevel: (k) => this.lampLevel(k),
       windowOn: (k) => this.windowOn(k),
       sees: (x, y, z) => b.col.los(p.x, p.eye, p.z, x, y, z),
       stare: () => this.civ.stare(p),
-      summon: () => G.appear(eye),
+      summon: () => this.arbiter.can('ghost') && G.appear(eye),
       emit: (e) => this.horror(e),
     });
   }

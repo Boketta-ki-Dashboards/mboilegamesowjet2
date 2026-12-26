@@ -109,6 +109,10 @@ export class CityRule {
   }
   /** Er hat den Spieler gerade aus den Augen verloren. */
   lost(): void {}
+  /** Lesbare Spuren des Spielers, juengste zuletzt */
+  trail(): readonly { x: number; y: number; z: number; t: number }[] {
+    return [];
+  }
   sign(): RuleSign | null {
     return null;
   }
@@ -134,6 +138,9 @@ export class Prints extends CityRule {
   /** Sekunden, seit er zuletzt einer Spur des Spielers folgte */
   get follower(): number {
     return this.h.time - this.seenAt;
+  }
+  trail(): readonly { x: number; y: number; z: number; t: number }[] {
+    return this.tracks;
   }
   private scan = 0;
   private given = -1;

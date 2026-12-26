@@ -1,5 +1,14 @@
 {
   "_": "Kennungen freigegebener ElevenLabs-Stimmen, die Russisch natuerlich sprechen. Keine Schluessel hier eintragen.",
   "model": "eleven_multilingual_v2",
-  "voices": { "mischa": "", "pendler": "", "frau": "", "zeuge": "", "miliz": "" }
+  "voices": {
+    "mischa": "",
+    "pendler": "",
+    "frau": "",
+    "zeuge": "",
+    "miliz": "",
+    "kgb": "",
+    "informant": "",
+    "informantin": ""
+  }
 }
