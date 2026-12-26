@@ -26,13 +26,15 @@ Wie in der Hauptkampagne: erste Batterie am Anfang, zweite am Treffpunkt, Beglei
 
 ## Testspieler
 
+Stand 0.13.0.
+
 | Nacht | Erkundung (von 6) | Standard (von 12) | Albtraum (von 6) |
 | --- | --- | --- | --- |
 | Sotschi | 6 | 12 | 5 |
-| Tbilissi | 5 | 7 | 2 |
-| Kiew | 6 | 9 | 4 |
-| Odessa | 4 | 6 | 2 |
-| Taschkent | 6 | 11 | 2 |
+| Tbilissi | 6 | 10 | 2 |
+| Kiew | 6 | 10 | 1 |
+| Odessa | 6 | 7 | 2 |
+| Taschkent | 6 | 10 | 2 |
 
 Ein automatischer Testspieler, kein Mensch. In keiner Nacht blieb ein Lauf hängen.
 

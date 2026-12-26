@@ -58,12 +58,12 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | @UNIT@ Tests |
-| Browser-Tests (Chromium) | @E2E@ |
+| Unit-Tests | 586 Tests |
+| Browser-Tests (Chromium) | 38 von 38 bestanden, darunter die ganze Kampagne, alle fünf Zusatznächte und die Überwachung mit Tastatur, Controller und Touch |
 | GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. Einzelne Echtzeit-Tests überschritten dort in wechselnden Läufen ihre Wartezeit, weil der Rechner unter ein Bild je Sekunde schaffte. Hier waren alle 33 grün. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
 | Asset-Prüfung | 273 Dateien mit Lizenz, 34,9 MB |
-| Tonprüfung | 188 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
+| Tonprüfung | 220 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
 
 ## Fluchtwege
 
@@ -149,7 +149,25 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 
 ## Schwierigkeit
 
-@BALANCE@
+Geschaffte Läufe des automatischen Testspielers in 0.13.0:
+
+| Kapitel | Erkundung (von 5) | Standard (von 12) | Albtraum (von 5) |
+| --- | --- | --- | --- |
+| Workuta | 5 | 8 | 1 |
+| Norilsk | 5 | 11 | 3 |
+| Murmansk | 4 | 8 | 3 |
+| Leningrad | 5 | 12 | 3 |
+| Wolgograd | 5 | 9 | 2 |
+| Swerdlowsk | 5 | 10 | 2 |
+| Nowosibirsk | 5 | 10 | 3 |
+| Magadan | 5 | 12 | 4 |
+| Wladiwostok | 5 | 8 | 1 |
+| Moskau | 5 | 10 | 2 |
+| **Summe** | **49 von 50** | **98 von 120** | **24 von 50** |
+
+Zusatznächte: 30 von 30, 49 von 60 und 12 von 30. Kein Lauf blieb hängen.
+
+In 22 verdächtigen Läufen (ab Stufe III, fünf Städte, „Standard“) gab es im Schnitt 1,1 Personenkontrollen, in 19 davon eine oder zwei.
 
 Zum Vergleich 0.12.0:
 
@@ -180,7 +198,7 @@ Zum Vergleich 0.12.0:
 - Ermittler und Offiziere unterscheiden sich nur durch Hut und Mantelton, nicht im Verhalten.
 - Die Miliz weicht dem Wagen aus, indem sie an ihm entlanggleitet; ihr Wegenetz kennt ihn nicht.
 - Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
-- Auf „Standard“ schafft der Testspieler Wolgograd und Odessa nur in jedem zweiten Lauf.
+- Auf „Standard“ schafft der Testspieler Odessa nur in gut jedem zweiten Lauf.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.
 - Sechs Zitate sind allgemein überliefert, aber nicht am Volltext geprüft, siehe [ZITATE.md](ZITATE.md).
 - Alle Plakate sind eigene Entwürfe, keine historischen Originale. Straßen und Läden sind erfunden.

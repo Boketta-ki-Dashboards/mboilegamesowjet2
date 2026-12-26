@@ -245,7 +245,7 @@ export const TUNE: Record<Difficulty, Tune> = {
     answer: 11,
     ask: 10,
     questions: [2, 4],
-    gap: 95,
+    gap: 58,
     block: 105,
     mash: { n: 8, dur: 2.5 },
     agents: 1,
@@ -921,7 +921,14 @@ export class Bureau {
     }
     const wanted = this.known !== null && this.time < this.known.until,
       busy = this.agents.some((a) => ['seek', 'approach', 'control', 'reach', 'hold'].includes(a.st));
-    if (busy || this.time < this.nextControl || !(L >= 3 || wanted) || s.arbiter.now || p.zone > 0) return;
+    if (
+      busy ||
+      this.time < this.nextControl ||
+      !(L >= 3 || wanted || (L >= 2 && this.time > this.nextControl + this.tune.gap * 1.3)) ||
+      s.arbiter.now ||
+      p.zone > 0
+    )
+      return;
     const at = this.guess(),
       A = this.agents.find((a) => (a.st === 'post' || a.st === 'watch') && !a.p.knows && Math.hypot(a.c.x - p.x, a.c.z - p.z) < 45);
     if (A) {
@@ -1171,7 +1178,7 @@ export class Bureau {
           if (a.callT > 22) this.leave(a);
         } else if (a.lost > 26 || a.t > 60) {
           this.leave(a);
-          this.nextControl = this.time + this.tune.gap * 0.4;
+          this.nextControl = this.time + 10;
           break;
         }
         if (see) a.goal = { x: p.x, y: p.y, z: p.z };
