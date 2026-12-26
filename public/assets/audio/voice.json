@@ -1,3 +1,44 @@
 {
- "clips": {}
+ "clips": {
+  "FRAU_01": {
+   "hash": "c27fb97c810c561d",
+   "dur": 1.46,
+   "voice": "frau"
+  },
+  "INF_01": {
+   "hash": "a95ad89561824055",
+   "dur": 1.81,
+   "voice": "informant"
+  },
+  "INW_01": {
+   "hash": "7ac46dae2ad6b64d",
+   "dur": 1.58,
+   "voice": "informantin"
+  },
+  "KGB_02": {
+   "hash": "f7c69fa61ea4f928",
+   "dur": 2.09,
+   "voice": "kgb"
+  },
+  "MILIZ_01": {
+   "hash": "f15f5d595187b7bf",
+   "dur": 1.88,
+   "voice": "miliz"
+  },
+  "MISCHA_01": {
+   "hash": "a683c6b80d9abf30",
+   "dur": 2.18,
+   "voice": "mischa"
+  },
+  "PENDLER_01": {
+   "hash": "a278dad8600e2bee",
+   "dur": 2.21,
+   "voice": "pendler"
+  },
+  "ZEUGE_01": {
+   "hash": "0573ebf90b27c93c",
+   "dur": 2.26,
+   "voice": "zeuge"
+  }
+ }
 }
