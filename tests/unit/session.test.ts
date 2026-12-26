@@ -110,11 +110,11 @@ describe('Stun', () => {
     lookAt(s, Math.sin(off) * d, 1.45, -Math.cos(off) * d);
     return s;
   };
-  it('trifft im Kegel und in Reichweite: -10 %, Lampe aus, 5 s Sperre, Figur steht', () => {
+  it('trifft im Kegel und in Reichweite: -15 %, Lampe aus, 7,5 s Sperre, Figur steht', () => {
     const s = aim(5);
     press(s, 'light');
     expect(s.stuns).toBe(1);
-    expect(s.light.energy).toBe(90);
+    expect(s.light.energy).toBe(85);
     expect(s.light.on).toBe(false);
     expect(s.enemy.state).toBe('STUNNED');
     const { x, z } = s.enemy;

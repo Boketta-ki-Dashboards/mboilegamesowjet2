@@ -1,4 +1,6 @@
+import { STUN_COST, STUN_LOCK } from '../gameplay/flashlight';
 import type { Lang } from '../levels/types';
+/** Deutsch und Russisch schreiben das Komma */ const LOCK = String(STUN_LOCK).replace('.', ',');
 type T = [string, string, string]; // de, en, ru
 export const STR = {
   'menu.continue': ['Fortsetzen', 'Continue', 'Продолжить'],
@@ -80,9 +82,9 @@ export const STR = {
     'Шкаф спасает, только если он не видел, как вы вошли.',
   ],
   'tip.2': [
-    'Der Blitz kostet 10 % Energie. Danach bleibt die Lampe 5 Sekunden dunkel.',
-    'The flash costs 10% power. Afterwards the torch stays dark for 5 seconds.',
-    'Вспышка стоит 10 % заряда. Затем фонарь 5 секунд не горит.',
+    `Der Blitz kostet ${STUN_COST} % Energie. Danach bleibt die Lampe ${LOCK} Sekunden dunkel.`,
+    `The flash costs ${STUN_COST}% power. Afterwards the torch stays dark for ${STUN_LOCK} seconds.`,
+    `Вспышка стоит ${STUN_COST} % заряда. Затем фонарь ${LOCK} секунды не горит.`,
   ],
   'tip.3': [
     'Rennen hört man weit. Metall noch weiter.',
@@ -215,9 +217,9 @@ export const STR = {
   'inv.title': ['Taschen', 'Pockets', 'Карманы'],
   'inv.torch': ['Taschenlampe', 'Torch', 'Фонарь'],
   'inv.torchD': [
-    '{light} schaltet. Steht er im Kegel (bis 6 m) und jagt dich, blendet {light} oder {stun} ihn: −10 %, danach 5 s dunkel.',
-    '{light} toggles. If he hunts you inside the beam (up to 6 m), {light} or {stun} blinds him: −10%, then 5 s dark.',
-    '{light} — вкл/выкл. Если он преследует вас в луче (до 6 м), {light} или {stun} ослепит его: −10 %, затем 5 с темноты.',
+    `{light} schaltet. Steht er im Kegel (bis 6 m) und jagt dich, blendet {light} oder {stun} ihn: −${STUN_COST} %, danach ${LOCK} s dunkel.`,
+    `{light} toggles. If he hunts you inside the beam (up to 6 m), {light} or {stun} blinds him: −${STUN_COST}%, then ${STUN_LOCK} s dark.`,
+    `{light} — вкл/выкл. Если он преследует вас в луче (до 6 м), {light} или {stun} ослепит его: −${STUN_COST} %, затем ${LOCK} с темноты.`,
   ],
   'inv.batteries': ['Gefundene Batterien', 'Batteries found', 'Найдено батареек'],
   'inv.posters': ['Gesammelte Plakate', 'Collected posters', 'Собранные плакаты'],
@@ -502,9 +504,9 @@ export const STR = {
   ],
   'help.light.h': ['Licht als Abwehr', 'Light as defence', 'Свет как защита'],
   'help.light': [
-    '{light} schaltet die Lampe. Jagt er dich und steht er im Kegel (bis etwa 6 m, freie Sicht), blendet dieselbe Taste ihn. {stun} blendet ausschließlich. Kosten: genau 10 % Energie, danach 5 Sekunden kein Licht. Trifft der Blitz nicht, kostet er nichts.',
-    '{light} toggles the torch. If he hunts you inside the beam (up to about 6 m, clear view), the same key blinds him. {stun} only blinds. Cost: exactly 10% power, then 5 seconds without light. A miss costs nothing.',
-    '{light} включает фонарь. Если он преследует вас в луче (до 6 м, без преград), та же клавиша ослепит его. {stun} — только вспышка. Цена: ровно 10 % заряда, затем 5 секунд без света. Промах ничего не стоит.',
+    `{light} schaltet die Lampe. Jagt er dich und steht er im Kegel (bis etwa 6 m, freie Sicht), blendet dieselbe Taste ihn. {stun} blendet ausschließlich. Kosten: genau ${STUN_COST} % Energie, danach ${LOCK} Sekunden kein Licht. Unter ${STUN_COST} % reicht es nur noch zum Leuchten. Trifft der Blitz nicht, kostet er nichts. Auf der Flucht braucht er zwei Treffer: Nach dem ersten schirmt er nur die Augen ab und läuft weiter.`,
+    `{light} toggles the torch. If he hunts you inside the beam (up to about 6 m, clear view), the same key blinds him. {stun} only blinds. Cost: exactly ${STUN_COST}% power, then ${STUN_LOCK} seconds without light. Below ${STUN_COST}% it only shines. A miss costs nothing. During the final escape he needs two hits: after the first he merely shields his eyes and keeps coming.`,
+    `{light} включает фонарь. Если он преследует вас в луче (до 6 м, без преград), та же клавиша ослепит его. {stun} — только вспышка. Цена: ровно ${STUN_COST} % заряда, затем ${LOCK} секунды без света. Ниже ${STUN_COST} % фонарь только светит. Промах ничего не стоит. При побеге нужны два попадания: после первого он лишь закрывает глаза и бежит дальше.`,
   ],
   'help.state.h': ['Die Augen des Staates', 'The eyes of the state', 'Глаза государства'],
   'help.state': [
@@ -573,6 +575,21 @@ export const STR = {
   'cue.slip': ['Die Räder rutschen durch', 'The wheels slip', 'Шкивы проскальзывают'],
   'map.ride': ['Fahrt', 'ride', 'в пути'],
   'x.result': ['In dieser Nacht', 'That night', 'В эту ночь'],
+  'cue.flinch': [
+    'Er schirmt die Augen ab und kommt weiter',
+    'He shields his eyes and keeps coming',
+    'Он закрыл глаза рукой, но бежит дальше',
+  ],
+  'hint.stunLow': [
+    `Unter ${STUN_COST} %: Der Blitz zündet nicht mehr`,
+    `Below ${STUN_COST}%: the flash will not fire`,
+    `Меньше ${STUN_COST} %: вспышки не будет`,
+  ],
+  'hint.twice': [
+    'Er läuft weiter. Der zweite Treffer hält ihn auf.',
+    'He keeps coming. The second hit stops him.',
+    'Он бежит дальше. Остановит второе попадание.',
+  ],
   'cue.bus': ['Ein Bus kommt', 'A bus is coming', 'Подъезжает автобус'],
   'prompt.hatch': ['Klappe öffnen', 'Lift the flap', 'Поднять доску'],
   'prompt.push': ['Kiste wegrücken', 'Shift the crate', 'Отодвинуть ящик'],

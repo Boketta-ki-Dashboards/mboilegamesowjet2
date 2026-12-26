@@ -455,6 +455,17 @@ export class MilitiaView {
       this.knife.visible = false;
       k = 13;
     }
+    if (m.flinch > 0 && S !== 'STUNNED') {
+      // Erster Treffer im Finale: er laeuft weiter, die flache Hand vor den Augen, den Kopf weggedreht
+      const a = smooth(0, 0.22, m.flinch) * smooth(1.5, 1.32, m.flinch);
+      r.rot('spine_03', -0.06 * a, 0.16 * a);
+      r.rot('head', 0.2 * a, 0.62 * a, 0.1 * a);
+      r.aim('upperarm_l', 0.42, 0.18, 0.85);
+      r.aim('lowerarm_l', -0.62, 0.78, 0.1);
+      r.aim('hand_l', -0.85, 0.32, 0.1);
+      r.fingers('l', 0.12, 1);
+      c.morph('scream', 0.4 * a);
+    }
     if (m.gesture && m.speed < 0.6) {
       const G = m.gesture;
       if (G === 'kneel') {

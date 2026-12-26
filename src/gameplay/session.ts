@@ -21,6 +21,7 @@ import { Friend, gain, type FriendSave } from './friend';
 import { DAILY_ACT, Things } from './things';
 import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
+import { freshMore, type MoreSave } from './more';
 import { Surveil, type WatchEvent } from './surveil';
 import type { Volga } from './volga';
 import { Hours } from './hours';
@@ -88,8 +89,8 @@ export interface SessionEvents {
   hint: { key: string; dur?: number };
   inventory: object;
   light: { on: boolean };
-  lightDenied: { why: 'cooldown' | 'empty' };
-  stun: { energy: number };
+  lightDenied: { why: 'cooldown' | 'empty' | 'low' };
+  stun: { energy: number; half: boolean };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
   enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
   enemy: { e: string; x: number; y: number; z: number };
@@ -139,6 +140,7 @@ export interface SessionOpts {
   /** Stand eines geladenen Versuchs; fehlende Werte gelten als unbenutzt */
   energy?: number;
   misha?: Partial<FriendSave>;
+  /** Zustaende seit 0.14 aus einem Zwischenstand */ more?: MoreSave;
   tally?: Partial<Tally>;
   gear?: Loadout;
   spent?: { spare: boolean; vest: boolean };
@@ -377,6 +379,8 @@ export class GameSession {
         this.bus.emit('rule', e);
       },
     };
+    const more = o.more ?? freshMore();
+    this.foes.forEach((E, i) => (E.blind = more.blind[i] === 1));
     this.goal = def.mission ? def.mission(host, def.night, this.variant, seed) : null;
     this.rule = this.goal ?? makeRule(host, def.night, this.variant, seed);
     if (this.goal) {
@@ -1515,15 +1519,26 @@ export class GameSession {
       this.bus.emit('lightDenied', { why: 'empty' });
       return;
     }
-    const E = this.light.stunReady ? this.lit() : null;
+    const aim = this.lit(),
+      E = this.light.stunReady ? aim : null;
     if (E) {
       this.light.stun();
       this.tally.stuns++;
-      E.stun();
-      this.bus.emit('stun', { energy: this.light.energy });
-      this.speak('JAG_03', 'miliz', E);
+      // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich
+      const half = this.stage >= 9 && !E.blind;
+      if (half) E.shield(this.view(E));
+      else E.stun();
+      this.bus.emit('stun', { energy: this.light.energy, half });
+      if (half) this.bus.emit('hint', { key: 'hint.twice', dur: 3 });
+      else this.speak('JAG_03', 'miliz', E);
       this.bureau.note('stun');
       return;
+    }
+    if (aim && aim.dangerous && !this.light.locked && this.light.energy > 0) {
+      // Zu wenig Ladung fuer den Blitz: klare Rueckmeldung, und die Lampe geht deswegen nicht aus
+      this.bus.emit('lightDenied', { why: 'low' });
+      this.bus.emit('hint', { key: 'hint.stunLow', dur: 2.5 });
+      if (stunOnly || this.light.on) return;
     }
     if (stunOnly) {
       this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
@@ -1909,6 +1924,7 @@ export class GameSession {
     spent: { spare: boolean; vest: boolean };
     mission?: MissionSave;
     state: BureauSave;
+    more: MoreSave;
   } | null {
     return this.state === 'playing'
       ? {
@@ -1922,8 +1938,13 @@ export class GameSession {
           spent: { ...this.spent },
           ...(this.goal ? { mission: this.goal.save() } : {}),
           state: this.bureau.pack(this.surveil.taken),
+          more: this.packMore(),
         }
       : null;
+  }
+  /** Zustaende seit 0.14, siehe more.ts */
+  private packMore(): MoreSave {
+    return { ...freshMore(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
   }
   dispose(): void {
     this.bus.clear();

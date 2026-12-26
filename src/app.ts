@@ -593,6 +593,7 @@ export class App {
               batteries: cp?.batteries,
               energy: cp?.energy,
               misha: cp?.misha,
+              more: cp?.more,
               avoid: this.save.data.ambush[this.level],
               tally: cp?.tally,
               // Vor dem Start gewaehlt; ein geladener Stand behaelt die Ausruestung seines Laufs

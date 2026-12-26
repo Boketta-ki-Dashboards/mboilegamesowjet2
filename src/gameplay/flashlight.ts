@@ -1,6 +1,7 @@
 import { clamp } from '../engine/math';
-export const STUN_COST = 10;
-export const STUN_LOCK = 5;
+/** Verbindliche Werte seit 0.14. Alle Anzeigen und Texte lesen sie von hier. */
+export const STUN_COST = 15;
+export const STUN_LOCK = 7.5;
 export const STUN_RANGE = 6.5;
 export const STUN_ANGLE = 0.27;
 /** Energie in Prozentpunkten. Normale Entladung und Stun-Kosten sind strikt getrennt. */
@@ -13,7 +14,7 @@ export class Flashlight {
     return this.cooldown > 0;
   }
   get stunReady(): boolean {
-    return this.energy >= STUN_COST && this.cooldown <= 0;
+    return this.energy >= STUN_COST - 1e-6 && this.cooldown <= 0;
   }
   update(dt: number): void {
     if (this.cooldown > 0) {
@@ -31,7 +32,7 @@ export class Flashlight {
     this.on = !this.on;
     return true;
   }
-  /** Genau -10 Prozentpunkte, Lampe aus, 5 s gesperrt. */
+  /** Genau -STUN_COST Prozentpunkte, Lampe aus, STUN_LOCK Sekunden gesperrt. */
   stun(): boolean {
     if (!this.stunReady) return false;
     this.energy = clamp(this.energy - STUN_COST, 0, 100);

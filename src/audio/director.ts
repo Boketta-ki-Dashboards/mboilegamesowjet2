@@ -129,7 +129,7 @@ export class AudioDirector {
       A.play('paper_tear', { gain: 0.75 });
     });
     b.on('light', (e) => A.play(e.on ? 'lamp_on' : 'lamp_off', { gain: 0.6, echo: 0.2 }));
-    b.on('lightDenied', (e) => A.play(e.why === 'cooldown' ? 'fuse' : 'lamp_off', { gain: 0.3 }));
+    b.on('lightDenied', (e) => A.play(e.why === 'cooldown' ? 'fuse' : 'lamp_off', { gain: e.why === 'low' ? 0.7 : 0.3 }));
     b.on('stun', () => {
       A.play('stun', { gain: 0.95 });
       this.heartT = 0;
@@ -164,6 +164,12 @@ export class AudioDirector {
       } else if (e.e === 'knife') {
         A.play('knife_draw', { ...q, gain: 1.2, ref: 5 });
         this.cue({ key: 'cue.knife', dir });
+      } else if (e.e === 'flinch') {
+        // Stoff reisst hoch, ein gepresstes Schnaufen, und die Schritte gehen weiter
+        A.play('coat_1', { ...q, gain: 1.6, ref: 4 });
+        A.play('strain_1', { ...q, gain: 1.7, rate: 0.72, ref: 4 });
+        this.pant = 2.2;
+        this.cue({ key: 'cue.flinch', dir });
       } else if (e.e === 'winded') {
         this.pant = 4;
         this.cue({ key: 'cue.winded' });

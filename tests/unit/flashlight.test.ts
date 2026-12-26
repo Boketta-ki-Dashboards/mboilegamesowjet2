@@ -2,36 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { Flashlight, STUN_LOCK } from '../../src/gameplay/flashlight';
 
 describe('Taschenlampe', () => {
-  it('Stun kostet genau 10 Prozentpunkte: 100 -> 90', () => {
+  it('Stun kostet genau 15 Prozentpunkte: 100 -> 85', () => {
     const l = new Flashlight();
     expect(l.stun()).toBe(true);
-    expect(l.energy).toBe(90);
+    expect(l.energy).toBe(85);
     expect(l.on).toBe(false);
   });
-  it('10 % reichen genau einmal: 10 -> 0', () => {
+  it('15 % reichen genau einmal: 15 -> 0', () => {
     const l = new Flashlight();
-    l.energy = 10;
+    l.energy = 15;
     expect(l.stun()).toBe(true);
     expect(l.energy).toBe(0);
   });
-  it('9 % reichen nicht und bleiben unveraendert', () => {
+  it('14 % reichen nicht und bleiben unveraendert', () => {
     const l = new Flashlight();
-    l.energy = 9;
+    l.energy = 14;
     expect(l.stun()).toBe(false);
-    expect(l.energy).toBe(9);
+    expect(l.energy).toBe(14);
     expect(l.cooldown).toBe(0);
   });
-  it('zehn Stuns leeren die volle Batterie, der elfte scheitert', () => {
+  it('sechs Stuns lassen von der vollen Batterie zehn Prozent uebrig, der siebte scheitert', () => {
     const l = new Flashlight();
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 6; i++) {
       expect(l.stun()).toBe(true);
       l.cooldown = 0;
     }
-    expect(l.energy).toBe(0);
+    expect(l.energy).toBe(10);
     expect(l.stun()).toBe(false);
   });
   for (const hz of [30, 60, 120])
-    it(`Sperre dauert exakt 5 s bei ${hz} Hz`, () => {
+    it(`Sperre dauert exakt 7,5 s bei ${hz} Hz`, () => {
       const l = new Flashlight();
       l.stun();
       for (let i = 0; i < STUN_LOCK * hz - 1; i++) {
@@ -48,7 +48,7 @@ describe('Taschenlampe', () => {
     const l = new Flashlight(0.17);
     l.stun();
     for (let i = 0; i < 300; i++) l.update(1 / 60);
-    expect(l.energy).toBe(90);
+    expect(l.energy).toBe(85);
   });
   it('normale Entladung ist bildratenunabhaengig und schaltet bei 0 ab', () => {
     const run = (hz: number): number => {

@@ -1,3 +1,4 @@
+import { cleanMore, type MoreSave } from './more';
 import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
 import type { Difficulty } from './difficulty';
@@ -37,6 +38,7 @@ export interface Checkpoint {
   spent: { spare: boolean; vest: boolean };
   /** Stand der Aufgabe in der Zusatzkampagne (seit 0.12) */ mission?: MissionSave;
   /** Verdacht, Aussagen, Gedaechtnis und Papiere (seit 0.13); fehlt bei aelteren Staenden */ state?: BureauSave;
+  /** Lampenfolge, Fehlerstufe, Ueberstiege, Umdrehplan, Mischas Auftrag (seit 0.14) */ more?: MoreSave;
 }
 /** Eigener Fortschritt der fuenf Zusatznaechte; der Stand der zehn Kapitel bleibt davon unberuehrt. */
 export interface ExtraSave {
@@ -152,6 +154,7 @@ const common = (c: Record<string, unknown>, completed: number[]): Omit<Checkpoin
     vest: (c.spent as Record<string, unknown> | undefined)?.vest === true,
   },
   ...(cleanBureau(c.state) ? { state: cleanBureau(c.state)! } : {}),
+  ...(c.more ? { more: cleanMore(c.more) } : {}),
 });
 /** Validiert und migriert beliebige gespeicherte Daten (v1: unlockedLevelIds "l01".., v2: ohne checkpoint). */
 export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 'new' | 'corrupt' | 'migrated' } {

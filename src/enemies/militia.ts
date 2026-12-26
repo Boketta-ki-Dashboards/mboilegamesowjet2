@@ -110,13 +110,17 @@ export interface MWorld {
       | 'withdraw'
       | 'outside'
       | 'climb'
-      | 'kneel',
+      | 'kneel'
+      | 'flinch',
     d?: { kind?: 'touch' | 'locker'; id?: number },
   ): void;
 }
 export const CONTACT = 0.95;
 /** Radius seines Koerpers; der Spieler (0,3 m) kommt nie naeher als die Summe heran. */
 export const BODY = 0.34;
+/** Dauer und Tempo nach dem ersten Treffer im Finale */
+export const FLINCH = 1.5;
+export const FLINCH_PACE = 0.8;
 const VIEW_COS = Math.cos(1.08);
 
 export class Militia {
@@ -147,6 +151,8 @@ export class Militia {
   /** Luft 1..0; bei 0 ist er kurz ausser Atem. */ breath = 1;
   winded = false;
   /** Nach dem Blenden sieht er noch einige Sekunden schlecht. */ dazzle = 0;
+  /** Finale: der erste Treffer sitzt schon, der naechste haelt ihn wirklich auf. */ blind = false;
+  /** Sekunden, in denen er mit der Hand vor den Augen weiterlaeuft */ flinch = 0;
   /** Juengster Hinweis; bleibt nach dem Verlust des Sichtkontakts stehen und altert. */ hint: Hint | null = null;
   /** Er steht still und lauscht: hoert dann deutlich besser. */ ear = 0;
   /** Was ihn gerade fuehrt, solange er einem Hinweis nachgeht. */ lead: HintSrc | null = null;
@@ -384,8 +390,26 @@ export class Militia {
     this.haste = 2.1;
     return true;
   }
+  /**
+   * Erster Treffer im Finale: kein Halt, kein Rueckzug. Er hebt die Hand, wendet den Kopf ab und laeuft anderthalb Sekunden
+   * langsamer weiter auf den Ort zu, an dem er den Spieler gerade gesehen hat.
+   */
+  shield(p: PlayerView): void {
+    if (this.state === 'CAPTURE') return;
+    this.blind = true;
+    this.flinch = FLINCH;
+    this.touchT = 0;
+    this.lx = p.x;
+    this.ly = p.y;
+    this.lz = p.z;
+    this.sinceSeen = 0;
+    if (this.state !== 'CHASE') this.startChase();
+    this.w.emit('flinch');
+  }
   stun(): void {
     if (this.state === 'CAPTURE') return;
+    this.blind = false;
+    this.flinch = 0;
     const k = this.w.nav.nearest(this.x, this.y, this.z, 1.5);
     this.outOf = k >= 0 ? this.w.nav.zone[k] : 0;
     this.set('STUNNED');
@@ -988,6 +1012,7 @@ export class Militia {
     this.t += dt;
     this.cool = Math.max(0, this.cool - dt);
     this.grace = Math.max(0, this.grace - dt);
+    this.flinch = Math.max(0, this.flinch - dt);
     this.ear = Math.max(0, this.ear - dt);
     if (this.hint) this.hint.age += dt;
     if (this.state !== 'STUNNED') this.dazzle = Math.max(0, this.dazzle - dt);
@@ -1634,7 +1659,7 @@ export class Militia {
       ];
       this.pi = 1;
     }
-    this.walk(this.p.chase * this.d.speed * this.w.mods.speed * (this.winded ? 0.7 : 1), dt);
+    this.walk(this.p.chase * this.d.speed * this.w.mods.speed * (this.winded ? 0.7 : 1) * (this.flinch > 0 ? FLINCH_PACE : 1), dt);
     // Stufe 2: die erste Jagd ist kurz. Ausser Atem laesst er ab und verschwindet.
     if (this.stage < 3 && this.winded && d > 4) {
       this.cool = 6;
