@@ -15,7 +15,7 @@ interface Inner {
 
 test('Version, neue Einstellungen und deren Speicherung', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.menu')).toContainText('V0.11.0 — BLEIB DICHT HINTER MIR');
+  await expect(page.locator('.menu')).toContainText('V0.12.0 — FÜNF NÄCHTE AUSSER PLAN');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'Barrierearmut' }).click();
   for (const n of ['Weniger Lichtblitze', 'Weniger Kamerabewegung'])

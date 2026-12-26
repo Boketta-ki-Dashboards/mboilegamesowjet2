@@ -19,7 +19,7 @@ export const CRANE = {
 const STALE = 12;
 const SWING = 9;
 /** So lange laesst der zweite Beamte einen in Ruhe, nachdem man dem ersten entkommen ist */
-export const RELIEF = 9;
+export const RELIEF = 15;
 export class Odesa extends Mission {
   readonly want: { shape: Shape; no: string };
   /** Aufdruck der vier Kisten; genau eine traegt beide Zeichen */ readonly crates: { shape: Shape; no: string }[];

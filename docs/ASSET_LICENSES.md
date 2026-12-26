@@ -174,5 +174,6 @@ Statuen, Gebäude, Straßen, Schilder, Banner, Schneefall und alle übrigen Baut
 | Oswald (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/oswald |
 | PT Serif (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-serif |
 | PT Mono (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-mono |
+| Noto Sans Georgian (Fontsource), nur Tbilissi | OFL-1.1 | https://fontsource.org/fonts/noto-sans-georgian |
 | Piper (Werkzeug, nicht ausgeliefert) | GPL-3.0 | https://github.com/OHF-Voice/piper1-gpl |
 | Hi-Fi TTS (Trainingsgrundlage der Stimme dmitri) | CC-BY-4.0 | https://www.openslr.org/109/ |
