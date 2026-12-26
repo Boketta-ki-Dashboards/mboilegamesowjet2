@@ -24,6 +24,9 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 | Situation | Tastatur | Controller | Touch |
 | --- | --- | --- | --- |
+| Vier Antworten (Fragen von Fremden, Kontrollen) | 1 bis 4 | Steuerkreuz links, oben, rechts, unten | Antwort antippen |
+| Losreißen | Leertaste wiederholt | A oder LB wiederholt | große Taste rechts |
+| Beiseiteschieben | Leertaste | LB | Schieben |
 | Antwort im Gespräch | 1 oder 2, E nimmt die erste | Steuerkreuz links oder rechts, A nimmt die erste | Antwort antippen |
 | Ventil, Glocke, Telefon, Wachplan | E | A oder ✕ | Benutzen |
 | Bewohner ansprechen | E | A oder ✕ | Benutzen |
@@ -59,6 +62,16 @@ Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es ein
 
 Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je Nacht ein Andenken für die Lampe, es hat keinen Vorteil.
 
+## Die Augen des Staates
+
+- **Manche Bewohner melden dich.** Wer das ist, wechselt jede Nacht und ist niemandem anzusehen. Gemeldet wird nur, was jemand wirklich gesehen hat.
+- **Merk dir, was du sagst.** Wer von der Nachtschicht erzählt und später keine Arbeit hat, fällt auf. Ermittler kennen auch, was andere gemeldet haben.
+- **Männer im Mantel** fragen zwei- bis viermal. Bleib stehen und bei deiner Geschichte. Zwei Fehler, und er greift zu.
+- **Im Griff:** Leertaste immer wieder drücken, bis alle Kästchen gefüllt sind. Danach meide den Ort, denn er erkennt dich wieder.
+- **Steht jemand im Weg:** ansprechen, wegschieben oder außen herum. Schieben kostet knapp eine Sekunde.
+- **So beruhigt es sich:** langsam gehen, Lampe aus, in einer Gruppe bleiben. Mit einer gefundenen Zeitung kannst du dort unauffällig warten, wo auch andere stehen.
+- **Zu schnell für deine Finger?** Unter **Barrierearmut** gibt es „Losreißen: Halten statt Drücken“.
+
 ## Kleine Dinge zum Ausprobieren
 
 - **Wasserautomat** (Leningrad, Wolgograd, Moskau): E wirft die liegen gebliebene Kopeke ein. Das Klirren lenkt ab, einmal je Lauf.
@@ -79,7 +92,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 - **Ab dem sechsten Plakat** zeigt die Karte zwei Fluchtwege, А und Б.
 - **Zeugen:** Reiß Plakate möglichst nicht vor den Augen anderer ab. Manche warnen dich, manche zeigen auf dich.
 - **Die Gestalt:** Ab dem dritten Plakat steht manchmal eine viel zu große Frau mit Kopftuch da. Sie tötet nicht. Sieh sie nicht direkt an: Das genügt schon. Bemerkst du sie am Bildrand, hörst du ein Einatmen und hast noch etwa eine Sekunde, um dich wegzudrehen.
-- **Ausrüstung:** Jede geschaffte Stadt bringt einen Gegenstand. Zwei davon wählst du vor dem Start.
+- **Ausrüstung:** Jede geschaffte Stadt bringt einen Gegenstand. Zwei davon wählst du vor dem Start, dazu ein gefundenes Papier.
 - **Milchladen** in Workuta: Hinter der Theke steht ein Schrank, durch das Lager führt ein Hinterausgang.
 - **Batterien** liegen in jeder Stadt. Die Lampe lädt sich nicht von selbst auf.
 
@@ -91,21 +104,20 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.12.0 (etwa fünf Minuten)
+### Zuerst: neu in 0.13.0 (etwa zehn Minuten)
 
-Steht unten rechts im Menü **V0.12.0 — FÜNF NÄCHTE AUSSER PLAN**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.13.0 — DIE AUGEN DES STAATES**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
 Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 
-1. **Wolgograd: eine Kopeke.** Wirf die Münze ein. Sieht der Passant her, und kommt der Beamte?
-2. **Nowosibirsk: im Takt der Schicht.** Warte auf den Bus. Rollt er sauber an, und steigen die Leute aus?
-3. **Sotschi: Spiegel und Vorhang.** Siehst du den Portier im Spiegel, bevor er um die Ecke kommt? Hilft der Vorhang?
-4. **Tbilissi: die leere Kabine.** Schick sie voraus und nimm die Treppe.
-5. **Odessa: Doppelstreife.** Hältst du sie auseinander, und ist das zu schwer?
+1. **Leningrad: Ihre Papiere, bitte.** Beantworte die Fragen. Hast du genug Zeit zum Lesen?
+2. **Swerdlowsk: die zweite Aussage.** Behaupte absichtlich etwas anderes. Merkt er es?
+3. **Magadan: im Griff.** Schaffst du acht Drücke? Fühlt es sich nach Losreißen an?
+4. **Workuta: der Anruf.** Folge dem Mann bis zur Telefonzelle.
+5. **Workuta: jemand steht in der Tür.** Reicht der Vorsprung, um ihn wegzuschieben?
+6. **Moskau: der schwarze Wolga.** Hörst du den Motor, bevor du ihn siehst? Kommt er aus der richtigen Richtung?
 
-Danach im Hauptmenü **Fünf Nächte außer Plan** öffnen und Sotschi beginnen.
-
-Achte dabei auf drei Dinge: Rutschen Füße? Ist etwas zu laut? Hängt irgendwo etwas in der Luft?
+Danach ein normales Kapitel, am besten Moskau auf „Standard“. Achte auf drei Dinge: Ist es beunruhigend oder nur lästig? Kommen Kontrollen zu oft? Klingen Motor und Stoff echt?
 
 ### Danach: alles Übrige
 

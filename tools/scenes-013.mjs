@@ -42,12 +42,12 @@ export const SCENES = {
     folk: true,
     level: 1,
     fresh: true,
-    run: `${kit} s.enemy.grace = 1e6; up(3); const w = U.passages.find((q) => q.x < -20 && b.doors.some((d) => Math.hypot(d.x - q.x, d.z - q.z) < 0.5) && c.clear(q.x + q.nx * 3, q.z + q.nz * 3, 0.3, q.y, 1.6).ok && !c.ground(q.x + q.nx * 3, q.z + q.nz * 3, q.y + 0.5).zone), m1 = s.civ.list.find((k) => k.persona); put(w.x + w.nx * 3, w.z + w.nz * 3, Math.atan2(w.nx, w.nz)); m1.x = w.x + w.nx * 1.4; m1.z = w.z + w.nz * 1.4; m1.y = w.y; U.blockWay(m1, w); up(80); look(m1.x, m1.y + 1.3, m1.z); up(4); hud(); return [m1.act, s.focus?.key, U.passages.length];`,
+    run: `${kit} up(3); s.enemy.setStage = () => undefined; window.__game.setup('sperre'); s.enemy.state = 'DORMANT'; const m1 = U.jobs.find((j) => j.k === 'block').c; up(110); s.light.on = true; put(m1.x + (P.x - m1.x) * 0.42, m1.z + (P.z - m1.z) * 0.42); up(3); look(m1.x, m1.y + 1.35, m1.z); up(3); hud(); return [m1.act, s.focus?.key];`,
   },
   'kgb-w2-schieben': {
     folk: true,
     level: 1,
-    run: `${kit} const m1 = U.jobs.find((j) => j.k === 'block')?.c; if (m1) { put(m1.x + (P.x - m1.x) * 0.38, m1.z + (P.z - m1.z) * 0.38); look(m1.x, m1.y + 1.4, m1.z); } window.__in = { mash: true }; up(22); hud(); return [!!U.shove, m1?.act];`,
+    run: `${kit} const m1 = U.jobs.find((j) => j.k === 'block')?.c; put(m1.x + (P.x - m1.x) * 0.42, m1.z + (P.z - m1.z) * 0.42); look(m1.x, m1.y + 1.4, m1.z); window.__in = { mash: true }; up(24); hud(); return [!!U.shove, m1?.act];`,
   },
   'kgb-w3-zeitung': {
     folk: true,

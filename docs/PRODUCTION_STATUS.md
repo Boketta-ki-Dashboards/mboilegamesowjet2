@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 26. Dezember 2026 · Version 0.12.0 „Fünf Nächte außer Plan“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 26. Dezember 2026 · Version 0.13.0 „Die Augen des Staates“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.11 und 0.12 ist umgesetzt. Es fehlen: Sprachaufnahmen, ein Test auf echter Hardware und ein menschliches Ohr für den Ton.
+Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.13 ist umgesetzt. Es fehlen: Sprachaufnahmen, ein Test auf echter Hardware und ein menschliches Ohr für den Ton.
 
 ## Aktuelles Ziel
 
@@ -16,6 +16,25 @@ Vorgabe von Niklas Boketta:
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
 - **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
+
+## Nachweise zum Auftrag 0.13
+
+| Prüfung aus dem Auftrag | Nachweis |
+| --- | --- |
+| Gewöhnliches Gespräch, verdeckter Informant, widersprüchliche Antwort | `state.test.ts`, `bureau.test.ts` |
+| Kontrolle bestanden und gescheitert, Schweigen, Weglaufen | `bureau.test.ts`, `state.spec.ts` |
+| Befreiung gelungen, misslungen, letzte Gelegenheit | `bureau.test.ts`, `state.spec.ts` |
+| Wiedererkennung, Ersatzmantel, Wachposten | `bureau.test.ts` |
+| Wegschieben, ansprechen, abwarten | `bureau.test.ts`; Szene „jemand steht in der Tür“ mit jagender Miliz |
+| Mischas Aussage, einmal je Kapitel | `bureau.test.ts` |
+| Wagen in 15 Städten: nur Straße, nie im Haus, nie sichtbar aufgetaucht; Ermittler steigt aus | `surveil.test.ts`, `probe.test.ts` |
+| Odessa: Ermittler und zwei Beamte | `probe.test.ts` (Szene „sie sprechen miteinander“) |
+| Alle 15 Ereignisse treten im Spielverlauf auf | `surveil.test.ts` |
+| Nie zwei erzwungene Ereignisse zugleich | `surveil.test.ts`: zehn Läufe in fünf Städten auf „Albtraum“ |
+| Spielstand aus 0.12, Kapitelneustart, kaputte Angaben | `dossier.test.ts`, `save.test.ts` |
+| Tastatur, Controller, Touch, Haltefunktion | `state.spec.ts` |
+| Fehlende Sprachdateien | `cities.spec.ts`; alle 176 Zeilen laufen derzeit ohne Aufnahme |
+| PS1-Filter | `state.spec.ts` läuft mit eingeschaltetem Filter; Bilder `docs/evidence/013-*.jpg` |
 
 ## Nachweise zum Auftrag 0.11 und 0.12
 
@@ -39,11 +58,11 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 470 Tests |
-| Browser-Tests (Chromium) | 33 Tests, darunter die ganze Kampagne und alle fünf Zusatznächte |
+| Unit-Tests | @UNIT@ Tests |
+| Browser-Tests (Chromium) | @E2E@ |
 | GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. Einzelne Echtzeit-Tests überschritten dort in wechselnden Läufen ihre Wartezeit, weil der Rechner unter ein Bild je Sekunde schaffte. Hier waren alle 33 grün. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
-| Asset-Prüfung | 269 Dateien mit Lizenz, 33,5 MB |
+| Asset-Prüfung | 273 Dateien mit Lizenz, 34,9 MB |
 | Tonprüfung | 188 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
 
 ## Fluchtwege
@@ -88,6 +107,22 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Nowosibirsk, Startwert 500:** Im riskanten Lauf melden zwei Zeugen das Abreißen, der Beamte läuft zu ihnen, und der Lauf endet mit der Festnahme. Der vorsichtige Lauf wird genauso oft gejagt, bricht aber öfter den Sichtkontakt ab und entkommt.
 - **Workuta:** Dieser Vergleich deckte einen Fehler im Entwurf auf. Auch langsame Schritte blieben 48 s lesbar, Vorsicht lohnte sich nicht. Jetzt verwehen sie nach 20 s.
 
+## Messwerte 0.12.0 → 0.13.0
+
+`node tools/perf.mjs medium`, beide Stände gleichzeitig auf demselben Rechner.
+
+| Kapitel | Download (MB) | Zeichenaufrufe | Dreiecke (Tsd.) | Rechenzeit je Schritt im Mittel (ms) |
+| --- | --- | --- | --- | --- |
+| Workuta | 20,4 → 21,3 | 679 → 691 | 497 → 522 | 0,34 → 0,45 |
+| Leningrad | 19,1 → 20,4 | 576 → 588 | 457 → 469 | 0,48 → 0,58 |
+| Nowosibirsk | 19,8 → 20,5 | 642 → 644 | 410 → 411 | 0,38 → 0,60 |
+| Moskau | 19,8 → 21,2 | 615 → 621 | 380 → 379 | 0,36 → 0,49 |
+| Odessa | 18,6 → 20,6 | 733 → 765 | 358 → 406 | 0,15 → 0,25 |
+
+- **Zeichenaufrufe:** 0 bis 4 % mehr, **Dreiecke:** 0 bis 5 %, in Odessa 13 % (dort sind jetzt mehr Leute unterwegs).
+- **Download:** 0,7 bis 2 MB mehr: Ermittlermodell, neue Geräusche, Motor.
+- Gemessen beim Rundumblick am Start. Ermittler und Wagen kommen erst später dazu.
+
 ## Messwerte 0.10.0 → 0.12.0
 
 `node tools/perf.mjs medium`, beide Stände gleichzeitig auf demselben Rechner, gleicher Startwert, höchster Wert beim Rundumblick am Start.
@@ -114,7 +149,9 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 
 ## Schwierigkeit
 
-Geschaffte Läufe des automatischen Testspielers in 0.12.0:
+@BALANCE@
+
+Zum Vergleich 0.12.0:
 
 | Kapitel | Erkundung (von 5) | Standard (von 12) | Albtraum (von 5) |
 | --- | --- | --- | --- |
@@ -135,9 +172,13 @@ Geschaffte Läufe des automatischen Testspielers in 0.12.0:
 ## Bekannte Grenzen
 
 - Nicht auf echtem Mac, iPhone, Controller oder mit echter Grafikkarte getestet.
-- **Alle 78 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Der Export nach ElevenLabs ist vorbereitet, aber nie mit echtem Schlüssel gelaufen, siehe [STIMMEN.md](STIMMEN.md).
+- **Alle 176 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Der Export nach ElevenLabs ist vorbereitet, aber nie mit echtem Schlüssel gelaufen, siehe [STIMMEN.md](STIMMEN.md).
 - Musik, Durchsagen, Funk und alle Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
 - Georgische und ukrainische Aufschriften hat kein Muttersprachler geprüft.
+- **0.13:** Wie bedrohlich sich Informanten und Kontrollen anfühlen, hat noch kein Mensch beurteilt. Der Testspieler misst nur, ob es schaffbar ist.
+- Am Wolga öffnet sich nur die Beifahrertür.
+- Ermittler und Offiziere unterscheiden sich nur durch Hut und Mantelton, nicht im Verhalten.
+- Die Miliz weicht dem Wagen aus, indem sie an ihm entlanggleitet; ihr Wegenetz kennt ihn nicht.
 - Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
 - Auf „Standard“ schafft der Testspieler Wolgograd und Odessa nur in jedem zweiten Lauf.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.

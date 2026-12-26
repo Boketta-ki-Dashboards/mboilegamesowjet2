@@ -217,7 +217,8 @@ export class Volga {
         dz = w.z - q.z,
         f = dx * c - dz * s,
         l = dx * s + dz * c;
-      return f > 0 && f < reach && Math.abs(l) < CAR.w + 0.5;
+      // Wer neben dem Wagen steht, haelt ihn nicht auf; nur vor dem Bug zaehlt der Sicherheitsabstand
+      return f > 0 && f < reach && Math.abs(l) < CAR.w + (f > CAR.L / 2 - 0.2 ? 0.5 : 0.05);
     });
   }
   /** Karosserie: schiebt einen Punkt nach draussen; true, wenn er im Wagen gestanden haette. */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import type { Civilian, CivKind } from '../gameplay/civilians';
+import type { Civilian } from '../gameplay/civilians';
 import type { HorrorEvent } from '../gameplay/horror';
 import { locomotion } from '../animations/rig';
 import { damp, lerp, smooth, clamp } from '../engine/math';
@@ -14,6 +14,7 @@ import { Character, type CharName } from './characters';
 import type { LevelView } from './levelview';
 import { dressAgent, StateProps, statePose, tilt } from './stateview';
 import { WatchView } from './watchview';
+import { assign } from './slots';
 
 export const canvas = (w: number, h: number): HTMLCanvasElement => {
   const c = document.createElement('canvas');
@@ -213,14 +214,6 @@ class GhostView {
   }
 }
 
-const KIND: Record<CivKind, CharName> = {
-  miner: 'miner_npc',
-  man: 'man',
-  woman: 'woman',
-  worker: 'worker',
-  janitor: 'worker',
-  clerk: 'woman',
-};
 /** Geste Mischas, 0..1 eingeblendet; `act` bestimmt die Schlusshandlung. */
 type Act = 'gate' | 'wave' | 'lantern' | 'point' | 'door' | 'nod';
 class FriendView {
@@ -517,8 +510,8 @@ export class HauntView {
       crowd: CharName[] = this.L.def.night.crowd ? ['man', 'woman', 'miner_npc', 'man', 'worker'] : [],
       names: CharName[] = [
         ...(many
-          ? (['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker'] as const)
-          : (['man', 'woman', 'worker', 'man'] as const)),
+          ? (['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker', 'woman', 'man'] as const)
+          : (['man', 'woman', 'worker', 'man', 'woman'] as const)),
         ...crowd,
       ],
       // Ermittler: hoechstens drei zugleich (bureau.ts)
@@ -731,14 +724,12 @@ export class HauntView {
   private people(dt: number, t: number, s: GameSession, p: THREE.Vector3): void {
     const live = s.civ.list;
     for (const q of this.slots) if (q.id >= 0 && !live.some((c) => c.id === q.id)) this.free(q);
-    for (const c of live) {
-      let q = this.slots.find((k) => k.id === c.id);
-      if (!q) {
-        const agent = c.persona && (c.persona.voice === 'kgb' || c.role === 'agent') && c.persona.duty !== 'covert';
-        q =
-          this.slots.find((k) => k.id < 0 && k.name === (agent ? 'agent' : KIND[c.kind])) ??
-          this.slots.find((k) => k.id < 0 && k.name !== 'agent');
-        if (!q) continue;
+    // Die Naechsten bekommen immer ein Modell, siehe slots.ts
+    const seat = assign(this.slots, live, p);
+    this.slots.forEach((q, i) => q.id >= 0 && seat.get(i)?.id !== q.id && this.free(q));
+    for (const [i, c] of seat) {
+      const q = this.slots[i];
+      if (q.id !== c.id) {
         q.id = c.id;
         q.walked = c.walked;
         if (q.name === 'agent') dressAgent(q.c, c.persona!.id, c.persona!.prop);

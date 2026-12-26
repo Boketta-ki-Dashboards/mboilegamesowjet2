@@ -66,6 +66,7 @@ export interface Agent {
   callT: number;
   /** Sekunden ohne Sicht auf dem Weg zum Spieler */ lost: number;
   re: number;
+  /** Sekunden, die er schon dasteht, ohne sprechen zu koennen */ mute?: number;
   /** Wohin er sucht, solange er den Spieler nicht sieht */ goal?: P3;
   /** Fruehester naechster Ruf nach einer Wiedererkennung */ shout: number;
 }
@@ -534,6 +535,11 @@ export class Bureau {
       if (this.control && !this.grab) this.release('pass');
       return;
     }
+    if (s.talk) {
+      // Nach jedem Gespraech, egal mit wem, ist erst einmal Ruhe
+      this.nextTalk = Math.max(this.nextTalk, this.time + 45);
+      if (!this.control) this.nextControl = Math.max(this.nextControl, this.time + 12);
+    }
     this.direct();
     this.obstruct();
     this.approachTalk();
@@ -857,6 +863,15 @@ export class Bureau {
   private get most(): number {
     return clamp(this.tune.agents + (this.susp.level >= 5 ? 1 : 0) + (this.prof.dense > 0.8 ? 1 : 0), 1, 3);
   }
+  /**
+   * Ist Platz fuer einen weiteren Ermittler? Wer einen Spieler wiedererkennt, bleibt fuer den Rest des Versuchs an seinem Ort;
+   * steht er weit weg, soll er die uebrige Stadt nicht leer raeumen. Mehr als drei gibt es nie zugleich.
+   */
+  get room(): boolean {
+    const p = this.s.player,
+      near = this.agents.filter((a) => !(a.p.knows && a.st === 'stand' && Math.hypot(a.c.x - p.x, a.c.z - p.z) > 40)).length;
+    return near < this.most && this.agents.length < 3;
+  }
   /** Fuehrung: Wer steht wo, wer geht auf den Spieler zu, wann ist Ruhe. */
   private direct(): void {
     const s = this.s,
@@ -868,7 +883,7 @@ export class Bureau {
       (a) => a.st === 'post' && !a.p.knows && Math.hypot(a.c.x - p.x, a.c.z - p.z) > 62 && !s.inView(a.c.x, a.c.y + 1.4, a.c.z),
     );
     if (far) this.drop(far);
-    if (this.agents.length < this.most)
+    if (this.room)
       for (const q of [...this.prof.posts].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))) {
         if (L < q.min || this.agents.some((a) => a.post === q || (a.home && Math.hypot(a.home.x - q.x, a.home.z - q.z) < 4))) continue;
         const d = Math.hypot(q.x - p.x, q.z - p.z);
@@ -877,7 +892,7 @@ export class Bureau {
         break;
       }
     // Ab Stufe 4 sind einzelne Durchgaenge bewacht, ab Stufe 5 oefter: ein Ermittler steht voraus im Weg, zu sehen und zu umgehen
-    if (L >= 4 && this.time > this.nextGuard && this.agents.length < this.most && !s.danger && p.speed > 0.8) {
+    if (L >= 4 && this.time > this.nextGuard && this.room && !s.danger && p.speed > 0.8) {
       const v = Math.hypot(p.vx, p.vz) || 1,
         w = this.passages.find((q) => {
           const dx = q.x - p.x,
@@ -915,7 +930,7 @@ export class Bureau {
       A.called = false;
       return;
     }
-    if (this.agents.length >= this.most) return;
+    if (!this.room) return;
     const k = this.unseen(at, 14, 34, at);
     if (k) {
       const a = this.recruit(k, 'seek', null);
@@ -1143,6 +1158,14 @@ export class Bureau {
           }
           if (d < 1.95 && see && Math.abs(c.y - p.y) < 1 && s.arbiter.can('dialog') && !s.talk) {
             this.begin(a);
+            break;
+          }
+          // Steht er schon vor dem Spieler und die Miliz ist zu nah, laesst er es sein, statt stumm zu warten
+          a.mute = d < 2.4 && !s.arbiter.can('dialog') ? (a.mute ?? 0) + dt : 0;
+          if (a.mute > 3) {
+            a.st = 'watch';
+            a.t = 4;
+            this.nextControl = this.time + 15;
             break;
           }
           if (a.callT > 22) this.leave(a);

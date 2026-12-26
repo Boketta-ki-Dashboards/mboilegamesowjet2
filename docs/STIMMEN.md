@@ -2,11 +2,11 @@
 
 ## Stand
 
-**Im Spiel ist noch keine neue Stimme zu hören.** Alle 78 Zeilen aus `src/story/lines.json` sind geschrieben, eingebaut und als Untertitel mit Sprecher und Richtung zu lesen. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
+**Im Spiel ist noch keine neue Stimme zu hören.** Alle 176 Zeilen aus `src/story/lines.json` sind geschrieben, eingebaut und als Untertitel mit Sprecher und Richtung zu lesen. Eine Roboterstimme wurde bewusst nicht als Ersatz eingebaut.
 
 | | Zeilen |
 | --- | --- |
-| geschrieben und im Spiel | 78 (1.692 Zeichen) |
+| geschrieben und im Spiel | 176 (4.277 Zeichen), davon 98 neu in 0.13 |
 | exportiert | 0 |
 | im Spiel zu hören | 0 |
 | von einem Menschen angehört | 0 |
@@ -27,7 +27,7 @@ Der Export läuft einmal in einer geschützten Umgebung. Das fertige Spiel fragt
    node tools/voice/export.mjs
    ```
 
-   Stand heute: 78 neue Zeilen, 1.692 Zeichen.
+   Stand heute: 176 neue Zeilen, 4.277 Zeichen.
 
 2. Stimmen auswählen, die Russisch natürlich sprechen, und ihre Kennungen in `tools/voice/voices.json` eintragen. Das sind keine Geheimnisse. Keine Stimme darf eine wirkliche Person nachahmen.
 3. `ELEVENLABS_API_KEY` als geschütztes Secret hinterlegen. Niemals in den Chat, ins Repository oder mit dem Vorsatz `VITE_`.
@@ -40,7 +40,7 @@ Der Export läuft einmal in einer geschützten Umgebung. Das fertige Spiel fragt
 5. Gefällt die Probe, den Rest nach einer zweiten Freigabe erzeugen:
 
    ```bash
-   node tools/voice/export.mjs --send --max-chars 1800
+   node tools/voice/export.mjs --send --max-chars 4400
    ```
 
 6. Danach registrieren und bauen:
@@ -56,3 +56,15 @@ Ohne `--send`, ohne Obergrenze, ohne Schlüssel oder ohne Stimmenkennung bricht 
 `.github/workflows/voice.yml` macht dasselbe auf GitHub, nur von Hand und voreingestellt als Trockenlauf. Der Schlüssel gehört dann in die geschützte Umgebung `stimmen` (Settings → Environments). GitHub zeigt den Startknopf erst, wenn die Datei auch auf `main` liegt.
 
 **Noch nicht geprüft:** der echte Versand. Dafür fehlen Schlüssel, Freigabe und ausgewählte Stimmen. Geprüft sind Trockenlauf, Abbruchregeln und das Verhalten des Spiels bei fehlender oder defekter Datei.
+
+## Sprecherrollen seit 0.13
+
+Acht Rollen brauchen eine Stimme. Neu sind:
+
+| Kennung | Rolle | Klang |
+| --- | --- | --- |
+| `kgb` | Ermittler | männlich, 45 bis 55, ruhig, kontrolliert, einschüchternd |
+| `informant` | Informant und gewöhnlicher Passant | männlich, 30 bis 45, freundlich, völlig gewöhnlich |
+| `informantin` | Informantin und gewöhnliche Passantin | weiblich, 40 bis 60, neugierig, scheinbar hilfsbereit |
+
+Gewöhnliche Leute und Informanten teilen sich Stimmen und Zeilen. Sonst verriete die Stimme die Rolle.

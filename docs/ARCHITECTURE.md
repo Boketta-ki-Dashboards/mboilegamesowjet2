@@ -143,6 +143,26 @@ Beweisbilder: `node tools/evidence-100.mjs <ordner> <vorsilbe> [szene …]` stel
 
 **Spieltest-Szenen** (`src/gameplay/probe.ts`) sind der Testweg für Menschen: kurze Einstiege aus der Kapitelauswahl. Während einer Szene schreibt die App nichts in den Spielstand. Ein Browser-Test vergleicht ihn vorher und nachher Zeichen für Zeichen.
 
+## Überwachung
+
+Regeln und Zahlen: [UEBERWACHUNG.md](UEBERWACHUNG.md).
+
+| Datei | Aufgabe |
+| --- | --- |
+| `suspicion.ts` | Verdacht, Stufen, Abklingen |
+| `cast.ts` | 24 Personen je Nacht mit Rolle und Gedächtnis |
+| `story/ask.ts` | Fragen, Antworten, Aussagengedächtnis, Widerspruchsprüfung |
+| `bureau.ts` | Informanten, Ermittler, Kontrolle, Griff, Sperren, Wiedererkennung |
+| `surveil.ts` | Regie der 15 Ereignisse, Papiere, Einsatz des Wagens |
+| `volga.ts` | Fahrspuren und Fahrverhalten |
+| `state-cities.ts` | Posten, gesperrte Räume und Eigenheiten je Stadt |
+| `arbiter.ts` | verhindert, dass erzwungene Ereignisse zusammenfallen |
+| `render/stateview.ts`, `gaz24.ts`, `watchview.ts` | Haltungen und Requisiten, Wagen, Gardinen und Papiere |
+
+- **Eine Person, zwei Führungen:** `Civilians` bewegt Bewohner. Trägt einer `ctl`, führt ihn `Bureau` oder `Surveil`, und das gewöhnliche Verhalten ruht. Wer `ctl` setzt, muss es wieder lösen.
+- **Eingabe:** `Bureau.filter()` läuft vor der Bewegung und entscheidet, was im Griff, im Verhör oder beim Schieben von der Eingabe übrig bleibt.
+- **Neue Stadt:** Eintrag in `state-cities.ts`. `bureau.test.ts` prüft, ob alle Posten auf begehbarem Boden stehen.
+
 ## Zwischenspeicher
 
 Skripte und Stile tragen eine Prüfsumme im Namen. Modelle, Texturen und Klänge liegen im Build unter `assets/a-<Prüfsumme>/`. Ändert sich eine Datei, ändert sich der Ordner, und kein Browser mischt alte Dateien mit neuem Code.

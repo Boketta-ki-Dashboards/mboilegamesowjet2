@@ -36,7 +36,7 @@ export class Arbiter {
     if (k === 'dialog' || k === 'grab') {
       // Kein erzwungenes Gespraech, wenn die Miliz gerade zugreifen koennte
       if (s.hidden >= 0 || s.daze > 0) return false;
-      if (s.foes.some((E) => E.dangerous || (E.visible && E.dist(s.player) < (k === 'grab' ? 9 : 16)))) return false;
+      if (s.foes.some((E) => E.dangerous || (E.visible && !E.lurking && E.dist(s.player) < (k === 'grab' ? 9 : 16)))) return false;
     }
     if (k === 'ghost' && s.talk) return false;
     return true;

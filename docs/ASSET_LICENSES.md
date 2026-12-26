@@ -114,7 +114,7 @@ Urheber: MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier. Lizen
 | `textures/skin_citizen.webp` | Hautbild middleage_lightskinned_male_diffuse, verkleinert |
 | `characters/ghost.glb` | Geist: Basisnetz gestreckt und geglaettet, Kopftuch und Mantel eigene Arbeit (11) |
 | `characters/man.glb` | Bewohner mit Uschanka, Kleidung eigene Arbeit (11) |
-| `characters/agent.glb` | Ermittler (0.13): Mantel, Anzug, Krawatte, Schuhe, drei Kopfbedeckungen und Aktentasche sind eigene Arbeit (Skripte 14 bis 16); Kopf, Haende und Skelett aus dem CC0-Basisnetz von MakeHuman/MPFB |
+| `characters/agent.glb` | Ermittler: Mantel, Anzug, Krawatte, Schuhe, drei Kopfbedeckungen und Aktentasche eigene Arbeit (14 bis 16) |
 | `characters/woman.glb` | Bewohnerin mit Kopftuch und Tasche, Kleidung eigene Arbeit (11) |
 | `characters/worker.glb` | Arbeiter und Hausmeister, Kleidung eigene Arbeit (11) |
 | `characters/miner_npc.glb` | Bergmann mit Helmlampe, Kleidung eigene Arbeit (11) |
@@ -153,11 +153,11 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | `audio/sfx3.json` | Zeitmarken des Klangpakets 0.10.0 |
 | `audio/sfx4.flac` | Klangpaket 0.11 mit 13 Klaengen (Abfahrt, Geist, Alltagsgegenstaende), vollstaendig synthetisiert (13) |
 | `audio/sfx4.json` | Zeitmarken des Klangpakets 0.11 |
-| `audio/sfx5.flac` | Klangpaket der Zusatzkampagne mit 12 Klaengen, vollstaendig synthetisiert (13) |
-| `audio/sfx5.json` | Zeitmarken des Klangpakets der Zusatzkampagne |
 | `audio/sfx6.flac` | Klangpaket 0.13 mit 32 Klaengen (Schritte, Stoff, Papier, Waehlscheibe, Autotueren, Sturz, Atem, unverstaendliches Gemurmel und Funk), vollstaendig synthetisiert (17) |
 | `audio/sfx6.json` | Zeitmarken des Klangpakets 0.13 |
-| `audio/loop_volga.mp3` | Leerlauf des Dienstwagens, vollstaendig synthetisiert (17) |
+| `audio/loop_volga` | Leerlauf des Dienstwagens als Schleife, vollstaendig synthetisiert (17) |
+| `audio/sfx5.flac` | Klangpaket der Zusatzkampagne mit 12 Klaengen, vollstaendig synthetisiert (13) |
+| `audio/sfx5.json` | Zeitmarken des Klangpakets der Zusatzkampagne |
 | `audio/ride_` | Sechs Abfahrten vom Anlassen bis in die Ferne, vollstaendig synthetisiert (13) |
 | `audio/loop_winch.mp3` | Seilbahnwinde als Schleife, vollstaendig synthetisiert (13) |
 | `audio/loop_crane.mp3` | Hafenkran als Schleife, vollstaendig synthetisiert (13) |

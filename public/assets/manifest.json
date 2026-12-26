@@ -165,7 +165,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
+  "note": "Leerlauf des Dienstwagens als Schleife, vollstaendig synthetisiert (17)"
  },
  {
   "id": "audio.loop_winch",
@@ -441,7 +441,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
+  "note": "Klangpaket 0.13 mit 32 Klaengen (Schritte, Stoff, Papier, Waehlscheibe, Autotueren, Sturz, Atem, unverstaendliches Gemurmel und Funk), vollstaendig synthetisiert (17)"
  },
  {
   "id": "audio.sfx6.meta",
@@ -453,7 +453,7 @@
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
-  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
+  "note": "Zeitmarken des Klangpakets 0.13"
  },
  {
   "id": "audio.sir_bell",
@@ -809,7 +809,10 @@
   "type": "model/gltf-binary",
   "priority": "level",
   "bytes": 302560,
-  "sha256": "d49214b598bd11a5"
+  "sha256": "d49214b598bd11a5",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "author": "MakeHuman-Team: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0-1.0"
  },
  {
   "id": "characters.citizen",

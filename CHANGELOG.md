@@ -1,5 +1,42 @@
 # Änderungen
 
+## 0.13.0 – Die Augen des Staates (26. Dezember 2026)
+
+Grundlage: 0.12.0, Commit `0a1fb9b`. Alle Einzelheiten: [docs/UEBERWACHUNG.md](docs/UEBERWACHUNG.md).
+
+### Neu
+
+- **Verdacht:** unsichtbarer Wert von 0 bis 100 in fünf Stufen, je Kapitelversuch.
+- **Informanten:** Einige Bewohner melden, was sie wirklich gesehen haben, zu Fuß und sichtbar. Wer das ist, wechselt jede Nacht.
+- **Gespräche:** 36 neue Situationen mit vier Antworten. Das Spiel merkt sich, was du über dich behauptest und wer es gehört hat.
+- **Personenkontrollen:** Ermittler mit eigenem Modell stellen zwei bis vier Fragen und vergleichen sie mit früheren Aussagen.
+- **Griff:** Losreißen mit Leertaste, Controller oder Touch, wahlweise durch Halten.
+- **Wiedererkennung:** Wer dich kennt, ruft und zeigt auf dich. Miliz in Hörweite reagiert.
+- **Sperren:** Jemand stellt sich in Türen und Durchgänge. Ansprechen, wegschieben oder außen herum.
+- **Fünfzehn Überwachungsereignisse**, acht davon ohne Folgen (nur die Gardine in Workuta kann ab Stufe II eine haben).
+- **Eigene Ausprägung** in allen 15 Städten.
+- **Schwarzer Wolga** mit Insassen, beweglicher Beifahrertür und eigenem Motorklang.
+- **Mischa** warnt vor Leuten und sagt einmal je Kapitel für dich aus.
+- **Fünf Papiere**, auffindbar und danach einsteckbar.
+- **Ergebnisakte** mit acht neuen Werten, **fünf Auszeichnungen** im Archiv.
+- **98 neue russische Zeilen** mit deutschem und englischem Untertitel, drei neue Sprecherrollen. Noch ohne Aufnahmen.
+- **32 neue Geräusche** und ein Motor im Leerlauf.
+- **Elf neue Spieltest-Szenen**, jetzt 30.
+
+### Geändert
+
+- **Mehr Leute unterwegs:** sieben statt fünf Bewohner zu Beginn in Workuta, andere Städte im Verhältnis.
+- **Neue Taste:** Leertaste zum Wegschieben und Losreißen, auf dem Controller LB, im Griff auch A.
+- Der Ergebnisschein zeigt auf breiten Fenstern zwei Blätter nebeneinander.
+
+### Behoben
+
+- Sehr kurzes Tippen auf Touch-Geräten löste im Hintergrund eine Fehlermeldung aus.
+
+### Unverändert
+
+Zehn Kapitel, fünf Zusatznächte, 90 Plakate, Stadtregeln, Speicherschlüssel, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Stände aus 0.12 laden vollständig. Es wurde nichts an einen Sprachdienst gesendet.
+
 ## 0.12.0 – Fünf Nächte außer Plan (26. Dezember 2026)
 
 Grundlage: 0.11.0, Commit `15fb6ca`.

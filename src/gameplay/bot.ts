@@ -42,6 +42,7 @@ export class Bot {
   /** Tastendruecke je Sekunde beim Losreissen */ hands = 5;
   private thinking = 0;
   private around = 0;
+  private side = -1;
   private was: [number, number] = [0, 0];
   fight = true;
   sprint = false;
@@ -141,11 +142,14 @@ export class Bot {
       g = this.walkOn(f, p, N, b);
     // Steht der Wagen im Weg, geht er seitlich daran vorbei
     const car = s.volga;
-    if (car.near(p.x, p.z, 3.1) && Math.hypot(p.x - this.was[0], p.z - this.was[1]) < 0.012 && g.mz < 0) this.around = 60;
+    if (car.near(p.x, p.z, 3.1) && Math.hypot(p.x - this.was[0], p.z - this.was[1]) < 0.012 && g.mz < 0 && this.around <= 0) {
+      this.around = 60;
+      this.side = -this.side;
+    }
     this.was = [p.x, p.z];
     if (this.around > 0) {
       this.around--;
-      g.mx = 1;
+      g.mx = this.side;
     }
     return { ...g, answer: word, mash: shove };
   }

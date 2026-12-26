@@ -8,7 +8,7 @@ Ein sowjetisches 3D-Horrorspiel für den Browser. Spielkonzept: Niklas Boketta.
 
 Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten macht jemand seine Runde. Ab dem dritten jagt er dich. Und jede Stadt hat eine eigene Regel, die dir hilft und dich verrät.
 
-**Stand: Version 0.12.0 – Fünf Nächte außer Plan.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
+**Stand: Version 0.13.0 – Die Augen des Staates.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
 
 ## Spielen
 
@@ -40,6 +40,7 @@ npm run dev
 | `npx tsx tools/level-map.ts 4 karte.png` | Level prüfen und Übersichtskarte zeichnen |
 | `npx tsx tools/bot-run.ts 4 10 normal` | Testspieler zehnmal durch Kapitel 4 schicken |
 | `npx tsx tools/night-check.ts` | Fluchtwege, Geräte und Mischas Platz in allen Städten prüfen |
+| `npx tsx tools/state-runs.ts 4,10 12 normal` | Testspieler mit Auswertung aller Überwachungsereignisse |
 | `npx tsx tools/style-runs.ts 5` | Riskante und vorsichtige Spielweise vergleichen |
 | `node tools/voice/export.mjs` | Trockenlauf für Sprachaufnahmen: Zeilen und Zeichen zählen |
 | `node tools/evidence-100.mjs bilder v- c-wolgograd` | Beweisbilder aufnehmen (braucht `npm run preview`) |
@@ -48,6 +49,7 @@ npm run dev
 
 - [Produktionsstand und nächste Schritte](docs/PRODUCTION_STATUS.md)
 - [Architektur](docs/ARCHITECTURE.md)
+- [Überwachung: Verdacht, Informanten, Kontrollen](docs/UEBERWACHUNG.md)
 - [Audit des Originalspiels](docs/LEGACY_AUDIT.md)
 - [Asset-Register mit Lizenzen](docs/ASSET_LICENSES.md)
 - [Stimmen: Stand und Export](docs/STIMMEN.md)

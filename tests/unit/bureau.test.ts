@@ -304,6 +304,24 @@ describe('Wiedererkennung', () => {
 });
 
 describe('Fahndung', () => {
+  it('wer einen kennt, bleibt an seinem Ort und blockiert die uebrige Stadt nicht; nie mehr als drei zugleich', () => {
+    const s = make(),
+      a = grabbed(s);
+    let i = 0;
+    tick(
+      s,
+      3,
+      () => ({ mash: i++ % 10 === 0 }),
+      () => !s.bureau.grab,
+    );
+    tick(s, DOWN + RISE + 1);
+    expect(a.st).toBe('stand');
+    expect(s.bureau.room).toBe(s.bureau.susp.level >= 5);
+    Object.assign(a.c, { x: s.player.x + 45, z: s.player.z });
+    expect(s.bureau.room).toBe(true);
+    for (let k = 0; k < 2; k++) s.bureau.recruit({ x: 10 + k * 3, y: 0, z: 10 }, 'post', null);
+    expect(s.bureau.room).toBe(false);
+  });
   it('ab Stufe 4 steht voraus an einer Engstelle ein Posten, nie im Blick aufgetaucht', async () => {
     const L = buildLevel(await entry(10)!.load());
     let got = 0;
