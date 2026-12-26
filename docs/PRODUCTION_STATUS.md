@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 24. Dezember 2026 · Version 0.10.0 „Zehn Städte, zehn Nächte“ · Zweig `claude/modest-wozniak-1sgyq0` · Grundlage: 0.9.1, Commit `a8b1c81`
+Stand: 26. Dezember 2026 · Version 0.12.0 „Fünf Nächte außer Plan“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Alle zehn Kapitel sind von Anfang bis Ende spielbar. Jede Stadt hat jetzt eine eigene Regel, zwei Fluchtwege und ein eigenes Ende. Es fehlen: Sprachaufnahmen, ein Test auf echter Hardware und ein menschliches Ohr für den Ton.
+Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.11 und 0.12 ist umgesetzt. Es fehlen: Sprachaufnahmen, ein Test auf echter Hardware und ein menschliches Ohr für den Ton.
 
 ## Aktuelles Ziel
 
@@ -15,33 +15,33 @@ Vorgabe von Niklas Boketta:
 - Das Spiel ist **vorerst nur für ihn selbst**. Keine Veröffentlichung, GitHub Pages bleibt aus, keine automatische Übernahme nach `main`.
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
+- **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
 
-## Nachweise zum Auftrag 0.10.0
+## Nachweise zum Auftrag 0.11 und 0.12
 
-| Nr. | Prüfung | Nachweis |
-| --- | --- | --- |
-| 1 | Alle Kapitel und 90 Plakate erreichbar, 60 Abschlüsse der letzten Dreiergruppe (6 Reihenfolgen × 10 Städte) | `levels.test.ts`, `campaign-*.test.ts`, `campaign.spec.ts` |
-| 2 | Norilsk: vorher 1,8 s vom letzten Plakat bis ins Freie, jetzt mindestens 9,6 s | `tools/finale-paths.ts` auf beiden Ständen, Tabelle unten |
-| 3 | Riskantes und vorsichtiges Spiel in Wolgograd, Nowosibirsk und den übrigen Städten | `tools/style-runs.ts`, Abschnitt unten |
-| 4 | Geist: geradeaus, schräg unten, am Rand, hinter Tür und Spieler, Abwenden, Deckung, Treffer nahe der Miliz | `night.test.ts` („Geist“), `polar.spec.ts` |
-| 5 | Passant, Zeuge, Mischa bei 18, 80 und 100 %, Speichern, Neustart, Kapitelwechsel | `night.test.ts`, `cities.spec.ts` |
-| 6 | Blendung, Sperre, Schrank, Zugriff; Abschluss mit offener Karte, gehaltenem E, Überspringen, Wiederholen, letztes Kapitel | `session.test.ts`, `flashlight.test.ts`, `cities.spec.ts` |
-| 7 | Produktions-Build, verweigerte Maussperre, Touch im Querformat, Controller, Fokusverlust, defekte Sprachdatei, Konsole ohne Fehler | `cities.spec.ts`, `input.spec.ts`, `start.spec.ts` |
-| 8 | Leistung vorher und nachher in denselben Szenen | Tabelle unten |
+| Prüfung | Nachweis |
+| --- | --- |
+| Ganze Kampagne, 90 Plakate, sechs Reihenfolgen der letzten Gruppe je Stadt, beide Wege | `levels.test.ts`, `campaign-*.test.ts`, `campaign.spec.ts` |
+| Fünf Zusatznächte: Erfolg, Umweg, Niederlage, Wiederholen, Speichern, Neuladen | `extra.test.ts`, `extra.spec.ts` |
+| Mischa bei 0, 6, 7, 8, 9 Funden und 0, 18, 75, 90, 100 % Energie, Ablehnen, Neuladen, alte Spielstände | `friend.test.ts`, `save.test.ts` |
+| Geist: direkter und seitlicher Blick | `night.test.ts`, Spieltest-Szenen 1 und 2 |
+| Zimmerhinterhalt, erzwungener Rückzug, sicherer und besetzter Spind | `ambush.test.ts`, `probe.test.ts` |
+| Alle 50 Alltagsgegenstände gesetzt, erreichbar, nichts verstellt | `daily.test.ts`, [ALLTAG.md](ALLTAG.md) |
+| Schichtbus: kommt außer Sicht, hält für Menschen, niemand läuft hinein | `shuttle.test.ts` |
+| Jede Spieltest-Szene startet und zeigt ihre Regel, ohne Belohnung | `probe.test.ts` |
+| Defekte Audiodateien, verweigerte Maussperre, Fokusverlust | `robust.spec.ts`, `cities.spec.ts` |
 
 **Simuliert, nicht echt:** Controller, Touch und Maussperre werden im Test nachgebildet. Grafik läuft ohne Grafikkarte.
-
-Bilder: `docs/evidence/100-*.jpg`. Vorher und nachher aus derselben Kamera: `100-vergleich-*.jpg`. Alle Plakate: `100-plakate.jpg`.
 
 ## Tests
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 229 Tests |
-| Browser-Tests (Chromium) | 29 Tests, darunter die ganze Kampagne |
+| Unit-Tests | @UNIT@ Tests |
+| Browser-Tests (Chromium) | @E2E@ Tests, darunter die ganze Kampagne und alle fünf Zusatznächte |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
-| Asset-Prüfung | 252 Dateien mit Lizenz, 31,3 MB, neu mit Prüfung des Maßstabs |
-| Tonprüfung | 163 Einzelklänge und alle Schleifen ohne Auffälligkeit |
+| Asset-Prüfung | 269 Dateien mit Lizenz, 33,5 MB |
+| Tonprüfung | 188 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
 
 ## Fluchtwege
 
@@ -61,6 +61,8 @@ Freier Sprint vom letzten Fund bis ins Freie in Sekunden. „Vorher“ ist der g
 | Moskau | 16,4 | 20,6 | 25,9 | 15,3 | 74 / 99 |
 
 ## Riskant oder vorsichtig
+
+Gemessen mit 0.10.0, seitdem nicht wiederholt.
 
 `npx tsx tools/style-runs.ts <stadt> <läufe>` schickt denselben Testspieler mit denselben Startwerten zweimal los. Riskant heißt: immer rennen, Lampe an. Vorsichtig heißt: gehen, Lampe aus, Lichtkegel abwarten.
 
@@ -83,53 +85,58 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Nowosibirsk, Startwert 500:** Im riskanten Lauf melden zwei Zeugen das Abreißen, der Beamte läuft zu ihnen, und der Lauf endet mit der Festnahme. Der vorsichtige Lauf wird genauso oft gejagt, bricht aber öfter den Sichtkontakt ab und entkommt.
 - **Workuta:** Dieser Vergleich deckte einen Fehler im Entwurf auf. Auch langsame Schritte blieben 48 s lesbar, Vorsicht lohnte sich nicht. Jetzt verwehen sie nach 20 s.
 
-## Messwerte 0.9.1 → 0.10.0
+## Messwerte 0.10.0 → 0.12.0
 
-`node tools/perf.mjs medium`, beide Stände gleichzeitig auf demselben Rechner gemessen, höchster Wert beim Rundumblick am Start.
+`node tools/perf.mjs medium`, beide Stände gleichzeitig auf demselben Rechner, gleicher Startwert, höchster Wert beim Rundumblick am Start.
 
-| Kapitel | Download (MB) | Zeichenaufrufe | Dreiecke (Tsd.) | Simulation (ms) | Szene (ms) |
-| --- | --- | --- | --- | --- | --- |
-| Workuta | 17,5 → 19,2 | 625 → 640 | 442 → 467 | 0,65 → 0,49 | 1,19 → 1,45 |
-| Norilsk | 17,6 → 19,2 | 612 → 612 | 377 → 380 | 0,55 → 0,53 | 0,94 → 1,29 |
-| Murmansk | 16,8 → 18,5 | 509 → 504 | 408 → 423 | 0,62 → 0,70 | 2,11 → 1,90 |
-| Leningrad | 16,8 → 17,9 | 549 → 555 | 419 → 420 | 0,56 → 0,47 | 2,03 → 1,79 |
-| Wolgograd | 16,9 → 19,0 | 382 → 408 | 282 → 288 | 0,37 → 0,12 | 0,76 → 0,59 |
-| Swerdlowsk | 16,8 → 18,5 | 598 → 606 | 285 → 285 | 0,52 → 0,58 | 2,19 → 1,58 |
-| Nowosibirsk | 16,8 → 18,5 | 630 → 623 | 376 → 384 | 0,64 → 0,50 | 2,53 → 2,24 |
-| Magadan | 16,6 → 18,3 | 510 → 511 | 239 → 254 | 0,42 → 0,73 | 1,02 → 1,32 |
-| Wladiwostok | 16,3 → 18,5 | 529 → 533 | 318 → 327 | 0,66 → 0,58 | 1,71 → 1,95 |
-| Moskau | 16,7 → 18,6 | 603 → 601 | 362 → 358 | 0,77 → 0,56 | 2,67 → 0,80 |
+| Kapitel | Download (MB) | Zeichenaufrufe | Dreiecke (Tsd.) |
+| --- | --- | --- | --- |
+| Workuta | 19,7 → 20,4 | 640 → 679 | 467 → 497 |
+| Norilsk | 19,8 → 19,9 | 612 → 629 | 380 → 424 |
+| Murmansk | 19,0 → 19,7 | 504 → 518 | 423 → 453 |
+| Leningrad | 18,5 → 19,1 | 555 → 576 | 420 → 457 |
+| Wolgograd | 19,0 → 19,6 | 408 → 415 | 288 → 303 |
+| Swerdlowsk | 18,5 → 19,8 | 606 → 618 | 285 → 325 |
+| Nowosibirsk | 18,5 → 19,8 | 623 → 642 | 384 → 410 |
+| Magadan | 18,8 → 19,6 | 511 → 518 | 254 → 293 |
+| Wladiwostok | 18,5 → 19,2 | 533 → 534 | 327 → 342 |
+| Moskau | 19,2 → 19,8 | 601 → 615 | 358 → 380 |
 
-- Zeichenaufwand praktisch gleich, der Download wächst um 1,1 bis 2,2 MB je Kapitel (neue Klänge, Mischa).
-- Die Zeiten schwanken auf diesem ausgelasteten Rechner stark. Sie taugen nur als grobe Kontrolle.
+- **Zeichenaufrufe:** 0 bis 6 % mehr.
+- **Dreiecke:** 5 bis 15 % mehr. Ursache geprüft: Mischa steht seit 0.11 schon beim Start im Bild (rund 30.000 Dreiecke), dazu kommen die Alltagsgegenstände. Drei Städte liegen deshalb über 10 %. Das ist hingenommen, weil die Zeichenaufrufe kaum steigen.
+- **Zusatznächte:** 17,3 bis 19,1 MB, 658 bis 872 Zeichenaufrufe, 358.000 bis 500.000 Dreiecke.
+- **Rechenzeit je Schritt:** im Mittel 0,2 bis 0,5 ms, langsamstes Hundertstel 4 bis 12 ms. Die Werte schwanken auf diesem ausgelasteten Rechner stark.
+- **Speicher nach fünf Kapitelwechseln:** @MEM@
 - **Bildraten auf echter Hardware sind nicht gemessen.** Hier gibt es keine Grafikkarte.
 
 ## Schwierigkeit
 
-Geschaffte Läufe des automatischen Testspielers in 0.10.0:
+Geschaffte Läufe des automatischen Testspielers in 0.12.0:
 
-| Kapitel | Erkundung (von 10) | Standard (von 24) | Albtraum (von 10) |
+| Kapitel | Erkundung (von 5) | Standard (von 12) | Albtraum (von 5) |
 | --- | --- | --- | --- |
-| Workuta | 10 | 16 | 4 |
-| Norilsk | 10 | 21 | 4 |
-| Murmansk | 10 | 19 | 5 |
-| Leningrad | 10 | 20 | 3 |
-| Wolgograd | 10 | 21 | 6 |
-| Swerdlowsk | 9 | 15 | 2 |
-| Nowosibirsk | 10 | 20 | 6 |
-| Magadan | 9 | 21 | 6 |
-| Wladiwostok | 10 | 19 | 3 |
-| Moskau | 10 | 21 | 1 |
-| **Summe** | **98 von 100** | **193 von 240** | **40 von 100** |
+| Workuta | 5 | 9 | 0 |
+| Norilsk | 5 | 10 | 3 |
+| Murmansk | 4 | 11 | 0 |
+| Leningrad | 5 | 10 | 1 |
+| Wolgograd | 5 | 6 | 2 |
+| Swerdlowsk | 5 | 10 | 0 |
+| Nowosibirsk | 5 | 11 | 3 |
+| Magadan | 5 | 12 | 3 |
+| Wladiwostok | 5 | 7 | 0 |
+| Moskau | 5 | 11 | 4 |
+| **Summe** | **49 von 50** | **97 von 120** | **16 von 50** |
 
-0.9.1 lag bei 97 von 100, 76 von 120 und 10 von 80. **Die Zahlen sind nicht direkt vergleichbar:** Der Testspieler geht jetzt Umwege um einen gesehenen Beamten. Kein Lauf blieb hängen. Stellschrauben: `mods` in der jeweiligen `level.ts` und `src/gameplay/difficulty.ts`.
+0.10.0 lag auf „Standard“ bei 193 von 240, also gleichauf. Zusatznächte: 27 von 30, 45 von 60 und 15 von 30, siehe [ZUSATZNAECHTE.md](ZUSATZNAECHTE.md). Stellschrauben: `mods` in der jeweiligen `level.ts` und `src/gameplay/difficulty.ts`.
 
 ## Bekannte Grenzen
 
 - Nicht auf echtem Mac, iPhone, Controller oder mit echter Grafikkarte getestet.
-- **18 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Der Export nach ElevenLabs ist vorbereitet, aber nie mit echtem Schlüssel gelaufen, siehe [STIMMEN.md](STIMMEN.md).
-- Musik, Durchsagen, Funk und die neuen Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
-- Swerdlowsk bleibt auf „Standard“ das härteste Kapitel.
+- **Alle 78 Sprechzeilen haben noch keine Aufnahme**, nur Untertitel. Der Export nach ElevenLabs ist vorbereitet, aber nie mit echtem Schlüssel gelaufen, siehe [STIMMEN.md](STIMMEN.md).
+- Musik, Durchsagen, Funk und alle Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
+- Georgische und ukrainische Aufschriften hat kein Muttersprachler geprüft.
+- Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
+- Auf „Standard“ schafft der Testspieler Wolgograd und Odessa nur in jedem zweiten Lauf.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.
 - Sechs Zitate sind allgemein überliefert, aber nicht am Volltext geprüft, siehe [ZITATE.md](ZITATE.md).
 - Alle Plakate sind eigene Entwürfe, keine historischen Originale. Straßen und Läden sind erfunden.
@@ -138,19 +145,21 @@ Geschaffte Läufe des automatischen Testspielers in 0.10.0:
 ## Entscheidungen
 
 - **Regel statt Drehbuch** (0.10.0): Jede Stadt wird über `night.ts` beschrieben. Neue Ereignisse gehören dorthin, nicht in `session.ts`.
-- **Mischa** steht auf der Karte, sobald man ihn kennt, spätestens ab Plakat 6. Er ist nie Pflicht.
+- **Mischa** steht auf der Karte, sobald man ihn kennt. Er ist nie Pflicht.
 - **Keine Roboterstimme als Ersatz:** Fehlt eine Aufnahme, bleibt es beim Untertitel.
 - **Neuentwicklung statt Umbau** (0.9.0): siehe [LEGACY_AUDIT.md](LEGACY_AUDIT.md).
 - **Zeitraum:** Die Geschichte beginnt am 14. Dezember 1976 in Workuta und endet am 14. Dezember 1977 in Moskau.
 - **Der Geist ist eine Frau im Kopftuch**, 2,24 m groß. So unterscheidet sie sich im Umriss sofort von der Miliz und passt in die Zeit.
 - **Zwei russische Sprecher wurden verworfen:** „irina“ (Lizenz unbekannt) und „ruslan“ (nur nicht-kommerziell).
+- **Zusatznächte sind eigene Aufgaben** (0.12.0): `Mission` in `src/gameplay/mission.ts` ersetzt dort die Plakate. Fortschritt liegt getrennt unter `extra` im Spielstand.
+- **Alltagsgegenstände** (0.12.0) setzt `daily()` ganz zuletzt, damit kein Plakat, Schrank oder Weg sich verschiebt.
 - **Straßenmöbel** setzt `dress()` in allen Städten automatisch neben die Wege.
 
 ## Nächste Schritte
 
-1. Die vier Spieltest-Szenen aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
+1. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
 2. Stimmen auswählen und die Hörprobe freigeben, siehe [STIMMEN.md](STIMMEN.md).
-3. Kapitel durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
+3. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
 4. Logo nach `assets/branding/` hochladen.
 5. Später und nur auf Wunsch: GitHub Pages aktivieren.
 

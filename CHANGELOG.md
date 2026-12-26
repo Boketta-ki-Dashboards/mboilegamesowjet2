@@ -1,5 +1,42 @@
 # Änderungen
 
+## 0.12.0 – Fünf Nächte außer Plan (26. Dezember 2026)
+
+Grundlage: 0.11.0, Commit `15fb6ca`.
+
+### Zusatzkampagne
+
+Neuer Menüpunkt **Fünf Nächte außer Plan**. Fünf neue Städte, jede mit einer eigenen Aufgabe statt neun Plakaten, eigenem Gegner und eigenem Ende. Fortschritt, Bestzeiten und Zwischenstand zählen getrennt von den zehn Kapiteln. Einzelheiten: [docs/ZUSATZNAECHTE.md](docs/ZUSATZNAECHTE.md).
+
+- **Sotschi:** Der Portier sieht über Spiegel um die Ecke. Vorhänge nehmen ihm das Bild.
+- **Tbilissi:** Eine echte Kabine fährt. Leer vorausgeschickt lockt sie den Aufseher weg.
+- **Kiew:** Tafel und Durchsage widersprechen sich. Nur der handgeschriebene Dienstplan stimmt.
+- **Odessa:** Zwei Beamte mit Funkgerät. Ein Kran gibt das Tor frei und versperrt dafür eine Seite.
+- **Taschkent:** Der Aufseher schließt nacheinander Rollgitter. Ein Stoffmuster zeigt die richtige Marktzeile.
+- **Andenken** je Nacht, sichtbar am Lampenriemen, ohne Vorteil im Spiel.
+
+### Fünfzig Alltagsgegenstände
+
+- **50 neue Modelle** in den zehn Städten, an je drei neuen Orten (Hof, Eingang, Betrieb) und in vorhandenen Räumen. Liste mit Maßen und Fundort: [docs/ALLTAG.md](docs/ALLTAG.md).
+- **Wasserautomat:** Kopeke einwerfen, Wasser läuft ein, das Glas klirrt. Ein Passant sieht her, und auch die Miliz kann es hören.
+- **Schichtbus in Nowosibirsk:** Die Linie 8 fährt jetzt wirklich vor, öffnet die Türen und bringt die Pendler. Der Bus hält für jeden, der im Weg steht.
+- **Begehbarer Bus** der Linie 8, umstellbarer Richtungspfeil in Swerdlowsk, Küchenradios in Murmansk und Moskau, Klappe und Kiste am Milchladen in Workuta.
+- **Die Nacht vergeht:** Küchen gehen an, Wohnungen gehen aus, Kioske schließen nach und nach.
+
+### Behoben
+
+- **Schnee unter Vordächern:** Unter Dächern bis gut vier Meter Höhe liegt kein Schnee mehr auf Theken, Böden und Bänken.
+- **Riesenkugel in der Werkstatt:** Der Schraubstock wurde als ein Meter großer Klumpen gezeichnet, auch in Norilsk und Magadan seit 0.9.
+- **Ruckeln:** Kam Mischa nicht durch ein geschlossenes Tor, suchte er in jedem Schritt einen neuen Weg (23 ms je Bild). Jetzt wartet er kurz. Die Wegsuche selbst ist doppelt so schnell.
+
+### Geändert
+
+- 19 Spieltest-Szenen statt zwölf, darunter alle fünf neuen Kernregeln.
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Speicherschlüssel, Steuerung, Schwierigkeitsgrade, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Alte Spielstände werden übernommen. Stimmen: weiterhin keine Aufnahmen, es wurde nichts gesendet.
+
 ## 0.11.0 – Bleib dicht hinter mir (25. Dezember 2026)
 
 Grundlage: 0.10.0, Commit `0be62a4`.

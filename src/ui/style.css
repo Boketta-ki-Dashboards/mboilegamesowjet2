@@ -182,11 +182,73 @@ p {
   gap: 2rem;
   color: var(--dim);
   font-size: 0.86rem;
+  /* Der leere Teil der Zeile faengt keine Klicks ab */
+  pointer-events: none;
+}
+.foot button {
+  pointer-events: auto;
 }
 .foot .r {
   text-align: right;
   font-family: var(--m);
   font-size: 0.78rem;
+}
+/* Grosse Schrift: der Titel gibt nach, damit das Menue ueber der Fusszeile endet */
+.big .menu .brand,
+.big .menu .brand small {
+  font-size: 4.6rem;
+}
+.big .menu .list {
+  margin-top: 1.2rem;
+}
+/* Handy im Querformat und kleine Fenster: Titel in eine Zeile, Menue zweispaltig, nichts unter der Fusszeile */
+@media (max-height: 640px) {
+  .menu {
+    background: linear-gradient(90deg, rgba(5, 7, 10, 0.93) 0, rgba(5, 7, 10, 0.8) 52%, rgba(5, 7, 10, 0.1) 84%);
+  }
+  .menu .col {
+    top: 2.4vh;
+    bottom: 3.4rem;
+    transform: none;
+    width: 88vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .menu .brand,
+  .menu .brand small,
+  .big .menu .brand,
+  .big .menu .brand small {
+    font-size: 3.4rem;
+  }
+  .menu .brand small {
+    display: inline;
+    margin-left: 0.7rem;
+  }
+  .sub {
+    margin-top: 0.4rem;
+    font-size: 1.05rem;
+  }
+  .ru {
+    display: none;
+  }
+  .menu .list,
+  .big .menu .list {
+    margin-top: 0.9rem;
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 2.4rem;
+  }
+}
+@media (max-height: 340px) {
+  .menu .sub {
+    display: none;
+  }
+  .menu .mi {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
 }
 .still {
   position: absolute;

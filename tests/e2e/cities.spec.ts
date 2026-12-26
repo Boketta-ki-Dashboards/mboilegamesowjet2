@@ -181,6 +181,7 @@ test('Letztes Kapitel: eigener Abschluss mit Kampagnenzeit und Uebersicht, dann 
 });
 
 test('Spieltest-Szenen: starten aus der Kapitelauswahl und lassen den Spielstand unberuehrt', async ({ page }) => {
+  test.setTimeout(300_000);
   await open(page, { seed: 2, save: { ...all, checkpoint: { level: 7, collected: ['l07-p01'], time: 77, difficulty: 'easy' } } });
   // Erster Start legt fehlende Felder an; ab hier darf sich nichts mehr aendern
   await page.evaluate(() => window.__game.app.save.write());
@@ -188,7 +189,9 @@ test('Spieltest-Szenen: starten aus der Kapitelauswahl und lassen den Spielstand
   await page.getByRole('button', { name: /Kapitel auswählen/ }).click();
   for (const [name, level, n] of [
     ['Norilsk: Tor 4', 2, 8],
-    ['Wolgograd', 5, 8],
+    ['Wolgograd: das wandernde Licht', 5, 8],
+    ['Wolgograd: eine Kopeke', 5, 3],
+    ['Sotschi: Spiegel', 11, 0],
     ['Workuta: der direkte Blick', 1, 4],
     ['Swerdlowsk: Hinterhalt', 6, 5],
     ['Nowosibirsk: im Takt', 7, 2],

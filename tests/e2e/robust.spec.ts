@@ -55,6 +55,39 @@ test('Fenstergroessen vom Handy bis 4K: Bild fuellt das Fenster, nichts laeuft u
   }
 });
 
+test('Hauptmenue: jeder Punkt ist auf jeder Fenstergroesse frei anklickbar, auch mit grosser Schrift', async ({ page }) => {
+  // Voller Spielstand: das laengste Menue
+  await open(page, {
+    save: { schemaVersion: 3, unlocked: [1, 2], completed: [1], current: 2, warned: true, settings: { lang: 'de', quality: 'low' } },
+  });
+  for (const big of [false, true])
+    for (const [w, h] of [
+      [480, 300],
+      [667, 375],
+      [844, 390],
+      [1024, 520],
+      [1024, 600],
+      [1280, 720],
+      [1440, 900],
+      [390, 844],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      const bad = await page.evaluate((b) => {
+        document.documentElement.classList.toggle('big', b);
+        return [...document.querySelectorAll<HTMLElement>('.menu .mi, .menu .foot .tab')].flatMap((e) => {
+          const r = e.getBoundingClientRect(),
+            ok = [0.15, 0.5, 0.85].every((u) => {
+              const t = document.elementFromPoint(r.left + r.width * 0.5, r.top + r.height * u);
+              return !!t && (t === e || e.contains(t));
+            });
+          return ok ? [] : [e.textContent];
+        });
+      }, big);
+      expect([w, h, big, bad]).toEqual([w, h, big, []]);
+    }
+});
+
 test('laeuft unter einem Unterpfad wie auf GitHub Pages', async ({ page }) => {
   const types: Record<string, string> = {
     '.html': 'text/html',

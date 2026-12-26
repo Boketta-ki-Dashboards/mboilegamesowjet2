@@ -6,7 +6,8 @@ for (const [from, to] of [
   [6, 10],
 ])
   test(`Kampagne Kapitel ${from} bis ${to}`, async ({ page }) => {
-    test.setTimeout(300_000);
+    // Hier 3,5 Minuten; die Rechner von GitHub brauchen bis zum Doppelten
+    test.setTimeout(600_000);
     const done = Array.from({ length: from - 1 }, (_, i) => i + 1);
     await open(page, {
       seed: 2,

@@ -19,12 +19,12 @@ Auftrag: `docs/auftraege/AUFTRAG_0.11-0.12.txt`, Dialoge: `docs/auftraege/DIALOG
 - [x] C2 Hörraum, Trockenläufe, geschützter Workflow
 - [x] C3 Ausrüstungstasche (`src/gameplay/gear.ts`)
 - [x] C4 Sichtbare Flucht, Linie 8 (`src/gameplay/film.ts`, `src/render/film.ts`, `vehicle.ts`) → **0.11.0, private Vorschau aktualisiert**
-- [ ] D Zusatzkampagne „Fünf Nächte außer Plan“ (Kapitelnummern 11 bis 15, `src/gameplay/mission.ts`)
-- [ ] E 50 Alltagsgegenstände → **0.12.0**
+- [x] D Zusatzkampagne „Fünf Nächte außer Plan“ (Kapitelnummern 11 bis 15, `src/gameplay/mission.ts`), siehe [ZUSATZNAECHTE.md](ZUSATZNAECHTE.md)
+- [x] E 50 Alltagsgegenstände (`src/world/daily.ts`), Schichtbus, Stadtstunden, siehe [ALLTAG.md](ALLTAG.md) → **0.12.0**
 
 ## Nächster konkreter Schritt
 
-Etappe D: gemeinsame Schnittstelle `Mission` (Ziel, Zähler, Karte, Zwischenstand, Mischas Phasen), dann die fünf Karten einzeln.
+Der Auftrag ist umgesetzt. Es wartet auf Niklas Boketta: Rückmeldung zum Spieltest, Auswahl der Stimmen und Freigabe der fünf Proben. Danach nach [PRODUCTION_STATUS.md](PRODUCTION_STATUS.md), Abschnitt „Nächste Schritte“.
 
 ## Prüfen
 

@@ -45,6 +45,27 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 | Wladiwostok | Höhen | von oben siehst du ihn früher | er steigt nicht nach, sondern wartet unten |
 | Moskau | Archiv | Wachplan lesen, Diensttelefon klingeln lassen | Licht im Hof, Schritte im Flur |
 
+## Fünf Nächte außer Plan
+
+Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es eine Aufgabe in zwei bis vier Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort.
+
+| Stadt | Regel | Was dir hilft | Was dich verrät |
+| --- | --- | --- | --- |
+| Sotschi | Spiegel | Vorhang zuziehen, über den Balkon gehen | im Spiegel sieht er um die Ecke, Vorhangringe klirren |
+| Tbilissi | Kabine | leer vorausschicken und die Treppe nehmen | beim zweiten Mal prüft er zuerst die Treppe |
+| Kiew | Bahnsteige | dem handgeschriebenen Dienstplan glauben | zweimal durch dieselbe Sperre gehen |
+| Odessa | zwei Beamte | den blenden, der dich sieht | der zweite wartet dort, wo dich der erste gemeldet hat |
+| Taschkent | Rollgitter | zwei Stockschläge heißen: gleich schließt eines | im hellen Gang am Zaun |
+
+Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je Nacht ein Andenken für die Lampe, es hat keinen Vorteil.
+
+## Kleine Dinge zum Ausprobieren
+
+- **Wasserautomat** (Leningrad, Wolgograd, Moskau): E wirft die liegen gebliebene Kopeke ein. Das Klirren lenkt ab, einmal je Lauf.
+- **Milchladen** in Workuta: Klappe hochheben, Kiste an der Hintertür wegrücken. Beides macht Platz, die Kiste ist laut.
+- **Radio** (Murmansk, Moskau) einschalten, **Richtungspfeil** (Swerdlowsk) umstellen.
+- **Bus der Linie 8** in Nowosibirsk: Der abgestellte Wagen im Hof ist begehbar.
+
 ## So überlebst du
 
 - **Er weiß nur, was er erfährt.** Er sieht, hört, liest Spuren oder bekommt etwas gemeldet. Ist der Hinweis alt, sucht er am falschen Ort.
@@ -70,17 +91,19 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.11.0 (etwa fünf Minuten)
+### Zuerst: neu in 0.12.0 (etwa fünf Minuten)
 
-Steht unten rechts im Menü **V0.11.0 — BLEIB DICHT HINTER MIR**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.12.0 — FÜNF NÄCHTE AUSSER PLAN**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
 Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 
-1. **Workuta: der direkte Blick.** Sieh die Gestalt an. Kommt das Gesicht sofort und ohne Ruckeln?
-2. **Swerdlowsk: Hinterhalt im Werk.** Achte im Eingang auf Atem und Schatten. Blende ihn mit F. Geht er wirklich hinaus?
-3. **Swerdlowsk: besetzter und freier Spind.** Findest du heraus, welcher leer ist?
-4. **Nowosibirsk: Mischa ab 7/9.** Nimm das Plakat und öffne die Karte. Findest du ihn?
-5. **Nowosibirsk: gemeinsam zur Linie 8.** Lauf mit Mischa zum Bus und sieh dir die Abfahrt an.
+1. **Wolgograd: eine Kopeke.** Wirf die Münze ein. Sieht der Passant her, und kommt der Beamte?
+2. **Nowosibirsk: im Takt der Schicht.** Warte auf den Bus. Rollt er sauber an, und steigen die Leute aus?
+3. **Sotschi: Spiegel und Vorhang.** Siehst du den Portier im Spiegel, bevor er um die Ecke kommt? Hilft der Vorhang?
+4. **Tbilissi: die leere Kabine.** Schick sie voraus und nimm die Treppe.
+5. **Odessa: Doppelstreife.** Hältst du sie auseinander, und ist das zu schwer?
+
+Danach im Hauptmenü **Fünf Nächte außer Plan** öffnen und Sotschi beginnen.
 
 Achte dabei auf drei Dinge: Rutschen Füße? Ist etwas zu laut? Hängt irgendwo etwas in der Luft?
 

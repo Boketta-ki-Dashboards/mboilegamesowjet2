@@ -31,7 +31,7 @@ for (const [from, to] of [
   [14, 15],
 ])
   test(`Zusatznaechte ${from} bis ${to}: Menue, Aufgabe, Abfahrt, Ergebnis, naechste Nacht`, async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await start(
       page,
       Array.from({ length: from - 11 }, (_, i) => 11 + i),

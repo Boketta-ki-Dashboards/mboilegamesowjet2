@@ -31,7 +31,7 @@ Zwischen zwei Simulationsschritten berechnet `GameView.between()` Zwischenbilder
 | --- | --- |
 | `src/engine` | Eingabe, Einstellungen, Ereignisse, Mathematik |
 | `src/world` | `WorldBuilder` und Baukästen für Gebäude, Innenräume, Requisiten; Kollision; Navigationsnetz |
-| `src/levels` | Zehn Kapitel mit je eigener `level.ts` (Welt), `night.ts` (Regie dieser Stadt) und `LEVEL.md`, dazu die Prüfung `validate.ts` |
+| `src/levels` | Zehn Kapitel mit je eigener `level.ts` (Welt), `night.ts` (Regie dieser Stadt) und `LEVEL.md`, fünf Zusatznächte zusätzlich mit `mission.ts`, dazu die Prüfung `validate.ts` |
 | `src/player`, `src/enemies` | Spielfigur, Miliz (13 Zustände), Geist |
 | `src/gameplay` | 3-6-9-Regel, Taschenlampe, Stufen, Horrorregie, Bewohner, Speichern, Kartenmodell, Testspieler |
 | `src/story` | Zitate, gesprochene Zeilen (`lines.json`) |
@@ -123,6 +123,23 @@ Die Abfahrt dauert 13 s und ist reine Ausgabe, sie ändert am Ergebnis nichts:
 `?test=1` stellt `window.__game` bereit. Darüber lassen sich Kapitel starten und Eingaben schrittweise einspeisen. Der Zugang kann keinen Fortschritt setzen: Auch Tests müssen jedes Plakat wirklich erreichen und nehmen. `&seed=n` legt den Zufall des Verfolgers fest.
 
 Beweisbilder: `node tools/evidence-100.mjs <ordner> <vorsilbe> [szene …]` stellt die Szenen aus `tools/scenes-100.mjs` nach. `GAME_URL` wählt den Build, so entstehen Vorher- und Nachher-Bild aus derselben Kamera.
+
+## Zusatznächte
+
+- **`Mission`** (`src/gameplay/mission.ts`) ist zugleich Stadtregel und Ziel (`Goal`). Sie liefert Phase, Zähler, Kartenmarken, Beschriftungen, Zwischenstand und bewegliche Teile (`parts`). `GameSession` fragt nur diese Schnittstelle ab, keine Städtenamen.
+- **`Mission.stage` 0 bis 9** bildet die Phase auf den Fortschritt der Hauptkampagne ab. Dadurch gelten Miliz, Mischa, Ausgang und Fluchtwege unverändert: 7 heißt letzte Phase, 8 letzter Handgriff, 9 Ausgang offen.
+- **Mehrere Gegner:** `session.foes` enthält alle, `session.enemy` zeigt auf den gerade gefährlicheren. Bild und Ton folgen diesem.
+- **Speichern:** eigener Zweig `extra` im selben Spielstand (geschaffte Nächte, Bestwerte, Zwischenstand, Andenken).
+- **Spiegel** (`src/render/mirror.ts`) zeichnen nur Innenräume in kleine Texturen. Ob der Portier dich sieht, rechnet `mission.ts` ohne Grafik mit derselben Fläche.
+
+## Alltag und Verkehr
+
+- **`src/world/kit-daily.ts`** enthält die 50 Modelle, **`daily.ts`** Katalog, Orte je Stadt und Platzierung. `daily()` läuft als letzter Baustein und lässt Plakate, Schränke, Türen, Wege, Treppen und Mischas Plätze frei.
+- **`things.ts`:** kleine Handgriffe (Automat, Pfeil, Radio, Klappe, Kiste). Sie geben nie Fortschritt.
+- **`hours.ts`:** Fenster und Kioske nach Fortschritt, fest je Startwert.
+- **`shuttle.ts`:** Schichtbus als Teil der Simulation. Er startet nur außer Sicht, bremst für jeden und schiebt Personen seitlich hinaus.
+- **Schnee unter Dächern:** `roofMask(b, 512, 4.2)` liefert dem Weltmaterial die Höhe niedriger Dächer; darunter liegt kein Schnee.
+- **Wegsuche:** `NavGrid.search` nutzt eine geschlossene Menge und kompakte Felder. Wer sucht, braucht eine Mindestpause (`Friend.due`), sonst kostet ein versperrter Weg jedes Bild eine Suche über die ganze Karte.
 
 **Spieltest-Szenen** (`src/gameplay/probe.ts`) sind der Testweg für Menschen: kurze Einstiege aus der Kapitelauswahl. Während einer Szene schreibt die App nichts in den Spielstand. Ein Browser-Test vergleicht ihn vorher und nachher Zeichen für Zeichen.
 
