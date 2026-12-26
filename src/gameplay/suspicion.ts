@@ -13,6 +13,7 @@ export const DEED = {
   /** aus dem Griff befreit */ breakout: 35,
   /** beim Betreten eines gesperrten Bereichs gesehen */ restricted: 15,
   /** auffaellig lange an einem bewachten Ort */ linger: 8,
+  /** einer Jagd entkommen und danach nicht mehr gesehen */ escaped: -12,
   credible: -10,
   passed: -20,
 } as const;

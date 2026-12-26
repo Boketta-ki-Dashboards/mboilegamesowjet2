@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AudioEngine } from './audio/audio';
 import { AudioDirector } from './audio/director';
-import { Input, type Device, type Nav } from './engine/input';
+import { Input, type Device, type Nav, keyLabel } from './engine/input';
 import type { Settings } from './engine/settings';
 import { GameSession, type InputFrame, NO_INPUT } from './gameplay/session';
 import { SaveStore, type Checkpoint } from './gameplay/save';
@@ -725,6 +725,16 @@ export class App {
       else if (e.k === 'shove') this.input.rumble(0.5, 140);
       if (!this.scene && e.k === 'found' && e.id) this.save.found(e.id as PaperId);
       if (!this.scene && e.k === 'free' && this.save.award('entkommen', this.level)) this.early.push('entkommen');
+      if (e.k === 'block' && this.settings.hints && !this.told) {
+        this.told = true;
+        H.caption(
+          t('hint.block', {
+            shove: keyLabel('shove', this.settings, this.input.device),
+            interact: keyLabel('interact', this.settings, this.input.device),
+          }),
+          5,
+        );
+      }
       if (e.k === 'alibi') H.sound('hint.alibi');
       else if (e.k === 'paper') H.sound('hint.paper.' + e.id);
       else if (e.k === 'found') H.sound('hint.found.' + e.id);
@@ -935,6 +945,7 @@ export class App {
     awards: [],
   };
   /** Schon waehrend des Laufs verdient, auf dem Ergebnisschein noch zu zeigen */ private early: AwardId[] = [];
+  /** Hinweis zum Beiseiteschieben: einmal je Sitzung */ private told = false;
   private outroT = 0;
   /** Klaenge der Abfahrt mit ihrer Filmzeit; jeder erklingt einmal */ private cues: Cue[] = [];
   /** Wie oft der Abschluss in diesem Lauf ausgeloest wurde (Pruefwert fuer Tests) */ private finishes = 0;

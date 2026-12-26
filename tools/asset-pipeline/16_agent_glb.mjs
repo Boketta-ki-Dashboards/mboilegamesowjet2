@@ -1,6 +1,6 @@
 // Schritt 14c: Ermittler auf das vorhandene Skelett setzen, quantisieren und packen.
 // node 16_agent_glb.mjs <man.glb> <agent.json> <agent.glb>
-import { Document, NodeIO } from '@gltf-transform/core';
+import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, reorder, quantize, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';

@@ -7,6 +7,7 @@ import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../
 import { judge } from '../../src/story/ask';
 import { arena, lookAt } from '../helpers/arena';
 import { DT } from '../helpers/run';
+import { Bot } from '../../src/gameplay/bot';
 
 /** Leere Testwelt: Miliz fern, keine Regie von selbst. Personen werden einzeln hingestellt. */
 const make = (o: SessionOpts = {}): GameSession & { ev: StateEvent[] } => {
@@ -299,6 +300,40 @@ describe('Wiedererkennung', () => {
     a.shout = 0;
     tick(s, 2);
     expect(kinds(s)).toContain('known');
+  });
+});
+
+describe('Fahndung', () => {
+  it('ab Stufe 4 steht voraus an einer Engstelle ein Posten, nie im Blick aufgetaucht', async () => {
+    const L = buildLevel(await entry(10)!.load());
+    let got = 0;
+    for (const seed of [100, 107, 114, 121]) {
+      const s = new GameSession(L, { seed, difficulty: 'normal' }),
+        bot = new Bot(s);
+      s.enemy.setStage = () => undefined;
+      while (s.time < 150 && s.state === 'playing') {
+        s.bureau.susp.set(Math.max(66, s.bureau.susp.v));
+        const n = s.bureau.agents.length;
+        s.tick(DT, bot.step());
+        const a = s.bureau.agents.at(-1);
+        if (s.bureau.agents.length > n && a?.post && s.bureau.passages.some((w) => w.x === a.post!.x && w.z === a.post!.z)) {
+          got++;
+          expect(s.inView(a.c.x, a.c.y + 1.4, a.c.z)).toBe(false);
+          expect(Math.hypot(a.c.x - s.player.x, a.c.z - s.player.z)).toBeGreaterThan(15);
+        }
+      }
+      s.dispose();
+    }
+    expect(got).toBeGreaterThan(0);
+  });
+  it('einer Jagd entkommen und nicht mehr gesehen: Der Verdacht sinkt um zwoelf', () => {
+    const s = make();
+    s.bureau.susp.set(50);
+    Object.assign(s.enemy, { x: 26, y: 0, z: 26, state: 'CHASE' });
+    s.tick(DT, NO_INPUT);
+    s.enemy.state = 'DORMANT';
+    tick(s, 16);
+    expect(s.bureau.susp.log.map((l) => l.deed)).toEqual(['escaped']);
   });
 });
 

@@ -502,6 +502,17 @@ export const STR = {
     '{light} toggles the torch. If he hunts you inside the beam (up to about 6 m, clear view), the same key blinds him. {stun} only blinds. Cost: exactly 10% power, then 5 seconds without light. A miss costs nothing.',
     '{light} включает фонарь. Если он преследует вас в луче (до 6 м, без преград), та же клавиша ослепит его. {stun} — только вспышка. Цена: ровно 10 % заряда, затем 5 секунд без света. Промах ничего не стоит.',
   ],
+  'help.state.h': ['Die Augen des Staates', 'The eyes of the state', 'Глаза государства'],
+  'help.state': [
+    'Manche Bürger melden, was sie sehen. Wer das ist, wechselt jede Nacht. Merk dir, was du über dich erzählst: Ermittler vergleichen deine Antworten. Antworten: 1 bis 4, Steuerkreuz oder Antippen. Hält dich einer fest, drück {shove} immer wieder. Steht jemand im Weg: {interact} ansprechen, {shove} beiseiteschieben oder außen herum.',
+    'Some citizens report what they see. Who they are changes every night. Remember what you say about yourself: investigators compare your answers. Answers: 1 to 4, D-pad or tap. If one holds you, press {shove} repeatedly. If someone blocks the way: {interact} to talk, {shove} to push aside, or go around.',
+    'Некоторые граждане доносят о том, что видят. Кто именно — каждую ночь по-разному. Запоминай, что говоришь о себе: следователи сравнивают ответы. Ответы: 1–4, крестовина или касание. Если схватили — быстро жми {shove}. Если загородили путь: {interact} — заговорить, {shove} — оттолкнуть, или обойди.',
+  ],
+  'hint.block': [
+    'Jemand stellt sich dir in den Weg. {shove} schiebt beiseite, {interact} spricht an.',
+    'Someone is blocking your way. {shove} pushes aside, {interact} talks.',
+    'Кто-то загородил путь. {shove} — оттолкнуть, {interact} — заговорить.',
+  ],
   'help.locker.h': ['Schränke', 'Lockers', 'Шкафы'],
   'help.locker': [
     '{interact} am Schrank: hinein, nochmals {interact}: hinaus. Sicher ist er nur ohne Zeugen. Sieht er dich aus der Nähe hineingehen, öffnet er die Tür.',

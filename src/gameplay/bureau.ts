@@ -505,11 +505,20 @@ export class Bureau {
       loud: p.sprinting || (s.light.on && this.watched),
     });
     this.tally.peak = Math.max(this.tally.peak, this.susp.peak);
+    // Einer Jagd entkommen und eine Weile von niemandem gesehen: Die Aufregung legt sich
+    if (s.foes.some((E) => E.state === 'CHASE')) this.fleeT = 0.01;
+    else if (this.fleeT > 0) {
+      this.fleeT = this.watched ? 0.01 : this.fleeT + dt;
+      if (this.fleeT > 14) {
+        this.fleeT = 0;
+        this.susp.add('escaped', this.time);
+      }
+    }
     if (this.prof.share && this.time > this.swap) {
       const F = s.foes.find((E) => E.visible && E.dangerous),
         A = this.agents.find((a) => this.susp.level >= 3 && ['post', 'stand', 'watch', 'approach'].includes(a.st) && this.sees(a.c));
       if (F) this.known = { ...this.sight(), until: this.time + 40 };
-      else if (A && this.tellMilitia(this.sight(), 42)) {
+      else if (A && this.tellMilitia(this.sight(), 60)) {
         A.c.act = A.c.act === 'none' ? 'radio' : A.c.act;
         A.c.actT = 0;
       }
@@ -867,6 +876,34 @@ export class Bureau {
         this.recruit({ x: q.x, y: this.y(q), z: q.z }, 'post', q);
         break;
       }
+    // Ab Stufe 4 sind einzelne Durchgaenge bewacht, ab Stufe 5 oefter: ein Ermittler steht voraus im Weg, zu sehen und zu umgehen
+    if (L >= 4 && this.time > this.nextGuard && this.agents.length < this.most && !s.danger && p.speed > 0.8) {
+      const v = Math.hypot(p.vx, p.vz) || 1,
+        w = this.passages.find((q) => {
+          const dx = q.x - p.x,
+            dz = q.z - p.z,
+            d = Math.hypot(dx, dz);
+          return (
+            d > 17 &&
+            d < 38 &&
+            (dx * p.vx + dz * p.vz) / (d * v) > 0.55 &&
+            s.level.b.col.ground(q.x, q.z, q.y + 0.5).zone === 0 &&
+            !s.inView(q.x, q.y + 1.4, q.z)
+          );
+        });
+      if (w) {
+        const sd = Math.sign((p.x - w.x) * w.nx + (p.z - w.z) * w.nz) || 1;
+        this.recruit({ x: w.x, y: w.y, z: w.z }, 'post', {
+          x: w.x,
+          y: w.y,
+          z: w.z,
+          yaw: Math.atan2(w.nx * sd, w.nz * sd),
+          min: 4,
+          check: 6,
+        });
+        this.nextGuard = this.time + this.tune.gap * (L >= 5 ? 0.8 : 1.5);
+      }
+    }
     const wanted = this.known !== null && this.time < this.known.until,
       busy = this.agents.some((a) => ['seek', 'approach', 'control', 'reach', 'hold'].includes(a.st));
     if (busy || this.time < this.nextControl || !(L >= 3 || wanted) || s.arbiter.now || p.zone > 0) return;
@@ -928,6 +965,8 @@ export class Bureau {
     return a;
   }
   private recruits = 0;
+  /** Sekunden seit der letzten Jagd, 0 = keine offen */ private fleeT = 0;
+  /** Fruehester naechster Wachposten an einer Engstelle */ private nextGuard = 0;
   /** Naechster Austausch zwischen Ermittlern und Miliz */ private swap = 20;
   private drop(a: Agent): void {
     this.agents.splice(this.agents.indexOf(a), 1);

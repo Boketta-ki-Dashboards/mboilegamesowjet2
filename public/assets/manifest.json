@@ -88,8 +88,8 @@
   "file": "audio/audio.json",
   "type": "application/json",
   "priority": "boot",
-  "bytes": 3309,
-  "sha256": "b46b20c5dc2842c6",
+  "bytes": 3341,
+  "sha256": "256b96031bcea73a",
   "source": "eigene Arbeit",
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
@@ -154,6 +154,18 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Hafenkran als Schleife, vollstaendig synthetisiert (13)"
+ },
+ {
+  "id": "audio.loop_volga",
+  "file": "audio/loop_volga.mp3",
+  "type": "audio/mpeg",
+  "priority": "level",
+  "bytes": 96592,
+  "sha256": "05aab2416ad5edf3",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
  },
  {
   "id": "audio.loop_winch",
@@ -418,6 +430,30 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Zeitmarken des Klangpakets der Zusatzkampagne"
+ },
+ {
+  "id": "audio.sfx6",
+  "file": "audio/sfx6.flac",
+  "type": "audio/flac",
+  "priority": "boot",
+  "bytes": 1077093,
+  "sha256": "66ecf6084f495e84",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
+ },
+ {
+  "id": "audio.sfx6.meta",
+  "file": "audio/sfx6.json",
+  "type": "application/json",
+  "priority": "boot",
+  "bytes": 805,
+  "sha256": "4a6868f6c34f945f",
+  "source": "eigene Arbeit",
+  "author": "Projekt VORKUTA 1976",
+  "license": "Eigene Arbeit fuer dieses Projekt",
+  "note": "Weitere Schleifen (nahe Sirene, Nebelhorn, Zug, Lampe, Grammophon), synthetisiert (08)"
  },
  {
   "id": "audio.sir_bell",
@@ -766,6 +802,14 @@
   "author": "Projekt VORKUTA 1976",
   "license": "Eigene Arbeit fuer dieses Projekt",
   "note": "Gefluesterte Saetze, eigener Text, espeak-ng, bearbeitet"
+ },
+ {
+  "id": "characters.agent",
+  "file": "characters/agent.glb",
+  "type": "model/gltf-binary",
+  "priority": "level",
+  "bytes": 302560,
+  "sha256": "d49214b598bd11a5"
  },
  {
   "id": "characters.citizen",
