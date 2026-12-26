@@ -41,6 +41,7 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 | --- | --- |
 | Unit-Tests | 470 Tests |
 | Browser-Tests (Chromium) | 33 Tests, darunter die ganze Kampagne und alle fünf Zusatznächte |
+| GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. Einzelne Echtzeit-Tests überschritten dort in wechselnden Läufen ihre Wartezeit, weil der Rechner unter ein Bild je Sekunde schaffte. Hier waren alle 33 grün. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
 | Asset-Prüfung | 269 Dateien mit Lizenz, 33,5 MB |
 | Tonprüfung | 188 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
