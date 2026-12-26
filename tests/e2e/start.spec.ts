@@ -20,7 +20,8 @@ test('Start: Splash, Menue, neue Kampagne, Warnung, Intro ueberspringen, Karte, 
   await page.keyboard.press('Escape');
   const hud = page.locator('.hud');
   await expect(hud).toBeVisible();
-  await expect(hud).not.toHaveClass(/off/);
+  // Ohne Grafikkarte uebersetzt das erste Bild die Shader; auf ausgelasteten Rechnern dauert das ueber 20 s
+  await expect(hud).not.toHaveClass(/off/, { timeout: 60_000 });
   await page.keyboard.press('m');
   await expect(page.locator('.map')).toHaveClass(/on/);
   await page.keyboard.press('m');

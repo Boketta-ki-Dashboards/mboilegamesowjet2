@@ -33,12 +33,14 @@ Vorgabe von Niklas Boketta:
 
 **Simuliert, nicht echt:** Controller, Touch und Maussperre werden im Test nachgebildet. Grafik läuft ohne Grafikkarte.
 
+Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/assets/ui/ch11.webp` bis `ch15.webp`.
+
 ## Tests
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | @UNIT@ Tests |
-| Browser-Tests (Chromium) | @E2E@ Tests, darunter die ganze Kampagne und alle fünf Zusatznächte |
+| Unit-Tests | 470 Tests |
+| Browser-Tests (Chromium) | 33 Tests, darunter die ganze Kampagne und alle fünf Zusatznächte |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
 | Asset-Prüfung | 269 Dateien mit Lizenz, 33,5 MB |
 | Tonprüfung | 188 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
@@ -106,7 +108,7 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Dreiecke:** 5 bis 15 % mehr. Ursache geprüft: Mischa steht seit 0.11 schon beim Start im Bild (rund 30.000 Dreiecke), dazu kommen die Alltagsgegenstände. Drei Städte liegen deshalb über 10 %. Das ist hingenommen, weil die Zeichenaufrufe kaum steigen.
 - **Zusatznächte:** 17,3 bis 19,1 MB, 658 bis 872 Zeichenaufrufe, 358.000 bis 500.000 Dreiecke.
 - **Rechenzeit je Schritt:** im Mittel 0,2 bis 0,5 ms, langsamstes Hundertstel 4 bis 12 ms. Die Werte schwanken auf diesem ausgelasteten Rechner stark.
-- **Speicher nach fünf Kapitelwechseln:** @MEM@
+- **Speicher nach fünf Kapitelwechseln:** Workuta 84,3 → 86,1 → 87,0 MB, Nowosibirsk 95,2 → 96,5 → 97,3 MB. Geometrien (369 und 770) und Texturen (105 und 113) bleiben gleich, es sammelt sich also nichts im Grafikspeicher an.
 - **Bildraten auf echter Hardware sind nicht gemessen.** Hier gibt es keine Grafikkarte.
 
 ## Schwierigkeit

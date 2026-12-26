@@ -7,7 +7,7 @@ const all: { city: string; num: number; p: Placed; zone: string }[] = [],
   miss: string[] = [];
 for (const e of LEVELS) {
   const L = buildLevel(await e.load());
-  for (const p of L.b.daily) all.push({ city: e.city.de, num: e.num, p, zone: L.b.zones[p.zone]?.name ?? '' });
+  for (const p of L.b.daily) all.push({ city: e.city.de, num: e.num, p, zone: p.zone ? (L.b.zones[p.zone]?.name ?? '') : '' });
   for (const s of SCENES[e.num])
     for (const id of s.ids) if (!L.b.daily.some((q) => q.id === id)) miss.push(`${e.city.de}: ${id} ${DAILY[id - 1].name} (${s.kind})`);
 }
