@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { expect, open, play, type State, state, step, test } from './game';
 
 test('20 Neustarts und wiederholte Kapitelwechsel hinterlassen keine Reste im Grafikspeicher', async ({ page }) => {
-  test.slow();
+  test.setTimeout(600_000);
   await open(page);
   // Aufwaermen: die Modelle beider Kapitel liegen danach dauerhaft im Speicher
   const visit = async (n: number): Promise<State> => {

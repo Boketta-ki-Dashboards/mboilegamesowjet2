@@ -60,7 +60,8 @@ export async function waitPlaying(page: Page, level: number): Promise<void> {
       return s.state === 'PLAYING' && s.level === n;
     },
     level,
-    { timeout: 60_000 },
+    // Die Abfrage laeuft einmal je Bild; ohne Grafikkarte dauert das erste Bild auf vollen Rechnern ueber eine Minute
+    { timeout: 150_000 },
   );
   await page.evaluate(() => window.__game.freeze(true));
 }
