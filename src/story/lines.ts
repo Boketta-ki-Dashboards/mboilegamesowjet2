@@ -1,0 +1,24 @@
+import data from './lines.json';
+import type { Lang } from '../levels/types';
+
+/**
+ * Sprachmanifest: einzige Quelle fuer Untertitel, Klangdateien und den Export (tools/voice/export.mjs).
+ * Ob ein Satz wirklich als Aufnahme vorliegt, steht in public/assets/audio/voice.json; ohne Aufnahme bleibt er Untertitel.
+ */
+export interface Line {
+  id: string;
+  voice: string;
+  ru: string;
+  de: string;
+  en: string;
+}
+export const LINES: readonly Line[] = data.lines;
+const byId = new Map(LINES.map((l) => [l.id, l]));
+export const line = (id: string): Line => {
+  const l = byId.get(id);
+  if (!l) throw new Error('Unbekannte Sprachzeile ' + id);
+  return l;
+};
+export type Answer = keyof typeof data.answers;
+export const answer = (a: Answer, l: Lang): string => data.answers[a][l];
+export const answerRu = (a: Answer): string => data.answers[a].ru;

@@ -1,0 +1,205 @@
+# Änderungen
+
+## 0.13.1 – Russische Stimmen (26. Dezember 2026)
+
+Grundlage: 0.13.0, Commit `5ffc93f`. Spielregeln, Balance, Städte und Dialoge sind unverändert.
+
+### Neu
+
+- **Alle 176 russischen Zeilen sind gesprochen**, von acht verschiedenen Stimmen, mit ElevenLabs erzeugt. Beim Spielen wird kein Sprachdienst gefragt.
+- **Besetzung:** Acht verschiedene russische Muttersprachler für acht Rollen, ohne Aufpreis, siehe [docs/VOICE_CASTING.md](docs/VOICE_CASTING.md). Gelesen und gemessen, nicht angehört.
+- **Casting-Werkzeug:** durchsucht eigene Bibliothek und Voice Library, misst Hörbeispiele, erstellt Ranglisten.
+- **Exporter:** Proxy-Modus für Network Secrets, Preis- und Stimmenprüfung vor jedem Versand, feste Grenze von 250 Zeichen für die Hörproben, Fortsetzen ohne doppelte Kosten, Prüfung des Wortlauts nach der Aufnahme.
+- **Sprecherpult:** Es spricht immer nur einer. Warnungen gehen vor.
+- **Mundbewegung** bei allen Figuren, die sprechen.
+- **Hörraum:** Reiter „Hörproben“ sowie die bisher fehlenden Reiter für Mann im Mantel, zweiten Passanten und Passantin.
+
+### Geändert
+
+- Stimmen laufen mit dem Sprecher mit; Mauern und Schrank dämpfen auch mitten im Satz.
+- Untertitel beginnen mit der Stimme und richten sich nach ihrer Länge.
+
+### Behoben
+
+- Der Hall einer Stimme ignorierte den Regler für Sprache.
+- Der Exporter schickte `language_code` mit, das `eleven_multilingual_v2` laut Anbieter nicht unterstützt.
+
+## 0.13.0 – Die Augen des Staates (26. Dezember 2026)
+
+Grundlage: 0.12.0, Commit `0a1fb9b`. Alle Einzelheiten: [docs/UEBERWACHUNG.md](docs/UEBERWACHUNG.md).
+
+### Neu
+
+- **Verdacht:** unsichtbarer Wert von 0 bis 100 in fünf Stufen, je Kapitelversuch.
+- **Informanten:** Einige Bewohner melden, was sie wirklich gesehen haben, zu Fuß und sichtbar. Wer das ist, wechselt jede Nacht.
+- **Gespräche:** 36 neue Situationen mit vier Antworten. Das Spiel merkt sich, was du über dich behauptest und wer es gehört hat.
+- **Personenkontrollen:** Ermittler mit eigenem Modell stellen zwei bis vier Fragen und vergleichen sie mit früheren Aussagen.
+- **Griff:** Losreißen mit Leertaste, Controller oder Touch, wahlweise durch Halten.
+- **Wiedererkennung:** Wer dich kennt, ruft und zeigt auf dich. Miliz in Hörweite reagiert.
+- **Sperren:** Jemand stellt sich in Türen und Durchgänge. Ansprechen, wegschieben oder außen herum.
+- **Fünfzehn Überwachungsereignisse**, acht davon ohne Folgen (nur die Gardine in Workuta kann ab Stufe II eine haben).
+- **Eigene Ausprägung** in allen 15 Städten.
+- **Schwarzer Wolga** mit Insassen, beweglicher Beifahrertür und eigenem Motorklang.
+- **Mischa** warnt vor Leuten und sagt einmal je Kapitel für dich aus.
+- **Fünf Papiere**, auffindbar und danach einsteckbar.
+- **Ergebnisakte** mit acht neuen Werten, **fünf Auszeichnungen** im Archiv.
+- **98 neue russische Zeilen** mit deutschem und englischem Untertitel, drei neue Sprecherrollen. Noch ohne Aufnahmen.
+- **32 neue Geräusche** und ein Motor im Leerlauf.
+- **Elf neue Spieltest-Szenen**, jetzt 30.
+
+### Geändert
+
+- **Mehr Leute unterwegs:** sieben statt fünf Bewohner zu Beginn in Workuta, andere Städte im Verhältnis.
+- **Neue Taste:** Leertaste zum Wegschieben und Losreißen, auf dem Controller LB, im Griff auch A.
+- Der Ergebnisschein zeigt auf breiten Fenstern zwei Blätter nebeneinander.
+
+### Behoben
+
+- Sehr kurzes Tippen auf Touch-Geräten löste im Hintergrund eine Fehlermeldung aus.
+
+### Unverändert
+
+Zehn Kapitel, fünf Zusatznächte, 90 Plakate, Stadtregeln, Speicherschlüssel, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Stände aus 0.12 laden vollständig. Es wurde nichts an einen Sprachdienst gesendet.
+
+## 0.12.0 – Fünf Nächte außer Plan (26. Dezember 2026)
+
+Grundlage: 0.11.0, Commit `15fb6ca`.
+
+### Zusatzkampagne
+
+Neuer Menüpunkt **Fünf Nächte außer Plan**. Fünf neue Städte, jede mit einer eigenen Aufgabe statt neun Plakaten, eigenem Gegner und eigenem Ende. Fortschritt, Bestzeiten und Zwischenstand zählen getrennt von den zehn Kapiteln. Einzelheiten: [docs/ZUSATZNAECHTE.md](docs/ZUSATZNAECHTE.md).
+
+- **Sotschi:** Der Portier sieht über Spiegel um die Ecke. Vorhänge nehmen ihm das Bild.
+- **Tbilissi:** Eine echte Kabine fährt. Leer vorausgeschickt lockt sie den Aufseher weg.
+- **Kiew:** Tafel und Durchsage widersprechen sich. Nur der handgeschriebene Dienstplan stimmt.
+- **Odessa:** Zwei Beamte mit Funkgerät. Ein Kran gibt das Tor frei und versperrt dafür eine Seite.
+- **Taschkent:** Der Aufseher schließt nacheinander Rollgitter. Ein Stoffmuster zeigt die richtige Marktzeile.
+- **Andenken** je Nacht, sichtbar am Lampenriemen, ohne Vorteil im Spiel.
+
+### Fünfzig Alltagsgegenstände
+
+- **50 neue Modelle** in den zehn Städten, an je drei neuen Orten (Hof, Eingang, Betrieb) und in vorhandenen Räumen. Liste mit Maßen und Fundort: [docs/ALLTAG.md](docs/ALLTAG.md).
+- **Wasserautomat:** Kopeke einwerfen, Wasser läuft ein, das Glas klirrt. Ein Passant sieht her, und auch die Miliz kann es hören.
+- **Schichtbus in Nowosibirsk:** Die Linie 8 fährt jetzt wirklich vor, öffnet die Türen und bringt die Pendler. Der Bus hält für jeden, der im Weg steht.
+- **Begehbarer Bus** der Linie 8, umstellbarer Richtungspfeil in Swerdlowsk, Küchenradios in Murmansk und Moskau, Klappe und Kiste am Milchladen in Workuta.
+- **Die Nacht vergeht:** Küchen gehen an, Wohnungen gehen aus, Kioske schließen nach und nach.
+
+### Behoben
+
+- **Schnee unter Vordächern:** Unter Dächern bis gut vier Meter Höhe liegt kein Schnee mehr auf Theken, Böden und Bänken.
+- **Riesenkugel in der Werkstatt:** Der Schraubstock wurde als ein Meter großer Klumpen gezeichnet, auch in Norilsk und Magadan seit 0.9.
+- **Ruckeln:** Kam Mischa nicht durch ein geschlossenes Tor, suchte er in jedem Schritt einen neuen Weg (23 ms je Bild). Jetzt wartet er kurz. Die Wegsuche selbst ist doppelt so schnell.
+
+### Geändert
+
+- 19 Spieltest-Szenen statt zwölf, darunter alle fünf neuen Kernregeln.
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Speicherschlüssel, Steuerung, Schwierigkeitsgrade, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Alte Spielstände werden übernommen. Stimmen: weiterhin keine Aufnahmen, es wurde nichts gesendet.
+
+## 0.11.0 – Bleib dicht hinter mir (25. Dezember 2026)
+
+Grundlage: 0.10.0, Commit `0be62a4`.
+
+### Begleiter, Geist, Miliz
+
+- **Mischa** trifft dich zweimal. Kurz nach dem Start gibt er bis zu 25 % Energie und zeigt mit der Hand die Richtung. Ab 7 von 9 Plakaten läuft er zu einem Treffpunkt, ab 8 von 9 kommt er zu dir und geht bis zur Abfahrt mit. Er kann nicht gefangen werden und verrät dich nicht.
+- **Geist:** Ein direkter Blick (12° um die Bildmitte) genügt nach 0,13 Sekunden, das Gesicht folgt nach 0,4 bis 0,6 Sekunden. Vom Bildrand hast du 0,65 bis 1,1 Sekunden, um dich abzuwenden. Davor hörst du ein Einatmen.
+- **Hinterhalt im Zimmer:** Hört oder sieht die Miliz dich in ein Gebäude gehen, kann sie dort warten: am Durchgang, in einem Spind oder am Hinterausgang. Atem, Schatten und Lichtspalt verraten sie.
+- **Blenden im Raum:** Sie muss danach wirklich hinaus und kommt erst nach einer Pause wieder.
+
+### Zehn Städte
+
+- Jede Stadt **macht ihre Regel einmal vor**, bevor sie für dich gefährlich wird.
+- Ein Leitsatz und eine Zeichnung auf dem Ladeblatt, ein roter Streifen an den Plakaten, die gerade zählen, ein Hinweis zu jedem Abschnitt und das Risiko beider Fluchtwege auf der Karte.
+- Neue Bedienpunkte: drittes Ventil in Norilsk, lose Bleche in Swerdlowsk, Wandtelefon in Moskau, zweiter Lichtkegel in Wolgograd.
+
+### Bewohner und Stimmen
+
+- **Bewohner antworten.** E spricht sie an. Hinweise auf die Miliz, Wege oder Batterien fallen nur, wenn sie in diesem Augenblick stimmen.
+- Alle **78 Zeilen** aus dem Dialogauftrag sind im Spiel, mit Untertitel, Sprecher und Richtung. **Aufnahmen gibt es noch keine.**
+- **Hörraum** im Hauptmenü: jede Zeile mit Figur, Regieanweisung und Stand der Aufnahme.
+- Der Export nach ElevenLabs ist für alle 78 Zeilen vorbereitet, siehe [docs/STIMMEN.md](docs/STIMMEN.md). Gesendet wurde nichts.
+
+### Ausrüstung
+
+- Für jede geschaffte Stadt gibt es einen Gegenstand, zum Beispiel Laufschuhe, Kompass oder Schutzweste. Zwei Plätze, gewählt wird vor dem Start. Bestzeiten mit Ausrüstung sind gekennzeichnet.
+
+### Abfahrt
+
+- Mischa winkt, hält die Tür und steigt mit ein. Du siehst durch die beschlagene Scheibe zurück, dann fährt das Fahrzeug wirklich ab, und die Kamera steigt über die Dächer.
+- **Sechs Arten:** Bus, Lastwagen, Fähre, Vorortbahn, Straßenbahn, Taxi. In Nowosibirsk ist es die Linie 8.
+- Der Erfolg wird vor dem Film gespeichert. Überspringen geht jederzeit, ein gehaltenes E startet nichts.
+
+### Geändert
+
+- Mischa gibt zweimal bis zu 25 % statt einmal bis zu 50 %.
+- Der Test für Menschen in der Kapitelauswahl hat jetzt zwölf Szenen, jede mit einer Aufgabe in einem Satz.
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Speicherschlüssel, Steuerung, Schwierigkeitsgrade, PS1-Filter, Musik, `legacy/` und `Newgame1/`. Alte Spielstände werden übernommen.
+
+## 0.10.0 – Zehn Städte, zehn Nächte (24. Dezember 2026)
+
+Grundlage: 0.9.1, Commit `a8b1c81`.
+
+### Behoben
+
+- **Letztes Plakat am Ausgang.** In neun Städten hing Plakat 9 direkt neben dem Ausgang. In Norilsk waren es vom Plakat bis durch Tor 4 nur 1,8 Sekunden. Jetzt sind es je nach Stadt 9 bis 15 Sekunden freier Sprint, und es gibt überall zwei Wege.
+- **Riesenregal im Schnee.** Das Modell `steel_frame_shelves_01` war zehnmal zu groß gespeichert (21 m hoch). In acht Städten ragte es aus Gebäuden heraus. Der Maßstab ist im Modell korrigiert, die Asset-Prüfung erkennt solche Fehler jetzt.
+- **Treppenhaus.** Das Fenster wurde vom oberen Lauf halb verdeckt, der Handlauf verschwand im Boden, der Zählerkasten stand 20 cm vor.
+- **Unlesbare Losungen.** Fünf Plakate hatten helle Schrift auf hellem oder dunkle auf dunklem Grund.
+- **Sehen und Greifen durch Decken.** Böden blockieren jetzt die Sicht. Kein Zugriff mehr durch ein Podest.
+- **Umsehen ohne Maussperre.** Verweigert der Browser die Maussperre, lenkt jetzt der freie Zeiger den Blick.
+- **Vorspann überspringen.** Bei gesperrter Maus verschluckte der Browser das erste Esc, der Vorspann lief weiter. Jetzt genügt ein Tastendruck.
+- **Rutschende Füße.** Schrittlänge und Schrittgeräusch folgen dem wirklich zurückgelegten Weg.
+
+### Neu
+
+- **Jede Stadt hat eine eigene Regel:** Spuren im Schnee (Workuta), Dampfventil (Norilsk), Schiffshorn (Murmansk), Brücken (Leningrad), wanderndes Licht (Wolgograd), falscher Alarm (Swerdlowsk), Menge (Nowosibirsk), Lampenausfall (Magadan), Höhen (Wladiwostok), Archiv mit Wachplan (Moskau). Je Stadt gibt es zwei geprüfte Varianten.
+- **Die Miliz ist nicht mehr allwissend.** Sie kennt nur, was sie sieht, hört, liest oder gemeldet bekommt, jeweils mit Ort und Alter. Sie läuft jeden Weg wirklich.
+- **Mischa** wartet in jeder Stadt vor dem Ausgang. Einmal je Versuch gibt er bis zu 50 % Energie und einen Rat.
+- **Passanten und Zeugen:** Fragen mit zwei Antworten, Warnungen und Leute, die auf dich zeigen, wenn sie dich wirklich gesehen haben.
+- **Geist:** Beim Hinsehen reagiert er nach neuem Blickmodell. Auf den Boden sehen genügt nicht mehr. Nach dem Schreck bleibt die Bildmitte klar, und du kannst sofort rennen. Das Zitat steht rund vier Sekunden im oberen Drittel.
+- **Flucht:** eigenes Schlussbild je Stadt, danach ein gestempelter Fahrschein mit Zeit, Bestzeit, Blendungen und knappen Fluchten. Moskau endet mit einem Epilog.
+- **Karte:** Eingang und Stockwerk bei Plakaten in Gebäuden, Mischa, ab dem sechsten Plakat beide Fluchtwege.
+- **Plakate:** Rasterdruck, Passerfehler, Silhouette der jeweiligen Stadt und ein kleines Druckerzeichen aus neun Strichen unten rechts.
+- **Details:** Nelken, gebrochene Platten und Schneeränder am Wolgograder Denkmal, Werktor-Embleme, verwitterte Planbanner, Etagenzahlen und Kabelkanal im Treppenhaus.
+- **Spieltest-Szenen** in der Kapitelauswahl. Sie verändern den Spielstand nie.
+- **Stimmen:** 18 russische Zeilen sind mit Untertitel und Richtung im Spiel. Aufnahmen gibt es noch nicht, siehe [docs/STIMMEN.md](docs/STIMMEN.md).
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Speicherschlüssel, Steuerung, Schwierigkeitsgrade, PS1-Filter, Musik, `legacy/` und `Newgame1/`.
+
+## 0.9.1 – The Polar Night Update (24. Dezember 2026)
+
+### Behoben
+
+- **Lichtringe an Laternen und beim Blenden.** Der Lichtkegel-Shader rechnete am unteren Rand mit einem negativen Wert. Grafikkarten machen daraus „keine Zahl“, und das Bloom verteilte diese Pixel zu Ringen und Halbkreisen. Alle Lichtshader sind jetzt gegen ungültige Werte gesichert, und die Nachbearbeitung lässt keine mehr durch.
+- **Passive Miliz.** Nach jeder Jagd ignorierte sie den Spieler 6 bis 11 Sekunden lang vollständig. Man konnte an ihr vorbei und durch sie hindurch laufen.
+- **Taschen zeigten alte Zahlen.** Der Inhalt wurde nur beim Öffnen erzeugt. Taschen, HUD und Karte lesen jetzt in jedem Bild denselben Stand.
+- **Feststecken an Podestkanten**, zum Beispiel rechts neben den Säulen des Kulturhauses. Der Fehler bestand seit 0.9.0.
+- **Doppeltes Zeichnen der Szene**, sobald eine Wanduhr im Bild war.
+- **Ruckler beim ersten Auftritt** von Geist, Miliz, Blitz und Zugriff. Alles wird hinter dem Ladebildschirm einmal vorgezeichnet.
+
+### Neu
+
+- **Miliz:** ständige Bedrohungsprüfung, Abfangen, Lauern an Ecken, Hinaustreten ins Blickfeld, Schrankkontrollen ab Plakat 5, sichtbarer Atem, Handschuhe, vier Zugriffsvarianten.
+- **Geist:** ab Plakat 3. Tötet nie. Kommt nur, wenn man ihn ansieht. Danach ein russisches Literaturzitat.
+- **Regie:** 18 Horrorereignisse in Kategorien, mit Pausen und Vorrang für die Miliz.
+- **Bewohner:** sechs Typen gehen, rauchen, warten, fliehen. Je mehr Plakate, desto leerer die Straßen.
+- **Ton:** sechs Sirenen mit eigenem Weg durch die Stadt, Funk, Rufe, Ausrüstung, Geisterklänge, Verdeckung hinter Mauern, eigener Hall in Gebäuden, kurze Stille vor dem Schreck.
+- **Workuta:** begehbarer Milchladen mit Theke, Lager, Versteck und Hinterausgang; neues Lenin-Denkmal; Brotwagen, Wäscheleine, neue Losungen.
+- **Alle Städte:** Flagge der UdSSR im Verhältnis 1:2, Staatswappen, Straßenlautsprecher, Briefkästen, Zeitungskioske, Fahrpläne, Reifen- und Fußspuren, Dampf an Heizleitungen.
+- **Einstellungen:** Lautstärke für Miliz und Geist, Filmkorn-Stärke, weniger Lichtblitze, weniger Kamerabewegung.
+
+### Unverändert
+
+Zehn Kapitel, 90 Plakate, Spielstände, Steuerung, Karte, 3-6-9-Regel, Musik und das Original unter `legacy/`.
+
+## 0.9.0 (23. Dezember 2026)
+
+Erste vollständig spielbare Fassung mit zehn Städten und Finale.

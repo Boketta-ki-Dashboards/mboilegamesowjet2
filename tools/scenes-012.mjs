@@ -1,0 +1,110 @@
+// Szenen der Zusatznaechte (0.12). Kamerafahrten frei im Raum: Spieler steht am Ort, damit Raumlicht und Nebel stimmen.
+const view = (level, at, look, o = {}) => ({
+  level,
+  run: `s.enemy.grace = 1e6; put(${at[0]}, ${at[2]}, 0, 0, ${at[1]}); for (let i = 0; i < 20; i++) draw(1); ${o.pre ?? ''} P.yaw = Math.atan2(-(${look[0]} - P.x), -(${look[2]} - P.z)); P.pitch = Math.atan2(${look[1]} - P.eye, Math.hypot(${look[0]} - P.x, ${look[2]} - P.z)); draw(3); ${o.free ? `const C = v.cam; C.position.set(${o.free}); C.lookAt(${look}); C.fov = 62; C.far = 400; C.updateProjectionMatrix(); C.updateMatrixWorld(); v.level.shared.uFogD.value *= ${o.fog ?? 0.35}; v.body.c.root.visible = false; v.pipe.p.fade = 0; v.render(); A.hud.el.style.display = 'none';` : ''} ${o.post ?? ''}`,
+  fresh: o.fresh,
+});
+export const SCENES = {
+  x11a: view(11, [0, 0.1, 30], [0, 3, 0]),
+  x11b: view(11, [0, 0.12, -1.6], [0.4, 1.7, -7]),
+  x11c: view(11, [-6, 0.12, -6], [-22, 1.6, -6]),
+  x11d: view(11, [15.4, 3.1, -1.2], [11, 3.8, -3.8]),
+  x11e: view(11, [12, 3.1, 0.9], [-20, 3.6, 1.2]),
+  x11f: view(11, [38, 0.12, -0.5], [25, 2.2, -5]),
+  x11g: view(11, [-24, 0.1, 17.6], [-6, 0.4, 16]),
+  x11h: view(11, [2, 0.12, -2.8], [4.6, 1.7, -2.5]),
+  x12a: view(12, [-14, 0.1, 44], [-8, 3, 30]),
+  x12b: view(12, [16.4, 0.1, 31.6], [20, 1.6, 31.6]),
+  x12c: view(12, [12, 5, 12], [-10, 6.4, -6]),
+  x12d: view(12, [22, 5.1, 6], [26, 1.6 + 5, 0]),
+  x12e: view(12, [4, 10.5, -24], [-4, 12, -34]),
+  x12f: view(12, [-18.6, 0.1, 31.6], [-21, 1.4, 28]),
+  x12g: view(12, [-10, 0.1, 44], [-4, 6, -6], { free: [-52, 26, 62], fresh: true }),
+  x12h: view(12, [12, 5, 12], [22, 13, -26], { free: [2, 8, 16] }),
+  x13a: view(13, [-12, 0.1, 30], [2, 4, 23]),
+  x13b: view(13, [-3, 0.12, 18], [-11.6, 2.6, 13.4]),
+  x13c: view(13, [2, 0.12, 20], [0, 3, 8]),
+  x13d: view(13, [-18, 0.1, 5], [10, 1.6, 0]),
+  x13e: view(13, [-18, 0.1, -14], [20, 1.4, -15]),
+  x13f: view(13, [-36, -2.6, 6], [-36, -1.4, -20]),
+  x13g: view(13, [-18, 0.12, 21], [-21.6, 1.7, 18.6]),
+  x13h: view(13, [-12, 0.1, 30], [0, 2, 0], { free: [-56, 28, 50], fresh: true }),
+  x13i: view(13, [-12, 0.1, 30], [10, 0, -14], { free: [58, 22, -36] }),
+  x14a: view(14, [-8, 9, 24], [-8, 4, -10]),
+  x14b: view(14, [-22, 0.1, -24], [-30, 2.4, -30]),
+  x14c: view(14, [2, 0.1, -40], [14, 6, -34]),
+  x14d: view(14, [-4, 4.6, -4], [12, 6, -4]),
+  x14e: view(14, [22, 0.1, -30], [36, 1.6, -32]),
+  x14f: view(14, [14, 4.6, 8], [20, 8.4, -2]),
+  x14g: view(14, [-22, 0.1, -24], [8, 0, -26], { free: [56, 26, -62], fresh: true }),
+  x14h: view(14, [6, 0.1, -36], [5.6, 1, -39.6]),
+  x15a: view(15, [-10, 0.1, 36], [2, 3, 16]),
+  x15b: view(15, [6, 0.1, 6], [6, 2.6, -10]),
+  x15c: view(15, [9.4, 0.1, 31], [9.6, 1.2, 27]),
+  x15d: view(15, [31, 0.1, 30], [31, 1.8, 10]),
+  x15e: view(15, [-36, 0.1, 34], [-31, 1.8, 16]),
+  x15f: view(15, [36, 0.1, -14], [40, 1.6, -21]),
+  x15g: view(15, [-10, 0.1, 36], [0, 0, 6], { free: [-52, 28, 58], fresh: true }),
+  x14i: view(14, [6, 0.1, -36], [5.6, 1, -39.6], { fresh: true }),
+  x14j: view(14, [-31, 0.1, -26.4], [-32.4, 1.7, -29.6]),
+  x11i: view(11, [0, 0.1, 30], [0, 0, 6], { free: [-46, 24, 40], fresh: true }),
+  x11j: view(11, [0, 0.1, 30], [48, 0, 8], { free: [70, 18, 34] }),
+  // Schichtbus in Nowosibirsk: kommt an, steht mit offener Tuer
+  'n-bus1': {
+    level: 7,
+    run: `s.enemy.grace = 1e6; put(20, 18.5, 0); for (let i = 0; i < 9 && !s.rule.bus.active; i++) { s.rule.soon(0); sim(1); } for (let i = 0; i < 520 && s.rule.bus.pose().x < 8; i++) { sim(1); } look(s.rule.bus.pose().x, 1.4, 10.3); draw(20); return [s.rule.bus.state, s.rule.bus.pose().x];`,
+  },
+  'n-bus2': {
+    level: 7,
+    run: `for (let i = 0; i < 900 && !(s.rule.bus.state === 'open' && s.rule.bus.t > 3.4); i++) sim(1); put(22, 17.6, 0); look(29, 1.3, 11); draw(20); return [s.rule.bus.state, s.civ.list.filter((c) => c.role === 'crowd').length];`,
+  },
+  // Milchladen: Klappe und Kiste vorher und nachher
+  'n-milk1': {
+    level: 1,
+    run: `s.enemy.grace = 1e6; const q = b.devices.find((d) => d.kind === 'hatch'); put(q.x + Math.sin(q.yaw) * 1.7, q.z + Math.cos(q.yaw) * 1.7, 0, 0, q.y); look(q.x, q.y, q.z); draw(20);`,
+  },
+  'n-milk2': {
+    level: 1,
+    run: `const q = b.devices.find((d) => d.kind === 'hatch'); sim(1); sim(1, { interact: true }); for (let i = 0; i < 40; i++) sim(1); look(q.x, q.y + 0.2, q.z); draw(30);`,
+  },
+  'n-milk3': {
+    level: 1,
+    run: `const q = b.devices.find((d) => d.kind === 'push'); put(q.x + Math.sin(q.yaw) * 3 + Math.cos(q.yaw) * 1.2, q.z + Math.cos(q.yaw) * 3 - Math.sin(q.yaw) * 1.2, 0, 0, q.y); look(q.x, q.y + 0.5, q.z); draw(20);`,
+  },
+  'n-kiosk': { level: 5, run: `s.enemy.grace = 1e6; put(39, -7, 0); look(42, 1.6, -14); draw(20);` },
+  // Kapitelbilder: RETRO=0 SIZE=960x600 node tools/evidence-100.mjs <ordner> '' ch
+  ch11: view(11, [2, 0.12, 12], [2, 3, -4], { free: [-22, 4.4, 30], fresh: true, fog: 0.6 }),
+  ch12: view(12, [-14, 0.1, 44], [-3, 7, 10], { free: [-16, 3.4, 46], fresh: true, fog: 0.5 }),
+  ch13: view(13, [-18, 0.1, 5], [-4, 2, -10], { free: [34, 6, -4], fresh: true, fog: 0.5 }),
+  ch14: view(14, [2, 0.1, -40], [16, 7, -30], { free: [-10, 3.4, -44], fresh: true, fog: 0.45 }),
+  ch15: view(15, [-10, 0.1, 36], [3, 3.6, 12], { free: [-13, 2.4, 40], fresh: true, fog: 0.5 }),
+  // Gestalten der Gegner aus der Naehe
+  'n-g11': {
+    level: 11,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g12': {
+    level: 12,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g13': {
+    level: 13,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g14': {
+    level: 14,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-g15': {
+    level: 15,
+    run: `s.enemy.grace = 1e6; const q = s.level.b.spawn; put(q.x, q.z, q.yaw, 0, q.y + 0.5); draw(4); foe(q.x - Math.sin(q.yaw) * 2.7, q.z - Math.cos(q.yaw) * 2.7, 'WATCH'); s.enemy.y = P.y; look(s.enemy.x, P.y + 1.2, s.enemy.z); draw(24);`,
+  },
+  'n-vice1': {
+    level: 12,
+    run: `s.enemy.grace = 1e6; const q = b.props.find((o) => o.name === 'bench_vice_01').m; put(q[12] + 1.6, q[14] + 1.6, 0, 0, q[13] - 0.6); look(q[12], q[13] + 0.1, q[14]); draw(20);`,
+  },
+  'n-vice2': {
+    level: 2,
+    run: `s.enemy.grace = 1e6; const q = b.props.find((o) => o.name === 'bench_vice_01').m; put(q[12] + 1.2, q[14] + 1.2, 0, 0, q[13] - 0.6); look(q[12], q[13] + 0.1, q[14]); draw(20);`,
+  },
+};

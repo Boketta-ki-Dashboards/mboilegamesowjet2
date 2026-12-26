@@ -1,0 +1,110 @@
+name: CI
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: Typen, Lint, Unit-Tests, Assets, Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run validate:assets
+      - run: npm run build
+      - name: Originalspiel ist unveraendert
+        run: echo "1db49221f5a1fce0ee74a38b8122f23dd43d01ce1171ee5088272a46b075d128  legacy/original-game.html" | sha256sum --check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vorkuta-1976-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+  e2e:
+    name: Browser-Test (${{ matrix.part }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: start-und-robustheit
+            # Echtzeit-Tests einzeln: zwei Browser ohne Grafikkarte bremsen sich sonst auf unter ein Bild je Sekunde
+            files: start robust input --workers=1
+          - part: vorkuta
+            files: vorkuta
+          - part: kampagne
+            files: campaign
+          - part: geist-und-licht
+            files: polar
+          - part: zusatznaechte
+            files: extra
+          - part: staedte
+            files: cities
+          - part: ueberwachung
+            files: state voice --workers=1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: vorkuta-1976-dist
+          path: dist
+      - run: npm run test:e2e -- ${{ matrix.files }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-${{ matrix.part }}
+          path: test-results
+          retention-days: 7
+  engines:
+    name: Andere Engines (${{ matrix.engine }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: vorkuta-1976-dist
+          path: dist
+      - run: xvfb-run -a npm run test:e2e -- start --project=${{ matrix.engine }} --workers=1
+        env:
+          E2E_ENGINES: '1'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-${{ matrix.engine }}
+          path: test-results
+          retention-days: 7

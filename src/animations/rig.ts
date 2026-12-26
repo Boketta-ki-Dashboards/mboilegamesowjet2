@@ -1,0 +1,259 @@
+import * as THREE from 'three';
+/** Prozedurales Posen eines GLB-Skeletts in Modellkoordinaten (x links, y oben, z vorn).
+ *  Zielposen werden pro Frame berechnet und weich angenaehert: jeder Zustandswechsel ist damit ein Crossfade. */
+const D = new THREE.Quaternion(),
+  P = new THREE.Quaternion(),
+  T = new THREE.Quaternion(),
+  A = new THREE.Vector3(),
+  B = new THREE.Vector3(),
+  E = new THREE.Euler();
+interface BoneInfo {
+  b: THREE.Bone;
+  parent: number;
+  restW: THREE.Quaternion;
+  restL: THREE.Quaternion;
+  pos: THREE.Vector3;
+  dir: THREE.Vector3;
+  delta: THREE.Quaternion;
+  q: THREE.Quaternion;
+  len: number;
+}
+const CHILD: Record<string, string> = {
+  upperarm_l: 'lowerarm_l',
+  lowerarm_l: 'hand_l',
+  hand_l: 'middle_01_l',
+  thigh_l: 'calf_l',
+  calf_l: 'foot_l',
+  foot_l: 'ball_l',
+  upperarm_r: 'lowerarm_r',
+  lowerarm_r: 'hand_r',
+  hand_r: 'middle_01_r',
+  thigh_r: 'calf_r',
+  calf_r: 'foot_r',
+  foot_r: 'ball_r',
+  spine_01: 'spine_02',
+  spine_02: 'spine_03',
+  spine_03: 'neck_01',
+  neck_01: 'head',
+};
+export type BoneName = string;
+export class Rig {
+  private info: BoneInfo[] = [];
+  private idx = new Map<string, number>();
+  private ops = new Map<number, { aim?: THREE.Vector3; rot?: THREE.Euler; world?: boolean }>();
+  private pelvis: number;
+  readonly offset = new THREE.Vector3();
+  private restPelvis = new THREE.Vector3();
+  private first = true;
+  constructor(readonly root: THREE.Object3D) {
+    root.updateMatrixWorld(true);
+    const inv = root.matrixWorld.clone().invert(),
+      m = new THREE.Matrix4(),
+      rq = new THREE.Quaternion(),
+      bones: THREE.Bone[] = [];
+    root.traverse((o) => {
+      if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone);
+    });
+    bones.forEach((b, i) => this.idx.set(b.name, i));
+    for (const b of bones) {
+      m.multiplyMatrices(inv, b.matrixWorld);
+      const pos = new THREE.Vector3(),
+        q = new THREE.Quaternion();
+      m.decompose(pos, q, new THREE.Vector3());
+      rq.identity();
+      this.info.push({
+        b,
+        parent: this.idx.get(b.parent?.name ?? '') ?? -1,
+        restW: q,
+        restL: b.quaternion.clone(),
+        pos,
+        dir: new THREE.Vector3(0, -1, 0),
+        delta: new THREE.Quaternion(),
+        q: b.quaternion.clone(),
+        len: 0.1,
+      });
+    }
+    for (const i of this.info) {
+      const c = this.idx.get(CHILD[i.b.name] ?? '');
+      if (c !== undefined) {
+        i.dir.copy(this.info[c].pos).sub(i.pos);
+        i.len = i.dir.length();
+        i.dir.normalize();
+      }
+    }
+    this.pelvis = this.idx.get('pelvis') ?? 0;
+    this.restPelvis.copy(this.info[this.pelvis].b.position);
+  }
+  has(n: string): boolean {
+    return this.idx.has(n);
+  }
+  bone(n: string): THREE.Bone {
+    return this.info[this.idx.get(n)!].b;
+  }
+  length(n: string): number {
+    return this.info[this.idx.get(n)!].len;
+  }
+  restPos(n: string): THREE.Vector3 {
+    return this.info[this.idx.get(n)!].pos;
+  }
+  /** Knochen in eine Richtung (Modellraum) ausrichten. */
+  aim(n: BoneName, x: number, y: number, z: number): void {
+    const i = this.idx.get(n);
+    if (i === undefined) return;
+    const o = this.ops.get(i);
+    if (o?.aim) {
+      o.aim.set(x, y, z).normalize();
+      o.rot = undefined;
+    } else this.ops.set(i, { aim: new THREE.Vector3(x, y, z).normalize() });
+  }
+  /** Relative Drehung zum Elternknochen um Modellachsen. */
+  rot(n: BoneName, x: number, y = 0, z = 0): void {
+    const i = this.idx.get(n);
+    if (i === undefined) return;
+    this.ops.set(i, { rot: new THREE.Euler(x, y, z, 'YXZ') });
+  }
+  fingers(side: 'l' | 'r', curl: number, spread = 0, thumb = curl * 0.5): void {
+    const s = side === 'l' ? 1 : -1;
+    ['index', 'middle', 'ring', 'pinky'].forEach((f, k) => {
+      for (let j = 1; j <= 3; j++)
+        this.curl(`${f}_0${j}_${side}`, curl * (j === 1 ? 0.8 : 1.1) + (j === 1 ? (k - 1.5) * spread * 0.1 : 0), s);
+    });
+    for (let j = 1; j <= 3; j++) this.curl(`thumb_0${j}_${side}`, thumb * 0.6, s);
+  }
+  private curlAx = new Map<string, THREE.Vector3>();
+  private curl(n: string, a: number, s: number): void {
+    const i = this.idx.get(n);
+    if (i === undefined) return;
+    let ax = this.curlAx.get(n);
+    if (!ax) {
+      const e = n.slice(-1),
+        h = this.restPos('hand_' + e),
+        m = this.restPos('middle_01_' + e),
+        x = this.restPos('index_01_' + e),
+        p = this.restPos('pinky_01_' + e);
+      const f = m.clone().sub(h).normalize(),
+        w = x.clone().sub(p).normalize();
+      const palm = f.clone().cross(w).multiplyScalar(s).normalize();
+      ax = f.clone().cross(palm).normalize();
+      if (n.startsWith('thumb')) ax.lerp(f, -0.6 * s).normalize();
+      this.curlAx.set(n, ax);
+    }
+    T.setFromAxisAngle(ax, a);
+    E.setFromQuaternion(T, 'YXZ');
+    this.ops.set(i, { rot: E.clone() });
+  }
+  /** Zwei-Knochen-IK fuer Arm oder Bein. t = Ziel, pole = Ellbogenrichtung (Modellraum). from = aktuelle Schulterposition. */
+  ik(up: string, low: string, from: THREE.Vector3, t: THREE.Vector3, pole: THREE.Vector3): void {
+    const a = this.length(up),
+      b = this.length(low);
+    A.copy(t).sub(from);
+    const d = Math.min(A.length(), (a + b) * 0.999),
+      c = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
+    A.normalize();
+    B.copy(pole).addScaledVector(A, -pole.dot(A)).normalize();
+    const s = Math.sqrt(1 - c * c),
+      ex = A.x * c * a + B.x * s * a,
+      ey = A.y * c * a + B.y * s * a,
+      ez = A.z * c * a + B.z * s * a;
+    this.aim(up, ex, ey, ez);
+    this.aim(low, t.x - from.x - ex, t.y - from.y - ey, t.z - from.z - ez);
+  }
+  /** Aktuelle Position eines Gelenks im Modellraum nach der letzten Anwendung. */
+  current(n: string, out: THREE.Vector3): THREE.Vector3 {
+    const b = this.bone(n);
+    b.updateWorldMatrix(true, false);
+    out.setFromMatrixPosition(b.matrixWorld);
+    return this.root.worldToLocal(out);
+  }
+  apply(dt: number, k = 18): void {
+    this.info.forEach((i, n) => {
+      const o = this.ops.get(n),
+        p = i.parent >= 0 ? this.info[i.parent] : null;
+      P.copy(p ? p.delta : D.identity());
+      if (o?.aim) {
+        A.copy(i.dir).applyQuaternion(P);
+        T.setFromUnitVectors(A, o.aim);
+        i.delta.copy(T).multiply(P);
+      } else if (o?.rot) {
+        T.setFromEuler(o.rot);
+        i.delta.copy(P).multiply(T);
+      } else i.delta.copy(P);
+      if (p) D.copy(p.delta).multiply(p.restW).invert();
+      else D.identity().copy(i.restW).multiply(T.copy(i.restL).invert()).invert();
+      i.q.copy(D).multiply(T.copy(i.delta).multiply(i.restW));
+    });
+    const f = this.first ? 1 : 1 - Math.exp(-k * dt);
+    this.first = false;
+    for (const i of this.info) i.b.quaternion.slerp(i.q, f);
+    const pb = this.info[this.pelvis],
+      pp = pb.b.parent!;
+    A.copy(this.offset);
+    pp.updateWorldMatrix(true, false);
+    T.setFromRotationMatrix(pp.matrixWorld).invert();
+    const rw = new THREE.Quaternion().setFromRotationMatrix(this.root.matrixWorld);
+    A.applyQuaternion(T.multiply(rw));
+    B.copy(this.restPelvis).add(A);
+    pb.b.position.lerp(B, f);
+    this.ops.clear();
+  }
+}
+const LEG = 0.87;
+/** Anteil des halben Laufzyklus mit Bodenkontakt: Gehen fast durchgehend, im Sprint mit Flugphase. */
+export const contact = (run: number): number => 0.94 - 0.34 * run;
+/**
+ * Beinstellung ohne Rutschen. phase: 90 Grad = Fuss setzt vorn auf, 270 Grad = hebt hinten ab. Waehrend des Bodenkontakts
+ * wandert der Fuss genau so weit nach hinten, wie der Koerper vorankommt; `step` ist die Strecke je halbem Zyklus.
+ */
+export function legAt(phase: number, step: number, run: number): { x: number; down: boolean } {
+  const cf = contact(run),
+    X = (step * cf) / 2,
+    u = ((((phase - Math.PI / 2) / Math.PI) % 2) + 2) % 2;
+  if (u < 1) return { x: X * (1 - (2 * Math.min(u, cf)) / cf), down: u < cf };
+  const t = u - 1;
+  return { x: X * (-1 + 2 * (t * t * (3 - 2 * t))), down: false };
+}
+/** Gehen/Laufen: phase in Radiant (PI = ein Schritt), v in m/s, step = Laenge eines Schritts in Metern. */
+export function locomotion(
+  r: Rig,
+  phase: number,
+  v: number,
+  o: { lean?: number; arms?: boolean; stiff?: number; crouch?: number; step?: number; bank?: number } = {},
+): void {
+  const w = Math.min(1, v / 1.2),
+    run = Math.min(1, Math.max(0, (v - 2.4) / 1.6)),
+    K = (0.75 + run * 0.95) * w,
+    c = o.crouch ?? 0,
+    step = (o.step ?? 0.82 + run * 0.6) * w;
+  let drop = 0;
+  for (const [s, e, p] of [
+    [1, 'l', phase],
+    [-1, 'r', phase + Math.PI],
+  ] as const) {
+    const g = legAt(p, step, run),
+      q = Math.max(-0.8, Math.min(0.8, g.x / LEG)),
+      a = Math.asin(q) + run * 0.07 * w + c * 0.95,
+      k = 0.06 + run * 0.18 * w + K * Math.max(0, Math.cos(p - 0.25)) ** 1.3 + c * 1.75,
+      tx = s * 0.075;
+    if (g.down) drop = Math.max(drop, LEG * (1 - Math.sqrt(1 - q * q)));
+    r.aim('thigh_' + e, tx, -Math.cos(a), Math.sin(a));
+    r.aim('calf_' + e, tx * 0.6, -Math.cos(a - k), Math.sin(a - k));
+    const ft = -0.12 + 0.5 * w * Math.max(0, -Math.sin(p)) * Math.max(0, Math.cos(p) + 0.6) + (a - k) * 0.25;
+    r.aim('foot_' + e, s * 0.12, -0.42 - ft * 0.7, 0.9 - ft * 0.3);
+    if (o.arms !== false) {
+      const st = 1 - (o.stiff ?? 0),
+        // Der Arm schwingt dem Bein eine Spur hinterher
+        b = -Math.sin(p - 0.18) * (0.42 + run * 0.4) * w * st;
+      r.aim('upperarm_' + e, s * 0.19, -Math.cos(b), Math.sin(b) - 0.04);
+      const f = b + 0.16 + run * 1.05 * st;
+      r.aim('lowerarm_' + e, s * 0.1, -Math.cos(f), Math.sin(f));
+      r.aim('hand_' + e, s * 0.05, -Math.cos(f + 0.1), Math.sin(f + 0.1));
+      r.fingers(e, 0.25 + run * 0.5);
+    }
+  }
+  const tw = Math.sin(phase) * 0.09 * w,
+    bk = o.bank ?? 0;
+  // In Kurven dreht erst die Huefte, der Oberkoerper folgt und legt sich leicht hinein
+  r.rot('spine_01', (o.lean ?? 0) + run * 0.12 + c * 0.45, -tw - bk * 0.16, -bk * 0.07 * (0.4 + run));
+  r.rot('spine_03', run * 0.05, tw * 1.9 - bk * 0.1, 0);
+  r.offset.set(0, -(0.008 + run * 0.02) * w - drop * 0.62 - c * 0.42 + run * 0.045 * Math.abs(Math.cos(phase)) * w, 0);
+}

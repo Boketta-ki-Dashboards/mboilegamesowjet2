@@ -1,0 +1,141 @@
+{
+  "_": "Sprachregie fuer die Aufnahme. Gewoehnliche Gespraeche trocken und nah aufnehmen; Entfernung, Waende und Hall entstehen im Spiel. Keine Imitation einer wirklichen Person.",
+  "rollen": {
+    "mischa": "Ruhig und nah, wie ein aelterer Freund, knapp ausser Atem. Kein Fluestern ausser bei MISCHA_02 und BEG_06.",
+    "pendler": "Hastig, haelt zwischen zwei Gedanken kurz inne. Hoeflich, will weiter.",
+    "frau": "Aeltere Frau, muede und praktisch. Im Freien etwas lauter, nie weinerlich.",
+    "zeuge": "Ruft in eine bestimmte Richtung. MUR, SWE, WLA und KIE spricht er in normaler Lautstaerke.",
+    "miliz": "Kontrolliert, tief und kurz. Laut erst bei unmittelbarer Gefahr (MILIZ_01, JAG_03). Funk entsteht im Spiel, nicht in der Aufnahme.",
+    "kgb": "Maennlich, 45 bis 55. Ruhig, kontrolliert, nie laut ausser bei KGB_40, KGB_42 und KGB_50 bis KGB_53. Pausen wirken staerker als Druck.",
+    "informant": "Maennlich, 30 bis 45. Freundlich und vollkommen gewoehnlich. Nichts darf verraten, dass er zuhoert. Erst INF_21 bis INF_23 kuehler.",
+    "informantin": "Weiblich, 40 bis 60. Neugierig, warm, scheinbar hilfsbereit. INW_22 leise in den Hoerer."
+  },
+  "zeilen": {
+    "MISCHA_02": "gefluestert, Mund nah am Mikrofon",
+    "MISCHA_03": "ueber eine Strasse gerufen, freudig",
+    "BEG_06": "leise von hinten, beruhigend",
+    "BEG_07": "gerufen, der Bus faehrt gleich",
+    "BEG_08": "ausatmen, erleichtert, nach der Tuer",
+    "ZEUGE_01": "lauter Ruf, Arm ausgestreckt",
+    "ZEUGE_02": "emport, erst Papier, dann der Mann",
+    "MILIZ_01": "Befehl, laut",
+    "MILIZ_02": "in das Funkgeraet, knapp",
+    "JAG_01": "in das Funkgeraet, knapp",
+    "JAG_03": "Schreck und Schmerz, kein Schrei",
+    "JAG_07": "in das Funkgeraet, fragend",
+    "INF_22": "halblaut in den Hoerer, sachlich",
+    "INF_23": "zu einem Dritten, zeigt",
+    "INW_22": "halblaut in den Hoerer",
+    "INW_23": "lauter Ruf ueber die Strasse",
+    "BUE_09": "erschrocken, veraergert",
+    "FRA_09": "erschrocken, laut",
+    "KGB_01": "gerufen, aber beherrscht",
+    "KGB_40": "scharf, dicht am Ohr",
+    "KGB_41": "leise, dicht am Ohr",
+    "KGB_42": "laut nach hinten gerufen",
+    "KGB_50": "lauter Ruf, Arm ausgestreckt",
+    "KGB_51": "lauter Ruf",
+    "KGB_52": "lauter Ruf",
+    "KGB_53": "lauter Ruf, Richtung",
+    "KGB_60": "leise, beinahe hoeflich",
+    "KGB_61": "in das Funkgeraet, knapp",
+    "KGB_62": "in das Funkgeraet, knapp",
+    "KMI_04": "leise",
+    "KMI_05": "schnell und leise",
+    "KMI_06": "freundlich zu einem Dritten, ueberspielt die Angst",
+    "KMI_07": "gefluestert"
+  },
+  "proben": ["MISCHA_01", "PENDLER_01", "FRAU_01", "ZEUGE_01", "MILIZ_01", "KGB_02", "INF_01", "INW_01"],
+  "einstellungen": {
+    "_": "Grundwerte je Rolle fuer eleven_multilingual_v2. stability niedrig = lebhafter, style hoch = staerker gespielt, speed 0,7 bis 1,2.",
+    "mischa": {
+      "stability": 0.5,
+      "similarity": 0.8,
+      "style": 0.2,
+      "speed": 0.96,
+      "boost": true
+    },
+    "pendler": {
+      "stability": 0.4,
+      "similarity": 0.75,
+      "style": 0.35,
+      "speed": 1.05,
+      "boost": true
+    },
+    "frau": {
+      "stability": 0.5,
+      "similarity": 0.8,
+      "style": 0.2,
+      "speed": 0.94,
+      "boost": true
+    },
+    "zeuge": {
+      "stability": 0.36,
+      "similarity": 0.75,
+      "style": 0.45,
+      "speed": 1.05,
+      "boost": true
+    },
+    "miliz": {
+      "stability": 0.46,
+      "similarity": 0.8,
+      "style": 0.35,
+      "speed": 0.98,
+      "boost": true
+    },
+    "kgb": {
+      "stability": 0.68,
+      "similarity": 0.85,
+      "style": 0.1,
+      "speed": 0.9,
+      "boost": true
+    },
+    "informant": {
+      "stability": 0.5,
+      "similarity": 0.8,
+      "style": 0.2,
+      "speed": 1.0,
+      "boost": true
+    },
+    "informantin": {
+      "stability": 0.45,
+      "similarity": 0.8,
+      "style": 0.3,
+      "speed": 1.0,
+      "boost": true
+    }
+  },
+  "ton": {
+    "_": "Abweichung vom Grundwert fuer einzelne Zeilen. Der Text bleibt unveraendert.",
+    "ruf": {
+      "stability": -0.12,
+      "style": 0.2,
+      "speed": 0.04,
+      "zeilen": ["MISCHA_03", "BEG_07", "ZEUGE_01", "ZEUGE_02", "MILIZ_01", "INW_23", "KGB_42", "KGB_50", "KGB_51", "KGB_52", "KGB_53"]
+    },
+    "scharf": {
+      "stability": -0.1,
+      "style": 0.2,
+      "speed": 0.05,
+      "zeilen": ["JAG_03", "JAG_02", "KGB_40", "BUE_09", "FRA_09", "INF_25", "INW_25"]
+    },
+    "leise": {
+      "stability": 0.1,
+      "style": -0.1,
+      "speed": -0.04,
+      "zeilen": ["MISCHA_02", "BEG_06", "KMI_01", "KMI_02", "KMI_04", "KMI_07", "KGB_41", "KGB_60", "INF_22", "INW_22", "FRA_01"]
+    },
+    "funk": {
+      "stability": 0.06,
+      "style": -0.1,
+      "speed": 0.05,
+      "zeilen": ["MILIZ_02", "JAG_01", "JAG_04", "JAG_05", "JAG_06", "JAG_07", "KGB_61", "KGB_62"]
+    },
+    "bedrohlich": {
+      "stability": 0.06,
+      "style": 0.05,
+      "speed": -0.05,
+      "zeilen": ["MILIZ_03", "KGB_03", "KGB_04", "KGB_32", "KGB_33", "KGB_34", "KGB_35"]
+    }
+  }
+}

@@ -1,0 +1,172 @@
+# Architektur
+
+## Kurzfassung
+
+TypeScript (strict), three.js (WebGL 2), Vite. Kein Server, keine Datenbank, keine fremden Adressen zur Laufzeit. Das Spiel besteht aus statischen Dateien und läuft unter jedem Unterpfad.
+
+Die wichtigste Entscheidung: **Die Simulation kennt keine Grafik.** `GameSession` rechnet in festen Schritten von 1/60 s und braucht weder Browser noch WebGL. Dadurch laufen dieselben Regeln in Unit-Tests, im Testspieler und im Browser.
+
+## Warum three.js
+
+- Das Originalspiel nutzt bereits three.js. Bewährte Teile ließen sich fachlich übertragen.
+- Das Spiel braucht keine Physik-Engine: Figuren sind Zylinder, die Welt besteht aus gedrehten Quadern, Rampen und einem Höhenraster.
+- WebGL 2 läuft in aktuellem Chrome, Edge, Firefox und Safari. WebGPU wird nicht benötigt.
+
+## Datenfluss
+
+```
+Eingabe (Tastatur, Maus, Controller, Touch)
+   -> InputFrame                      src/engine/input.ts
+   -> GameSession.tick(1/60)          src/gameplay/session.ts
+        Player · Militia · Phantom · CityRule · Civilians · Friend · Talk · HorrorDirector · Flashlight · progress · stages
+   -> typisierte Ereignisse (Bus)     src/engine/events.ts
+   -> GameView (Bild) · AudioDirector (Ton) · Hud (Oberfläche)
+```
+
+Zwischen zwei Simulationsschritten berechnet `GameView.between()` Zwischenbilder. So bleibt die Bewegung auch auf 120-Hz-Anzeigen weich.
+
+## Module
+
+| Ordner | Aufgabe |
+| --- | --- |
+| `src/engine` | Eingabe, Einstellungen, Ereignisse, Mathematik |
+| `src/world` | `WorldBuilder` und Baukästen für Gebäude, Innenräume, Requisiten; Kollision; Navigationsnetz |
+| `src/levels` | Zehn Kapitel mit je eigener `level.ts` (Welt), `night.ts` (Regie dieser Stadt) und `LEVEL.md`, fünf Zusatznächte zusätzlich mit `mission.ts`, dazu die Prüfung `validate.ts` |
+| `src/player`, `src/enemies` | Spielfigur, Miliz (13 Zustände), Geist |
+| `src/gameplay` | 3-6-9-Regel, Taschenlampe, Stufen, Horrorregie, Bewohner, Speichern, Kartenmodell, Testspieler |
+| `src/story` | Zitate, gesprochene Zeilen (`lines.json`) |
+| `src/render` | Licht, Material, Wetter, Figuren, Nachbearbeitung |
+| `src/audio` | Mischer, Raumklang, Regie |
+| `src/posters` | 90 gezeichnete Plakate und Archivtexte |
+| `src/ui`, `src/i18n` | Menüs, HUD, Texte in DE, EN, RU |
+| `src/app.ts` | Zustandsmaschine, genau eine Schleife |
+
+## Eine Datenquelle für die Welt
+
+Jede Leveldatei beschreibt die Stadt einmal über den `WorldBuilder`. Daraus entstehen gleichzeitig sichtbare Geometrie, Kollision, Navigationsnetz und Karte. Karte und Welt können deshalb nicht auseinanderlaufen.
+
+## Regeln, die der Code erzwingt
+
+- **3-6-9:** Der Zustand ist eine Menge eindeutiger IDs. Aktive Gruppe, Kartenmarker und Ausgang werden daraus berechnet und nie getrennt gespeichert.
+- **Stun:** kostet genau 10 Prozentpunkte, sperrt die Lampe 5 s, braucht freie Sicht, Reichweite und Winkel.
+- **Schrank:** Wer im Blick des Verfolgers einsteigt, wird herausgezogen.
+- **Zugriff:** nur bei freier Sichtlinie, nie durch Türen oder Wände.
+- **Gesperrter Ausgang:** Dahinterliegende Netzknoten sind für den Verfolger tabu (`BuiltLevel.sealed`).
+
+## Stadtkonfiguration
+
+Bis 0.9.1 spielte jede Stadt nach demselben Plakat dieselbe Folge ab. Jetzt beschreibt `src/levels/<stadt>/night.ts` (Typ `NightDef`) je Stadt eine Hauptregel, mindestens zwei Varianten, zwei Fluchtwege, Mischas Platz, Rat und Schlussbild. Die Regeln selbst stehen als Klassen in `src/gameplay/rules.ts`. `compose(night, rng)` stellt daraus und aus dem Startwert des Versuchs die Ereignisfolge zusammen. Der Startwert wird mit dem Kontrollpunkt gespeichert.
+
+| Regel | Klasse | Städte |
+| --- | --- | --- |
+| Spuren: rennend 48 s, gehend 20 s, geduckt 11 s lesbar | `Prints` | Workuta |
+| Dampf, 15 s, 6,2 m | `Valve` | Norilsk |
+| Horn, alle 38 s für 6,5 s | `Horn` | Murmansk |
+| Engpässe abschneiden | `Cutoff` | Leningrad, Wladiwostok |
+| Wanderndes Licht | `Sweep` | Wolgograd, Hof in Moskau |
+| Falscher Alarm | `Alarm` | Swerdlowsk, Telefon in Moskau |
+| Menge | `Crowd` | Nowosibirsk |
+| Lampenausfall, alle 34 s für 10 s | `Gusts` | Magadan |
+| Archiv und Wachplan | `Archive` | Moskau |
+
+## Bedrohung und Regie
+
+- **Hinweise statt Allwissen:** Die Miliz speichert genau einen `Hint` mit Ort, Alter und Quelle (Sicht, Geräusch, Licht, Spur, Zeuge, Alarm, Funk). Sie läuft dorthin und sucht. Sie springt nie an einen anderen Ort und bewacht den Ausgang nicht dauerhaft.
+
+- **Miliz:** `urgent()` prüft in jedem Zustand Nähe, Sicht, Erreichbarkeit und Höhe. Eine Abklingzeit verlangsamt nur die Reaktion, sie macht nie blind. Nach dem Blenden bleibt die Sicht 3,5 s lang eingeschränkt.
+- **Hinterhalt:** `src/enemies/plan.ts` kennt Räume, Durchgänge und Spinde jeder Stadt. Der Beamte wählt einen Platz nur, wenn er weiß, dass jemand im Gebäude ist, und läuft wirklich hin. Zwischen Erschrecken und Zugriff liegen mindestens 1,15 s.
+- **Geist:** `Phantom` läuft unabhängig. Die Werte stehen in `GAZE`: direkter Blick (12°) entscheidet nach 0,13 s, am Rand (45°) nach 0,65 bis 1,1 s. Eine offene Karte und Wände halten den Blick auf.
+- **Begleiter:** `Friend` in `src/gameplay/friend.ts` mit den Phasen `start`, `moving`, `meet`, `join`, `follow`. Er nutzt dasselbe Wegenetz wie die Miliz.
+- **Gespräche:** `src/story/chat.ts`. Jede Aussage über die Welt hat eine Bedingung in `FACTS`; ist sie nicht erfüllt, fällt der Satz nicht.
+- **Vorführung:** `src/gameplay/demo.ts` spielt je Stadt die Regel einmal vor. Die Schritte stehen als `demo` in `night.ts`.
+- **Ausrüstung:** `src/gameplay/gear.ts`. `mods()` rechnet immer vom Grundwert, nichts stapelt sich.
+- **Regie:** `HorrorDirector` wählt Ereignisse nach Stufe, Ort und Zeitabstand. Jagt die Miliz, schweigt die Regie und lässt danach 7 s Ruhe.
+- **Vorrang:** Miliz vor Geist vor allem anderen. Nach einem Geistertreffer kann die Miliz 8,5 s lang nicht zugreifen.
+- **Eigene Zufallsreihen:** Regie, Geist und Bewohner verändern den Ablauf der Miliz nicht.
+
+## Regeln für Shader
+
+- `pow()` nur mit begrenzter Basis, `normalize()` nur über `dir()`, Ausgabe über `fin()` aus `src/render/glsl.ts`.
+- Kantenglättung setzt Zwischenwerte auch außerhalb des Dreiecks an. Ein Wert, der im Modell nie über 1 liegt, kann am Rand also trotzdem darüber liegen. Genau das war die Ursache der Lichtringe.
+- Softwaregrafik liefert bei `pow(negativ)` harmlose Zahlen. Der Test `polar.spec.ts` bildet deshalb das Verhalten echter Grafikkarten nach.
+
+## Abschluss
+
+`GameSession.finish()` läuft genau einmal. Die App speichert sofort, zeigt dann den Zustand `OUTRO` und danach den Fahrschein. Bestätigungen in der ersten halben Sekunde zählen nicht, damit der letzte Tastendruck aus der Flucht nichts auslöst.
+
+Die Abfahrt dauert 13 s und ist reine Ausgabe, sie ändert am Ergebnis nichts:
+
+| Zeit | Bild |
+| --- | --- |
+| 0–2 s | Gang zur offenen Tür, Mischa winkt und steigt ein |
+| 2–5 s | Blick von der Rückbank, ein Beamter tritt ins Licht, letzter Satz, Tür zu |
+| 5–11 s | Fahrzeug fährt eine Kurve, Kamera steigt über die Dächer, dünnerer Nebel |
+| 11–13 s | Innenlicht aus, Schwarzblende |
+
+`src/gameplay/film.ts` rechnet Weg, Tür und Räder aus der Filmzeit, `src/render/vehicle.ts` baut die sechs Fahrzeuge, `src/render/film.ts` führt die Kamera. Die Daten je Stadt stehen in `night.film`. `film.test.ts` prüft in jeder Stadt, dass der Weg durch kein Haus und kein Wasser führt.
+
+## Leistung
+
+- Statische Geometrie wird je Material und Zone zusammengefasst, Requisiten werden instanziert.
+- Ein fester Vorrat an Lichtquellen folgt dem Spieler. Innen- und Außenlicht sind getrennt.
+- Hinter dem Ladebildschirm zeichnet `GameView.warm()` einmal alles, auch Verborgenes. Danach übersetzt kein Schreckmoment mehr Shader.
+- Bewohner in der Ferne bewegen sich mit halber oder viertel Bildrate; außerhalb des Bildes werden sie nicht berechnet.
+- Vier Grafikstufen. Die Automatik senkt nur die Auflösung, nie Sichtweite oder Spielregeln.
+- Beim Kapitelwechsel werden alle Grafikdaten freigegeben. Ein Browser-Test vergleicht die Zähler exakt.
+
+## Speichern
+
+`localStorage`, Schlüssel `vorkuta1976.save`, Schema 3. Beschädigte Daten werden gesichert (`.broken`) und durch einen frischen Stand ersetzt. Ohne nutzbaren Speicher läuft das Spiel im Arbeitsspeicher weiter und sagt das im Menü.
+
+## Testzugang
+
+`?test=1` stellt `window.__game` bereit. Darüber lassen sich Kapitel starten und Eingaben schrittweise einspeisen. Der Zugang kann keinen Fortschritt setzen: Auch Tests müssen jedes Plakat wirklich erreichen und nehmen. `&seed=n` legt den Zufall des Verfolgers fest.
+
+Beweisbilder: `node tools/evidence-100.mjs <ordner> <vorsilbe> [szene …]` stellt die Szenen aus `tools/scenes-100.mjs` nach. `GAME_URL` wählt den Build, so entstehen Vorher- und Nachher-Bild aus derselben Kamera.
+
+## Zusatznächte
+
+- **`Mission`** (`src/gameplay/mission.ts`) ist zugleich Stadtregel und Ziel (`Goal`). Sie liefert Phase, Zähler, Kartenmarken, Beschriftungen, Zwischenstand und bewegliche Teile (`parts`). `GameSession` fragt nur diese Schnittstelle ab, keine Städtenamen.
+- **`Mission.stage` 0 bis 9** bildet die Phase auf den Fortschritt der Hauptkampagne ab. Dadurch gelten Miliz, Mischa, Ausgang und Fluchtwege unverändert: 7 heißt letzte Phase, 8 letzter Handgriff, 9 Ausgang offen.
+- **Mehrere Gegner:** `session.foes` enthält alle, `session.enemy` zeigt auf den gerade gefährlicheren. Bild und Ton folgen diesem.
+- **Speichern:** eigener Zweig `extra` im selben Spielstand (geschaffte Nächte, Bestwerte, Zwischenstand, Andenken).
+- **Spiegel** (`src/render/mirror.ts`) zeichnen nur Innenräume in kleine Texturen. Ob der Portier dich sieht, rechnet `mission.ts` ohne Grafik mit derselben Fläche.
+
+## Alltag und Verkehr
+
+- **`src/world/kit-daily.ts`** enthält die 50 Modelle, **`daily.ts`** Katalog, Orte je Stadt und Platzierung. `daily()` läuft als letzter Baustein und lässt Plakate, Schränke, Türen, Wege, Treppen und Mischas Plätze frei.
+- **`things.ts`:** kleine Handgriffe (Automat, Pfeil, Radio, Klappe, Kiste). Sie geben nie Fortschritt.
+- **`hours.ts`:** Fenster und Kioske nach Fortschritt, fest je Startwert.
+- **`shuttle.ts`:** Schichtbus als Teil der Simulation. Er startet nur außer Sicht, bremst für jeden und schiebt Personen seitlich hinaus.
+- **Schnee unter Dächern:** `roofMask(b, 512, 4.2)` liefert dem Weltmaterial die Höhe niedriger Dächer; darunter liegt kein Schnee.
+- **Wegsuche:** `NavGrid.search` nutzt eine geschlossene Menge und kompakte Felder. Wer sucht, braucht eine Mindestpause (`Friend.due`), sonst kostet ein versperrter Weg jedes Bild eine Suche über die ganze Karte.
+
+**Spieltest-Szenen** (`src/gameplay/probe.ts`) sind der Testweg für Menschen: kurze Einstiege aus der Kapitelauswahl. Während einer Szene schreibt die App nichts in den Spielstand. Ein Browser-Test vergleicht ihn vorher und nachher Zeichen für Zeichen.
+
+## Überwachung
+
+Regeln und Zahlen: [UEBERWACHUNG.md](UEBERWACHUNG.md).
+
+| Datei | Aufgabe |
+| --- | --- |
+| `suspicion.ts` | Verdacht, Stufen, Abklingen |
+| `cast.ts` | 24 Personen je Nacht mit Rolle und Gedächtnis |
+| `story/ask.ts` | Fragen, Antworten, Aussagengedächtnis, Widerspruchsprüfung |
+| `bureau.ts` | Informanten, Ermittler, Kontrolle, Griff, Sperren, Wiedererkennung |
+| `surveil.ts` | Regie der 15 Ereignisse, Papiere, Einsatz des Wagens |
+| `volga.ts` | Fahrspuren und Fahrverhalten |
+| `state-cities.ts` | Posten, gesperrte Räume und Eigenheiten je Stadt |
+| `arbiter.ts` | verhindert, dass erzwungene Ereignisse zusammenfallen |
+| `render/stateview.ts`, `gaz24.ts`, `watchview.ts` | Haltungen und Requisiten, Wagen, Gardinen und Papiere |
+
+- **Eine Person, zwei Führungen:** `Civilians` bewegt Bewohner. Trägt einer `ctl`, führt ihn `Bureau` oder `Surveil`, und das gewöhnliche Verhalten ruht. Wer `ctl` setzt, muss es wieder lösen.
+- **Eingabe:** `Bureau.filter()` läuft vor der Bewegung und entscheidet, was im Griff, im Verhör oder beim Schieben von der Eingabe übrig bleibt.
+- **Neue Stadt:** Eintrag in `state-cities.ts`. `bureau.test.ts` prüft, ob alle Posten auf begehbarem Boden stehen.
+
+## Zwischenspeicher
+
+Skripte und Stile tragen eine Prüfsumme im Namen. Modelle, Texturen und Klänge liegen im Build unter `assets/a-<Prüfsumme>/`. Ändert sich eine Datei, ändert sich der Ordner, und kein Browser mischt alte Dateien mit neuem Code.
+
+## Assets
+
+Alle Dateien unter `public/assets` sind optimierte Ergebnisse. Die Skripte dafür liegen nummeriert in `tools/asset-pipeline`. Zum Bauen und Spielen werden sie nicht gebraucht. Sie benötigen Blender 4.2 mit MPFB 2 und Python und wurden in der Cloud ausgeführt.

@@ -1,0 +1,752 @@
+import * as THREE from 'three';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { Assets } from './assets';
+import type { Quality } from './quality';
+import { patch, type Shared } from './material';
+import { locomotion, Rig } from '../animations/rig';
+import type { Militia } from '../enemies/militia';
+import type { Guise } from '../gameplay/night';
+import type { Charm } from '../gameplay/charm';
+import type { CaptureVariant } from '../gameplay/session';
+import { angDiff, damp, smooth } from '../engine/math';
+
+export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha' | 'agent';
+/** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
+const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
+/** Wattejacken der Arbeiter: Blaugrau, Schiefer, Rostbraun. Kein Oliv, sonst haelt man sie aus der Naehe fuer Miliz. */
+const QUILTED = [0x6a86c0, 0x8c93ac, 0xb08a6a];
+export class Character {
+  readonly root = new THREE.Group();
+  readonly rig: Rig;
+  readonly head: THREE.Object3D[] = [];
+  readonly body: THREE.Object3D[] = [];
+  private morphs: THREE.SkinnedMesh[] = [];
+  private own: { dispose(): void }[] = [];
+  private mats: Record<string, THREE.MeshStandardMaterial> = {};
+  private constructor(
+    scene: THREE.Object3D,
+    readonly name: string,
+  ) {
+    this.root.add(scene);
+    scene.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (!m.isMesh) return;
+      (m.name.startsWith('H_') ? this.head : this.body).push(m);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      if (m.morphTargetDictionary) this.morphs.push(m);
+    });
+    this.rig = new Rig(scene);
+  }
+  static async load(A: Assets, name: CharName, S: Shared, q: Quality): Promise<Character> {
+    const [src, skin, wool, woolN, lea] = await Promise.all([
+      A.model('characters/' + name),
+      A.texture('skin_' + (name === 'militia' ? name : name === 'woman' || name === 'ghost' ? 'woman' : 'citizen'), true),
+      A.texture('poly_wool_herringbone_diff', true),
+      A.texture('poly_wool_herringbone_nor', false),
+      A.texture('fabric_leather_01_nor', false),
+    ]);
+    skin.flipY = false;
+    const c = new Character(SkeletonUtils.clone(src), name);
+    const mats: Record<string, THREE.MeshStandardMaterial> = {
+      skin: new THREE.MeshStandardMaterial({ map: skin, roughness: 0.55, color: name === 'militia' ? 0xb9bcc0 : 0xffffff }),
+      cloth: new THREE.MeshStandardMaterial({
+        map: wool,
+        normalMap: q.detail ? woolN : null,
+        vertexColors: true,
+        roughness: 0.96,
+        color: 0xffffff,
+      }),
+      leather: new THREE.MeshStandardMaterial({ normalMap: q.detail ? lea : null, vertexColors: true, roughness: 0.58 }),
+      metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.85 }),
+      eye: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, emissive: name === 'militia' ? 0x11161a : 0 }),
+      teeth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
+    };
+    mats.cloth.color.setScalar(name === 'militia' ? 0.95 : 2.2);
+    if (name === 'miner_npc') mats.skin.color.setRGB(0.5, 0.48, 0.46);
+    else if (name === 'man' || name === 'woman' || name === 'worker') mats.skin.color.setRGB(0.78, 0.76, 0.75);
+    if (name === 'misha') mats.cloth.color.setScalar(3);
+    if (name === 'agent') mats.skin.color.setRGB(0.74, 0.71, 0.69);
+    c.mats = mats;
+    for (const m of Object.values(mats)) {
+      // Schnee liegt auf Schultern und Muetze, nicht auf Handschuhen, Haut und Stiefeln
+      patch(m, S, { snow: m === mats.cloth ? 0.24 : 0 });
+      c.own.push(m);
+    }
+    for (const o of [...c.head, ...c.body] as THREE.SkinnedMesh[]) {
+      const k = (o.material as THREE.Material).name.replace(/\.\d+$/, '');
+      o.material = mats[k] ?? mats.cloth;
+    }
+    return c;
+  }
+  /** Zusaetzliches Teil dieser Figur; wird mit ihr freigegeben. */
+  keep<T extends { dispose(): void }>(o: T): T {
+    this.own.push(o);
+    return o;
+  }
+  materials(f: (m: THREE.MeshStandardMaterial, kind: string) => void): void {
+    for (const [k, m] of Object.entries(this.mats)) f(m, k);
+  }
+  /** Mantel und Hose einfaerben; Verkaeuferinnen tragen Weiss. */
+  tint(k: number, white = false, work = false): void {
+    const L = work ? QUILTED : COATS,
+      c = this.mats.cloth.color.set(white ? 0xd6d2c8 : L[Math.floor(k * L.length) % L.length]);
+    c.multiplyScalar(white ? 4.2 : 3.4 + ((k * 7) % 1) * 1.2);
+  }
+  shadows(v: boolean): void {
+    for (const m of [...this.head, ...this.body]) m.castShadow = v;
+  }
+  /** Bewegte Figuren nicht in den Mondschatten zeichnen: der wird nur alle paar Schritte erneuert und bliebe sonst stehen. */
+  skip(cam: THREE.Camera): void {
+    for (const o of [...this.head, ...this.body]) {
+      o.onBeforeShadow = (_r, _o, _c, sc, _g, dm) => {
+        if (sc === cam) dm.depthWrite = dm.colorWrite = false;
+      };
+      o.onAfterShadow = (_r, _o, _c, _sc, _g, dm) => {
+        dm.depthWrite = dm.colorWrite = true;
+      };
+    }
+  }
+  morph(n: string, v: number): void {
+    for (const m of this.morphs) {
+      const i = m.morphTargetDictionary?.[n];
+      if (i !== undefined) m.morphTargetInfluences![i] = v;
+    }
+  }
+  /** Unbewegliches Teil aus dem Modell an einen Knochen haengen (Aktentasche an die Hand). */
+  hang(node: string, bone: string): THREE.Object3D | null {
+    const o = this.root.getObjectByName(node),
+      b = this.rig.bone(bone);
+    if (!o || !b) return null;
+    o.removeFromParent();
+    this.root.add(o);
+    return o;
+  }
+  showHead(v: boolean): void {
+    this.head.forEach((h) => (h.visible = v));
+  }
+  dispose(): void {
+    this.root.removeFromParent();
+    this.own.forEach((o) => o.dispose());
+  }
+}
+/** Messer als stilisiertes Requisit (eigenes Modell). */
+export function makeKnife(): THREE.Group {
+  const g = new THREE.Group(),
+    s = new THREE.Shape();
+  s.moveTo(-0.014, 0);
+  s.lineTo(0.016, 0);
+  s.lineTo(0.018, 0.15);
+  s.quadraticCurveTo(0.014, 0.2, -0.012, 0.225);
+  s.closePath();
+  const bl = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.0015, bevelSegments: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xb8bec4, metalness: 0.95, roughness: 0.22 }),
+  );
+  const h = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.013, 0.085, 3, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.6 }),
+  );
+  h.position.y = -0.06;
+  const gd = new THREE.Mesh(
+    new THREE.BoxGeometry(0.062, 0.01, 0.018),
+    new THREE.MeshStandardMaterial({ color: 0x6a5a34, metalness: 0.8, roughness: 0.4 }),
+  );
+  g.add(bl, h, gd);
+  g.traverse((o) => {
+    (o as THREE.Mesh).castShadow = true;
+  });
+  return g;
+}
+/** Sowjetische Stabtaschenlampe: geriffeltes Rohr, Reflektorkopf, roter Schieber. */
+export function makeTorch(): { g: THREE.Group; lens: THREE.MeshBasicMaterial } {
+  const g = new THREE.Group(),
+    st = new THREE.MeshStandardMaterial({ color: 0x8b9094, metalness: 0.85, roughness: 0.36 }),
+    dk = new THREE.MeshStandardMaterial({ color: 0x2b3029, metalness: 0.3, roughness: 0.6 }),
+    pts = [
+      [0.001, 0.1],
+      [0.017, 0.1],
+      [0.019, 0.092],
+      [0.019, 0.085],
+    ].map(([r, z]) => new THREE.Vector2(r, z));
+  for (let i = 0; i < 9; i++) {
+    const z = 0.078 - i * 0.014;
+    pts.push(new THREE.Vector2(0.0172, z), new THREE.Vector2(0.019, z - 0.005), new THREE.Vector2(0.0172, z - 0.01));
+  }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(), 18), dk);
+  body.rotation.x = Math.PI / 2;
+  const hd = new THREE.Mesh(
+    new THREE.LatheGeometry(
+      [
+        [0.018, 0.04],
+        [0.021, 0.055],
+        [0.033, 0.095],
+        [0.0345, 0.118],
+        [0.031, 0.122],
+        [0.029, 0.112],
+      ].map(([r, z]) => new THREE.Vector2(r, z)),
+      22,
+    ),
+    st,
+  );
+  hd.rotation.x = -Math.PI / 2;
+  const lens = new THREE.MeshBasicMaterial({ color: 0x222018, toneMapped: false }),
+    l = new THREE.Mesh(new THREE.CircleGeometry(0.029, 20), lens);
+  l.position.z = -0.113;
+  l.rotation.y = Math.PI;
+  const sw = new THREE.Mesh(
+    new THREE.BoxGeometry(0.011, 0.007, 0.026),
+    new THREE.MeshStandardMaterial({ color: 0x9a1f18, roughness: 0.45 }),
+  );
+  sw.position.set(0, 0.02, -0.015);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0018, 6, 14), st);
+  ring.position.set(0, 0, 0.112);
+  g.add(body, hd, l, sw, ring);
+  return { g, lens };
+}
+
+/** Andenken einer Zusatznacht: haengt an einer kurzen Kette am Ring der Lampe und schwingt mit. */
+export function makeCharm(c: Charm): THREE.Group {
+  const g = new THREE.Group(),
+    m = new THREE.MeshStandardMaterial({
+      color: c.tint,
+      roughness: c.shape === 'tile' ? 0.25 : 0.4,
+      metalness: c.shape === 'tile' || c.shape === 'leaf' ? 0.15 : 0.75,
+      side: THREE.DoubleSide,
+    }),
+    st = new THREE.MeshStandardMaterial({ color: 0x8b9094, metalness: 0.85, roughness: 0.4 }),
+    add = (q: THREE.BufferGeometry, mt: THREE.Material = m): void => void g.add(new THREE.Mesh(q, mt));
+  for (let i = 0; i < 5; i++)
+    add(new THREE.TorusGeometry(0.0032, 0.0008, 5, 9).rotateY(i % 2 ? 1.57 : 0).translate(0, -0.004 - i * 0.0052, 0), st);
+  const y = -0.045;
+  if (c.shape === 'tag') {
+    const s = new THREE.Shape([
+      new THREE.Vector2(-0.011, -0.017),
+      new THREE.Vector2(0.011, -0.017),
+      new THREE.Vector2(0.011, 0.01),
+      new THREE.Vector2(0.004, 0.017),
+      new THREE.Vector2(-0.004, 0.017),
+      new THREE.Vector2(-0.011, 0.01),
+    ]);
+    add(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }).translate(0, y, -0.001));
+  } else if (c.shape === 'bell') {
+    const P = [
+      [0.001, 0.014],
+      [0.006, 0.013],
+      [0.009, 0.004],
+      [0.011, -0.008],
+      [0.015, -0.013],
+    ].map(([r, h]) => new THREE.Vector2(r, h));
+    add(new THREE.LatheGeometry(P, 16).translate(0, y, 0));
+  } else if (c.shape === 'leaf')
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.quadraticCurveTo(0.006, 0.012, 0, 0.022);
+      s.quadraticCurveTo(-0.006, 0.012, 0, 0);
+      add(new THREE.ShapeGeometry(s).rotateZ((i - 2) * 0.62 + Math.PI).translate(0, y + 0.014, i * 0.0003));
+    }
+  else if (c.shape === 'anchor') {
+    add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.03, 7).translate(0, y, 0));
+    add(new THREE.CylinderGeometry(0.0015, 0.0015, 0.016, 7).rotateZ(1.57).translate(0, y + 0.009, 0));
+    add(new THREE.TorusGeometry(0.012, 0.002, 6, 14, 2.7).rotateZ(-2.92).translate(0, y - 0.003, 0));
+  } else {
+    add(new THREE.BoxGeometry(0.024, 0.024, 0.004).translate(0, y, 0));
+    const w = new THREE.MeshStandardMaterial({ color: 0xe8e6dc, roughness: 0.3 });
+    for (const r of [0, 0.785]) add(new THREE.BoxGeometry(0.011, 0.011, 0.0052).rotateZ(r).translate(0, y, 0), w);
+  }
+  g.position.set(0, -0.011, 0.112);
+  return g;
+}
+const V1 = new THREE.Vector3(),
+  V2 = new THREE.Vector3(),
+  V3 = new THREE.Vector3(),
+  P0 = new THREE.Vector3();
+/** Miliz: ordnet jedem KI-Zustand eine Pose zu; Phase folgt der tatsaechlich gelaufenen Strecke. */
+/** Arbeitskleidung der Zusatznaechte: Kittel, Weste, Dienstmuetze oder Kappe und ein Gegenstand in der Hand. */
+function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
+  const m = (col: number, rough = 0.8, metal = 0): THREE.MeshStandardMaterial =>
+      c.keep(new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: metal })),
+    mesh = (geo: THREE.BufferGeometry, mt: THREE.Material): THREE.Mesh => {
+      const o = new THREE.Mesh(c.keep(geo), mt);
+      o.castShadow = true;
+      return o;
+    },
+    tool = new THREE.Group(),
+    head = c.rig.bone('head'),
+    cap = new THREE.Group();
+  c.materials((q, k) => {
+    if (k === 'cloth')
+      if (g === 'porter') q.color.setRGB(6.2, 6, 5.4);
+      else if (g === 'lineman') q.color.setRGB(3.4, 1.7, 0.7);
+      else if (g === 'inspector') q.color.setRGB(0.7, 1.05, 2.1);
+      else q.color.setRGB(1.6, 2.1, 1.5);
+  });
+  // Kopfbedeckung im Raum des Kopfknochens: Lage aus der Ruhehaltung
+  head.updateWorldMatrix(true, false);
+  const inv = head.matrixWorld.clone().invert(),
+    top = new THREE.Vector3().setFromMatrixPosition(head.matrixWorld);
+  if (g === 'inspector') {
+    const navy = m(0x1a2338),
+      red = m(0x9c2a1e);
+    cap.add(
+      mesh(new THREE.CylinderGeometry(0.125, 0.102, 0.05, 20), navy),
+      mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.045, 20).translate(0, -0.045, 0), red),
+    );
+    cap.add(mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.012, 20, 1, false, -1.1, 2.2).translate(0, -0.068, 0.035), m(0x0c0c0e, 0.3)));
+  } else if (g === 'overseer') {
+    // Tjubeteika: schwarz mit weissem Muster
+    cap.add(mesh(new THREE.CylinderGeometry(0.088, 0.103, 0.075, 4, 1).rotateY(0.785), m(0x131417)));
+    for (let i = 0; i < 4; i++)
+      cap.add(mesh(new THREE.BoxGeometry(0.03, 0.04, 0.006).translate(0, 0, 0.071).rotateY(i * 1.5708), m(0xd8d4c4)));
+  } else if (g === 'lineman')
+    cap.add(
+      mesh(new THREE.SphereGeometry(0.115, 18, 8, 0, 6.3, 0, 1.5).scale(1, 0.95, 1.12), m(0xd7a52a, 0.45)),
+      mesh(new THREE.CylinderGeometry(0.13, 0.135, 0.012, 20), m(0xc49322, 0.45)),
+    );
+  if (g !== 'porter') {
+    cap.position.copy(top).add(new THREE.Vector3(0, g === 'lineman' ? 0.125 : 0.175, 0.012));
+    cap.updateMatrix();
+    cap.applyMatrix4(inv);
+    head.add(cap);
+  }
+  if (g === 'porter') {
+    const br = m(0xb59245, 0.35, 0.8);
+    tool.add(mesh(new THREE.TorusGeometry(0.045, 0.004, 6, 20), br));
+    for (let i = 0; i < 6; i++)
+      tool.add(mesh(new THREE.BoxGeometry(0.012, 0.075, 0.004).translate(0, -0.08, 0).rotateZ((i - 2.5) * 0.24), br));
+  } else if (g === 'inspector') {
+    const st = m(0x9aa0a4, 0.3, 0.85);
+    for (const s of [-1, 1])
+      tool.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 7).rotateZ(s * 0.14).translate(s * 0.014, -0.02, 0), st));
+    tool.add(mesh(new THREE.BoxGeometry(0.035, 0.05, 0.02).translate(0, 0.08, 0), st));
+  } else if (g === 'lineman')
+    tool.add(
+      mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), m(0x8a8f92, 0.4, 0.7)),
+      mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 14, 4.6).translate(0, 0.19, 0), m(0x8a8f92, 0.4, 0.7)),
+    );
+  else tool.add(mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.05, 8).translate(0, -0.3, 0), m(0x5b4024)));
+  return tool;
+}
+export class MilitiaView {
+  readonly knife = makeKnife();
+  private reach = 0;
+  private phase = 0;
+  private y = 0;
+  private lean = 0;
+  private v = 0;
+  private bank = 0;
+  private wasYaw = 0;
+  /** Was er statt des Messers traegt */ private tool: THREE.Object3D | null = null;
+  constructor(
+    readonly c: Character,
+    guise: Guise = 'militia',
+  ) {
+    const h = c.rig.bone('hand_r');
+    if (guise !== 'militia') {
+      this.tool = dressUp(c, guise);
+    }
+    h.add(this.knife);
+    this.knife.visible = false;
+    c.root.visible = false;
+    h.updateWorldMatrix(true, false);
+    const f = c.rig.restPos('middle_01_r').clone().sub(c.rig.restPos('hand_r')).normalize(),
+      w = c.rig.restPos('index_01_r').clone().sub(c.rig.restPos('pinky_01_r')).normalize();
+    const inv = new THREE.Quaternion().setFromRotationMatrix(h.matrixWorld).invert();
+    V1.copy(w).applyQuaternion(inv).normalize();
+    this.knife.quaternion.setFromUnitVectors(V2.set(0, 1, 0), V1);
+    this.knife.position.copy(f.applyQuaternion(inv).multiplyScalar(0.085));
+    this.knife.position.addScaledVector(V1, 0.02);
+    if (this.tool) {
+      this.tool.quaternion.copy(this.knife.quaternion);
+      this.tool.position.copy(this.knife.position);
+      h.add(this.tool);
+    }
+  }
+  /** Er spricht gerade: Lautstaerke 0 bis 1 */ mouth = 0;
+  update(dt: number, m: Militia, t: number): void {
+    const c = this.c,
+      r = c.rig;
+    c.root.visible = m.visible && !m.closed;
+    if (!c.root.visible) return;
+    this.y = Math.abs(this.y - m.y) > 1 ? m.y : damp(this.y, m.y, 14, dt);
+    c.root.position.set(m.x, this.y, m.z);
+    c.root.rotation.y = m.yaw;
+    const L = m.pace;
+    this.phase = m.gait * Math.PI;
+    const S = m.state,
+      chase = S === 'CHASE',
+      st = Math.sin(t * 0.9) * 0.02,
+      acc = dt > 0 ? (m.speed - this.v) / dt : 0;
+    this.v = m.speed;
+    // Vorlage beim Antritt, Ruecklage beim Bremsen
+    this.lean = damp(this.lean, Math.max(-0.16, Math.min(0.2, acc * 0.03)) + (m.speed > 2.8 ? 0.14 : 0.02), 7, dt);
+    // Drehung des Koerpers gegen die Laufrichtung: der Oberkoerper kommt in Kurven etwas spaeter
+    this.bank = damp(this.bank, dt > 0 ? Math.max(-1, Math.min(1, angDiff(this.wasYaw, m.yaw) / dt / 2.4)) : 0, 5, dt);
+    this.wasYaw = m.yaw;
+    locomotion(r, this.phase, m.speed, { stiff: chase || m.speed > 2.8 ? 0 : 0.55, lean: this.lean, step: L, bank: this.bank });
+    if (S === 'AMBUSH') {
+      // Lugt um die Ecke
+      r.rot('spine_01', 0.04, 0, 0.12 + st);
+      r.rot('spine_03', 0.02, 0, 0.1);
+    }
+    r.rot('neck_01', 0.06 + (chase ? -0.12 : 0), m.headYaw * 0.45, 0);
+    r.rot('head', 0.05 + (chase ? -0.1 : 0), m.headYaw * 0.55, S === 'DISTANT_OBSERVE' || S === 'WATCH' ? 0.17 + st : 0.03);
+    this.knife.visible = m.knife && !this.tool;
+    c.morph('grin', (chase || S === 'ALERT' ? 0.75 : 0) * (1 - this.mouth * 0.7));
+    c.morph('scream', this.mouth * 0.42);
+    let k = 16;
+    if (m.speed < 0.25)
+      for (const [s, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        r.aim('upperarm_' + e, s * 0.16, -1, -0.03 + st);
+        r.aim('lowerarm_' + e, s * 0.05, -1, 0.1);
+        r.aim('hand_' + e, 0, -1, 0.05);
+        r.fingers(e, 0.18);
+      }
+    if (chase || S === 'LOCKER_INVESTIGATE') {
+      const q = m.knife ? 0.42 : 0;
+      if (m.knife) {
+        r.aim('upperarm_r', -0.42, 0.1 + q * 0.3, 0.72);
+        r.aim('lowerarm_r', -0.05, 0.92, 0.5 + Math.sin(this.phase) * 0.1);
+        r.aim('hand_r', 0.1, 0.8, 0.7);
+        r.fingers('r', 1.35);
+      } else {
+        r.aim('upperarm_r', -0.18, -0.35 + Math.sin(this.phase) * 0.12, 0.9);
+        r.aim('lowerarm_r', 0.08, 0.0, 1);
+        r.aim('hand_r', 0.1, -0.1, 1);
+        r.fingers('r', 0.5, 1);
+      }
+      if (S === 'CHASE' && m.speed > 2) {
+        r.aim('upperarm_l', 0.2, -0.4 - Math.sin(this.phase) * 0.12, 0.88);
+        r.aim('lowerarm_l', -0.05, 0.1, 1);
+        r.aim('hand_l', -0.1, 0.05, 1);
+        r.fingers('l', 0.55, 1);
+      }
+    }
+    if (S === 'LOCKER_INVESTIGATE' && m.speed < 0.4) {
+      r.aim('upperarm_r', -0.05, -0.45, 0.88);
+      r.aim('lowerarm_r', 0.12, 0.05, 1);
+      r.fingers('r', 0.9);
+    }
+    if (S === 'ALERT') {
+      r.rot('spine_03', -0.08, 0);
+      r.rot('head', -0.12, m.headYaw * 0.55, -0.22 * smooth(0, 0.3, m.t));
+    }
+    if (S === 'STUNNED') {
+      const a = Math.max(0, 1 - m.t / Math.max(1.2, m.stunTime * 0.92)),
+        w = Math.sin(m.t * 19) * 0.06 * a;
+      r.rot('spine_01', -0.24 * a + 0.1, w);
+      r.rot('spine_03', -0.18 * a, 0.2 * a);
+      r.rot('head', 0.3 * a, 0.5 * a, 0);
+      r.aim('upperarm_r', -0.35, 0.15, 0.85);
+      r.aim('lowerarm_r', 0.75, 0.72, -0.1 + w);
+      r.aim('hand_r', 0.8, 0.4, 0.1);
+      r.fingers('r', 0.3, 1);
+      r.aim('upperarm_l', 0.4, 0.05, 0.85);
+      r.aim('lowerarm_l', -0.7, 0.75, 0.05);
+      r.aim('hand_l', -0.8, 0.3, 0.1);
+      r.fingers('l', 0.3, 1);
+      c.morph('scream', a * 0.55);
+      c.morph('grin', 0);
+      this.knife.visible = false;
+      k = 13;
+    }
+    if (m.gesture && m.speed < 0.6) {
+      const G = m.gesture;
+      if (G === 'kneel') {
+        // Er geht in die Hocke und legt die Hand an den Abdruck
+        locomotion(r, 0.4, 0, { arms: false, crouch: 1.05 });
+        r.rot('spine_01', 0.5, 0.1);
+        r.rot('neck_01', 0.2, 0);
+        r.rot('head', 0.3, Math.sin(t * 1.1) * 0.25, 0);
+        r.aim('upperarm_r', -0.1, -0.72, 0.7);
+        r.aim('lowerarm_r', 0.05, -0.92, 0.4);
+        r.aim('hand_r', 0, -0.7, 0.7);
+        r.fingers('r', 0.15);
+        r.aim('upperarm_l', 0.3, -0.6, 0.7);
+        r.aim('lowerarm_l', -0.3, -0.2, 0.9);
+        k = 7;
+      } else if (G === 'point') {
+        r.aim('upperarm_r', -0.12, 0.02, 1);
+        r.aim('lowerarm_r', 0.03, 0.05, 1);
+        r.aim('hand_r', 0, 0, 1);
+        r.fingers('r', 0.35);
+        k = 9;
+      } else if (G === 'phone') {
+        r.aim('upperarm_r', -0.4, -0.4, 0.5);
+        r.aim('lowerarm_r', 0.3, 0.9, 0.12);
+        r.aim('hand_r', 0.5, 0.6, 0);
+        r.fingers('r', 1.1);
+        r.rot('head', 0.1, 0.1, -0.2);
+        k = 9;
+      }
+    }
+    if (S === 'WITHDRAW') {
+      // Arm vor den Augen, gebeugt hinaus; draussen stuetzt er sich auf die Knie und atmet durch
+      const rest = m.resting ? 1 : 0,
+        br = Math.sin(t * 3.4) * 0.05;
+      r.rot('spine_01', 0.14 + rest * (0.42 + br), Math.sin(t * 7) * 0.05 * (1 - rest));
+      r.rot('spine_03', 0.08 + rest * 0.12, 0.12);
+      r.rot('neck_01', 0.1, 0);
+      r.rot('head', 0.12, 0.34 * (1 - rest), 0.1);
+      // Der Unterarm liegt quer vor den Augen
+      r.aim('upperarm_r', -0.22, 0.42, 0.86);
+      r.aim('lowerarm_r', 0.95, 0.3, 0.02);
+      r.aim('hand_r', 0.95, -0.05, -0.1);
+      r.fingers('r', 0.5, 0.4);
+      if (rest) {
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * 0.2, -0.86, 0.5);
+          r.aim('lowerarm_' + e, -s * 0.06, -0.9, 0.36);
+          r.aim('hand_' + e, 0, -0.6, 0.6);
+          r.fingers(e, 0.5);
+        }
+      }
+      c.morph('grin', 0);
+      c.morph('scream', rest ? 0.12 : 0.25);
+      k = 12;
+    }
+    if ((S === 'LURK' || S === 'CLOSET') && m.lurk !== 'go') {
+      if (m.lurk === 'wait') {
+        // Halb abgewandt an der Wand, die Schultern hochgezogen
+        r.rot('spine_01', 0.05, 0.1 + st);
+        r.rot('neck_01', 0.14, -0.1);
+        r.rot('head', 0.1 + Math.sin(t * 1.3) * 0.03, -0.2, 0.08);
+      } else {
+        // Er faehrt zusammen: Schultern hoch, Haende hoch, dann greift er vor
+        const j = 1 - smooth(0, 0.55, m.t),
+          g = smooth(0.4, 1, m.t);
+        r.rot('spine_01', -0.16 * j + 0.1 * g, 0);
+        r.rot('head', -0.12 * j, 0, 0.18 * j);
+        for (const [s, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, s * (0.5 - 0.2 * g), -0.3 + 0.3 * j, 0.75);
+          r.aim('lowerarm_' + e, -s * 0.12, 0.7 * j + 0.1, 0.75);
+          r.aim('hand_' + e, 0, 0.6 * j, 0.8);
+          r.fingers(e, 0.2, 1);
+        }
+        c.morph('scream', 0.5 * j);
+        c.morph('grin', 0.75 * g);
+        k = 22;
+      }
+    }
+    r.apply(dt, k);
+    void this.reach;
+    void V3;
+  }
+  /** Capture: Figur dringt in den Kamerabereich ein. u = 0..1 */
+  capture(
+    dt: number,
+    u: number,
+    cam: THREE.Vector3,
+    fwd: THREE.Vector3,
+    jitter: number,
+    knife: boolean,
+    how: CaptureVariant = 'front',
+  ): void {
+    const c = this.c,
+      r = c.rig,
+      k = smooth(0, 0.22, u),
+      dist = 0.9 - k * 0.44 - smooth(0.3, 0.95, u) * 0.07 + jitter * 0.01;
+    c.root.visible = true;
+    V1.set(fwd.x, 0, fwd.z).normalize();
+    const eye = 1.735;
+    c.root.position.set(cam.x + V1.x * dist, cam.y - eye + 0.012 - (1 - k) * 0.1, cam.z + V1.z * dist);
+    c.root.rotation.y = Math.atan2(-V1.x, -V1.z);
+    locomotion(r, 0.4, 0, { arms: false });
+    r.rot('spine_01', 0.1 * k, 0);
+    r.rot('spine_03', 0.06, 0);
+    r.rot('neck_01', -0.05, 0, 0.05);
+    r.rot('head', 0.005 + Math.sin(u * 60) * 0.03, Math.sin(u * 47) * 0.05, 0.2 * k + Math.sin(u * 53) * 0.05);
+    this.knife.visible = knife;
+    if (knife) {
+      r.aim('upperarm_r', -0.55, 0.35, 0.55);
+      r.aim('lowerarm_r', 0.25, 0.85, 0.5);
+      r.aim('hand_r', 0.3, 0.5, 0.85);
+      r.fingers('r', 1.4);
+    } else {
+      r.aim('upperarm_r', -0.4, -0.28, 0.85);
+      r.aim('lowerarm_r', 0.12, 0.25, 1);
+      r.fingers('r', 0.55, 1.5);
+    }
+    r.aim('upperarm_l', 0.4, -0.3, 0.8);
+    r.aim('lowerarm_l', -0.1, 0.2, 1);
+    r.aim('hand_l', -0.2, 0.35, 1);
+    r.fingers('l', 0.5, 1.6);
+    if (how === 'stairs') {
+      // Die behandschuhte Hand legt sich ueber das Bild
+      const w = smooth(0.42, 0.62, u);
+      r.aim('upperarm_l', 0.3 - w * 0.25, -0.2 + w * 0.12, 0.9);
+      r.aim('lowerarm_l', -0.12 - w * 0.12, 0.2 + w * 0.12, 1);
+      r.aim('hand_l', -0.25, 0.7, 0.7);
+      r.fingers('l', 0.18, 1.3);
+    }
+    c.morph('scream', smooth(0.06, 0.24, u));
+    c.morph('grin', 1 - smooth(0.06, 0.2, u));
+    r.apply(dt, 30);
+  }
+  /** Griff von hinten: die Hand kommt ueber die Schulter ins Bild, bevor man herumgerissen wird. */
+  grab(dt: number, k: number, cam: THREE.Camera): void {
+    const c = this.c,
+      r = c.rig;
+    c.root.visible = true;
+    V1.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
+    c.root.position.set(cam.position.x - V1.x * 0.3, cam.position.y - 1.7, cam.position.z - V1.z * 0.3);
+    c.root.rotation.y = Math.atan2(V1.x, V1.z);
+    c.root.updateMatrixWorld(true);
+    locomotion(r, 0.4, 0, { arms: false });
+    r.rot('spine_01', 0.1, 0);
+    r.current('upperarm_l', V2);
+    // Zielpunkt im Bildraum: links unten, greift nach der Schulter und zieht dann zurueck
+    V3.set(-0.23, -0.2 + 0.05 * k, -0.36 + 0.06 * k)
+      .applyQuaternion(cam.quaternion)
+      .add(cam.position);
+    c.root.worldToLocal(V3);
+    r.ik('upperarm_l', 'lowerarm_l', V2, V3, P0.set(0.7, 0.5, -0.1));
+    r.aim('hand_l', -0.55, -0.35 - 0.3 * k, 0.75);
+    r.fingers('l', 0.3 + 0.65 * k, 0.8);
+    r.aim('upperarm_r', -0.2, -0.9, 0.3);
+    r.apply(dt, 60);
+  }
+}
+/** Spielerkoerper: gleiches Modell fuer Intro und Ego-Sicht. In der Ego-Sicht ist nur der Kopf verborgen. */
+export class PlayerBody {
+  readonly torch = makeTorch();
+  private charmO: THREE.Group | null = null;
+  private swing = 0;
+  /** Andenken wechseln; null = keins. */
+  charm(c: Charm | null): void {
+    this.charmO?.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    });
+    this.charmO?.removeFromParent();
+    this.charmO = c ? makeCharm(c) : null;
+    if (this.charmO) this.torch.g.add(this.charmO);
+  }
+  /** Haengt immer nach unten, egal wie die Lampe liegt, und pendelt beim Gehen. */
+  dangle(t: number, speed: number): void {
+    const o = this.charmO;
+    if (!o) return;
+    this.swing += (Math.min(1, speed / 3) - this.swing) * 0.05;
+    this.torch.g.getWorldQuaternion(o.quaternion).invert();
+    o.quaternion.multiply(
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(
+          Math.sin(t * 7) * 0.35 * this.swing,
+          t * 0.3 * 0 + Math.sin(t * 1.1) * 0.5,
+          Math.sin(t * 5.3 + 1) * 0.25 * this.swing,
+        ),
+      ),
+    );
+  }
+  private sh = new THREE.Vector3();
+  private tgt = new THREE.Vector3();
+  private pole = new THREE.Vector3();
+  private mapK = 0;
+  private q = new THREE.Quaternion();
+  fp = true;
+  constructor(readonly c: Character) {
+    c.root.add(this.torch.g);
+  }
+  setFirstPerson(v: boolean): void {
+    this.fp = v;
+    this.c.showHead(!v);
+  }
+  update(
+    dt: number,
+    p: { x: number; y: number; z: number; yaw: number; pitch: number; bob: number; speed: number; crouch: number; sprinting: boolean },
+    cam: THREE.PerspectiveCamera | null,
+    o: { map: boolean; lightOn: boolean; hidden: boolean; t: number; reach: number },
+  ): void {
+    const c = this.c,
+      r = c.rig;
+    c.root.visible = !o.hidden;
+    this.torch.g.visible = !o.hidden;
+    if (o.hidden) return;
+    const off = this.fp ? 0.17 + p.crouch * 0.1 + Math.max(0, -p.pitch) * 0.09 : 0;
+    c.root.position.set(p.x + Math.sin(p.yaw) * off, p.y, p.z + Math.cos(p.yaw) * off);
+    c.root.rotation.y = p.yaw + Math.PI;
+    c.root.updateMatrixWorld(true);
+    this.mapK = damp(this.mapK, o.map ? 1 : 0, 9, dt);
+    const sw = Math.sin(p.bob) * Math.min(1, p.speed / 3),
+      sp = p.sprinting ? 1 : 0;
+    locomotion(r, p.bob, p.speed, { crouch: p.crouch });
+    if (!this.fp) {
+      r.rot('head', -0.04, Math.sin(o.t * 0.7) * 0.2, 0);
+      r.rot('neck_01', 0.02);
+    }
+    r.current('upperarm_r', this.sh);
+    if (cam && this.fp) {
+      // Lampenhand im Kamerraum: rechts unten, folgt dem Blick
+      this.tgt
+        .set(
+          0.225 + sw * 0.012 * (1 + sp),
+          -0.262 + Math.abs(Math.cos(p.bob)) * 0.012 * (1 + sp * 1.4) - 0.012 - o.reach * -0.05,
+          -0.43 - o.reach * 0.08 + sp * 0.03,
+        )
+        .applyQuaternion(cam.quaternion)
+        .add(cam.position);
+      c.root.worldToLocal(this.tgt);
+      this.pole.set(-0.55, -0.8, -0.15);
+      r.ik('upperarm_r', 'lowerarm_r', this.sh, this.tgt, this.pole);
+      V1.set(0, 0.05, -1).applyQuaternion(cam.quaternion);
+      V1.applyQuaternion(this.q.copy(c.root.quaternion).invert());
+      r.aim('hand_r', V1.x * 0.9 + 0.22, V1.y - 0.16, V1.z);
+    } else {
+      this.tgt.set(-0.24, 1.08, 0.36);
+      this.pole.set(-0.5, -0.8, -0.3);
+      r.ik('upperarm_r', 'lowerarm_r', this.sh, this.tgt, this.pole);
+      r.aim('hand_r', 0.1, -0.08, 1);
+    }
+    r.fingers('r', 1.15, 0, 1.2);
+    if (cam && this.fp && (this.mapK > 0.02 || o.reach > 0.02)) {
+      r.current('upperarm_l', this.sh);
+      const k = Math.max(this.mapK, o.reach);
+      this.tgt
+        .set(-0.24 + o.reach * 0.2, -0.62 + k * 0.38, -0.36 - o.reach * 0.22)
+        .applyQuaternion(cam.quaternion)
+        .add(cam.position);
+      c.root.worldToLocal(this.tgt);
+      this.pole.set(0.6, -0.75, -0.1);
+      r.ik('upperarm_l', 'lowerarm_l', this.sh, this.tgt, this.pole);
+      V1.set(0.15, 0.4, -1).applyQuaternion(cam.quaternion).applyQuaternion(this.q.copy(c.root.quaternion).invert());
+      r.aim('hand_l', V1.x, V1.y, V1.z);
+      r.fingers('l', 0.45);
+    }
+    r.apply(dt, 30);
+    const h = r.bone('hand_r'),
+      m = r.bone('middle_01_r');
+    h.updateWorldMatrix(true, true);
+    V1.setFromMatrixPosition(h.matrixWorld);
+    V2.setFromMatrixPosition(m.matrixWorld);
+    V1.lerp(V2, 0.82);
+    if (cam && this.fp) {
+      V3.set(-0.02, 0.012, -0.035).applyQuaternion(cam.quaternion);
+      V1.add(V3);
+      this.q.copy(cam.quaternion);
+    } else {
+      V1.y -= 0.02;
+      this.q.setFromEuler(new THREE.Euler(-0.06, p.yaw, 0, 'YXZ'));
+    }
+    c.root.worldToLocal(V1);
+    this.torch.g.position.copy(V1);
+    this.torch.g.quaternion.copy(c.root.quaternion).invert().multiply(this.q);
+    this.torch.lens.color.set(o.lightOn ? 0xfff0cc : 0x1c1a14).multiplyScalar(o.lightOn ? 3 : 1);
+  }
+  lens(out: THREE.Vector3): THREE.Vector3 {
+    this.torch.g.updateWorldMatrix(true, false);
+    return out.set(0, 0, -0.13).applyMatrix4(this.torch.g.matrixWorld);
+  }
+}
