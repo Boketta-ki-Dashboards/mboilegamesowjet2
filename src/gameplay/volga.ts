@@ -221,7 +221,7 @@ export class Volga {
     });
   }
   /** Karosserie: schiebt einen Punkt nach draussen; true, wenn er im Wagen gestanden haette. */
-  push(w: Who, r = 0.32): boolean {
+  push(w: Who, r = 0.32, slip = 0): boolean {
     if (this.state === 'none') return false;
     const q = this.pose(),
       c = Math.cos(q.h),
@@ -233,8 +233,13 @@ export class Volga {
       X = CAR.L / 2 + r - Math.abs(f),
       Z = CAR.w + r - Math.abs(l);
     if (X <= 0 || Z <= 0) return false;
-    const nf = X < Z ? f + Math.sign(f || 1) * X : f,
+    let nf = X < Z ? f + Math.sign(f || 1) * X : f,
       nl = X < Z ? l : l + Math.sign(l || 1) * Z;
+    // Wer nicht selbst ausweicht, gleitet an der Seite entlang zum naeheren Ende
+    const e = slip && X >= Z ? Math.sign(f || 1) * slip : 0,
+      g = slip && X < Z ? Math.sign(l || 1) * slip : 0;
+    nf += e;
+    nl += g;
     w.x = q.x + nf * c + nl * s;
     w.z = q.z - nf * s + nl * c;
     return true;

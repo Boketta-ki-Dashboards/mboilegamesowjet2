@@ -41,6 +41,8 @@ export class Bot {
   /** Wie oft er bei seiner eigenen Geschichte bleibt (0 bis 1) */ wit = 0.85;
   /** Tastendruecke je Sekunde beim Losreissen */ hands = 5;
   private thinking = 0;
+  private around = 0;
+  private was: [number, number] = [0, 0];
   fight = true;
   sprint = false;
   constructor(readonly s: GameSession) {}
@@ -137,6 +139,14 @@ export class Bot {
     const word = f.answer,
       shove = f.mash,
       g = this.walkOn(f, p, N, b);
+    // Steht der Wagen im Weg, geht er seitlich daran vorbei
+    const car = s.volga;
+    if (car.near(p.x, p.z, 3.1) && Math.hypot(p.x - this.was[0], p.z - this.was[1]) < 0.012 && g.mz < 0) this.around = 60;
+    this.was = [p.x, p.z];
+    if (this.around > 0) {
+      this.around--;
+      g.mx = 1;
+    }
     return { ...g, answer: word, mash: shove };
   }
   private walkOn(f: InputFrame, p: GameSession['player'], N: BuiltLevel['nav'], b: BuiltLevel['b']): InputFrame {

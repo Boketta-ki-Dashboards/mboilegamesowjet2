@@ -110,7 +110,7 @@ export const level: LevelDef = {
     echo: 0.4,
     vis: 34,
   },
-  civil: 0.6,
+  civil: 1,
   terrain: { half: 60, base: () => 0, drift: 0.05, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'asphalt' },
   night,
   mission: (h, n, v, s) => new Tashkent(h, n, v, s),

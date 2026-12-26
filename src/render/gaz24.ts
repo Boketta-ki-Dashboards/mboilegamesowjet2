@@ -89,7 +89,8 @@ export class Gaz24 {
       };
     this.root.add(this.body);
     mat('paint', 0x0a0b0e, 0.24, 0.35, 0.22);
-    mat('chrome', 0xb9bdc0, 0.2, 0.92);
+    // Ohne Spiegelbild der Umgebung waere reines Metall nachts schwarz
+    mat('chrome', 0xc4c8ca, 0.28, 0.5);
     mat('dark', 0x101113, 0.8, 0.05);
     mat('tyre', 0x0d0d0e, 0.95, 0);
     mat('cloth', 0x15171c, 0.95, 0);
@@ -160,7 +161,7 @@ export class Gaz24 {
           [-2.4, 0.6],
           [-2.36, 0.4],
           [-2.26, 0.34],
-        ].reverse() as P2[],
+        ],
         0.3,
         -2.18,
         -0.98,
@@ -516,7 +517,7 @@ export class Gaz24 {
       ),
       geo = own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     for (const [x, z, sx, sz, c, k] of [
-      [-3.1, 0, 2.4, 2.6, 0xff2010, 0.32],
+      [-3.1, 0, 2.4, 2.6, 0xff2010, 0.16],
       [6.4, 0.2, 9.5, 4.6, 0xffe2b0, 0.4],
       [0, 0, 5.6, 2.7, 0x000000, 0],
     ] as const) {
@@ -616,7 +617,7 @@ export class Gaz24 {
     const brake = p.a < -0.35 || p.v < 0.05 ? 3 : 1.3;
     this.tail.color.setRGB(brake, brake * 0.09, brake * 0.05);
     this.pools[0].m.opacity = this.pools[0].k * (brake / 3);
-    this.beam.uniforms.k.value = 0.3;
+    this.beam.uniforms.k.value = 0.1;
     // In der Kaelte steht der Auspuff als weisse Fahne hinter dem Wagen
     this.smoke -= dt;
     if (this.smoke <= 0) {

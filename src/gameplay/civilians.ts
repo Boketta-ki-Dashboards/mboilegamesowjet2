@@ -83,7 +83,7 @@ export interface Sighting {
   dz: number;
 }
 /** Passanten je Plakatstufe fuer Workuta; andere Staedte skalieren ueber `density`. */
-export const DENSITY = [5, 4, 4, 3, 3, 2, 1, 1, 0, 0];
+export const DENSITY = [7, 6, 6, 5, 5, 4, 3, 3, 2, 0];
 const KINDS: CivKind[] = ['miner', 'man', 'woman', 'worker', 'janitor', 'clerk'];
 interface P3 {
   x: number;
@@ -139,7 +139,7 @@ export class Civilians {
     seed: number,
     private density = 1,
     private traits: Trait[] = ['quiet'],
-    private haunts: Haunt[] = [],
+    public haunts: Haunt[] = [],
   ) {
     this.r = rng(seed ^ 0x2c17);
     this.folk = Math.floor(this.r() * traits.length);

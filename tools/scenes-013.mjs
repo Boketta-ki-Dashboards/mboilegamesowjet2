@@ -39,6 +39,7 @@ export const SCENES = {
     run: `${kit} quiet(); put(-6, 46, 0.2); const a = man(6); a.p.knows = true; up(60); hud(); return [a.c.act];`,
   },
   'kgb-w1-sperre': {
+    folk: true,
     level: 1,
     fresh: true,
     run: `${kit} s.enemy.grace = 1e6; const w = U.passages.find((q) => q.z > 40 || q.x < -20) ?? U.passages[0], m1 = s.civ.list.find((k) => k.persona); put(w.x + w.nx * 3, w.z + w.nz * 3, Math.atan2(w.nx, w.nz)); m1.x = w.x + w.nx; m1.z = w.z + w.nz; m1.y = w.y; U.blockWay(m1, w); up(80); look(m1.x, m1.y + 1.3, m1.z); up(4); hud(); return [m1.act, s.focus?.key, U.passages.length];`,
@@ -49,6 +50,7 @@ export const SCENES = {
     run: `${kit} const m1 = U.jobs.find((j) => j.k === 'block')?.c; if (m1) { put(m1.x + (P.x - m1.x) * 0.38, m1.z + (P.z - m1.z) * 0.38); look(m1.x, m1.y + 1.4, m1.z); } window.__in = { mash: true }; up(22); hud(); return [!!U.shove, m1?.act];`,
   },
   'kgb-w3-zeitung': {
+    folk: true,
     level: 4,
     fresh: true,
     run: `${kit} s.enemy.grace = 1e6; const m1 = s.civ.list.find((k) => k.persona && k.kind === 'man') ?? s.civ.list[0]; put(-6, 46, 0.2); Object.assign(m1, { x: P.x - Math.sin(P.yaw) * 2.4, z: P.z - Math.cos(P.yaw) * 2.4, y: P.y, pose: 'read', t: 99, act: 'none', path: [], i: 0, speed: 0, yaw: P.yaw + Math.PI + Math.PI, role: 'resident' }); m1.yaw = Math.atan2(P.x - m1.x, P.z - m1.z); s.light.on = true; up(50); hud(); return [m1.kind, m1.pose, m1.persona?.duty];`,
@@ -69,6 +71,7 @@ export const SCENES = {
     run: `${kit} const q = s.surveil.car.pose(); put(q.x - Math.cos(q.h) * 5 + Math.sin(q.h) * 1.6, q.z + Math.sin(q.h) * 5 + Math.cos(q.h) * 1.6); look(q.x, P.y + 0.7, q.z); s.light.on = false; up(20); look(q.x, P.y + 0.7, q.z); up(1); hud(); return [s.surveil.car.state];`,
   },
   'car-4-steigt-aus': {
+    folk: true,
     level: 10,
     fresh: true,
     run: `${kit} s.enemy.grace = 1e6; const Q = s.surveil.car; put(20, 0, 0); for (let i = 0; i < 60 && !s.surveil.bring('drop'); i++) put(-60 + i * 2, -2, i); for (let i = 0; i < 1800 && !U.agents.some((a) => a.st === 'emerge'); i++) { if (i % 30 === 0) s.time -= 0; up(1); } const q = Q.pose(); put(q.x + Math.sin(q.h) * 5.2 + Math.cos(q.h) * 2.4, q.z + Math.cos(q.h) * 5.2 - Math.sin(q.h) * 2.4); look(q.x, P.y + 0.9, q.z); s.light.on = true; up(26); look(q.x, P.y + 0.9, q.z); up(1); hud(); return [Q.state, Q.door, U.agents.map((a) => a.st)];`,
@@ -85,6 +88,6 @@ export const SCENES = {
   gardine: {
     level: 4,
     fresh: true,
-    run: `${kit} s.enemy.grace = 1e6; const W = b.windows; let w = null; for (const [i, q] of W.entries()) { if (!s.windowOn(i) || q.y > 7) continue; const x = q.x + q.nx * 7, z = q.z + q.nz * 7; if (Math.abs(b.baseH(x, z)) > 1 || !c.clear(x, z, 0.4, b.baseH(x, z), 1.7).ok || !c.los(x, 1.6, z, q.x + q.nx * 0.2, q.y, q.z + q.nz * 0.2)) continue; w = q; put(x, z); break; } look(w.x, w.y, w.z); s.surveil.arm(); up(70); hud(); return [[...s.surveil.curtains], s.surveil.done.size];`,
+    run: `${kit} s.enemy.grace = 1e6; let n = null; for (const [i, q] of b.windows.entries()) { if (!s.windowOn(i) || q.y > 6) continue; const x = q.x + q.nx * 8, z = q.z + q.nz * 8; if (!c.clear(x, z, 0.4, b.baseH(x, z), 1.7).ok) continue; put(x, z); look(q.x, q.y, q.z); up(1); if (c.los(P.x, P.eye, P.z, q.x + q.nx * 0.15, q.y, q.z + q.nz * 0.15)) { n = i; break; } } s.surveil.arm(); s.light.on = false; up(90); hud(); return [n, [...s.surveil.curtains]];`,
   },
 };

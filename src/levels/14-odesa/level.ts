@@ -87,7 +87,7 @@ export const level: LevelDef = {
     echo: 0.45,
     vis: 32,
   },
-  civil: 0.35,
+  civil: 0.65,
   terrain: { half: 62, base, drift: 0.05, berm: 0, ground: 'stone', pathSurf: 'stone', roadSurf: 'asphalt' },
   mods: { sight: 0.8, hearing: 0.85 },
   night,

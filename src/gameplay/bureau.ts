@@ -361,9 +361,8 @@ export class Bureau {
   private torn: (Sight & { until: number }) | null = null;
   private hark(c: Civilian, at: { x: number; z: number }): void {
     if (c.speed > 1.6 || this.s.hidden >= 0) return;
-    c.glance = 2.6;
-    const turn = angDiff(c.yaw, Math.atan2(at.x - c.x, at.z - c.z));
-    if (Math.abs(turn) > 1.4) c.yaw += Math.sign(turn) * (Math.abs(turn) - 1.2);
+    // Nur der Kopf: Wer ihm den Ruecken zukehrt, hat trotzdem nichts gesehen
+    if (Math.abs(angDiff(c.yaw, Math.atan2(at.x - c.x, at.z - c.z))) < 2.2) c.glance = 2.6;
   }
   // ------------------------------------------------ Eingabe vor der Bewegung
   /** Haelt fest, bremst und nimmt das Befreien entgegen. Liefert die Eingabe, mit der sich der Spieler wirklich bewegt. */

@@ -76,8 +76,8 @@ export class Surveil {
   ) {
     this.r = rng(seed ^ 0x51e7);
     this.car = new Volga(s.level, seed, B.prof.noCar);
-    this.next = 30 + this.r() * 20;
-    this.carGap = B.prof.car > 0 ? 55 + this.r() * 70 : 1e9;
+    this.next = (s.num > 10 ? 16 : 30) + this.r() * 20;
+    this.carGap = B.prof.car > 0 ? (s.num > 10 ? 38 : 55) + this.r() * 70 : 1e9;
     this.place(taken);
     const N = s.level.nav;
     for (const h of s.night.haunts ?? []) {
@@ -107,12 +107,20 @@ export class Surveil {
           !far(this.finds, 22)
         )
           continue;
+        // Eben muss es sein: auf Treppen laege es in der Luft
+        const g = b.col.ground(x, z, y + 0.3).y;
+        if (
+          [0, 1, 2, 3].some(
+            (q) => Math.abs(b.col.ground(x + Math.sin(q * 1.571) * 0.45, z + Math.cos(q * 1.571) * 0.45, y + 0.3).y - g) > 0.015,
+          )
+        )
+          continue;
         const wall = [0, 1.57, 3.14, 4.71].find((a) => !b.col.clear(x + Math.sin(a) * 0.75, z + Math.cos(a) * 0.75, 0.2, y, 1.2).ok);
         if (wall === undefined) continue;
         this.finds.push({
           id,
           x: x + Math.sin(wall) * 0.12,
-          y,
+          y: g,
           z: z + Math.cos(wall) * 0.12,
           yaw: wall + 0.3 * (this.r() - 0.5),
           zone: N.zone[k],
@@ -150,7 +158,8 @@ export class Surveil {
     if (this.car.update(dt, E, [...s.civ.list, s.friend, ...s.foes.filter((e) => e.visible)]) === 'open') this.getOut();
     if (this.car.active) {
       this.car.push(p);
-      for (const c of s.civ.list) this.car.push(c);
+      const slip = 1.6 * dt;
+      for (const c of [...s.civ.list, s.friend, ...s.foes.filter((e) => e.visible)]) this.car.push(c, 0.32, slip);
       if ((s.exitOpen || s.stage >= 9) && s.foes.some((e) => e.dangerous)) this.car.leave();
     }
     for (const [k, t] of this.cracks) {
@@ -168,7 +177,17 @@ export class Surveil {
     }
     if (s.time > this.carGap) this.callCar();
     if (s.time < this.next) return;
-    this.next = s.time + (this.direct() ? GAP[this.B.difficulty] * (0.75 + this.r() * 0.6) : 5);
+    // Ein Ereignis vornehmen und auf den passenden Augenblick warten, statt zu nehmen, was gerade geht
+    if (!this.wish || s.time > this.wishT) {
+      this.wish = this.choose(this.wish);
+      this.wishT = s.time + 16;
+    }
+    this.next = s.time + 0.6;
+    // Kommt der Augenblick nicht, darf nach einer Weile einspringen, was gerade passt
+    const late = s.time > this.wishT - 6;
+    if (!this.wish?.go(this) && !(late && this.any())) return;
+    this.wish = null;
+    this.next = s.time + GAP[this.B.difficulty] * (s.num > 10 ? 0.6 : 1) * (0.75 + this.r() * 0.6);
   }
   private planted = false;
   /** Informanten an ihren festen Plaetzen, etwa an der Haltestelle; nur ausser Sicht und nur einmal zu Beginn. */
@@ -178,38 +197,38 @@ export class Surveil {
       p = s.player;
     for (const [x, z, yaw] of this.B.prof.plants ?? []) {
       const c = s.civ.list.find(
-          (q) => q.persona?.duty === 'informant' && q.role === 'resident' && !q.ctl && !s.inView(q.x, q.y + 1.4, q.z),
+          (q) => q.persona?.duty === 'informant' && q.role === 'resident' && !q.ctl && q.t < 80 && !s.inView(q.x, q.y + 1.4, q.z),
         ),
-        k = s.level.nav.nearest(x, s.level.b.baseH(x, z) + 0.2, z, 2);
-      if (!c || k < 0 || Math.hypot(x - p.x, z - p.z) < 20 || s.inView(x, s.level.nav.y[k] + 1.4, z)) continue;
-      Object.assign(c, {
-        x: s.level.nav.x[k],
-        y: s.level.nav.y[k],
-        z: s.level.nav.z[k],
-        yaw,
-        path: [],
-        i: 0,
-        speed: 0,
-        t: 90,
-        pose: 'read',
-      });
+        N = s.level.nav,
+        k = N.nearest(x, s.level.b.baseH(x, z) + 0.2, z, 2);
+      if (!c || k < 0 || Math.hypot(x - p.x, z - p.z) < 20 || s.inView(x, N.y[k] + 1.4, z)) continue;
+      Object.assign(c, { x: N.x[k], y: N.y[k], z: N.z[k], yaw, path: [], i: 0, speed: 0, t: 90, pose: 'read' });
     }
   }
-  /** Das naechste Ereignis: was noch nicht vorkam, zuerst; die Stadt bevorzugt ihre eigenen. */
-  private direct(): boolean {
+  private wish: Rule | null = null;
+  private wishT = 0;
+  /** Laeuft die Nacht schon? In den Zusatznaechten zaehlt die Zeit, nicht die Zahl der Plakate. */
+  get begun(): boolean {
+    return this.s.stage >= 1 || (this.s.num > 10 && this.s.time > 35);
+  }
+  private any(): boolean {
+    const L = this.B.susp.level,
+      few = Math.min(...RULES.map((q) => this.done.get(q.id) ?? 0));
+    return RULES.filter((q) => L >= q.min && (this.done.get(q.id) ?? 0) <= few + 1)
+      .map((q) => ({ q, k: (this.done.get(q.id) ?? 0) * 2 + this.r() }))
+      .sort((a, b) => a.k - b.k)
+      .some((c) => c.q.go(this));
+  }
+  /** Was noch nicht vorkam, zuerst; die Stadt bevorzugt ihre eigenen. */
+  private choose(not: Rule | null): Rule | null {
     const L = this.B.susp.level,
       few = Math.min(...RULES.map((q) => this.done.get(q.id) ?? 0)),
-      C = RULES.filter((q) => L >= q.min && (this.done.get(q.id) ?? 0) <= few + 1).map((q) => ({
+      C = RULES.filter((q) => q !== not && L >= q.min && (this.done.get(q.id) ?? 0) <= few + 1).map((q) => ({
         q,
-        w: q.w * (this.B.prof.likes?.includes(q.id) ? 2.6 : 1) * ((this.done.get(q.id) ?? 0) > few ? 0.35 : 1),
+        w: q.w * (this.B.prof.likes?.includes(q.id) ? 2.6 : 1) * ((this.done.get(q.id) ?? 0) > few ? 0.3 : 1),
       }));
-    while (C.length) {
-      let u = this.r() * C.reduce((a, c) => a + c.w, 0),
-        i = C.findIndex((c) => (u -= c.w) <= 0);
-      if (i < 0) i = C.length - 1;
-      if (C.splice(i, 1)[0].q.go(this)) return true;
-    }
-    return false;
+    let u = this.r() * C.reduce((a, c) => a + c.w, 0);
+    return C.find((c) => (u -= c.w) <= 0)?.q ?? C[0]?.q ?? null;
   }
   /** Spieltest-Szenen und Tests: ein bestimmtes Ereignis sofort versuchen. */
   force(id: WatchId): boolean {
@@ -220,7 +239,7 @@ export class Surveil {
     const s = this.s,
       L = this.B.susp.level;
     this.carGap = s.time + 9;
-    if (s.stage < 1 || s.player.zone > 0) return;
+    if (!this.begun || s.player.zone > 0) return;
     const mode = L >= 3 && this.B.agents.length < 3 && this.r() < 0.55 ? 'drop' : this.r() < 0.45 ? 'shadow' : 'wait';
     if (!this.bring(mode)) return;
     this.carGap = s.time + (330 / this.B.prof.car) * (0.7 + this.r() * 0.6) * (L >= 4 ? 0.7 : 1);
@@ -345,11 +364,11 @@ export class Surveil {
         .filter(
           ({ w, i, d }) =>
             d > 8 &&
-            d < 30 &&
+            d < 40 &&
             s.windowOn(i) &&
             !this.curtains.has(i) &&
             (w.x - p.x) * w.nx + (w.z - p.z) * w.nz < -0.3 * d &&
-            s.inView(w.x, w.y, w.z) &&
+            s.inView(w.x + w.nx * 0.2, w.y, w.z + w.nz * 0.2) &&
             s.level.b.col.los(p.x, p.eye, p.z, w.x + w.nx * 0.15, w.y, w.z + w.nz * 0.15),
         );
     if (!L.length) return null;
@@ -448,14 +467,14 @@ const RULES: Rule[] = [
     },
   },
   { id: 'curtain', min: 1, w: 2, risk: false, go: (S) => S.arm() },
-  { id: 'carWait', min: 1, w: 1, risk: true, go: (S) => S.s.stage >= 1 && S.s.player.zone <= 0 && S.B.prof.car > 0 && S.bring('wait') },
+  { id: 'carWait', min: 1, w: 1, risk: true, go: (S) => S.begun && S.s.player.zone <= 0 && S.B.prof.car > 0 && S.bring('wait') },
   {
     id: 'hush',
     min: 1,
     w: 2.2,
     risk: false,
     go: (S) => {
-      const F = S.folk(13, 44, (c) => c.kind !== 'woman' && c.kind !== 'clerk' && !S.s.inView(c.x, c.y + 1.4, c.z));
+      const F = S.folk(13, 46, (c) => !S.s.inView(c.x, c.y + 1.4, c.z));
       return F.length > 1 && S.startPair(F[0], F[F.length - 1]);
     },
   },
@@ -475,7 +494,7 @@ const RULES: Rule[] = [
     w: 1.8,
     risk: false,
     go: (S) => {
-      const c = S.folk(6, 20, (q) => q.speed < 0.2 && q.kind !== 'woman')[0];
+      const c = S.folk(6, 26, (q) => q.speed < 0.2)[0];
       if (!c) return false;
       Object.assign(c, { pose: 'read', t: 26, glance: 0 });
       c.yaw = Math.atan2(S.s.player.x - c.x, S.s.player.z - c.z);
@@ -543,8 +562,8 @@ const RULES: Rule[] = [
             !s.doorOn[d.id] &&
             Math.abs(d.y - p.y) < 2 &&
             Math.hypot(d.x - p.x, d.z - p.z) > 3 &&
-            Math.hypot(d.x - p.x, d.z - p.z) < 13 &&
-            s.inView(d.x, d.y + 1.2, d.z),
+            Math.hypot(d.x - p.x, d.z - p.z) < 18 &&
+            s.inView(d.x + (p.x - d.x) * 0.12, d.y + 1.2, d.z + (p.z - d.z) * 0.12),
         );
       if (!q) return false;
       S.cracks.set(q.id, 2.6);
@@ -592,7 +611,7 @@ const RULES: Rule[] = [
     min: 2,
     w: 1.4,
     risk: true,
-    go: (S) => S.s.stage >= 1 && S.s.player.zone <= 0 && S.B.prof.car > 0 && S.bring('shadow'),
+    go: (S) => S.begun && S.s.player.zone <= 0 && S.B.prof.car > 0 && S.bring('shadow'),
   },
   {
     id: 'check',
@@ -608,7 +627,7 @@ const RULES: Rule[] = [
     risk: true,
     go: (S) =>
       S.s.player.zone <= 0 &&
-      S.folk(1.2, 4.5, (c) => c.kind !== 'woman' && c.kind !== 'clerk' && S.B.sees(c, 8)).some((c) => S.startBadge(c)),
+      S.folk(1.2, 7.5, (c) => c.kind !== 'woman' && c.kind !== 'clerk' && S.B.sees(c, 8)).some((c) => S.startBadge(c)),
   },
   {
     id: 'again',

@@ -281,6 +281,9 @@ export const PROBES: Probe[] = [
       s.bus.on('rule', (e) => {
         if (e.k === 'act' && e.id === 'water_fill') s.enemy.grace = 2.6;
       });
+      // Jemand wartet in der Naehe des Automaten
+      const D = s.level.b.devices.find((q) => q.kind === 'water');
+      if (D) s.civ.haunts = [{ x: D.x + 5.5, z: D.z + 5, yaw: -2.3, pose: 'wait' }, ...s.civ.haunts];
       // Er steht seitlich vom Automaten und sieht in die andere Richtung
       Object.assign(s.enemy, { x: 37, y: s.level.b.baseH(37, 60), z: 60, yaw: Math.PI / 2, state: 'WATCH', t: -30, sighted: true });
     },

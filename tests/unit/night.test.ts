@@ -722,8 +722,11 @@ describe('Passant und Zeuge', () => {
       const s = new GameSession(L, { difficulty: 'easy', seed }),
         bot = new Bot(s),
         at: number[] = [];
+      let asked = 0;
       s.bus.on('talk', (e) => {
-        if (e.open && e.open.who !== 'friend') {
+        // Bewohner mit einer eigenen Frage und Kontrollen zaehlen gesondert (state.test, bureau.test)
+        if (e.open?.who === 'ask') asked++;
+        else if (e.open && e.open.who !== 'friend' && e.open.who !== 'kgb') {
           at.push(s.time);
           expect(s.stage).toBeLessThan(9);
         }
@@ -731,6 +734,7 @@ describe('Passant und Zeuge', () => {
       while (s.time < 420 && s.state === 'playing') s.tick(DT, bot.step());
       expect(at.length).toBeLessThanOrEqual(2);
       if (at[1]) expect(at[1] - at[0]).toBeGreaterThanOrEqual(45);
+      expect(asked).toBeLessThanOrEqual(3);
     }
   });
 });
