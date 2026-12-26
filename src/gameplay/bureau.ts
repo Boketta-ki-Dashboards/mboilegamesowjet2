@@ -509,11 +509,11 @@ export class Bureau {
       const F = s.foes.find((E) => E.visible && E.dangerous),
         A = this.agents.find((a) => this.susp.level >= 3 && ['post', 'stand', 'watch', 'approach'].includes(a.st) && this.sees(a.c));
       if (F) this.known = { ...this.sight(), until: this.time + 40 };
-      else if (A && this.tellMilitia(this.sight(), 55)) {
+      else if (A && this.tellMilitia(this.sight(), 42)) {
         A.c.act = A.c.act === 'none' ? 'radio' : A.c.act;
         A.c.actT = 0;
       }
-      if (F || A) this.swap = this.time + 26;
+      if (F || A) this.swap = this.time + 45;
     }
     if (this.susp.level !== this.level) {
       const up = this.susp.level > this.level;

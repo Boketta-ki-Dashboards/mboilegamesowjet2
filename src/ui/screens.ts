@@ -23,7 +23,7 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-export const EDITION = { de: 'FÜNF NÄCHTE AUSSER PLAN', en: 'FIVE NIGHTS OFF THE BOOKS', ru: 'ПЯТЬ НОЧЕЙ ВНЕ ПЛАНА' };
+export const EDITION = { de: 'DIE AUGEN DES STAATES', en: 'THE EYES OF THE STATE', ru: 'ГЛАЗА ГОСУДАРСТВА' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const glyph = (id: RuleId): HTMLElement => {
@@ -1007,57 +1007,61 @@ export class Screens {
         ),
         h('p', { class: 'o' }, o.probe ? t('done.probe') : o.outro),
         h(
-          'dl',
-          {},
-          ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
-          ...row(t('over.time'), time(o.time)),
-          ...(o.probe
-            ? []
-            : row(t('done.best') + (o.gear ? ` (${t('gear.with')})` : ''), time(o.best), o.newBest ? t('done.newBest') : '')),
-          ...row(t('done.stuns'), String(o.stuns)),
-          ...row(t('done.escapes'), String(o.escapes)),
-          ...(o.rule === 'sweep' || isExtra(o.level)
-            ? []
-            : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
-          ...row(t('done.misha'), t('done.misha.' + o.misha)),
-          ...(o.gear
-            ? row(
-                t('gear.title'),
-                [o.gear.body, o.gear.kit]
-                  .map((q) => (q ? gearOf(q).name[l] : ''))
-                  .filter(Boolean)
-                  .join(', '),
-              )
-            : []),
-          ...(o.probe ? [] : row(t('done.runs'), `${o.runs}×`, o.badge ? '★' : '')),
-        ),
-        // Zweites Blatt: was der Staat in dieser Nacht notiert hat
-        h(
-          'section',
-          { class: 'file2' },
-          h('h3', {}, h('span', { lang: 'ru' }, 'НАРУЖНОЕ НАБЛЮДЕНИЕ'), lang() === 'ru' ? null : h('small', {}, t('st.title'))),
+          'div',
+          { class: 'sheets' },
           h(
             'dl',
             {},
-            ...row(t('st.talks'), String(o.state.talks)),
-            ...row(t('st.passed'), String(o.state.passed)),
-            ...row(t('st.failed'), String(o.state.failed)),
-            ...row(t('st.freed'), String(o.state.freed)),
-            ...row(t('st.reports'), String(o.state.reports)),
-            ...row(t('st.exposed'), String(o.state.exposed)),
-            ...row(t('st.blocks'), String(o.state.blocks)),
-            ...row(t('st.peak'), `${['I', 'II', 'III', 'IV', 'V'][o.state.peak - 1]} / V`),
+            ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
+            ...row(t('over.time'), time(o.time)),
+            ...(o.probe
+              ? []
+              : row(t('done.best') + (o.gear ? ` (${t('gear.with')})` : ''), time(o.best), o.newBest ? t('done.newBest') : '')),
+            ...row(t('done.stuns'), String(o.stuns)),
+            ...row(t('done.escapes'), String(o.escapes)),
+            ...(o.rule === 'sweep' || isExtra(o.level)
+              ? []
+              : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
+            ...row(t('done.misha'), t('done.misha.' + o.misha)),
+            ...(o.gear
+              ? row(
+                  t('gear.title'),
+                  [o.gear.body, o.gear.kit]
+                    .map((q) => (q ? gearOf(q).name[l] : ''))
+                    .filter(Boolean)
+                    .join(', '),
+                )
+              : []),
+            ...(o.probe ? [] : row(t('done.runs'), `${o.runs}×`, o.badge ? '★' : '')),
           ),
-          o.awards.length
-            ? h(
-                'div',
-                { class: 'aw' },
-                ...o.awards.map((id) => {
-                  const q = AWARDS.find((k) => k.id === id)!;
-                  return h('div', {}, h('i', { lang: 'ru' }, q.stamp), h('b', {}, q.name[l]), h('span', {}, q.how[l]));
-                }),
-              )
-            : null,
+          // Zweites Blatt: was der Staat in dieser Nacht notiert hat
+          h(
+            'section',
+            { class: 'file2' },
+            h('h3', {}, h('span', { lang: 'ru' }, 'НАРУЖНОЕ НАБЛЮДЕНИЕ'), lang() === 'ru' ? null : h('small', {}, t('st.title'))),
+            h(
+              'dl',
+              {},
+              ...row(t('st.talks'), String(o.state.talks)),
+              ...row(t('st.passed'), String(o.state.passed)),
+              ...row(t('st.failed'), String(o.state.failed)),
+              ...row(t('st.freed'), String(o.state.freed)),
+              ...row(t('st.reports'), String(o.state.reports)),
+              ...row(t('st.exposed'), String(o.state.exposed)),
+              ...row(t('st.blocks'), String(o.state.blocks)),
+              ...row(t('st.peak'), `${['I', 'II', 'III', 'IV', 'V'][o.state.peak - 1]} / V`),
+            ),
+            o.awards.length
+              ? h(
+                  'div',
+                  { class: 'aw' },
+                  ...o.awards.map((id) => {
+                    const q = AWARDS.find((k) => k.id === id)!;
+                    return h('div', {}, h('i', { lang: 'ru' }, q.stamp), h('b', {}, q.name[l]), h('span', {}, q.how[l]));
+                  }),
+                )
+              : null,
+          ),
         ),
         item
           ? h(

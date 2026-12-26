@@ -18,6 +18,9 @@ for (const n of process.argv[2].split(',').map(Number)) {
   for (let k = 0; k < tries; k++) {
     const s = new GameSession(L, { difficulty: diff, seed: s0 + k * 7 }),
       bot = new Bot(s);
+    // Unachtsamer Spieler: WIT=0.2 HANDS=2.5
+    bot.wit = Number(process.env.WIT ?? bot.wit);
+    bot.hands = Number(process.env.HANDS ?? bot.hands);
     let by = '';
     s.bus.on('state', (e) => {
       K[e.k] = (K[e.k] ?? 0) + 1;
@@ -48,5 +51,7 @@ for (const n of process.argv[2].split(',').map(Number)) {
   const o = Object.entries(K)
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `${k} ${(v / tries).toFixed(1)}`);
-  console.log(`${n} ${L.def.city.de} ${diff}: ${ok}/${tries}, ${(t / tries).toFixed(0)} s, Stufe ${(peak / tries).toFixed(1)} (${(lv / tries).toFixed(0)}) | ${o.join(', ')}${end.length ? ' | ' + end.join('; ') : ''}`);
+  console.log(
+    `${n} ${L.def.city.de} ${diff}: ${ok}/${tries}, ${(t / tries).toFixed(0)} s, Stufe ${(peak / tries).toFixed(1)} (${(lv / tries).toFixed(0)}) | ${o.join(', ')}${end.length ? ' | ' + end.join('; ') : ''}`,
+  );
 }

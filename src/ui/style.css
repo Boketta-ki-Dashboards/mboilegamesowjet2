@@ -1537,6 +1537,26 @@ input[type='range'].f::-moz-range-thumb {
     font-size: 1.05rem;
   }
 }
+/* Auf breiten Fenstern liegen beide Blaetter nebeneinander, damit der ganze Schein ohne Rollen zu sehen ist */
+@media (min-width: 1000px) {
+  .slip {
+    width: min(66rem, 94vw);
+  }
+  .slip .sheets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 2.4rem;
+    align-items: start;
+  }
+  .slip .sheets .file2 {
+    border-top: 0;
+    padding-top: 0.1rem;
+  }
+  .slip .sheets .file2 dl {
+    grid-template-columns: 1fr auto;
+    font-size: 1.12rem;
+  }
+}
 /* Zweites Blatt des Ergebnisscheins und die Stempel der Akte */
 .slip .file2 {
   margin: 0 0 1.1rem;

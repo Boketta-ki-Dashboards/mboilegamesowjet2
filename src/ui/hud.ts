@@ -234,6 +234,14 @@ export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
   }
   return c;
 }
+/** Finger festhalten. Bei sehr kurzem Tippen ist er schon wieder oben, dann lehnt der Browser das ab. */
+const hold = (e: HTMLElement, id: number): void => {
+  try {
+    e.setPointerCapture(id);
+  } catch {
+    /* Finger schon abgehoben */
+  }
+};
 export class Hud {
   readonly el: HTMLElement;
   private cnt: HTMLElement;
@@ -1196,7 +1204,7 @@ export class Hud {
     joy.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       jid = e.pointerId;
-      joy.setPointerCapture(e.pointerId);
+      hold(joy, e.pointerId);
       mv(e);
     });
     joy.addEventListener('pointermove', (e) => {
@@ -1210,7 +1218,7 @@ export class Hud {
       lid = e.pointerId;
       lx = e.clientX;
       ly = e.clientY;
-      look.setPointerCapture(e.pointerId);
+      hold(look, e.pointerId);
     });
     look.addEventListener('pointermove', (e) => {
       if (e.pointerId !== lid) return;

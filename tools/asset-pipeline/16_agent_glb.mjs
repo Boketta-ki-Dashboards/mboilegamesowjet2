@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import fs from 'node:fs';
 const [src, json, out] = process.argv.slice(2);
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }),
+const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }),
   doc = await io.read(src),
   root = doc.getRoot(),
   J = root.listSkins()[0].listJoints(),
@@ -27,7 +29,10 @@ const scene = root.listScenes()[0],
   inv = new Float32Array(J.length * 16);
 J.forEach((n, i) => {
   skin.addJoint(n);
-  new THREE.Matrix4().fromArray(n.getWorldMatrix()).invert().toArray(inv, i * 16);
+  new THREE.Matrix4()
+    .fromArray(n.getWorldMatrix())
+    .invert()
+    .toArray(inv, i * 16);
 });
 skin.setInverseBindMatrices(doc.createAccessor().setType('MAT4').setArray(inv).setBuffer(buf));
 const mats = {},
@@ -75,6 +80,22 @@ for (const [name, L] of Object.entries(groups)) {
   if (parent && 'addChild' in parent) parent.addChild(n);
   else scene.addChild(n);
 }
-await doc.transform(dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeWeight: 8, quantizationVolume: 'mesh' }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+await doc.transform(
+  dedup(),
+  prune({ keepLeaves: true }),
+  reorder({ encoder: MeshoptEncoder }),
+  quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeWeight: 8, quantizationVolume: 'mesh' }),
+  meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+);
 await io.write(out, doc);
-console.log(out, (fs.statSync(out).size / 1024).toFixed(0), 'kB', root.listNodes().filter((n) => n.getMesh()).map((n) => n.getName()).join(' '), root.listNodes().length);
+console.log(
+  out,
+  (fs.statSync(out).size / 1024).toFixed(0),
+  'kB',
+  root
+    .listNodes()
+    .filter((n) => n.getMesh())
+    .map((n) => n.getName())
+    .join(' '),
+  root.listNodes().length,
+);

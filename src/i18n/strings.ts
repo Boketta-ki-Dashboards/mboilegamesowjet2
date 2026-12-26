@@ -266,9 +266,9 @@ export const STR = {
   'gear.empty': ['leer', 'empty', 'пусто'],
   'gear.open': ['Ausrüstungstasche', 'Equipment pouch', 'Сумка со снаряжением'],
   'gear.note': [
-    'Zwei Plätze. Die Auswahl gilt ab dem nächsten Start und bleibt für den ganzen Lauf. Zeiten mit Ausrüstung werden getrennt geführt.',
-    'Two slots. Your choice applies from the next start and stays fixed for the run. Times with equipment are kept separately.',
-    'Два места. Выбор действует со следующего старта и не меняется до конца забега. Время со снаряжением учитывается отдельно.',
+    'Drei Plätze. Die Auswahl gilt ab dem nächsten Start und bleibt für den ganzen Lauf. Zeiten mit Ausrüstung werden getrennt geführt; Papiere zählen nicht dazu.',
+    'Three slots. Your choice applies from the next start and stays for the whole run. Times with equipment are kept separately; papers do not count.',
+    'Три места. Выбор действует со следующего старта на весь забег. Время со снаряжением считается отдельно; бумаги не в счёт.',
   ],
   'gear.locked': ['Kapitel {n} abschließen', 'Finish chapter {n}', 'Пройти главу {n}'],
   'gear.new': ['Neu in deiner Tasche', 'New in your pouch', 'Новое в сумке'],
