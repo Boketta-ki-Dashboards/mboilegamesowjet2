@@ -126,6 +126,22 @@ export class Materials {
       patch(m, this.S, { snow: 0, fogK: 0.42 });
       return m;
     }
+    if (d.kind === 'far') {
+      // Silhouetten vor dem Horizont: dunkel bis nebelfarben, unabhaengig von Lampen und Bildnebel
+      const g = this.env.fog,
+        s = Math.max(0.0001, (g[0] + g[1] + g[2]) / 3),
+        k = s > 0.16 ? 0.42 : 0.2;
+      return new THREE.ShaderMaterial({
+        vertexColors: true,
+        uniforms: {
+          fog0: { value: new THREE.Color(...g) },
+          dark: { value: new THREE.Color(g[0] * k * 0.86, g[1] * k * 0.92, g[2] * k * 1.12) },
+        },
+        vertexShader: 'varying vec3 q; void main(){ q = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader:
+          'varying vec3 q; uniform vec3 fog0, dark; void main(){ vec3 c = mix(dark, fog0, clamp(q.r, 0.0, 1.0)); vec3 l = q.b < 0.0 ? vec3(0.9, 0.07, 0.04) : mix(vec3(0.5, 0.57, 0.66), vec3(1.0, 0.6, 0.26), q.b); c += l * q.g * (1.0 - q.r * 0.55); gl_FragColor = vec4(c, 1.0); }',
+      });
+    }
     if (d.kind === 'glassLit') {
       m = new THREE.MeshBasicMaterial({ map: this.atlas.lit, vertexColors: true });
       (m as THREE.MeshBasicMaterial).color.setScalar(1.15);

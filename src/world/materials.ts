@@ -8,7 +8,7 @@ export interface MatDef {
   metal?: number;
   color?: RGB;
   snow?: number;
-  kind?: 'std' | 'glow' | 'glassLit' | 'glassDark' | 'water' | 'glass';
+  kind?: 'std' | 'glow' | 'glassLit' | 'glassDark' | 'water' | 'glass' | 'far';
   nor?: number;
   surf?: Surface;
 }
@@ -63,6 +63,7 @@ export const MATS = {
   winDark: { tile: 1, kind: 'glassDark' } as MatDef,
   glass: { tile: 1, kind: 'glass' } as MatDef,
   water: { tile: 6, kind: 'water' } as MatDef,
+  /** Fernkulisse: Eckfarbe = Dunst, Licht, Waerme; siehe kit-far.ts */ far: { tile: 1, kind: 'far' } as MatDef,
 } satisfies Record<string, MatDef>;
 export type Mat = keyof typeof MATS;
 export const def = (m: Mat): MatDef => MATS[m];

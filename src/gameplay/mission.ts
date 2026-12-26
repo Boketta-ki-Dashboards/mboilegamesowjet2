@@ -4,7 +4,7 @@ import type { Militia, PlayerView } from '../enemies/militia';
 import type { InputFrame } from './session';
 import type { Friend } from './friend';
 import type { Goal } from './goal';
-import type { Variant, NightDef } from './night';
+import type { NightDef, Route, Variant } from './night';
 import { CityRule, type RuleHost } from './rules';
 
 /** Zwischenstand einer Aufgabe: Schritt und benannte Zahlen. Mehr braucht keine der fuenf Naechte. */
@@ -46,7 +46,10 @@ export type PartKind =
   | 'coin'
   | 'hatch' /* Thekenklappe, v = 1 hochgeklappt */
   | 'pointer' /* umstellbarer Pfeil, v = Richtung */
-  | 'scale'; /* Radioskala, v = an */
+  | 'scale' /* Radioskala, v = an */
+  | 'board' /* Schichttafel mit drei Lagern */
+  | 'wheel' /* Seilrad mit Marke, v = Vierteldrehungen */
+  | 'gate'; /* zweifluegeliges Gittertor, v = offen */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */
 export interface Part {
   id: string;
@@ -192,10 +195,27 @@ export abstract class Mission extends CityRule implements Goal {
   protected pack(): Record<string, number> {
     return {};
   }
+  /** Aeltere Zwischenstaende auf die heutigen Schritte abbilden; ohne Abweichung unveraendert. */
+  protected upgrade(s: MissionSave): MissionSave {
+    return s;
+  }
+  /** Eigene Runde des Beamten fuer diesen Schritt; null = Runde aus der Stadtdatei */
+  beat(): [number, number][] | null {
+    return null;
+  }
+  /** Fluchtwege, falls sie vom Verlauf abhaengen */
+  get routes(): [Route, Route] {
+    return this.n.routes;
+  }
+  /** Eigenes Feld der Ergebnisakte */
+  result(): L10n | null {
+    return null;
+  }
   /** Stand uebernehmen; unpack() stellt Teile, Papiere und Tore wieder her. */
   restore(s: MissionSave): void {
-    this.phase = s.step;
-    this.unpack(s.v);
+    const q = this.upgrade(s);
+    this.phase = q.step;
+    this.unpack(q.v);
   }
   protected unpack(v: Record<string, number>): void {
     void v;

@@ -897,7 +897,7 @@ export class App {
         posters: s.collected.size,
         time: s.time,
         kind: s.captureKind,
-        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count } : undefined,
+        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count, note: s.goal.result() } : undefined,
         cp: !!cp && cp.level === this.level,
       }),
     );
@@ -997,7 +997,7 @@ export class App {
         next,
         outro: d.outro[lang()],
         probe: !!this.scene,
-        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count } : undefined,
+        goal: s.goal ? { unit: s.goal.unit, count: s.goal.count, note: s.goal.result() } : undefined,
         charm,
         state: { ...s.bureau.tally },
         awards,

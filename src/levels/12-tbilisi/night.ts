@@ -9,34 +9,35 @@ export const night: NightDef = {
     ru: 'Где приходит кабина, там звонит колокол. Смотритель бежит на звонок, а не к тебе.',
   },
   start: { x: -34.5, z: 45.5, yaw: 1.6 },
-  friend: { x: 30, z: -18.6, yaw: 0.2 },
+  friend: { x: 27, z: -21.4, yaw: 0.2 },
   tip: {
     de: 'Schick die Kabine leer hinauf und nimm die Treppe. Beim zweiten Mal schaut er zuerst auf den Stufen nach.',
     en: 'Send the car up empty and take the stairs. The second time he checks the steps first.',
     ru: 'Отправь кабину пустой, а сам иди по лестнице. Во второй раз он сначала проверит ступени.',
   },
-  from: { x: 0, z: -31.5 },
+  from: { x: 47, z: -58.6 },
   routes: [
     {
       name: { de: 'Talfahrt, laut', en: 'Ride down, loud', ru: 'Кабиной, громко' },
       via: [
-        [-22.5, -26],
-        [-16, 34],
+        [36, -49],
+        [30, -26],
       ],
     },
     {
-      name: { de: 'Servicetreppe, schmal', en: 'Service stairs, narrow', ru: 'Служебная лестница' },
+      name: { de: 'Servicetreppe und Hinterhof', en: 'Service stairs and back yard', ru: 'Служебная лестница и двор' },
       via: [
-        [-16, -10],
-        [-34, 12],
-        [-34, 24],
+        [36, -40],
+        [34, -8],
+        [33, 10],
       ],
     },
   ],
-  // Treppen: erst die beiden oberen, dann die drei unteren
+  // Treppen: erst die drei zum Oberhof, dann die drei zur Quergasse
   cuts: [
     { x: -16, z: -10 },
     { x: 34, z: -10 },
+    { x: -46, z: -8 },
     { x: -34, z: 24 },
     { x: 12, z: 24 },
     { x: 40, z: 24 },
@@ -50,9 +51,9 @@ export const night: NightDef = {
       ],
       beat: [
         [0, 38],
-        [12, 10],
-        [-16, -4],
-        [20, 8],
+        [12, 11],
+        [-16, 7],
+        [20, 10],
       ],
       folk: ['warn', 'quiet'],
       phase: 0,
@@ -60,17 +61,32 @@ export const night: NightDef = {
     {
       id: 'berg',
       first: [
-        [34, -8],
+        [34, 6],
         [10, 6],
       ],
       beat: [
         [0, -24],
         [30, -20],
         [34, 4],
-        [-20, 4],
+        [-20, 10],
       ],
       folk: ['quiet', 'warn'],
       phase: 9,
+    },
+    {
+      id: 'west',
+      first: [
+        [-36, 12],
+        [-20, 9],
+      ],
+      beat: [
+        [-40, 14],
+        [-30, 1],
+        [-10, 45],
+        [12, 11],
+      ],
+      folk: ['warn', 'report'],
+      phase: 4,
     },
   ],
   moments: ['stutter', 'whisper', 'steps', 'windows', 'clank', 'lamp'],
@@ -88,7 +104,7 @@ export const night: NightDef = {
       [68, 6],
       [82, -2],
     ],
-    crane: { from: [54.6, 2.6, 52], to: [46, 27, 66], look: [57, 1.4, 42], end: [4, 9, -10] },
+    crane: { from: [54.6, 2.6, 52], to: [44, 25, 74], look: [57, 1.4, 42], end: [-6, 24, -60] },
     fog: 0.4,
   },
 };

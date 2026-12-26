@@ -1034,7 +1034,7 @@ export class GameSession {
   private beat(): { x: number; y: number; z: number }[] {
     const b = this.level.b,
       e = b.exit,
-      P = this.variant.beat.map(([x, z]) => ({ x, y: b.baseH(x, z) + 0.2, z })),
+      P = (this.goal?.beat() ?? this.variant.beat).map(([x, z]) => ({ x, y: b.baseH(x, z) + 0.2, z })),
       A = (this.goal?.marks ?? [])
         .map((q) => ({ x: q.x, y: q.y - 1, z: q.z }))
         .concat(

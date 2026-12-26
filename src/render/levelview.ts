@@ -143,6 +143,7 @@ export class LevelView {
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
       if (glow.kind === 'glass') m.renderOrder = 3;
+      if (glow.kind === 'far') m.receiveShadow = false;
       this.zone(q.zone).add(m);
       this.stats.tris += q.idx.length / 3;
       this.stats.batches++;

@@ -1,3 +1,4 @@
+import type { Route } from '../gameplay/night';
 import type { GameSession } from '../gameplay/session';
 import type { BuiltLevel } from '../levels/types';
 import { keyLabel, type Device, type Input } from '../engine/input';
@@ -20,6 +21,10 @@ import { gear } from '../gameplay/gear';
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
+interface Way {
+  p: [x: number, z: number, y: number][];
+  ride?: { i: number; sec: number };
+}
 /** Statische Kartenebene aus denselben Polygonen, die auch die 3D-Welt platzieren. */
 export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
   const c = document.createElement('canvas'),
@@ -292,7 +297,9 @@ export class Hud {
   private gripN = 0;
   private pushBtn!: HTMLElement;
   private voiceT = 0;
-  private ways: [number, number][][] = [];
+  /** Fluchtwege: Punkte (x, z, Hoehe) am wirklichen Wegenetz; `ride` = Stueck, das man faehrt statt geht. */
+  private ways: Way[] = [];
+  private wayKey = '';
   private quoteEl: HTMLElement;
   private quoteT = 0;
   private capT = 0;
@@ -516,24 +523,44 @@ export class Hud {
       last = this.L.def.night.from,
       q = last ? { x: last.x, y: (last.y ?? b.baseH(last.x, last.z)) + 1.7, z: last.z, nx: 0, nz: 0 } : b.posters.find((p) => p.n === 9)!,
       e = b.exit;
-    this.ways = this.L.def.night.routes.map((r) => {
-      const out: [number, number][] = [];
+    this.ways = this.plans.map((r) => {
+      const out: [number, number, number][] = [];
+      let ride: Way['ride'];
       let [x, y, z] = [q.x + q.nx, q.y - 1.5, q.z + q.nz];
-      for (const [vx, vz] of [...r.via, [e.x, e.z] as [number, number]]) {
+      for (const [i, [vx, vz]] of [...r.via, [e.x, e.z] as [number, number]].entries()) {
         const g = b.baseH(vx, vz) + 0.2,
           k = N.nearest(vx, vx === e.x ? e.y : g, vz, 2.5),
           m = k >= 0 ? k : N.nearest(vx, g + 1, vz, 2.5);
         if (m < 0) continue;
-        const w = N.path(x, y, z, N.x[m], N.y[m], N.z[m], 200000);
-        if (!w) continue;
-        for (const n of w) out.push([n.x, n.z]);
+        if (r.ride && i === r.ride.from + 1) {
+          ride = { i: out.length - 1, sec: r.ride.sec };
+          out.push([N.x[m], N.z[m], N.y[m]]);
+        } else {
+          const w = N.path(x, y, z, N.x[m], N.y[m], N.z[m], 200000);
+          if (!w) continue;
+          for (const n of w) out.push([n.x, n.z, n.y]);
+        }
         [x, y, z] = [N.x[m], N.y[m], N.z[m]];
       }
-      return out;
+      return { p: out, ride };
     });
   }
+  /** Zusatznaechte leiten ihre Wege aus dem Verlauf ab (welche Kabine Strom hat, welches Tor offen ist). */
+  private get plans(): Route[] {
+    return this.s.goal?.routes ?? this.L.def.night.routes;
+  }
   routes(): void {
-    if (!this.ways.length) this.plotWays();
+    const k = JSON.stringify(this.plans.map((q) => q.via));
+    if (this.ways.length && k === this.wayKey) return;
+    this.wayKey = k;
+    this.plotWays();
+  }
+  /** Fussweg ab Punkt k in Metern, Treppen mitgerechnet; die Fahrt zaehlt nicht. */
+  private static span(w: Way, k = 0): number {
+    let m = 0;
+    for (let j = k + 1; j < w.p.length; j++)
+      if (w.ride?.i !== j - 1) m += Math.hypot(w.p[j][0] - w.p[j - 1][0], w.p[j][1] - w.p[j - 1][1], w.p[j][2] - w.p[j - 1][2]);
+    return m;
   }
   toggleMap(v = !this.mapOpen): boolean {
     this.mapOpen = v;
@@ -755,16 +782,23 @@ export class Hud {
     const two = s.stage >= (s.goal ? 7 : 6);
     if (two) {
       this.routes();
-      this.ways.forEach((w, i) => {
+      this.ways.forEach(({ p: w, ride }, i) => {
         if (w.length < 2) return;
         g.strokeStyle = i ? 'rgba(52,70,92,.62)' : 'rgba(150,84,26,.66)';
         g.lineWidth = S * 0.0052 * k;
         g.setLineDash(i ? [S * 0.004, S * 0.011] : [S * 0.016, S * 0.009]);
         g.lineCap = 'round';
         g.beginPath();
-        w.forEach((q, j) => (j ? g.lineTo(this.P.x(q[0]), this.P.y(q[1])) : g.moveTo(this.P.x(q[0]), this.P.y(q[1]))));
+        w.forEach((q, j) => (j && ride?.i !== j - 1 ? g.lineTo(this.P.x(q[0]), this.P.y(q[1])) : g.moveTo(this.P.x(q[0]), this.P.y(q[1]))));
         g.stroke();
         g.setLineDash([]);
+        if (ride && w[ride.i + 1]) {
+          // Seilstrecke: duenne durchgezogene Linie mit Endpunkten
+          g.lineWidth = S * 0.0026 * k;
+          g.beginPath();
+          for (const q of [w[ride.i], w[ride.i + 1]]) g.lineTo(this.P.x(q[0]), this.P.y(q[1]));
+          g.stroke();
+        }
         const m = w[Math.floor(w.length * (i ? 0.42 : 0.5))],
           x = this.P.x(m[0]),
           y = this.P.y(m[1]),
@@ -962,7 +996,8 @@ export class Hud {
       this.compassEl = h('div', { class: 'compass' }, h('i', {}, '▲'), h('span', {}));
       this.el.append(this.compassEl);
     }
-    const w = this.ways[this.way] ?? [],
+    const W = this.ways[this.way] ?? { p: [] },
+      w = W.p,
       p = s.player;
     let k = 0,
       bd = 1e9;
@@ -975,8 +1010,7 @@ export class Hud {
     });
     const to = w[Math.min(w.length - 1, k + 2)];
     if (!to) return;
-    let left = Math.hypot(to[0] - p.x, to[1] - p.z);
-    for (let i = k + 3; i < w.length; i++) left += Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]);
+    const left = Math.hypot(to[0] - p.x, to[1] - p.z, to[2] - p.y) + Hud.span(W, Math.min(w.length - 1, k + 2));
     const a = Math.atan2(-(to[0] - p.x), -(to[1] - p.z)) - p.yaw;
     (this.compassEl.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`;
     const tx = `${this.way ? 'Б' : 'А'} · ${Math.round(left)} m${dev === 'kb' ? ' · 1/2' : ''}`,
@@ -986,16 +1020,15 @@ export class Hud {
   /** Beide Fluchtwege mit ihrem Risiko und der Laenge ab dem letzten Fundort. */
   private risks(g: G, S: number, k: number): void {
     const f = S * 0.0235 * (k > 1 ? 1.2 : 1),
-      R = this.L.def.night.routes,
+      R = this.plans,
       y0 = S * 0.03,
       l = lang();
     R.forEach((r, i) => {
-      const w = this.ways[i] ?? [];
-      let m = 0;
-      for (let j = 1; j < w.length; j++) m += Math.hypot(w[j][0] - w[j - 1][0], w[j][1] - w[j - 1][1]);
+      const w = this.ways[i] ?? { p: [] },
+        m = Hud.span(w);
       const x = S * 0.05,
         y = y0 + i * f * 1.75 + f,
-        tx = `${r.name[l]} · ${Math.round(m / 5) * 5} m`;
+        tx = `${r.name[l]} · ${Math.round(m / 5) * 5} m${w.ride ? ` + ${w.ride.sec} s ${t('map.ride')}` : ''}`;
       g.font = `600 ${f}px Oswald, sans-serif`;
       g.textBaseline = 'middle';
       const q = g.measureText(tx).width;

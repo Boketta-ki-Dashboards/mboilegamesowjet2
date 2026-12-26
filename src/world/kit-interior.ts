@@ -20,6 +20,7 @@ export interface Gap {
   z0: number;
   z1: number;
   h?: number;
+  /** Bruestung: offenes Fenster statt Durchgang; siehe WorldBuilder.vault */ sill?: number;
   door?: 'wood' | 'steel' | 'glass';
   double?: boolean;
 }
@@ -54,7 +55,7 @@ export function floorPlan(
       ...rooms.map((r) => ({ ...r, g: false })),
       ...gaps.map((g) => ({
         ...g,
-        h: g.h ?? 2.15,
+        h: (g.h ?? 2.15) + (g.sill ?? 0),
         g: true,
         wall: undefined,
         floor: undefined,
@@ -187,7 +188,36 @@ export function floorPlan(
       }
   });
   for (const g of gaps)
-    if (g.door) {
+    if (g.sill) {
+      // Offenes Fenster: gemauerte Bruestung, abgewetztes Holzbrett, Fluegel nach innen aufgeschlagen
+      const s = g.sill,
+        ax = g.x1 - g.x0 >= g.z1 - g.z0,
+        cx = (g.x0 + g.x1) / 2,
+        cz = (g.z0 + g.z1) / 2,
+        gw = ax ? g.x1 - g.x0 : g.z1 - g.z0,
+        gd = ax ? g.z1 - g.z0 : g.x1 - g.x0,
+        q = f.sub(cx, y, cz, ax ? (cz > 0 ? 0 : Math.PI) : cx > 0 ? Math.PI / 2 : -Math.PI / 2),
+        t = o.dado && o.dado !== DADO.none ? o.dado : DADO.green,
+        c: RGB = [0.62, 0.5, 0.36];
+      b.within(zone, () => {
+        b.box(q, 'wallP', 0, s / 2, -0.02, gw + 0.01, s, gd, { tint: t });
+        b.box(q, 'woodG', 0, s + 0.02, -0.02, gw + 0.06, 0.05, gd + 0.16, { tint: c });
+        const top = g.h ?? 2.15;
+        for (const k of [-1, 1]) {
+          b.box(q, 'woodG', k * (gw / 2 - 0.03), s + top / 2, 0, 0.06, top, 0.1, { tint: c });
+          const v = q.sub(k * (gw / 2 - 0.05), s + 0.06, -gd / 2 - 0.02, k * 1.92);
+          for (const [x, w, yy, h] of [
+            [0.03, 0.05, top / 2 - 0.04, top - 0.12],
+            [gw / 2 - 0.05, 0.05, top / 2 - 0.04, top - 0.12],
+            [gw / 4, gw / 2 - 0.05, 0.03, 0.06],
+            [gw / 4, gw / 2 - 0.05, top - 0.11, 0.06],
+          ])
+            b.box(v, 'woodG', -k * x, yy, 0, w, h, 0.035, { tint: c });
+        }
+        b.box(q, 'woodG', 0, s + top - 0.03, 0, gw, 0.06, 0.1, { tint: c });
+      });
+      b.solid(f, cx, cz, g.x1 - g.x0, g.z1 - g.z0, -1, y + s, { see: true });
+    } else if (g.door) {
       const alongX = g.x1 - g.x0 >= g.z1 - g.z0,
         cx = (g.x0 + g.x1) / 2,
         cz = (g.z0 + g.z1) / 2;

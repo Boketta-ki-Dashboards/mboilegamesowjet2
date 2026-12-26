@@ -39,6 +39,7 @@ export interface Variant {
 export interface Route {
   name: L10n;
   via: Pt2[];
+  /** Teilstueck von via[from] nach via[from + 1] wird gefahren, Dauer in Sekunden */ ride?: { from: number; sec: number };
 }
 /** Langsam wandernder Lichtkegel: Mast, Weg am Boden, Umlaufzeit und Radius. */
 export interface Beam {

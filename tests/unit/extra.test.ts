@@ -67,19 +67,22 @@ describe('Fuenf Naechte ausser Plan', () => {
     async (i) => {
       const a = await make(i),
         seen = new Set<number>();
-      const snaps: NonNullable<ReturnType<GameSession['snapshot']>>[] = [];
+      const snaps: NonNullable<ReturnType<GameSession['snapshot']>>[] = [],
+        at: number[] = [];
       a.bus.on('goal', (e) => {
         if (seen.has(e.phase)) return;
         seen.add(e.phase);
         snaps.push(a.snapshot()!);
+        at.push(a.goal!.stage);
       });
       run(a, () => a.exitOpen);
       expect(snaps.length).toBeGreaterThanOrEqual(4);
-      for (const q of snaps) {
+      for (const [k, q] of snaps.entries()) {
         const m = cleanMission(JSON.parse(JSON.stringify(q.mission))),
           s = await make(i, { ...q, mission: m });
         expect(m).not.toBeNull();
-        expect(s.stage).toBeGreaterThanOrEqual(q.mission!.step >= 4 ? 7 : 0);
+        // Eine Unteraufgabe darf beim Laden hoechstens um eine Stufe zurueckfallen
+        expect(Math.abs(s.stage - at[k])).toBeLessThanOrEqual(i === 1 ? 0 : 1);
         idle(s, 0.2);
         run(s, () => false);
         expect(s.state, `Phase ${q.mission!.step}`).toBe('complete');
@@ -112,7 +115,7 @@ describe('Fuenf Naechte ausser Plan', () => {
   });
 });
 import { glimpse, type Mirror, Sochi } from '../../src/levels/11-sochi/mission';
-import { LINES, Tbilisi, TRIP } from '../../src/levels/12-tbilisi/mission';
+import { DEPOTS, LINES, P as T, setup, Tbilisi, TRIP } from '../../src/levels/12-tbilisi/mission';
 import { GATES, Kyiv } from '../../src/levels/13-kyiv/mission';
 import { Odesa } from '../../src/levels/14-odesa/mission';
 import { Tashkent } from '../../src/levels/15-tashkent/mission';
@@ -236,6 +239,126 @@ describe('Tbilissi: Kabine', () => {
       s.tick(DT, NO_INPUT);
     }
     expect(told).toContain('doubted');
+  });
+});
+
+describe('Tbilissi 0.14: acht Stationen', () => {
+  const dev = (s: GameSession, n: string) => s.level.b.devices.find((q) => q.name === n)!;
+  const at = async (step: number, v: Record<string, number> = {}, seed = 7): Promise<[GameSession, Tbilisi]> => {
+    const s = await make(1, { seed, mission: { step, v: { ver: 2, line: 0, read: 1, ...v } } });
+    idle(s, 0.1);
+    return [s, s.goal as Tbilisi];
+  };
+  it('jeder Startwert ergibt eine eindeutige, loesbare Anlage; alle drei Lager und Abgaenge kommen vor', () => {
+    const D = new Set<number>(),
+      F = new Set<number>(),
+      W = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const c = setup(seed);
+      expect(new Set(c.marks).size).toBe(3);
+      expect(c.right).toBeLessThan(3);
+      expect(c.wheels.every((q) => q >= 1 && q <= 3)).toBe(true);
+      expect(setup(seed)).toEqual(c);
+      D.add(c.depot);
+      F.add(c.fault);
+      W.add(c.wheels.join());
+    }
+    expect(D.size).toBe(DEPOTS.length);
+    expect(F.size).toBe(3);
+    expect(W.size).toBeGreaterThan(4);
+  });
+  it('Fortschritt kommt aus Taten: ohne Handlung bleibt die Stufe auch nach Minuten bei null', async () => {
+    const s = await make(1, { seed: 3 });
+    for (const e of s.foes) e.grace = 1e9;
+    idle(s, 90);
+    expect(s.stage).toBe(0);
+    s.goal!.use(dev(s, 'tafel'));
+    idle(s, 0.1);
+    expect(s.stage).toBe(1);
+  });
+  it('die Tafel darf man ueberspringen: dann zeigt die Karte alle drei Lager', async () => {
+    const s = await make(1, { seed: 4 });
+    s.goal!.use(dev(s, 'line1'));
+    expect(s.goal!.phase).toBe(T.Fuse);
+    expect(s.goal!.marks).toHaveLength(3);
+    s.goal!.use(dev(s, 'tafel'));
+    expect(s.goal!.phase).toBe(T.Fuse);
+    expect(s.goal!.marks).toHaveLength(1);
+  });
+  it('Strom oeffnet genau ein Tor; nach der Bremse stehen beide offen', async () => {
+    const [s, g] = await at(T.Fuse),
+      G = s.level.b.doors.filter((q) => q.locked === 'gate').map((q) => q.id);
+    expect(G.map((q) => g.shut(q))).toEqual([false, true]);
+    const [, h] = await at(T.Home);
+    expect(G.map((q) => h.shut(q))).toEqual([false, false]);
+  });
+  it('falsche Sicherung, falscher Abgang, falsche Raeder: laut, aber immer zu reparieren', async () => {
+    const [s, g] = await at(T.Fuse),
+      c = g.cfg;
+    const loud: number[] = [];
+    s.bus.on('rule', (e) => e.k === 'act' && loud.push(1));
+    g.use(dev(s, `f${c.depot}${(c.right + 1) % 3}`));
+    expect(g.phase).toBe(T.Fuse);
+    idle(s, 1.5);
+    g.use(dev(s, `f${c.depot}${c.right}`));
+    expect(g.phase).toBe(T.Insert);
+    g.use(dev(s, 'panel'));
+    g.use(dev(s, 'trenn' + ((c.fault + 1) % 3)));
+    expect(g.phase).toBe(T.Fault);
+    expect(g.prompt(dev(s, 'trenn' + c.fault))).toBeNull();
+    for (const e of s.foes) e.grace = 1e9;
+    idle(s, 3);
+    g.use(dev(s, 'trenn' + c.fault));
+    expect(g.phase).toBe(T.Climb);
+    s.player.place(-47, 10.6, -31, 0);
+    idle(s, 0.2);
+    expect(g.phase).toBe(T.Wheels);
+    g.use(dev(s, 'kupplung'));
+    expect(g.phase).toBe(T.Wheels);
+    expect(g.count[0]).toBeLessThan(2);
+    for (let i = 0; i < 12 && g.count[0] < 2; i++) {
+      const n = g.next() as { device: number };
+      idle(s, 1.2);
+      g.use(s.level.b.devices[n.device]);
+    }
+    idle(s, 1.6);
+    g.use(dev(s, 'kupplung'));
+    expect(g.phase).toBe(T.Brake);
+    expect(loud.length).toBeGreaterThan(5);
+  });
+  it('Zwischenstaende aus 0.13 landen auf dem entsprechenden Schritt', async () => {
+    for (const [old, now, stage] of [
+      [0, T.Board, 0],
+      [1, T.Fuse, 2],
+      [2, T.Insert, 4],
+      [3, T.Climb, 6],
+      [5, T.Home, 9],
+    ]) {
+      const s = await make(1, { seed: 11, mission: { step: old, v: { line: 1, top: 0, fooled: 1 } } });
+      expect(s.goal!.phase, `alt ${old}`).toBe(now);
+      expect(s.stage).toBe(stage);
+      expect((s.goal as Tbilisi).line).toBe(old ? 1 : -1);
+    }
+  });
+  it('beide Heimwege sind mindestens 25 und hoechstens 60 Gehsekunden lang, der laute spart Fussweg', async () => {
+    const [s, g] = await at(T.Home),
+      N = s.level.nav,
+      b = s.level.b,
+      L = g.routes.map((r) => {
+        let q = { x: 47, y: 16, z: -58.6 },
+          m = 0;
+        for (const [i, [x, z]] of [...r.via, [b.exit.x, b.exit.z] as [number, number]].entries()) {
+          const y = b.baseH(x, z) + 0.2;
+          if (r.ride?.from !== i - 1) m += N.distance(q.x, q.y, q.z, x, y, z);
+          q = { x, y, z };
+        }
+        return m;
+      });
+    for (const m of L) {
+      expect(m).toBeGreaterThan(70);
+      expect(m).toBeLessThan(180);
+    }
+    expect(L[0]).toBeLessThan(L[1]);
   });
 });
 

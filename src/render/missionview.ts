@@ -218,7 +218,108 @@ export class MissionView {
         this.cyl(o, 'china', 0, 0.05, 0, 0.032, 0.03, 0.1);
         this.cyl(o, 'brass', 0, 0.105, 0, 0.022, 0.022, 0.02);
         this.cyl(o, 'brass', 0, -0.005, 0, 0.022, 0.022, 0.02);
+        if (p.text) {
+          // Papierfahne mit dem Zeichen; gross genug, um es aus zwei Schritten zu lesen
+          const T = p.text;
+          this.face(o, 0.15, 0.15, 0.05, 700, (g, w, h) => {
+            g.fillStyle = '#e2d8b8';
+            g.fillRect(0, 0, w, h);
+            shape(g, T[0] as Shape, w / 2, h / 2, w * 0.34);
+          }).m.position.y = 0.2;
+        }
         return () => {};
+      case 'gate': {
+        // Zwei Gitterfluegel, die sich vom Betrachter weg oeffnen
+        const L: THREE.Group[] = [];
+        for (const s of [-1, 1]) {
+          const a = new THREE.Group();
+          a.position.x = (s * W) / 2;
+          const n = Math.max(4, Math.round(W / 0.26));
+          for (const y of [0.16, H * 0.55, H - 0.06]) this.box(a, 'dark', (-s * W) / 4, y, 0, W / 2, 0.05, 0.04);
+          for (let i = 0; i <= n / 2; i++) this.box(a, 'dark', -s * ((i * W) / n), H / 2, 0, 0.026, H - (i % 2 ? 0 : 0.14), 0.026);
+          o.add(a);
+          L.push(a);
+        }
+        return (q, dt) => {
+          v = damp(v, q.v, 2.6, dt);
+          L[0].rotation.y = v * 1.5;
+          L[1].rotation.y = -v * 1.5;
+        };
+      }
+      case 'wheel': {
+        // Umlenkscheibe: Kranz, sechs Speichen, eine cremeweisse Marke auf dem Kranz
+        const a = new THREE.Group(),
+          R = W / 2,
+          rim = new THREE.Mesh(this.own(new THREE.TorusGeometry(R * 0.9, R * 0.085, 7, 28)), this.mat('steel'));
+        rim.castShadow = true;
+        a.add(rim);
+        for (let i = 0; i < 3; i++) this.box(a, 'dark', 0, 0, 0, R * 1.7, 0.09, 0.07).rotation.z = (i * Math.PI) / 3;
+        this.cyl(a, 'steel', 0, 0, 0, 0.16, 0.16, 0.24).rotation.x = Math.PI / 2;
+        this.box(a, 'cream', 0, R * 0.9, 0.09, 0.2, 0.3, 0.06);
+        this.box(a, 'red', 0, R * 0.9, 0.125, 0.08, 0.2, 0.02);
+        o.add(a);
+        v = p.v;
+        return (q, dt) => {
+          v = damp(v, q.v, 3.4, dt);
+          a.rotation.z = -v * (Math.PI / 2);
+        };
+      }
+      case 'board': {
+        const T = p.text!;
+        this.face(
+          o,
+          W,
+          H,
+          0.004,
+          420,
+          (g, w, h) => {
+            g.fillStyle = '#24332e';
+            g.fillRect(0, 0, w, h);
+            g.strokeStyle = '#8d9a86';
+            g.lineWidth = w * 0.008;
+            g.strokeRect(w * 0.015, w * 0.015, w * 0.97, h - w * 0.03);
+            g.fillStyle = '#e8e2cc';
+            g.textBaseline = 'middle';
+            g.font = `600 ${h * 0.11}px Oswald, sans-serif`;
+            g.textAlign = 'center';
+            g.fillText('СМЕНА · 21.VIII', w * 0.36, h * 0.12);
+            for (let i = 0; i < 3; i++) {
+              const y = h * (0.34 + i * 0.23);
+              g.fillStyle = '#e2d8b8';
+              g.fillRect(w * 0.05, y - h * 0.085, w * 0.075, h * 0.17);
+              g.fillStyle = '#1c2622';
+              g.font = `700 ${h * 0.13}px Oswald, sans-serif`;
+              g.textAlign = 'center';
+              g.fillText('АБВ'[i], w * 0.0875, y + h * 0.008);
+              g.fillStyle = '#e8e2cc';
+              g.textAlign = 'left';
+              g.font = `500 ${h * 0.1}px Oswald, sans-serif`;
+              g.fillText(T[i].toUpperCase(), w * 0.15, y);
+              // Betriebslichter: gruen = Ersatzteile, rot = Posten
+              for (const [k, c, fx] of [
+                [Number(T[3]), '#58e06a', 0.5],
+                [Number(T[4]), '#ff4a30', 0.58],
+              ] as const) {
+                g.fillStyle = k === i ? c : '#17201c';
+                g.beginPath();
+                g.arc(w * fx, y, h * 0.052, 0, 7);
+                g.fill();
+              }
+            }
+            // Musterkarte der passenden Sicherung
+            g.fillStyle = '#e2d8b8';
+            g.fillRect(w * 0.68, h * 0.24, w * 0.26, h * 0.62);
+            g.fillStyle = '#4a3a24';
+            g.font = `600 ${h * 0.075}px Oswald, sans-serif`;
+            g.textAlign = 'center';
+            g.fillText('ПРЕДОХР.', w * 0.81, h * 0.32);
+            shape(g, T[5] as Shape, w * 0.81, h * 0.6, h * 0.17);
+          },
+          0,
+          0.42,
+        );
+        return () => {};
+      }
       case 'lampG': {
         const mt = this.own(new THREE.MeshBasicMaterial({ color: 0xffffff })),
           m = new THREE.Mesh(this.own(new THREE.SphereGeometry(W * 0.5, 12, 8)), mt),

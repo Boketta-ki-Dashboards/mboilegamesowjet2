@@ -431,7 +431,7 @@ export function terrace(
   y0: number,
   y1: number,
   stairs: { x: number; w: number; run?: number }[],
-  mat: 'graniteW' | 'concrete' | 'stone' | 'brickR' = 'graniteW',
+  mat: 'graniteW' | 'concrete' | 'stone' | 'brickR' | 'brickW' = 'graniteW',
   tint: RGB = [0.62, 0.62, 0.62],
   flip = false,
 ): Frame[] {

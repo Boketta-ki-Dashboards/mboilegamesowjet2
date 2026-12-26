@@ -1,0 +1,33 @@
+import type { MotifId } from '../src/world/kit-life';
+
+/**
+ * Szenen des Strassenlebens je Stadt: was zusammengehoert, steht zusammen. `near` = Ort (x, z) und Suchradius in Metern;
+ * tools/life-place.ts sucht dort die passende Wand.
+ */
+export interface Scene {
+  name: string;
+  near: [number, number, number];
+  ids: MotifId[];
+}
+export const SPEC: Record<number, Scene[]> = {
+  12: [
+    { name: 'Talstrasse: Bank vor dem Haus', near: [-38, 50, 8], ids: ['bank', 'korb', 'hausnummer', 'zigaretten', 'zeitung'] },
+    { name: 'Weinhaus am Kai', near: [26, 50, 9], ids: ['weinfass', 'tonkruege', 'kreidetafel', 'flasche', 'korb'] },
+    { name: 'Obst vor dem Eingang', near: [38, 50, 7], ids: ['melonen', 'konserven', 'packkisten', 'eimer'] },
+    { name: 'Bootslager', near: [-48, 38, 7], ids: ['boot', 'netze', 'tau'] },
+    { name: 'Unter der Mauer am Westaufgang', near: [-42, 19, 7], ids: ['streu', 'reifen', 'schacht', 'flasche'] },
+    { name: 'Stellwerk', near: [22, 28, 8], ids: ['sicherungskasten', 'trommel', 'isolatoren', 'manometer', 'gully'] },
+    { name: 'Talmauer Mitte', near: [-8, 19, 9], ids: ['bank', 'fahrplan', 'korb', 'zeitung', 'blumen'] },
+    { name: 'Tor am Ausgang', near: [46, 34, 8], ids: ['bock', 'streu', 'poller', 'laterneholz'] },
+    { name: 'Quergasse West: Holz und Regen', near: [-40, 8, 9], ids: ['holzstapel', 'fassregen', 'leiter', 'eimer'] },
+    { name: 'Vor dem Waerterhaus', near: [-62, 16, 8], ids: ['kohlen', 'rad', 'schacht'] },
+    { name: 'Westhof: Waschtag', near: [-35, -1, 7], ids: ['bank', 'blumenbrett', 'schlitten', 'fassregen', 'handschuh'] },
+    { name: 'Unter dem Balkongang', near: [-4, -1, 8], ids: ['schach', 'rad', 'blumenbrett', 'hausnummer', 'flasche'] },
+    { name: 'Hof hinter der Werkstatt', near: [24, -1, 8], ids: ['trommel', 'palette', 'gully', 'sackkarre'] },
+    { name: 'Am Unterwerk', near: [44, 10, 8], ids: ['isolatoren', 'bock', 'sicherungskasten', 'gully'] },
+    { name: 'Treppenfuss Ost', near: [26, -13, 9], ids: ['streu', 'bank', 'flasche', 'zigaretten'] },
+    { name: 'Obere Station', near: [0, -31, 8], ids: ['bank', 'strassenschild', 'korb', 'zeitung', 'fahrplan'] },
+    { name: 'Spannstation aussen', near: [-46, -29, 8], ids: ['trommel', 'reifen', 'palette', 'schacht'] },
+    { name: 'Aussichtsgrat: Teeplatz', near: [-14, -68, 9], ids: ['samowar', 'bank', 'korb', 'zigaretten'] },
+  ],
+};

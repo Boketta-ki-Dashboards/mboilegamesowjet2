@@ -907,7 +907,7 @@ export class Screens {
     time: number;
     kind: 'touch' | 'locker';
     cp: boolean;
-    goal?: { unit: L10n; count: [number, number] };
+    goal?: { unit: L10n; count: [number, number]; note?: L10n | null };
   }): HTMLElement {
     const a = this.a,
       L = entry(o.level)!;
@@ -979,7 +979,7 @@ export class Screens {
     rule: RuleId;
     feat: number;
     misha: 'with' | 'behind' | 'away';
-    /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number] };
+    /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number]; note?: L10n | null };
     charm?: number;
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;
     awards: AwardId[];
@@ -1013,6 +1013,7 @@ export class Screens {
             'dl',
             {},
             ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
+            ...(o.goal?.note ? row(t('x.result'), o.goal.note[l]) : []),
             ...row(t('over.time'), time(o.time)),
             ...(o.probe
               ? []
