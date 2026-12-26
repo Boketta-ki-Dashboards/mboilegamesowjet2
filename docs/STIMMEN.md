@@ -15,7 +15,7 @@
 
 Der **Hörraum** (Kapitel auswählen, ganz unten) zeigt zuerst die acht Hörproben, danach jede Zeile nach Rolle. Sobald eine Aufnahme da ist, lässt sie sich dort trocken oder wie im Spiel abspielen.
 
-Schon länger vorhanden und computererzeugt: Durchsagen aus dem Lautsprecher, Funk der Miliz, Flüstern des Geistes.
+Noch computererzeugt sind Durchsagen, Funk, zwei kurze Milizrufe und das Flüstern des Geistes. Sie stehen mit den neuen Texten aus 0.14 in `tools/voice/reststimmen.json`: Text, Untertitel, Einsatz, Regie, vorhandene Stimme und Vorrang. `node tools/voice/rest.mjs` zählt Zeilen und Zeichen, ohne etwas zu senden. Nur für die Durchsagen fehlt noch eine Stimme.
 
 Nur Funk und Lautsprecher klingen blechern. Mauern und der Schrank dämpfen Stimmen.
 

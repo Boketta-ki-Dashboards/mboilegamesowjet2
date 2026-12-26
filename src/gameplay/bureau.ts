@@ -295,6 +295,18 @@ export class Bureau {
   private nextTail = 9;
   private nextControl = 32;
   private nextBlock = 40;
+  /** Diagnose der Begegnungen: wo reisst die Kette ab? Nur fuer Werkzeuge und Tests, nie im HUD. */
+  readonly chain = {
+    geeignet: 0,
+    annaeherung: 0,
+    erreicht: 0,
+    gefragt: 0,
+    beantwortet: 0,
+    abgelehnt: 0,
+    gefahr: 0,
+    ohneFrage: 0,
+    zuWeit: 0,
+  };
   private nextTalk = 26;
   private talksLeft: number;
   private misha = 12;
@@ -1897,10 +1909,12 @@ export class Bureau {
           this.sees(k, 14),
       )
       .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    if (c) this.chain.geeignet++;
     if (!c || !s.civ.send(c, p)) {
       this.nextTalk = this.time + 1.5;
       return;
     }
+    this.chain.annaeherung++;
     this.start({ k: 'greet', c, p: c.persona!, st: 'go', t: 0, at: { x: p.x, y: p.y, z: p.z }, re: 0 });
     s.civ.send(c, p);
   }
@@ -1924,17 +1938,24 @@ export class Bureau {
       p = s.player,
       d = Math.hypot(c.x - p.x, c.z - p.z);
     if (!this.quietNow() || d > 17 || j.t > 11) {
+      if (s.danger) this.chain.gefahr++;
+      else this.chain.zuWeit++;
       this.end(j);
       this.nextTalk = this.time + 12;
       return;
     }
     if (d < 2.5 && this.sees(c, 6)) {
       this.end(j);
+      this.chain.erreicht++;
       if (this.converse(c)) {
+        this.chain.gefragt++;
         this.talksLeft--;
         this.nextTalk = this.time + this.tune.talks[1] * (0.8 + this.r() * 0.5);
         s.tally.talks++;
-      } else this.nextTalk = this.time + 20;
+      } else {
+        this.chain.ohneFrage++;
+        this.nextTalk = this.time + 20;
+      }
       return;
     }
     if (j.re <= 0) {
@@ -1977,7 +1998,12 @@ export class Bureau {
       state = isState(q.duty),
       w = q.voice;
     this.openAsk = null;
-    if (how === 'danger') return;
+    if (how === 'danger') {
+      this.chain.gefahr++;
+      return;
+    }
+    if (o) this.chain.beantwortet++;
+    else this.chain.abgelehnt++;
     const agent = this.agents.find((a) => a.c === c);
     const v = o ? judge(o, this.claims, q.id, false, this.scene) : how === 'left' ? 'leave' : 'silent';
     if (o && v !== 'leave') this.claims.say(o, q.id, false, this.time);

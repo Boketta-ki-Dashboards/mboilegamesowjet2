@@ -1,47 +1,44 @@
-# Übergabe nach Version 0.13.1
+# Übergabe 0.14 „Die Stadt sieht dich“
 
-Auftrag: [auftraege/AUFTRAG_0.13.1.txt](auftraege/AUFTRAG_0.13.1.txt) (russische Sprachproduktion). Davor: [0.13](auftraege/AUFTRAG_0.13.txt), umgesetzt.
+Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich und vollständig dort nachzulesen. Ausgangspunkt 0.13.1, Commit `e6c86b4`.
 
 | | |
 | --- | --- |
-| Zweig | `claude/modest-wozniak-1sgyq0` (nur hierhin pushen, kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
-| Stimmen | **alle 176 Zeilen aufgenommen** (4.277 Zeichen, zwei Freigaben). Neue Kosten nur nach neuer Freigabe |
+| Zweig | `claude/modest-wozniak-1sgyq0` (kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
+| Stimmen | alle 176 Zeilen aufgenommen. **Keine neuen Kosten ohne neue Freigabe.** Reststimmen nur als Liste (`tools/voice/reststimmen.json`) |
+| Vorher-Werte | `docs/messungen/0.13.1.json`, gemessen mit `npx tsx tools/messung.ts <staedte> 8 normal` |
 
-## Etappen
+## Pakete
 
-- [x] Casting-Werkzeug, Suche, Messung, Rangliste, acht Stimmen
-- [x] Exporter mit Proxy-Modus, Preisprüfung, fester Grenze, Fortsetzen
-- [x] Einbau: Sprecherpult, mitlaufende Stimme, Untertitel, Mundbewegung, Hörraum
-- [x] Trockenlauf der acht Hörproben: 220 Zeichen, voraussichtlich 220 Credits
-- [x] **Freigabe 1** von Niklas Boketta für die acht Hörproben
-- [x] Hörproben erzeugt, Wortlaut geprüft, committet, in Vorschau und Hörraum
-- [x] **Freigabe 2** von Niklas Boketta für die übrigen 168 Zeilen
-- [x] Übrige 168 Zeilen erzeugt (4.057 Zeichen), Wortlaut und Klang geprüft, committet
-- [x] Vorschau mit allen Aufnahmen
+- [x] **A** Auftrag gesichert, Sprachprüfung, Reststimmen, Raum aus dem Pausenbild, Vergleichslauf, Begegnungszähler
+- [ ] **B** Tbilissi neu: Hang, Denkmal, acht Stationen, Varianten, beide Fluchten, Abfahrt, Auswertung
+- [ ] **C1** Lampe 15 % / 7,5 s, Zweierfolge im Finale
+- [ ] **C2** Überstiege mit Navigation und Sperre
+- [ ] **C3** Schränke, Zeugen, Verrat
+- [ ] **C4** Aktive Gespräche, Fehlerstufen, Griffbalken
+- [ ] **C5** Geist: Timing, Schock, Umdrehplan
+- [ ] **C6** Mischa: Befehle, Schicksal
+- [ ] **D** Sotschi, Kiew, Odessa, Taschkent
+- [ ] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
+- [ ] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
 
-Die Befehle stehen in [STIMMEN.md](STIMMEN.md). Findet der Dienst eine Stimme nicht: `casting.mjs --proxy --hinzufuegen`, das ist freigegeben, solange nichts gelöscht, ersetzt oder gekauft wird. Bei den Hörproben war es nicht nötig.
+## Befunde aus A
 
-## Danach offen
+- **Begegnungen:** `Bureau.chain` zählt die Kette. Sie reißt am ersten Glied: Geeignet war je Lauf in Sotschi 0, in Tbilissi 0,25 Passanten. Bedingungen in `approachTalk`: neugierig, 13 m, direkte Sicht, Spieler im Freien und nicht rennend, keine Miliz im Umkreis von 11 m, höchstens drei Gespräche je Nacht. Die Auswertung zählt richtig.
+- **Zusatznächte:** kürzester Weg 194 bis 401 m, Testspieler 84 bis 232 s.
+- **Raum:** Das Pausenbild zeigt die Werkstatt in Tbilissi (`level.ts`, Halle `S`). Das Regal ist 2,14 m hoch.
+- **Sprachdateien:** 176 IDs, alle laden und dekodieren mit richtiger Länge, 173 buchstabengetreu erkannt. `SWE_03` ist sehr schnell gesprochen (1,33 s).
 
-1. Einzelne Aufnahmen nach Gehör nachbessern, zuerst `SWE_03` (zu schnell), siehe [STIMMEN.md](STIMMEN.md).
-2. Rückmeldung aus dem Testplan in [SPIELANLEITUNG.md](SPIELANLEITUNG.md): Kommen Kontrollen zu oft? Reicht die Lesezeit?
-3. Echte Hardware: Mac, Safari, Controller, Handy, Bildraten.
-4. Durchsagen, Funk und zwei kurze Milizrufe („Стоять!“, „Стой!“) sind weiterhin computererzeugt. Neben echten Stimmen fällt das auf. Neue Zeilen dafür wären ein eigener kleiner Auftrag.
+## Werkzeuge
 
-Stellschrauben für 2: `TUNE` in `src/gameplay/bureau.ts`, `SHARE` in `cast.ts`, `GAP` in `surveil.ts`, `car` in `state-cities.ts`.
+| Befehl | Zweck |
+| --- | --- |
+| `npx tsx tools/messung.ts 12 8 normal` | Weg, Zeiten, Begegnungskette, Fläche |
+| `node tools/motif-sheet.mjs <ordner> [motiv]` | Motive aus `kit-life.ts` im Spielbild |
+| `node tools/evidence-100.mjs <ordner> <vorsilbe> <szene>` | Bilder; `GAME_URL` wählt den Build |
+| `npx tsx tools/extra-check.ts 12` | Erreichbarkeit einer Zusatznacht |
 
 ## Regeln
 
-- Alles Bestehende bleibt: Städte, Spielstände, Mischa, Miliz, Geist, Ausrüstung, PS1-Filter.
-- Die Rolle einer Person verraten weder Symbol noch Name noch HUD noch Stimme.
-- Informanten melden nur, was sie wirklich gesehen haben. Mischa bleibt immer loyal.
-- Browser-Tests auf GitHub laufen ohne Grafikkarte. Zeitüberschreitungen in Echtzeit-Tests dort sind kein Spielfehler, wenn derselbe Test hier grün ist.
-
-## Prüfen
-
-```
-npm run check                                  # Typen, Lint, Unit-Tests, Assets, Build
-npx tsx tools/state-runs.ts 4,10 12 normal     # Testspieler mit Überwachungsereignissen
-npx tsx tools/night-check.ts                   # Stadtkonfiguration
-npm run test:e2e
-```
+- Alles Bestehende bleibt: Städte, Spielstände, Mischa, Miliz, Geist, Ausrüstung, PS1-Filter, 176 Aufnahmen.
+- Browser-Tests auf GitHub laufen ohne Grafikkarte. Keine Schleifen aus Statusabfragen.

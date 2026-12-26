@@ -5,7 +5,8 @@ import { DADO, notice, radiator } from '../../world/kit-interior';
 import { bench, car, fence, kiosk, loudspeaker, phoneBooth, sodaMachine, trash, tree, utility, AMBER, WHITEL } from '../../world/kit-props';
 import { awning, carvedBalcony, cypress, leafTree, pillar, vine } from '../../world/kit-south';
 import { baseLight } from '../../world/kit-light';
-import { coats, desk, exitGate, farBlock, lampRow, lamps, perimeter, stock, table, terrace } from '../common';
+import { coats, desk, exitGate, farBlock, lampRow, lamps, perimeter, table, terrace } from '../common';
+import { cableDrum, MOTIFS, toolBoard, workShelf } from '../../world/kit-life';
 import { smooth } from '../../engine/math';
 import type { Frame, WorldBuilder } from '../../world/builder';
 import type { RGB } from '../../world/materials';
@@ -318,12 +319,41 @@ export const level: LevelDef = {
       b.prop('bench_vice_01', g, -1.4, 0.98, -3.2, 0, { s: 1 });
       b.box(g, 'woodD', -1.4, 0.5, -3.3, 2.6, 0.9, 0.8, { tint: [0.5, 0.4, 0.3] });
       b.solid(g, -1.4, -3.3, 2.6, 0.8, 0, 1.0, { see: true });
-      stock(b, g, 5.0, 2.8, Math.PI / 2);
+      // Der Raum aus dem Pausenbild: Regal und Trommel an der Suedwand, daneben bleibt der Durchgang frei
       b.locker(g, -5.35, 0.12, 1.2, Math.PI / 2);
-      b.cyl(g, 'woodD', 3.6, 0.5, 2.6, 0.55, 0.55, 0.12, 16, [0.5, 0.4, 0.28]);
-      b.cyl(g, 'rust', 3.6, 0.8, 2.6, 0.32, 0.32, 0.5, 16, [0.4, 0.36, 0.3]);
-      b.cyl(g, 'woodD', 3.6, 1.1, 2.6, 0.55, 0.55, 0.12, 16, [0.5, 0.4, 0.28]);
-      b.solid(g, 3.6, 2.6, 0.9, 0.9, 0, 1.2, { see: true });
+      workShelf(b, g, 5.05, 0.12, 2.8, -Math.PI / 2, 1);
+      cableDrum(b, g, 3.5, 0.12, 2.5, 2.6);
+      b.solid(g, 3.5, 2.5, 1.0, 1.0, 0, 0.95, { see: true });
+      toolBoard(b, g, 2.0, 1.72, 3.88, Math.PI, '12');
+      MOTIFS.eimer.make(b, g.sub(1.25, 0.12, 3.6, Math.PI), b.r);
+      MOTIFS.isolatoren.make(b, g.sub(-3.9, 0.12, 3.3, Math.PI), b.r);
+      b.solid(g, -3.9, 3.3, 1.0, 0.6, 0, 0.6, { see: true });
+      // Dunkler Abrieb, wo gearbeitet und gegangen wird; nie als harte Flaeche
+      for (let i = 0; i < 26; i++) {
+        const t = i / 25,
+          x = -2.4 + 1.0 * t + (b.r() - 0.5) * 0.9,
+          z = 3.4 - 5.6 * t + (b.r() - 0.5) * 0.7;
+        b.box(g, 'flat', x, 0.1215 + i * 0.0001, z, 0.3 + b.r() * 0.5, 0.002, 0.2 + b.r() * 0.4, {
+          tint: [0.115, 0.11, 0.1],
+          ry: b.r() * 3,
+        });
+      }
+      for (let i = 0; i < 7; i++)
+        b.box(g, 'flat', -4.4 + (b.r() - 0.5) * 0.9, 0.1245, -2.4 + (b.r() - 0.5) * 0.5, 0.35, 0.002, 0.3, {
+          tint: [0.05, 0.047, 0.042],
+          ry: b.r() * 3,
+        });
+      // Arbeitsinsel in der Mitte: man geht auf beiden Seiten vorbei
+      MOTIFS.werkbank.make(b, g.sub(0.9, 0.12, -0.2, 0.08), b.r);
+      b.solid(g, 0.9, -0.2, 1.7, 0.7, 0, 1.0, { see: true });
+      b.prop('painted_wooden_chair_01', g, 0.6, 0.12, -1.05, 0.5, { s: 1 });
+      b.lamp(g, 0.9, 2.3, -0.2, AMBER, 5, 6);
+      MOTIFS.sackkarre.make(b, g.sub(4.9, 0.12, -2.2, -Math.PI / 2), b.r);
+      b.solid(g, 4.9, -2.2, 0.7, 0.7, 0, 1.4, { see: true });
+      MOTIFS.palette.make(b, g.sub(4.6, 0.12, -3.3, 0.1), b.r);
+      b.solid(g, 4.6, -3.3, 1.2, 0.8, 0, 0.5, { see: true });
+      // Lichtstreifen unter der Stahltuer
+      b.box(g, 'glow', 5.86, 0.128, 0, 0.1, 0.004, 1.2, { tint: [0.75, 0.56, 0.32] });
     });
     const W = hall(b, -44, 8, Math.PI / 2, {
       w: 7.4,
