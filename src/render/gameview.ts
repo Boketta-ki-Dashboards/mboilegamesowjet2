@@ -179,8 +179,8 @@ export class GameView {
     this.scene.add(...this.chars.map((k) => k.root));
     // Bewegte Figuren gehoeren nur in den Lampenschatten: Der Mondschatten wird selten erneuert, dort blieben sie stehen
     this.spot.shadow.camera.layers.set(LAYER.lamp);
-    for (const k of [...this.chars, ...this.haunt.actors]) castLayers(k.root, false);
-    castLayers(this.scene, true);
+    for (const k of [...this.chars, ...this.haunt.actors]) castLayers(k.root, () => false);
+    castLayers(this.scene, (o) => this.level.moonlit(o));
   }
   private prevG: [number, number, number] = [0, 0, 0];
   private prevC = new Map<number, [number, number, number]>();
@@ -245,7 +245,7 @@ export class GameView {
     if (to) this.film.attach(to);
     this.snap(s);
     this.haunt.attach(s);
-    castLayers(this.scene, true);
+    castLayers(this.scene, (o) => this.level.moonlit(o));
     this.level.clearPrints();
     // Workuta: eine fremde Spur fuehrt ins Licht und hoert dort auf
     const F = this.L.def.night.foreign;

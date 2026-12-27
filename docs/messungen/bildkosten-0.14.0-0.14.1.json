@@ -329,14 +329,14 @@
    "laden": 24270
   },
   "11": {
-   "aufrufe": 281,
-   "aufrufeMax": 1029,
-   "dreiecke": 180869,
-   "dreieckeMax": 509610,
-   "innenAufrufe": 313,
-   "innenAufrufeMax": 799,
-   "innenDreiecke": 190069,
-   "innenDreieckeMax": 436912,
+   "aufrufe": 269,
+   "aufrufeMax": 807,
+   "dreiecke": 177138,
+   "dreieckeMax": 431309,
+   "innenAufrufe": 291,
+   "innenAufrufeMax": 618,
+   "innenDreiecke": 181541,
+   "innenDreieckeMax": 396189,
    "objekte": 80,
    "arten": 41,
    "laden": 10763

@@ -26,10 +26,10 @@ import { Sight } from './visibility';
 export const LAYER = { moon: 1, lamp: 2 } as const;
 const MOON = 1 << LAYER.moon,
   LAMP = 1 << LAYER.lamp;
-/** Meldet Schattenwerfer, die nicht in den Sammelkoerpern stecken, bei den Schattenkameras an. */
-export function castLayers(root: THREE.Object3D, moon: boolean): void {
+/** Meldet Schattenwerfer, die nicht in den Sammelkoerpern stecken, bei den Schattenkameras an. `moon`: trifft ihn Mondlicht? */
+export function castLayers(root: THREE.Object3D, moon: (o: THREE.Mesh) => boolean): void {
   root.traverse((o) => {
-    if (o.castShadow && !(o as THREE.Light).isLight && o.layers.mask === 1) o.layers.mask = 1 | LAMP | (moon ? MOON : 0);
+    if (o.castShadow && !(o as THREE.Light).isLight && o.layers.mask === 1) o.layers.mask = 1 | LAMP | (moon(o as THREE.Mesh) ? MOON : 0);
   });
 }
 interface PoolLight {
@@ -237,10 +237,27 @@ export class LevelView {
     sk.geometry.dispose();
     (sk.material as THREE.Material).dispose();
     this.root.add(this.leaves);
-    castLayers(this.root, true);
+    this.root.updateMatrixWorld(true);
+    castLayers(this.root, (o) => this.moonlit(o));
     this.moon.shadow.camera.layers.set(LAYER.moon);
     this.sight = new Sight(b, (i) => this.shut(i));
     this.root.updateMatrixWorld(true);
+  }
+  /** Faellt Mondlicht darauf? Nicht in Innenraeumen, und handgrosse Dinge sind feiner als die Schattenkarte. */
+  moonlit(o: THREE.Mesh): boolean {
+    const I = o as unknown as THREE.InstancedMesh;
+    // Gruppen tragen die Angabe manchmal mit, werfen aber selbst nichts
+    if (!o.isMesh || (o as unknown as THREE.SkinnedMesh).isSkinnedMesh) return true;
+    if (I.isInstancedMesh) I.computeBoundingSphere();
+    else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    BALL.copy((I.isInstancedMesh ? I.boundingSphere : o.geometry.boundingSphere)!).applyMatrix4(o.matrixWorld);
+    if (BALL.radius < 0.3) return false;
+    const { x, y, z } = BALL.center;
+    // Haustueren liegen auf der Grenze: zu ihnen gehoert auch die Seite davor
+    for (const r of [0, 0.7])
+      for (let a = 0; a < (r ? 4 : 1); a++)
+        if (!this.L.b.col.ground(x + Math.sin(a * 1.571) * r, z + Math.cos(a * 1.571) * r, y).zone) return true;
+    return false;
   }
   /** Huellkugel merken und die Pruefung selbst uebernehmen. */
   private keep(m: THREE.Mesh): void {
