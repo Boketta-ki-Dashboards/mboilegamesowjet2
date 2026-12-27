@@ -322,7 +322,9 @@ describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
     while (s.time < 700 && (m < 0 || g < 0) && s.state === 'playing') {
       s.tick(DT, bot.step());
       if (t1 >= 0 && m < 0 && s.enemy.visible && s.enemy.dist(p) < 36 && los(s.enemy)) m = s.time - t1;
-      if (t3 >= 0 && g < 0 && s.ghost.active && los(s.ghost) && (gv += DT) > 0.5) g = s.time - t3;
+      // Seit 0.16 hat der Geist zehn Gestalten; die meisten sehen zunaechst wie Menschen aus
+      const G = s.ghost.active ? s.ghost : s.civ.list.find((c) => c.role === 'shade');
+      if (t3 >= 0 && g < 0 && G && los(G) && (gv += DT) > 0.5) g = s.time - t3;
     }
     expect(m, 'Miliz').toBeGreaterThanOrEqual(0);
     expect(m, 'Miliz').toBeLessThan(75);

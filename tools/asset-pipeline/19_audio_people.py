@@ -73,6 +73,41 @@ for i, p in enumerate((158, 205)):
     d = 5.6; g = mix(d, *[(modes(1.4, [(f, .5, 1, 0), (f * 2.01, .25, .35, 1)]), q, .7) for f, q in ((523, 0), (659, .34), (784, .68))])
     S[f'announce_{i}'] = fade(norm(rev(g * .8 + mix(d, (np.tanh(2.4 * filt(babble(3.7, p, .03), 380, 3000)), 1.5, .8)), .75, IRB, d), .6), .005, .5)
 S['engine_far'] = fade(norm(filt(sum(np.sin(ph(np.interp(T(6.0), [0, 3, 6], [31, 36, 27]) * (1 + .02 * slow(6.0, 5, -1, 1))) * k) / k for k in range(1, 14)) + .5 * nz(6.0), 40, 420) * np.interp(T(6.0), [0, 2.6, 6], [0, 1, 0]) ** 1.3, .6), .2, .6)
+# --- Alltag auf der Strasse (world/places, gameplay/everyday): Arbeit, Tiere, Gegend
+for i in range(2):
+    d = .95; S[f'shovel_{i}'] = fade(norm(mix(d, (filt(nz(.36), 900, 6500) * np.sin(np.pi * T(.36) / .36) ** .7 * (1 + .6 * slow(.36, 70, -1, 1)), 0, .8), (modes(.3, [(R.uniform(900, 1200), .05, .5, 0), (R.uniform(2100, 2600), .03, .35, 1)]), .03, .5), *[(tick(.05, R.uniform(300, 1100), .012, .5), R.uniform(.5, .8), R.uniform(.2, .6)) for _ in range(9)]), .6), .002, .1)
+    d = .5; S[f'hammer_{i}'] = fade(norm(rev(mix(d, (tick(.09, R.uniform(420, 560), .012, .9), 0, 1), (modes(.35, [(R.uniform(1500, 1900), .05, .7, 0), (R.uniform(3100, 3700), .03, .4, 1), (150, .04, .9, 0)]), .001, .7)), .22, IRS, .5), .75), .0008, .15)
+    d = 1.05; t = T(d); S[f'saw_{i}'] = fade(norm(filt(nz(d), 700, 5200) * (np.sin(np.pi * np.clip(t / .46, 0, 1)) ** .8 + .8 * np.sin(np.pi * np.clip((t - .52) / .48, 0, 1)) ** .8) * (1 + .55 * np.sign(np.sin(2 * np.pi * R.uniform(52, 66) * t))), .5), .01, .06)
+    d = .7; S[f'chop_{i}'] = fade(norm(rev(mix(d, (tick(.12, R.uniform(190, 240), .02, .8), 0, 1), (filt(nz(.16), 700, 5200) * env(.16, .001, .03), 0, .7), (modes(.3, [(R.uniform(420, 520), .04, .6, 0)]), .12, .5), (tick(.07, R.uniform(600, 800), .012, .5), .3, .35)), .25, IRB, .9), .8), .0008, .2)
+    d = .62; t = T(d); S[f'sweep_{i}'] = fade(norm(filt(nz(d), 1800, 9000) * np.sin(np.pi * t / d) ** 1.1 * (1 + .4 * slow(d, 60, -1, 1)), .42), .02, .08)
+    d = .55; S[f'beat_{i}'] = fade(norm(rev(mix(d, (modes(.4, [(R.uniform(88, 110), .06, 1.3, 0), (R.uniform(190, 230), .04, .6, 1)]), 0, 1), (filt(nz(.12), 500, 4200) * env(.12, .001, .02), 0, .7)), .35, IRB, .9), .8), .001, .2)
+def reed(m, L):
+    """Ein Ton der Harmonika: zwei leicht verstimmte Zungen"""
+    u = T(L); f = 220 * 2 ** (m / 12); return sum(np.sin(2 * np.pi * f * (1 + q) * k * u) / k ** 1.15 for q in (-.0022, .0026) for k in range(1, 11)) * np.minimum(u / .03, 1) * np.minimum((L - u) / .05, 1)
+for i, (tune, bass) in enumerate([([(0, 2), (3, 1), (7, 1), (8, 2), (7, 2), (5, 1), (3, 1), (2, 2), (3, 4)], [-12, -17, -14, -12]), ([(7, 1), (5, 1), (4, 1), (5, 3), (0, 1), (4, 1), (2, 1), (0, 2), (-3, 1), (0, 4)], [-12, -10, -15, -12])]):
+    beat = .36; d = sum(n for _, n in tune) * beat + .4; L = []; q = 0
+    for m, n in tune: L.append((reed(m, n * beat * .98), q, .5)); q += n * beat
+    for k in range(int((d - .4) / (4 * beat))): b0 = bass[k % 4]; L += [(reed(b0, beat * 1.2), k * 4 * beat, .5)] + [(reed(b0 + j, beat * .7), k * 4 * beat + r * beat, .16) for r in (1, 2, 3) for j in (12, 15 if i == 0 else 16, 19)]
+    S[f'bayan_{i}'] = fade(norm(filt(rev(mix(d, *L), .25, IRB, d), 120, 5200), .5), .02, .3)
+d = 2.6; S['flock'] = fade(norm(mix(d, *[(filt(nz(.09), 500, 5200) * env(.09, .006, .02), q, R.uniform(.2, 1) * max(.15, 1 - q / 2.6)) for q in np.sort(R.uniform(0, 2.3, 70))]), .6), .004, .6)
+for i in range(2):
+    d = 1.7; L = []
+    for k in range(3 + i): u = T(.34); f = np.interp(u, [0, .06, .34], [820, 1260 + 90 * i, 900 - 60 * k]); L.append((sum(np.sin(ph(f) * h) / h ** .9 for h in range(1, 8)) * np.sin(np.pi * u / .34) ** .6 * (1 + .25 * slow(.34, 60, -1, 1)), k * .4, 1 - k * .2))
+    S[f'gull_{i}'] = fade(norm(filt(rev(mix(d, *L), .5, IRB, d), 500, 6000), .5), .01, .4)
+    d = 1.5; L = []
+    for k in range(3): u = T(.26); L.append(((filt(np.sign(np.sin(ph(np.interp(u, [0, .26], [430 + 40 * i, 360])))), 600, 3400) + .5 * filt(nz(.26), 900, 3000)) * np.sin(np.pi * u / .26) ** .5, k * .42 + (.06 if k == 2 else 0), 1 - .15 * k))
+    S[f'crow_{i}'] = fade(norm(rev(mix(d, *L), .5, IRB, d), .5), .005, .4)
+    d = 1.9; L = []
+    for k, q in enumerate([0, .33, 1.02][: 3 - i] + ([.9] if i else [])): u = T(.2); f = np.interp(u, [0, .04, .2], [330, 520 - 60 * i, 260]); L.append(((filt(sum(np.sin(ph(f) * h) / h ** .7 for h in range(1, 14)), 350, 2600) + .4 * filt(nz(.2), 500, 3000)) * env(.2, .008, .06), q, 1))
+    S[f'dog_{i}'] = fade(norm(rev(mix(d, *L), .75, IRB, d), .5), .004, .5)
+d = 1.5; S['wheel_tap'] = fade(norm(rev(modes(1.4, [(1180, .5, 1, 0), (2310, .3, .5, 1), (3890, .16, .3, 0), (420, .1, .4, 0)]) + mix(1.4, (tick(.05, 900, .006, .8), 0, .6)), .3, IRB, 1.5), .6), .0005, .5)
+d = 2.4; S['glasses'] = fade(norm(rev(mix(d, *[(modes(.6, [(R.uniform(2300, 3900), .14, 1, 0), (R.uniform(4700, 6800), .06, .5, 1)]), q, R.uniform(.3, 1)) for q in np.sort(R.uniform(0, 1.7, 8))]), .2, IRS, d), .4), .001, .4)
+d = 4.2; t = T(d); S['crickets'] = fade(norm(sum(np.sin(2 * np.pi * f * t) * np.clip(np.sin(2 * np.pi * r * t + i), 0, 1) ** 3 * np.clip(np.sin(2 * np.pi * .9 * t + i * 1.7), -.2, 1).clip(0) for i, (f, r) in enumerate(((4300, 28), (4720, 31), (3980, 24)))), .3), .4, .6)
+d = 5.2; t = T(d); S['rail_far'] = fade(norm(rev(filt(nz(d), 60, 600) * np.sin(np.pi * t / d) ** 1.4 * .7 + mix(d, *[(modes(.25, [(110, .05, 1, 0), (260, .03, .5, 1)]), q + o, .5 * np.sin(np.pi * q / d)) for q in np.arange(.2, 4.8, .78) for o in (0, .13)]), .6, IRB, d), .6), .3, .8)
+d = 3.2; S['chain'] = fade(norm(rev(mix(d, *[(modes(.25, [(R.uniform(1300, 2300), .04, 1, 0), (R.uniform(2900, 4100), .02, .5, 1)]), q, R.uniform(.2, .9)) for q in np.sort(R.uniform(0, 2.7, 34))]), .5, IRB, d), .45), .02, .5)
+d = 4.8; t = T(d); S['wires'] = fade(norm(sum(np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * .3 * t + i)) * np.clip(slow(d, .8, -.2, 1), 0, 1) for i, f in enumerate((212, 318.5, 427, 641))) + .8 * filt(nz(d), 250, 900) * np.clip(slow(d, .7, -.1, 1), 0, 1), .4), .7, .9)
+d = 3.6; S['bell_far'] = fade(norm(rev(mix(d, *[(modes(2.2, [(392, .7, 1, 0), (786, .4, .6, 1), (1130, .25, .4, 0), (196, .8, .5, 0)]), q, .8) for q in (0, 1.2)]), .8, IRB, d), .5), .003, .9)
+d = 1.5; t = T(d); S['camera'] = fade(norm(mix(d, (tick(.05, 1900, .006, .8), 0, .9), (tick(.05, 1500, .006, .8), .05, .6), (np.sin(ph(np.interp(T(1.2), [0, 1.2], [2600, 7800]))) * .08 * np.sin(np.pi * T(1.2) / 1.2), .12, .5)), .5), .0005, .1)
 off, J, buf, sr = 0, {}, [], 24000
 for k, x in S.items():
     x = resample_poly(fade(np.asarray(x, float), .001, .012), 80, 147); J[k] = [round(off / sr, 5), round(len(x) / sr, 5)]; pad = np.zeros(int(.03 * sr)); buf += [x, pad]; off += len(x) + len(pad)

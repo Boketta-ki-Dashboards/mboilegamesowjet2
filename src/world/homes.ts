@@ -144,7 +144,7 @@ interface Wall {
   rect: (t0: number, t1: number, d: number) => Rect;
 }
 /** Ein Zimmer beim Einrichten: Waende, belegter Boden, Tueren. */
-class Fitting {
+export class Fitting {
   readonly walls: Wall[];
   readonly solid: Rect[] = [];
   /** Tuerbereiche bleiben frei */ readonly doors: { r: Rect; x: number; z: number }[] = [];

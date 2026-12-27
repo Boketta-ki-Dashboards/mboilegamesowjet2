@@ -229,6 +229,16 @@ export class Homes {
   // ---------------------------------------------------------------- Verteilung
   /** Verteilt die Funde: jede Wohnung lohnt sich, Seltenes bleibt selten, nichts liegt zweimal gleich. */
   private deal(): void {
+    // Nebenorte (world/places.ts): immer etwas Brauchbares, eigener Zufall, damit die Wohnungen bleiben, wie sie sind
+    const q = rng(this.s.seed ^ 0x16a5);
+    for (const P of this.s.level.b.places) {
+      const S = [...P.searches].sort(() => q() - 0.5);
+      S.forEach((i, k) => {
+        const u = q();
+        if (k === 0) this.loot[i].push({ id: u < 0.45 ? 'cell' : u < 0.72 ? 'food' : u < 0.88 ? 'spare' : 'calm' });
+        else if (u < 0.4) this.loot[i].push({ id: u < 0.22 ? 'cell' : 'food' });
+      });
+    }
     const r = this.r,
       H = this.list,
       num = this.s.level.def.num,
@@ -333,7 +343,7 @@ export class Homes {
   start(id: number): void {
     const q = this.defs[id];
     if (!q || this.done.has(id)) return;
-    if (q.kind === 'secret' && this.list[q.home].cache?.kind === 'casket') {
+    if (q.kind === 'secret' && this.list[q.home]?.cache?.kind === 'casket') {
       this.ask(id);
       return;
     }

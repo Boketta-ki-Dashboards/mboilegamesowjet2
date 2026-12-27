@@ -34,6 +34,7 @@ import { ORDER_LINE, ORDERS } from './orders';
 import { TurnWatch, type Scare, type TurnKind } from './turnplan';
 import { aim as aimVault, hop, landing, VAULT, Vaults, type Leap, type VaultAim } from './vault';
 import { Surveil, type WatchEvent } from './surveil';
+import { Everyday, type LifeEvent } from './everyday';
 import type { Volga } from './volga';
 import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
@@ -147,6 +148,7 @@ export interface SessionEvents {
   /** Ereignis der Stadtregel, siehe rules.ts */ rule: RuleEvent;
   /** Eine Ansprache beginnt oder endet */ talk: { open: Talk | null; how: 'open' | 'a' | 'b' | 'time' | 'left' | 'danger' };
   /** Staatliche Ueberwachung, siehe bureau.ts */ state: StateEvent;
+  /** Alltagsszenen, siehe everyday.ts */ life: LifeEvent;
   /** Ueberwachungsereignis, siehe surveil.ts */ watch: WatchEvent;
   /** Gesprochene Zeile einer Person am Ort; `who` bestimmt Stimme und Abmischung */
   line: {
@@ -274,6 +276,7 @@ export class GameSession {
   /** Informanten, Ermittler, Kontrollen */ readonly bureau: Bureau;
   /** Verhindert, dass zwei erzwungene Ereignisse zusammenfallen */ readonly arbiter: Arbiter;
   /** Ueberwachungsereignisse, Dienstwagen, auffindbare Papiere */ readonly surveil: Surveil;
+  /** Arbeit, Ankuenfte und kleine Szenen der Stadt */ readonly everyday: Everyday;
   /** Wohnungen mit Funden, Bewohnern und Geheimnissen */ readonly homes: Homes;
   get volga(): Volga {
     return this.surveil.car;
@@ -437,6 +440,7 @@ export class GameSession {
       this.hide.pry?.id !== id &&
       !this.foes.some((E) => (E.closed && E.lockerId === id) || (E.plan?.kind === 'locker' && E.plan.ref === id));
     this.surveil = new Surveil(this, this.bureau, seed, o.state?.found);
+    this.everyday = new Everyday(this, seed);
     for (const q of o.papers ?? []) if (!this.bureau.papers.includes(q)) this.bureau.papers.push(q);
     if (!o.quiet) this.civ.cast = this.bureau.cast;
     this.civ.mole = !!this.bureau.prof.crowd;
@@ -708,7 +712,7 @@ export class GameSession {
       else if (this.goal?.carry(dt, i)) {
         // Die Kabine bewegt ihn; Laufen und Schritte ruhen
       } else if (p.update(dt, i, b.col)) {
-        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps;
+        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps * this.everyday.hush(p.x, p.z);
         this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 });
         this.rule.step(p.surface, p.sprinting);
         if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
@@ -763,6 +767,7 @@ export class GameSession {
     this.hide.update(dt);
     if (!this.o.quiet || this.o.fate?.force) this.fate.update(dt);
     if (!this.o.quiet) this.surveil.update(dt);
+    this.everyday.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
     this.chatter(dt);
@@ -770,7 +775,7 @@ export class GameSession {
     const E = this.enemy,
       d = E.dist(p),
       T =
-        E.state === 'CHASE' || E.state === 'LOCKER_INVESTIGATE'
+        E.state === 'CHASE' || (E.state === 'LOCKER_INVESTIGATE' && E.dangerous)
           ? clamp(1.15 - d / 30, 0.45, 1)
           : E.state === 'ALERT'
             ? 0.7
@@ -2279,7 +2284,7 @@ export class GameSession {
       E = this.enemy,
       b = this.level.b,
       G = this.ghost,
-      hunted = E.state === 'CHASE' || E.state === 'ALERT' || E.state === 'LOCKER_INVESTIGATE';
+      hunted = E.dangerous;
     this.civ.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw }, E);
     const eye = {
       x: p.x,

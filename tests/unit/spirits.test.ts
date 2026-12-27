@@ -101,7 +101,7 @@ describe('Varianten', () => {
   it('zehn Arten; jede laesst sich zeigen, wo es Platz fuer sie gibt', async () => {
     expect(KINDS).toHaveLength(10);
     const ok = new Set<SpiritKind>();
-    for (const seed of [3, 8, 15, 23]) {
+    for (const seed of [3, 8, 15, 23, 31, 42]) {
       const s = calm(await make(1, 4, { seed })),
         w = new Stroll(s, seed);
       for (const k of ['observer', 'resident', 'pursuer', 'passer', 'double'] as const) {

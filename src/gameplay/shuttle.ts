@@ -1,7 +1,7 @@
 import { angDiff, clamp } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { Pt2 } from './night';
-import { along, RIDE, type RidePose } from './film';
+import { along, RIDE, type RideKind, type RidePose } from './film';
 
 /** Linienbus, der waehrend des Spiels vorfaehrt. `path` in Fahrtrichtung, `stop` = Fahrzeugmitte beim Halt. */
 export interface ShuttleDef {
@@ -10,6 +10,9 @@ export interface ShuttleDef {
   side: 1 | -1;
   tint: number;
   plate: string;
+  /** Ohne Angabe der Linienbus */ kind?: RideKind;
+  /** Sekunden mit offener Tuer */ stand?: number;
+  /** haelt nicht, faehrt nur vorbei */ through?: boolean;
 }
 export type BusState = 'none' | 'in' | 'open' | 'close' | 'out';
 interface Who {
@@ -32,10 +35,12 @@ export class Shuttle {
   private door = 0;
   private readonly stopD: number;
   private readonly endD: number;
+  /** Masse des Fahrzeugs */ readonly R: (typeof RIDE)[RideKind];
   constructor(
     readonly q: ShuttleDef,
     private L: BuiltLevel,
   ) {
+    this.R = RIDE[q.kind ?? 'bus'];
     let best = 1e9,
       s = 0;
     for (let d = 0; d < 400; d += 0.25) {
@@ -53,12 +58,12 @@ export class Shuttle {
   }
   get doorPos(): Pt2 {
     const p = this.at(this.stopD),
-      R = RIDE.bus,
+      R = this.R,
       lz = this.q.side * (R.w + 0.9);
     return [p.x + R.door * Math.cos(p.h) + lz * Math.sin(p.h), p.z - R.door * Math.sin(p.h) + lz * Math.cos(p.h)];
   }
   private at(d: number): { x: number; z: number; h: number } {
-    const ax = RIDE.bus.L * 0.3,
+    const ax = this.R.L * 0.3,
       p = along(this.q.path, d),
       f = along(this.q.path, d + ax),
       r = along(this.q.path, Math.max(0, d - ax));
@@ -74,11 +79,16 @@ export class Shuttle {
   private see(p: Who & { eye: number }, q: Who, y: number): boolean {
     return this.L.b.col.los(p.x, p.eye, p.z, q.x, y, q.z);
   }
+  /** Kann er von hier aus auch ungesehen wieder verschwinden? */
+  clears(p: Who & { eye: number }): boolean {
+    return this.hiddenAt(this.endD - 0.6, p);
+  }
   /** Losfahren, moeglichst nah, aber ausser Sicht. false = er kaeme aus dem Nichts, also diesmal nicht. */
   start(p: Who & { eye: number }): boolean {
-    for (let d = this.stopD - 34; d >= 0; d -= 5)
+    // Kurze Strecke: er faehrt am Anfang los, langsamer
+    for (let d = this.stopD - 34 >= 0 || this.stopD < 18 ? this.stopD - 34 : 0; d >= 0; d -= 5)
       if (this.hiddenAt(d, p)) {
-        Object.assign(this, { state: 'in', d, v: TOP * 0.8, a: 0, t: 0, door: 0 });
+        Object.assign(this, { state: 'in', d, v: Math.min(TOP * 0.8, Math.sqrt(2 * BRAKE * 0.7 * (this.stopD - d))), a: 0, t: 0, door: 0 });
         return true;
       }
     return false;
@@ -92,12 +102,15 @@ export class Shuttle {
     if (this.state === 'in') {
       const left = this.stopD - this.d;
       want = Math.min(TOP, Math.sqrt(Math.max(0, 2 * BRAKE * 0.8 * left)) + 0.12);
-      if (left < 0.06) Object.assign(this, { state: 'open', t: 0, v: 0, a: 0, d: this.stopD });
+      if (this.q.through) {
+        want = TOP * 0.7;
+        if (left < 3) Object.assign(this, { state: 'out', t: 0 });
+      } else if (left < 0.06) Object.assign(this, { state: 'open', t: 0, v: 0, a: 0, d: this.stopD });
     } else if (this.state === 'open') {
       const was = this.door;
       this.door = clamp(this.t / 1.1, 0, 1);
       opened = was < 1 && this.door === 1;
-      if (this.t > STAND) Object.assign(this, { state: 'close', t: 0 });
+      if (this.t > (this.q.stand ?? STAND)) Object.assign(this, { state: 'close', t: 0 });
     } else if (this.state === 'close') {
       this.door = 1 - clamp(this.t / 1.1, 0, 1);
       if (this.t > 1.8) Object.assign(this, { state: 'out', t: 0 });
@@ -125,13 +138,13 @@ export class Shuttle {
     const q = this.at(this.d),
       c = Math.cos(q.h),
       s = Math.sin(q.h),
-      reach = RIDE.bus.L / 2 + 1.8 + (this.v * this.v) / 8;
+      reach = this.R.L / 2 + 1.8 + (this.v * this.v) / 8;
     return W.some((w) => {
       const dx = w.x - q.x,
         dz = w.z - q.z,
         f = dx * c - dz * s,
         l = dx * s + dz * c;
-      return f > 0 && f < reach && Math.abs(l) < RIDE.bus.w + 0.55;
+      return f > 0 && f < reach && Math.abs(l) < this.R.w + 0.55;
     });
   }
   /** Koerper des Busses: verschiebt einen Punkt seitlich nach draussen. */
@@ -144,8 +157,8 @@ export class Shuttle {
       dz = w.z - q.z,
       f = dx * c - dz * s,
       l = dx * s + dz * c,
-      X = RIDE.bus.L / 2 + r - Math.abs(f),
-      Z = RIDE.bus.w + r - Math.abs(l);
+      X = this.R.L / 2 + r - Math.abs(f),
+      Z = this.R.w + r - Math.abs(l);
     if (X <= 0 || Z <= 0) return false;
     const nf = X < Z ? f + Math.sign(f || 1) * X : f,
       nl = X < Z ? l : l + Math.sign(l || 1) * Z;
@@ -155,7 +168,7 @@ export class Shuttle {
   }
   pose(): RidePose {
     const p = this.at(this.d),
-      f = along(this.q.path, this.d + RIDE.bus.L * 0.3);
+      f = along(this.q.path, this.d + this.R.L * 0.3);
     return {
       x: p.x,
       z: p.z,

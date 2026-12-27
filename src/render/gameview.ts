@@ -382,8 +382,7 @@ export class GameView {
         z = p.z - Math.sin(p.yaw) * bx,
         yaw = p.yaw,
         pitch = p.pitch;
-      let roll = Math.sin(p.bob) * 0.0035 * bob * run,
-        fl: { t: number; side: number } | null = null;
+      let roll = Math.sin(p.bob) * 0.0035 * bob * run;
       // Im Griff: Er zieht einen zu sich, jeder Ruck reisst den Kopf zurueck. Beim Schieben geht die Schulter vor
       const B = s.bureau,
         gr = B.grab;
@@ -414,7 +413,7 @@ export class GameView {
         pitch += Math.sin(this.t * 2.3) * 0.02 * k;
       }
       // Sturz: nach vorn kippen, aufschlagen, einen Augenblick am Boden, dann aufstehen
-      fl = s.folk.fall;
+      const fl = s.folk.fall;
       if (fl) {
         const u = fl.t / CLASH.fall,
           low = smooth(0.08, 0.26, u) * (1 - smooth(0.52, 1, u)),

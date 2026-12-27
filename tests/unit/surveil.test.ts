@@ -69,7 +69,8 @@ describe('Schwarzer Wolga', () => {
       const { b } = L[n],
         vis = b.lamps.length ? L[n].def.env.vis : 30;
       let runs = 0;
-      for (const at of spots(n, 26))
+      // Sotschi hat nur eine kurze Uferstrasse: dort braucht es mehr Standorte, bis der Wagen ungesehen anfahren kann
+      for (const at of spots(n, 70))
         for (const mode of ['wait', 'shadow', 'drop'] as CarMode[]) {
           const v = new Volga(L[n], runs + 3),
             p = { ...at, eye: at.y + 1.64, vx: 0, vz: 0 };

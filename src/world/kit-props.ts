@@ -471,6 +471,7 @@ export function car(b: WorldBuilder, x: number, z: number, yaw: number, tint: RG
     [1.95, 0.84],
     [2.05, 0.42],
   ].map(([a, c]) => [a * k, c]) as [number, number][];
+  b.cars.push({ x, z, yaw, L });
   const g = f.sub(0, 0, 0, 0);
   const low: [number, number][] = [side[0], side[1], side[2], side[5], side[6], side[7]];
   const G = new Frame(g.x, g.y, g.z, g.yaw);

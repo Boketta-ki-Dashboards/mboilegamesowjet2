@@ -4,6 +4,7 @@ import type { Militia } from '../enemies/militia';
 import type { Haunt, Pt2, Trait } from './night';
 import type { DemoAct } from './demo';
 import { isState, type Cast, type Persona } from './cast';
+import type { Tool, Work } from '../story/everyday';
 
 /**
  * Zivile Bewohner. Keine Gegner und nie ein Hindernis: sie weichen aus, blockieren keine Tueren und verschwinden nur ungesehen.
@@ -79,6 +80,8 @@ export interface Civilian {
   /** Person der Nacht mit Rolle und Gedaechtnis (cast.ts) */ persona?: Persona;
   /** Redet trotz einer laufenden Verfolgung weiter */ brave?: boolean;
   /** Wird gerade von der Ueberwachung gefuehrt; das gewoehnliche Verhalten ruht */ ctl?: boolean;
+  /** Taetigkeit und Werkzeug einer Alltagsszene (everyday.ts) */ work?: Work | null;
+  tool?: Tool | null;
 }
 export interface Sighting {
   x: number;
@@ -413,6 +416,14 @@ export class Civilians {
       return this.spawn(k, (q) => q.asked.length < 2);
     }
     return null;
+  }
+  /** Jemand fuer eine Alltagsszene: gehoert zur Besetzung der Nacht und bleibt danach auf der Strasse. */
+  hire(kind: CivKind, at: P3): Civilian | null {
+    const N = this.L.nav,
+      k = N.nearest(at.x, at.y + 0.2, at.z, 1.6);
+    if (k < 0) return null;
+    const c = this.spawn(k, (p) => p.kind === kind);
+    return Object.assign(c, { kind, ctl: true, pose: 'stand' as const, act: 'none' as const, bag: false, walked: 0 });
   }
   /** Jemand steht schon da, wenn der Spieler um die Ecke kommt (folk.ts prueft Sicht und Abstand). */
   bystander(k: number): Civilian {

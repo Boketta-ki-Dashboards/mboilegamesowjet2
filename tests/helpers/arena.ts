@@ -48,6 +48,7 @@ export function buildArena(night: Partial<NightDef> = {}, extra: (b: WorldBuilde
       ...night,
     },
     seed: 7,
+    bare: true,
     mods: undefined,
     terrain: { half: 30, drift: 0, berm: 0, ground: 'concrete', pathSurf: 'concrete', roadSurf: 'concrete' },
     build(b) {

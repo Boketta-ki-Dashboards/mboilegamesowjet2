@@ -1,3 +1,4 @@
+import { REGION } from '../story/everyday';
 import { priority, reach } from '../story/tone';
 import { Desk } from './desk';
 import type { GameSession, SessionEvents } from '../gameplay/session';
@@ -310,6 +311,7 @@ export class AudioDirector {
     });
     b.on('battery', () => A.play('battery', { gain: 0.6 }));
     b.on('home', (e) => this.home(e));
+    b.on('life', (e) => this.life(e));
     b.on('doorLocked', () => A.play('handle', { gain: 0.7 }));
     b.on('door', (e) => {
       const d = L.b.doors[e.id];
@@ -1054,6 +1056,32 @@ export class AudioDirector {
         break;
     }
   }
+  /** Arbeit, Fahrzeuge und Tiere der Alltagsszenen (gameplay/everyday.ts) */
+  private life(e: SessionEvents['life']): void {
+    const A = this.A,
+      q = this.src(e.x, e.y, e.z),
+      p = this.s.player,
+      near = Math.hypot(e.x - p.x, e.z - p.z) < 26,
+      dir = this.dir(e.x, e.z);
+    if (e.k === 'sound') {
+      const id = A.has(e.id) ? e.id : `${e.id}_${Math.floor(Math.random() * 2)}`,
+        loud = /hammer|chop|beat|shovel|saw|bell/.test(e.id);
+      A.play(id, { ...q, gain: loud ? 0.95 : 0.7, ref: loud ? 5 : 3, rate: 0.94 + Math.random() * 0.12, limit: 2, id: 'work' });
+      return;
+    }
+    if (e.k === 'ride') {
+      const R = this.s.everyday.ride?.q;
+      if (e.v === 0) A.play(R?.kind === 'truck' ? 'brake_air' : 'bus_door', { ...q, gain: 1, ref: 7 });
+      else {
+        void A.clip('ride_' + (R?.kind ?? 'bus'), { bus: 'sfx', at: { x: e.x, y: 1, z: e.z }, gain: 0.75, ref: 9, roll: 1, max: 100 });
+        if ((e.v ?? 0) < 0) this.cue({ key: R?.kind === 'tram' ? 'cue.tramReal' : R?.kind === 'truck' ? 'cue.truck' : 'cue.busReal', dir });
+      }
+      return;
+    }
+    const S = this.s.everyday.live.find((L) => L.q.id === e.id)?.q;
+    if (S?.cast.some((c) => c.do.some((d) => d[0] === 'play')) && near)
+      A.play('bayan_0', { ...q, gain: 0.8, ref: 5, limit: 1, id: 'bayan' });
+  }
   private lifeT = 5;
   private lastLife = '';
   /**
@@ -1134,6 +1162,20 @@ export class AudioDirector {
     if (w && Math.random() < 0.55) {
       const id = pick(['tv_wall', 'talk_wall_1', 'dishes_0', 'talk_wall_0'])!;
       play(id, { x: w.w.x, y: w.w.y, z: w.w.z }, 0.6, 0.6, 3, id === 'tv_wall' ? 'cue.tv' : '');
+      return;
+    }
+    // Was es nur in dieser Gegend gibt: Kohlenzug, Moewen, Grillen, Hafenketten
+    const G = pick(REGION[L.def.num] ?? []);
+    if (G && Math.random() < 0.6) {
+      const g = Math.random() * 6.283;
+      play(
+        G[0],
+        { x: p.x + Math.sin(g) * G[1], y: G[0].startsWith('gull') || G[0].startsWith('crow') ? 11 : 2.5, z: p.z + Math.cos(g) * G[1] },
+        G[2] * 1.4,
+        0.1,
+        G[1] * 0.42,
+        'cue.r.' + G[3],
+      );
       return;
     }
     const an = Math.random() * 6.283,
@@ -1253,7 +1295,7 @@ export class AudioDirector {
     const inside = p.zone > 0,
       hid = s.hidden >= 0,
       d = E.visible ? E.dist(p) : 99,
-      chase = E.state === 'CHASE' || E.state === 'LOCKER_INVESTIGATE';
+      chase = E.state === 'CHASE' || (E.state === 'LOCKER_INVESTIGATE' && E.dangerous);
     A.echo = inside ? 0.42 : this.echoBase;
     A.indoor(inside ? 1 : 0);
     for (const q of this.later) q.t -= dt;

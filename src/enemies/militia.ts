@@ -255,8 +255,14 @@ export class Militia {
   private get rest(): number {
     return 1 - ERR.rest * this.alarm;
   }
+  /** Abstand zum Spieler beim letzten Schritt */ private gap = 99;
+  /**
+   * Er ist wirklich hinter dem Spieler her. Die beilaeufige Schrankkontrolle einer Runde weit weg zaehlt nicht dazu: Dabei laeuft
+   * keine Verfolgungsmusik, und Stadt, Ermittler und Geist leben weiter.
+   */
   get dangerous(): boolean {
-    return this.state === 'CHASE' || this.state === 'ALERT' || this.state === 'LOCKER_INVESTIGATE';
+    if (this.state !== 'LOCKER_INVESTIGATE') return this.state === 'CHASE' || this.state === 'ALERT';
+    return !!this.inspect?.sure || this.gap < 9 || !!this.w.inside?.(this.lockerId);
   }
   get stunnable(): boolean {
     return (
@@ -1528,6 +1534,7 @@ export class Militia {
   /** Laufende strategische Streife: Ziel und Art */ beat: { k: Beat; at: Node3 } | null = null;
 
   update(dt: number, p: PlayerView, playerSees: boolean): void {
+    this.gap = Math.hypot(p.x - this.x, p.z - this.z);
     if (this.state === 'CAPTURE') {
       this.t += dt;
       return;

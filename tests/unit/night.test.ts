@@ -742,7 +742,8 @@ describe('Passant und Zeuge', () => {
       while (s.time < 420 && s.state === 'playing') s.tick(DT, bot.step());
       expect(at.length).toBeLessThanOrEqual(2);
       if (at[1]) expect(at[1] - at[0]).toBeGreaterThanOrEqual(45);
-      expect(asked).toBeLessThanOrEqual(3);
+      // Seit 0.16 spricht die Stadt den Spieler alle 25 bis 45 Sekunden an (folk.test.ts misst den Takt); eine Flut wird es nie
+      expect(asked).toBeLessThanOrEqual(420 / 45 + 1);
     }
   });
 });

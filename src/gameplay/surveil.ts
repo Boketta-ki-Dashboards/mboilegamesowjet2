@@ -457,6 +457,8 @@ export class Surveil {
     return this.emit('badge', c, 3);
   }
 }
+/** Haeuser, in denen ein Telefon im Flur haengt; Namen in den Sprachen der Karten */
+const RINGS = /подъезд|під.їзд|общежит|дом|контора|архив|aufgang/i;
 const RULES: Rule[] = [
   {
     id: 'watcher',
@@ -583,10 +585,8 @@ const RULES: Rule[] = [
       const s = S.s,
         p = s.player,
         z = s.level.b.zones,
-        d = s.level.b.doors.find(
-          (q) => !q.locked && /подъезд|общежит|дом|контора|архив/i.test(z[q.zone]?.name ?? '') && Math.hypot(q.x - p.x, q.z - p.z) < 18,
-        );
-      const inside = p.zone > 0 && /подъезд|общежит|дом|контора|архив/i.test(z[p.zone]?.name ?? '');
+        d = s.level.b.doors.find((q) => !q.locked && RINGS.test(z[q.zone]?.name ?? '') && Math.hypot(q.x - p.x, q.z - p.z) < 18);
+      const inside = p.zone > 0 && RINGS.test(z[p.zone]?.name ?? '');
       if (!d && !inside) return false;
       const y = p.y + (inside ? 3.4 : 1.4);
       return S.emit('ring', d ? { x: d.x, y, z: d.z } : { x: p.x + 1.5, y, z: p.z - 1.5 }, 9);

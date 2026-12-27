@@ -1,3 +1,4 @@
+import type { Place } from './places';
 import type { Placed } from './daily';
 import type { Home } from './homes';
 import { CollisionWorld, type Surface } from './collision';
@@ -222,7 +223,7 @@ export interface LotCfg {
 /** Durchsuchbares Moebel. Das Gehaeuse steht im Raum, die beweglichen Teile zeichnet homeview.ts. */
 export interface SearchDef {
   id: number;
-  /** Nummer der Wohnung in `homes` */ home: number;
+  /** Nummer der Wohnung in `homes`; -1 = Nebenort ohne Bewohner */ home: number;
   kind: string;
   x: number;
   y: number;
@@ -334,6 +335,8 @@ export class WorldBuilder {
   /** Haeuser mit Wohnungen und ihre festen Vorgaben (levels/types.ts setzt sie vor dem Bau) */ lots: Lot[] = [];
   lotCfg: readonly LotCfg[] = [];
   searches: SearchDef[] = [];
+  /** Nebenorte 0.16 */ places: Place[] = [];
+  /** Geparkte Wagen: Mitte, Drehung (Laengsachse = x) und Laenge */ cars: { x: number; z: number; yaw: number; L: number }[] = [];
   homes: Home[] = [];
   /** Wohnungen ohne passenden Grundriss; muss leer bleiben (tests/unit/homes.test.ts) */ misfit: string[] = [];
   /** Schmale Durchgaenge, die das Wegenetz sicher finden muss */ gates: { x: number; y: number; z: number; yaw: number; door: number }[] =

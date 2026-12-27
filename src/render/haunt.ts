@@ -14,6 +14,10 @@ import { Character, type CharName } from './characters';
 import type { LevelView } from './levelview';
 import { dressAgent, StateProps, statePose, tilt } from './stateview';
 import { WatchView } from './watchview';
+import { EverydayView } from './everydayview';
+import { ToolBox } from './tools16';
+import { carryPose, workPose } from './workpose';
+import type { Tool } from '../story/everyday';
 import { assign } from './slots';
 
 export const canvas = (w: number, h: number): HTMLCanvasElement => {
@@ -390,6 +394,7 @@ interface Slot {
   v: number;
   lean: number;
   /** Uebergang vom Gehen ins Stehen */ rest: number;
+  /** Werkzeug in der Hand */ tool: { k: Tool; m: THREE.Mesh } | null;
 }
 /** Glimmende Papirossa und Besen: kleine Requisiten der Bewohner. */
 function makeBroom(own: (o: { dispose(): void }) => void): THREE.Group {
@@ -426,6 +431,8 @@ export class HauntView {
   private slots: Slot[] = [];
   private puffs: Puffs;
   readonly watch: WatchView;
+  readonly life: EverydayView;
+  private tools = new ToolBox();
   private sil: { m: THREE.Mesh; t: number; dur: number; gaze: number; ref?: number; stay?: boolean }[] = [];
   private blobs: THREE.InstancedMesh;
   private res: { dispose(): void }[] = [];
@@ -446,6 +453,8 @@ export class HauntView {
     this.puffs = new Puffs(lv.shared, q.particles > 5000 ? 150 : 80);
     this.root.add(this.puffs.obj);
     this.watch = new WatchView(L, lv);
+    this.life = new EverydayView(L, lv.shared);
+    this.root.add(this.life.root);
     this.root.add(this.watch.root);
     // Silhouette hinter der Gardine
     const cv = canvas(96, 128),
@@ -590,6 +599,7 @@ export class HauntView {
         v: 0,
         lean: 0,
         rest: 1,
+        tool: null,
       });
     });
   }
@@ -598,6 +608,7 @@ export class HauntView {
     return [this.ghost.c, this.shadow.c, this.friend.c, ...this.slots.map((s) => s.c)];
   }
   attach(s: GameSession): void {
+    this.life.attach(s);
     this.shadow.t = 9;
     this.prints = 0;
     this.foeBreath = 1;
@@ -792,6 +803,7 @@ export class HauntView {
     }
     this.people(dt, t, s, p);
     this.watch.update(dt, t, s, cam, (x, y, z, vx, vz, k) => this.puffs.emit(t, x, y, z, vx, 0.03, vz, k));
+    this.life.update(dt, t, s, p);
     // Atem der Miliz: im Lauf stossweise, nach dem Sprint schwer
     if (E.visible && s.state === 'playing') {
       this.foeBreath -= dt;
@@ -884,9 +896,9 @@ export class HauntView {
         if (q.name === 'agent') dressAgent(q.c, c.persona!.id, c.persona!.prop);
         else q.c.tint(c.tint, c.kind === 'clerk', q.name === 'worker');
         q.c.root.scale.setScalar(c.size);
-        q.broom.visible = c.kind === 'janitor' && q.name === 'worker' && c.role === 'resident';
-        q.bag.visible = c.bag && !q.broom.visible && q.name !== 'woman' && q.name !== 'agent';
+        q.bag.visible = c.bag && c.kind !== 'janitor' && q.name !== 'woman' && q.name !== 'agent';
       }
+      q.broom.visible = c.kind === 'janitor' && q.name === 'worker' && c.role === 'resident' && !c.work && !c.tool;
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       q.acc += dt;
       this.sp.center.set(c.x, c.y + 0.95, c.z);
@@ -930,8 +942,16 @@ export class HauntView {
       }
     }
   }
+  /** Gibt dem Platz das Werkzeug, das die Person gerade braucht. */
+  private arm(q: Slot, k: Tool | null): void {
+    if (q.tool?.k === k || (!q.tool && !k)) return;
+    if (q.tool) this.tools.give(q.tool.k, q.tool.m);
+    q.tool = k ? { k, m: this.tools.take(k) } : null;
+    if (q.tool) q.c.root.add(q.tool.m);
+  }
   private free(q: Slot): void {
     q.id = -1;
+    this.arm(q, null);
     q.c.root.visible = false;
     q.broom.visible = q.bag.visible = false;
     q.props.hide();
@@ -988,6 +1008,8 @@ export class HauntView {
         r.aim('lowerarm_r', 0, 0.02, 1);
         r.fingers('r', 0.3);
       }
+    } else if (c.work && c.speed < 0.35 && workPose(r, c, t)) {
+      // Alltagsarbeit
     } else if (statePose(r, c, t, q.strain)) {
       // Haltung steht
     } else if (c.speed < 0.2) {
@@ -1125,7 +1147,11 @@ export class HauntView {
       q.broom.position.set(-0.3, 1.0, 0.12);
       q.broom.rotation.set(-0.5, 0, 0.1);
     }
-    r.apply(dt, c.speed > 0.2 ? 14 : c.act !== 'none' || c.gesture ? 9 : 6);
+    if (c.tool && !c.work) carryPose(r, c);
+    // Schnelle Schlaege brauchen schnelle Gelenke
+    r.apply(dt, c.speed > 0.2 ? 14 : c.work ? 13 : c.act !== 'none' || c.gesture ? 9 : 6);
+    this.arm(q, c.tool ?? null);
+    if (q.tool) this.tools.place(q.tool.k, q.tool.m, r);
     if (c.pose === 'sit') q.bag.visible = false;
     if (q.bag.visible) {
       r.current('middle_01_l', H);
@@ -1148,6 +1174,8 @@ export class HauntView {
   dispose(): void {
     this.puffs.dispose();
     this.watch.dispose();
+    this.life.dispose();
+    this.tools.dispose();
     this.res.forEach((r) => r.dispose());
     this.friend?.dispose();
     [this.ghost?.c, this.shadow?.c, ...this.slots.map((q) => q.c)].forEach((c) => c?.dispose());
