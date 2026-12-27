@@ -8,7 +8,7 @@ Ein sowjetisches 3D-Horrorspiel für den Browser. Spielkonzept: Niklas Boketta.
 
 Zehn Städte, eine Winternacht nach der anderen. In jeder Stadt sind neun Plakate verschwunden. Die Karte zeigt immer drei davon. Nach dem ersten macht jemand seine Runde. Ab dem dritten jagt er dich. Und jede Stadt hat eine eigene Regel, die dir hilft und dich verrät.
 
-**Stand: Version 0.13.1 – Die Augen des Staates.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
+**Stand: Version 0.14.0 – Die Stadt sieht dich.** Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Was noch fehlt, steht in [docs/PRODUCTION_STATUS.md](docs/PRODUCTION_STATUS.md).
 
 ## Spielen
 

@@ -25,7 +25,9 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 | Situation | Tastatur | Controller | Touch |
 | --- | --- | --- | --- |
 | Vier Antworten (Fragen von Fremden, Kontrollen) | 1 bis 4 | Steuerkreuz links, oben, rechts, unten | Antwort antippen |
-| Losreißen | Leertaste wiederholt | A oder LB wiederholt | große Taste rechts |
+| Losreißen | Leertaste im Takt | A oder LB im Takt | große Taste rechts |
+| Übersteigen (niedrige Mauer, offenes Fenster) | Leertaste | LB | Schieben |
+| Mischa etwas sagen | Q, dann 1 bis 4 | LT, dann Steuerkreuz | Taste „МИ“ |
 | Beiseiteschieben | Leertaste | LB | Schieben |
 | Antwort im Gespräch | 1 oder 2, E nimmt die erste | Steuerkreuz links oder rechts, A nimmt die erste | Antwort antippen |
 | Ventil, Glocke, Telefon, Wachplan | E | A oder ✕ | Benutzen |
@@ -50,15 +52,15 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 ## Fünf Nächte außer Plan
 
-Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es eine Aufgabe in zwei bis vier Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort.
+Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es einen Auftrag in sieben bis acht Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort oder den Suchbereich, die Taschen (I) alle Belege. Hinweise, Zeichen und Lösung wechseln je Lauf.
 
-| Stadt | Regel | Was dir hilft | Was dich verrät |
+| Stadt | Auftrag | Was dir hilft | Was dich verrät |
 | --- | --- | --- | --- |
-| Sotschi | Spiegel | Vorhang zuziehen, über den Balkon gehen | im Spiegel sieht er um die Ecke, Vorhangringe klirren |
-| Tbilissi | Kabine | leer vorausschicken und die Treppe nehmen | beim zweiten Mal prüft er zuerst die Treppe |
-| Kiew | Bahnsteige | dem handgeschriebenen Dienstplan glauben | zweimal durch dieselbe Sperre gehen |
-| Odessa | zwei Beamte | den blenden, der dich sieht | der zweite wartet dort, wo dich der erste gemeldet hat |
-| Taschkent | Rollgitter | zwei Stockschläge heißen: gleich schließt eines | im hellen Gang am Zaun |
+| Sotschi | Schichtzettel, Schlüsselbrett, Kurflügel, Wäschehof, Archiv | Vorhang zuziehen, Balkon und Außentreppe, der Wäschewagen als Deckung | im Spiegel sieht er um die Ecke, Vorhangringe klirren |
+| Tbilissi | Schichttafel, Strom, Sicherung, Unterwerk, Seilräder, Notbremse | Kabine leer vorausschicken und die Treppe nehmen | beim zweiten Mal prüft er zuerst die Treppe |
+| Kiew | Fahrkarte, Tafel, Koffer, Dienstplan, Stempel, Stellwerk | dem handgeschriebenen Dienstplan glauben, durchs Fenster im Dienstgang lesen | zweimal durch dieselbe Sperre gehen, während er hinsieht |
+| Odessa | Schichtkarte, zwei Hallen, Plombe, Kiste, Kran | den blenden, der dich sieht: dann bricht seine Meldung ab. Die Handsirene lockt genau einen | der zweite wartet dort, wo dich der erste gemeldet hat |
+| Taschkent | Stoffstreifen, Färberhof, Marktmodell, Paket, Siegel, Handrad | am Modell steht, welches Gitter zuerst fällt | falsche Griffe scheppern, im hellen Gang sieht er dich weit |
 
 Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je Nacht ein Andenken für die Lampe, es hat keinen Vorteil.
 
@@ -67,10 +69,20 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 - **Manche Bewohner melden dich.** Wer das ist, wechselt jede Nacht und ist niemandem anzusehen. Gemeldet wird nur, was jemand wirklich gesehen hat.
 - **Merk dir, was du sagst.** Wer von der Nachtschicht erzählt und später keine Arbeit hat, fällt auf. Ermittler kennen auch, was andere gemeldet haben.
 - **Männer im Mantel** fragen zwei- bis viermal. Bleib stehen und bei deiner Geschichte. Zwei Fehler, und er greift zu.
-- **Im Griff:** Leertaste immer wieder drücken, bis alle Kästchen gefüllt sind. Danach meide den Ort, denn er erkennt dich wieder.
+- **Im Griff:** Der Balken zeigt eure Kräfte. Drücke die Leertaste im Takt, bis er voll ist. Danach meide den Ort, denn er erkennt dich wieder.
+- **Antworte rechtzeitig.** Auf Fremde läuft eine Frist. Jede falsche Antwort macht die Miliz für den Rest des Kapitels schneller und aufmerksamer, in drei Stufen.
 - **Steht jemand im Weg:** ansprechen, wegschieben oder außen herum. Schieben kostet knapp eine Sekunde.
 - **So beruhigt es sich:** langsam gehen, Lampe aus, in einer Gruppe bleiben. Mit einer gefundenen Zeitung kannst du dort unauffällig warten, wo auch andere stehen.
 - **Zu schnell für deine Finger?** Unter **Barrierearmut** gibt es „Losreißen: Halten statt Drücken“.
+
+## Neu: Fenster, Mauern, Schränke, Mischa
+
+- **Übersteigen:** An hüfthohen Mauern und offenen Fenstern steht „leise hinüber“, im Lauf „schnell hinüber“. Leertaste, und du bist drüben. Schnell ist laut. Er kann das auch, braucht aber länger. Nach drei Nutzungen klemmt dieselbe Stelle für 30 Sekunden.
+- **Schrank:** Sieht dich jemand hineingehen, zeigt er einem Beamten in der Nähe die richtige Tür. Wechsle dann das Versteck.
+- **Finale:** Ab dem neunten Plakat oder dem letzten Schritt bremst der erste Blitz den Beamten nur kurz. Lauf weiter und blende nach 7,5 Sekunden noch einmal. Oder nimm eine Mauer, ein Fenster, einen Schrank.
+- **Mischa** hört auf Q: mitkommen, hier warten, Deckung suchen, allein zum Treffpunkt gehen. Sehr selten gerät er selbst in Gefahr. Du hörst ihn vorher rufen und hast mehrere Sekunden, um ihm zu helfen. Unter **Gameplay** lässt sich das abschalten.
+- **Nach dem Plakat:** Manchmal steht beim Umdrehen etwas hinter dir, meistens nicht.
+- **Neue Viertel:** In jeder Stadt gibt es einen Hof mit einem kleinen Haus, zwei Ausgängen und einem Fenster. Auf der Karte trägt es einen Namen.
 
 ## Kleine Dinge zum Ausprobieren
 
@@ -83,7 +95,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 - **Er weiß nur, was er erfährt.** Er sieht, hört, liest Spuren oder bekommt etwas gemeldet. Ist der Hinweis alt, sucht er am falschen Ort.
 - **Schon vor dem dritten Plakat** kann er dich verfolgen, wenn du laut bist oder im Licht stehst.
-- **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 10 % Energie. Danach bleibt die Lampe 5 Sekunden aus.
+- **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 15 % Energie. Danach bleibt die Lampe 7,5 Sekunden aus.
 - **Schränke:** Sicher sind sie nur, wenn er dich nicht hineingehen sieht.
 - **Rennen:** Auf „Erkundung“ und „Standard“ bist du schneller als er, aber nur für kurze Zeit. Nach einem langen Sprint muss auch er verschnaufen.
 - **Mischa** trägt eine dunkelblaue Jacke und einen weinroten Schal. Er wartet kurz nach dem Start und gibt bis zu 25 % Energie. Ab dem siebten Plakat läuft er zu einem Treffpunkt auf der Karte und gibt noch einmal so viel. Ab dem achten geht er mit dir bis zur Abfahrt.
@@ -104,20 +116,22 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.13 (etwa zehn Minuten)
+### Zuerst: neu in 0.14 (etwa zehn Minuten)
 
-Steht unten rechts im Menü **V0.13.1 — DIE AUGEN DES STAATES**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.14.0 — DIE STADT SIEHT DICH**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
 Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 
-1. **Leningrad: Ihre Papiere, bitte.** Beantworte die Fragen. Hast du genug Zeit zum Lesen?
-2. **Swerdlowsk: die zweite Aussage.** Behaupte absichtlich etwas anderes. Merkt er es?
-3. **Magadan: im Griff.** Schaffst du acht Drücke? Fühlt es sich nach Losreißen an?
-4. **Workuta: der Anruf.** Folge dem Mann bis zur Telefonzelle.
-5. **Workuta: jemand steht in der Tür.** Reicht der Vorsprung, um ihn wegzuschieben?
-6. **Moskau: der schwarze Wolga.** Hörst du den Motor, bevor du ihn siehst? Kommt er aus der richtigen Richtung?
+1. **Tbilissi West: enge Höfe** und **Tbilissi Ost: Unterwerk.** Findest du ohne Karte die Richtung, nur an der Statue?
+2. **Workuta: jemand spricht dich an.** Reicht die Zeit zum Lesen und Antworten?
+3. **Magadan: im Griff.** Verstehst du den Balken sofort?
+4. **Workuta: Schrank, niemand sieht zu** und **Schrank mit Zeuge.** Merkst du den Unterschied rechtzeitig?
+5. **Workuta: das dritte Fenster.** Fühlt sich das Hinausklettern flüssig an?
+6. **Wolgograd: zwei Treffer im Finale.** Hörst und siehst du, dass er nach dem ersten Blitz weiterläuft?
+7. **Leningrad: dreh dich um.**
+8. **Nowosibirsk: Mischa in Gefahr.** Einmal retten, einmal zusehen.
 
-**Stimmen (0.13.1), am besten mit Kopfhörern:** Kommt die Stimme aus der Richtung der Person? Wird sie hinter einer Tür und im Schrank dumpfer? Passt der Untertitel zum Satz? Erkennst du Miliz und KGB sofort auseinander? Alle Zeilen einzeln gibt es im **Hörraum**.
+Danach eine Zusatznacht ganz, am besten Tbilissi auf „Standard“. Notiere, wie lange du brauchst und wo du nicht weiterwusstest.
 
 Danach ein normales Kapitel, am besten Moskau auf „Standard“. Achte auf drei Dinge: Ist es beunruhigend oder nur lästig? Kommen Kontrollen zu oft? Klingen Motor und Stoff echt?
 
@@ -129,7 +143,7 @@ Bitte einmal in Safari und einmal in Chrome durchgehen. Notiere Browser, macOS-V
 2. „Neue Kampagne“ starten und das Intro ansehen. Fährt die Kamera um die Figur und dann in ihren Kopf?
 3. Mit W A S D laufen, mit F die Lampe schalten, mit M die Karte öffnen. Kannst du bei offener Karte weiterlaufen?
 4. Drei Plakate sammeln. Zeigt die offene Karte sofort drei neue?
-5. Warte, bis er dich jagt. Blende ihn mit F. Bleibt er stehen? Sinkt die Energie um 10 %? Ist die Lampe 5 Sekunden aus?
+5. Warte, bis er dich jagt. Blende ihn mit F. Bleibt er stehen? Sinkt die Energie um 15 %? Ist die Lampe 7,5 Sekunden aus?
 6. Verstecke dich einmal rechtzeitig und einmal vor seinen Augen. Beim zweiten Mal muss er dich herausziehen.
 7. Lass dich fangen. Funktioniert „Wiederholen“?
 8. Sammle neun Plakate und erreiche den Ausgang. Kommt erst die Abfahrt, dann der gestempelte Fahrschein, und startet von dort die nächste Stadt?

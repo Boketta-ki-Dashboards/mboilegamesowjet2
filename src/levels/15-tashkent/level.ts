@@ -445,6 +445,7 @@ export const level: LevelDef = {
   },
   civil: 1.2,
   terrain: { half: 70, base, drift: 0.05, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'asphalt' },
+  mods: { sight: 0.84, hearing: 0.88 },
   night,
   mission: (h, n, v, s) => new Tashkent(h, n, v, s),
   build(b) {

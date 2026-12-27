@@ -456,6 +456,7 @@ export const level: LevelDef = {
   },
   civil: 0.7,
   terrain: { half: 78, base, drift: 0.05, berm: 0, ground: 'stone', pathSurf: 'stone', roadSurf: 'wet' },
+  mods: { sight: 0.86, hearing: 0.9 },
   night,
   mission: (h, n, v, s) => new Tbilisi(h, n, v, s),
   build(b) {

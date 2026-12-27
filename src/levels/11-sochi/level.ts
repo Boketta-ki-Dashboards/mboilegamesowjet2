@@ -434,7 +434,7 @@ export const level: LevelDef = {
   },
   civil: 0.95,
   terrain: { half: 70, base, drift: 0.05, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'asphalt' },
-  mods: { hearing: 1.05, sight: 0.95 },
+  mods: { hearing: 0.85, sight: 0.74 },
   night,
   mission: (h, n, v, s) => new Sochi(h, n, v, s),
   build(b) {

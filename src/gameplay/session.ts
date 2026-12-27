@@ -236,6 +236,7 @@ export class GameSession {
   /** Mischas seltenes Schicksal */ readonly fate: Fate;
   /** Umdrehplan dieser Nacht */ readonly turn: TurnWatch;
   /** Wer hat den Einstieg in den Schrank gesehen? */ readonly hide: HideWatch;
+  /** Ladung einer gefundenen Batterie */ private readonly cell: number;
   /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
   /** Laufender Ueberstieg des Spielers */ leap: Leap | null = null;
   /** Kante vor dem Spieler, sofern er sie jetzt nehmen koennte */ edge:
@@ -279,6 +280,7 @@ export class GameSession {
     const self = this,
       { b, def } = level,
       d = DIFF[o.difficulty ?? 'normal'];
+    this.cell = d.cell;
     this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e);
     this.gear = { ...(o.gear ?? NONE) };
     const G = (this.mods = mods(this.gear));
@@ -1197,7 +1199,7 @@ export class GameSession {
       this.bus.emit('state', { k: 'paper', x: f.x, y: f.y, z: f.z, n: 0, id: 'news' });
     } else {
       this.batteriesTaken.add(f.id);
-      this.light.recharge(35);
+      this.light.recharge(this.cell);
       this.bus.emit('battery', { id: f.id });
     }
   }

@@ -48,7 +48,7 @@ Jede Leveldatei beschreibt die Stadt einmal über den `WorldBuilder`. Daraus ent
 ## Regeln, die der Code erzwingt
 
 - **3-6-9:** Der Zustand ist eine Menge eindeutiger IDs. Aktive Gruppe, Kartenmarker und Ausgang werden daraus berechnet und nie getrennt gespeichert.
-- **Stun:** kostet genau 10 Prozentpunkte, sperrt die Lampe 5 s, braucht freie Sicht, Reichweite und Winkel.
+- **Stun:** kostet genau 15 Prozentpunkte, sperrt die Lampe 7,5 s (`STUN_COST`, `STUN_LOCK` in `src/gameplay/flashlight.ts`, alle Texte lesen dort). Braucht freie Sicht, Reichweite und Winkel. Im Finale gilt je Beamtem eine Zweierfolge: `Militia.shield()` bremst nur, erst der zweite Treffer ruft `stun()`.
 - **Schrank:** Wer im Blick des Verfolgers einsteigt, wird herausgezogen.
 - **Zugriff:** nur bei freier Sichtlinie, nie durch Türen oder Wände.
 - **Gesperrter Ausgang:** Dahinterliegende Netzknoten sind für den Verfolger tabu (`BuiltLevel.sealed`).
@@ -170,3 +170,21 @@ Skripte und Stile tragen eine Prüfsumme im Namen. Modelle, Texturen und Klänge
 ## Assets
 
 Alle Dateien unter `public/assets` sind optimierte Ergebnisse. Die Skripte dafür liegen nummeriert in `tools/asset-pipeline`. Zum Bauen und Spielen werden sie nicht gebraucht. Sie benötigen Blender 4.2 mit MPFB 2 und Python und wurden in der Cloud ausgeführt.
+
+## Seit 0.14
+
+| System | Dateien | Kern |
+| --- | --- | --- |
+| Überstiege | `src/gameplay/vault.ts`, `WorldBuilder.vault()`, `NavGrid.bridge()` | Fenster und niedrige Mauern sind Kanten im Wegenetz. Nur wer beim Suchen Kosten dafür nennt, benutzt sie. Nach drei Nutzungen klemmt die Stelle. |
+| Schränke | `src/gameplay/hide.ts`, `Militia.onLocker/toLocker` | Zeugen merken sich nur den Einstieg, den sie sahen, und rufen, wenn ein Beamter in Hörweite ist. |
+| Griff | `src/gameplay/grip.ts` | Kraft gegen Kraft, Balken im HUD, Halten als Bedienhilfe. |
+| Fehlerstufen | `Bureau.fault()`, `ERR` in `militia.ts` | Falsche Antworten machen die Miliz schneller, aufmerksamer, hartnäckiger; immer vom Grundwert aus. |
+| Umdrehplan | `src/gameplay/turnplan.ts` | Legt je Lauf fest, nach welchen Plakaten beim Umdrehen etwas geschieht. |
+| Mischa | `src/gameplay/friend.ts`, `orders.ts`, `fate.ts` | Vier Aufträge, eigene Deckungssuche, seltenes Schicksal mit Vorwarnung und Rettung. |
+| Zwischenstand | `src/gameplay/more.ts` | Feld `more` im Kontrollpunkt; fehlt es, gelten geprüfte Standardwerte. |
+| Zusatznächte | `src/levels/1[1-5]-*/mission.ts` | Schritte als `const enum P`, `setup(seed)` rein und testbar, `upgrade()` bildet Stände aus 0.13 ab. |
+| Nebenorte | `src/world/kit-annex.ts`, `src/levels/<stadt>/quarter.ts` | Kleine Häuser mit zwei Ausgängen und Fenster, Hofmauern mit Übersteigstelle. |
+| Fernkulisse | `src/world/kit-far.ts` | Material `far`, Farbe = Dunst, Licht, Wärme; wenige Zeichenaufrufe je Stadt. |
+| Alltagsszenen | `src/world/kit-life.ts`, `tools/life-spec.ts`, `tools/life-place.ts` | Szenen beschreiben, Werkzeug sucht freie Plätze an Wänden und Wegrändern. |
+
+Prüfwerkzeuge: `annex-check.ts` (Erreichbarkeit), `gap-check.ts` (geht jede Netzkante in 10-cm-Schritten ab), `map-data.ts` mit `map-sheet.py` (Lageplan), `messung.ts` (Probeläufe).

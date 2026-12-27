@@ -41,6 +41,14 @@ export function quarter(b: WorldBuilder): void {
       for (const s of [-1, 1])
         for (let i = 0; i < 7; i++) b.box(g, 'winDark', -2.8 + i * 1.26, y + 1.95, 0.6 + s * 1.04, 0.94, 0.66, 0.03, { uv: 5 });
       b.box(g, 'metal', 1, y + 2.46, 0.6, 9.2, 0.14, 1.9, { tint: [0.4, 0.4, 0.38] });
+      // Stirnseiten: Frontscheibe, Scheinwerfer, Liniennummer
+      for (const s of [-1, 1]) {
+        const e = g.sub(1 + s * 4.72, y, 0.6, (s * Math.PI) / 2);
+        b.box(e, 'winDark', 0, 1.95, 0, 1.6, 0.76, 0.04, { uv: 5 });
+        b.cyl(e.sub(0, 0.95, 0.03, 0), 'chrome', 0, 0, 0, 0.14, 0.14, 0.06, 12, [0.7, 0.7, 0.64]);
+        b.sign(e, '3 · ДЕПО', 'dark', 0, 2.42, 0.03, 0.9, 0.18);
+        b.box(e, 'metal', 0, 0.36, 0.06, 2.0, 0.18, 0.12, { tint: [0.24, 0.24, 0.24] });
+      }
       for (const x of [-2.4, 4.4]) b.cyl(g.sub(x, y + 0.3, 0.6, 0), 'metal', 0, 0, 0, 0.32, 0.32, 1.7, 12, [0.2, 0.2, 0.2]);
       b.solid(g, 1, 0.6, 9.4, 2.1, 0, 2.6);
       put(b, g, 'werkbank', -3.6, y, -4.1, 0);

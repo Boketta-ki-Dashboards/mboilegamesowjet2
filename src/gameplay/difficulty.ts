@@ -8,11 +8,12 @@ export interface DiffMods {
   drain: number;
   stamina: number;
   hint: boolean;
+  /** Ladung einer gefundenen Batterie. Seit ein Treffer 15 statt 10 kostet, reicht sie wieder fuer drei. */ cell: number;
 }
 export const DIFF: Record<Difficulty, DiffMods> = {
-  easy: { sight: 0.75, speed: 0.92, react: 1.6, search: 0.7, stun: 3.2, drain: 0.6, stamina: 1.4, hint: true },
-  normal: { sight: 1, speed: 1, react: 1, search: 1, stun: 2.6, drain: 1, stamina: 1, hint: false },
-  hard: { sight: 1.2, speed: 1.05, react: 0.68, search: 1.35, stun: 2, drain: 1.35, stamina: 0.85, hint: false },
+  easy: { sight: 0.75, speed: 0.92, react: 1.6, search: 0.7, stun: 3.2, drain: 0.6, stamina: 1.4, hint: true, cell: 50 },
+  normal: { sight: 1, speed: 1, react: 1, search: 1, stun: 2.6, drain: 1, stamina: 1, hint: false, cell: 45 },
+  hard: { sight: 1.2, speed: 1.05, react: 0.68, search: 1.35, stun: 2, drain: 1.35, stamina: 0.85, hint: false, cell: 38 },
 };
 /** Stufenwerte 0..9 nach gesammelten Plakaten. */
 export interface StageParams {
@@ -51,7 +52,8 @@ export const STAGES: StageParams[] = [
   S(1.8, 3.86, 21, 0.46, 2.1, 12, 22, 4.2, 1.0, false, 12, 9),
   S(1.9, 3.95, 22, 0.42, 2.4, 14, 19, 4.5, 1.05, true, 14, 9.5),
   S(2.0, 4.02, 23, 0.39, 2.7, 16, 17, 5, 1.1, true, 16, 10),
-  S(2.1, 4.08, 24, 0.36, 3.0, 18, 15, 6, 1.15, true, 18, 10),
-  S(2.2, 4.15, 26, 0.32, 3.3, 20, 13, 6.5, 1.25, true, 21, 10.5),
-  S(2.35, 4.22, 27, 0.3, 3.6, 20, 11, 7, 1.3, true, 24, 11),
+  // Im Finale bremst der erste Blitz nur noch; dafuer wird er ab Stufe 7 kaum noch schneller
+  S(2.1, 4.03, 24, 0.36, 3.0, 18, 15, 6, 1.15, true, 18, 10),
+  S(2.2, 4.04, 26, 0.32, 3.3, 20, 13, 6.5, 1.25, true, 21, 10.5),
+  S(2.35, 4.05, 27, 0.3, 3.6, 20, 11, 7, 1.3, true, 24, 11),
 ];

@@ -170,4 +170,70 @@ describe('Spieltest-Szenen', () => {
     expect(s.friend.phase).toBe('follow');
     expect(s.exitOpen).toBe(true);
   });
+  it('0.14: jede neue Szene erreicht ihr Ereignis', async () => {
+    const ev = (s: GameSession, k: string): unknown[] => {
+        const l: unknown[] = [];
+        s.bus.on(k as never, ((e: unknown) => void l.push(e)) as never);
+        return l;
+      },
+      until = (s: GameSession, t: number, ok: () => boolean, f = NO_INPUT): boolean => {
+        for (let i = 0; i < t * 60 && !ok(); i++) s.tick(DT, f);
+        return ok();
+      };
+    // Ansprache: binnen 25 Sekunden steht eine Frage mit Frist
+    const a = await make('ansprache');
+    expect(until(a, 25, () => !!a.talk?.opts)).toBe(true);
+    // Schrank ohne Zeugen: er kommt, sucht und findet nicht
+    const b = await make('schrank');
+    until(b, 0.2, () => false);
+    expect(b.focus?.kind).toBe('locker');
+    b.tick(DT, { ...NO_INPUT, interact: true });
+    expect(until(b, 30, () => b.state === 'gameover')).toBe(false);
+    expect(b.hide.mem).toHaveLength(0);
+    // Mit Zeugen: derselbe Ablauf endet an der richtigen Tuer
+    const c = await make('zeuge');
+    until(c, 0.2, () => false);
+    expect(c.focus?.kind).toBe('locker');
+    c.tick(DT, { ...NO_INPUT, interact: true });
+    expect(until(c, 30, () => c.enemy.state === 'LOCKER_INVESTIGATE' || c.state === 'gameover')).toBe(true);
+    // Drittes Fenster: hinaus, danach klemmt es
+    const d = await make('fenster'),
+      jam = ev(d, 'vault');
+    until(d, 0.2, () => false);
+    expect(d.edge).not.toBeNull();
+    d.tick(DT, { ...NO_INPUT, mash: true });
+    until(d, 2.5, () => false);
+    expect(d.vaults.st.some((q) => q.lock > 25)).toBe(true);
+    expect(jam.length).toBeGreaterThan(0);
+    // Finale: der erste Treffer bremst nur, der zweite treibt ihn zurueck
+    const e = await make('zweitreffer');
+    expect(until(e, 6, () => e.enemy.dist(e.player) < 6)).toBe(true);
+    const aim = (): void => {
+      const E = e.enemy,
+        P = e.player;
+      P.yaw = Math.atan2(-(E.x - P.x), -(E.z - P.z));
+      P.pitch = Math.atan2(E.y + 1.45 - P.eye, Math.hypot(E.x - P.x, E.z - P.z));
+    };
+    aim();
+    e.tick(DT, { ...NO_INPUT, stun: true });
+    expect(e.enemy.blind).toBe(true);
+    expect(e.enemy.state).not.toBe('STUNNED');
+    // Umdrehen: nach dem Plakat und einer halben Drehung geschieht etwas
+    const g = await make('umdrehen'),
+      scare = ev(g, 'scare');
+    until(g, 0.3, () => false);
+    expect(g.focus?.kind).toBe('poster');
+    g.tick(DT, { ...NO_INPUT, interact: true });
+    until(g, 1.2, () => false);
+    for (let i = 0; i < 120 && !scare.length; i++) g.tick(DT, { ...NO_INPUT, lookX: 0.05 });
+    expect(scare.length).toBeGreaterThan(0);
+    // Mischa: die Vorwarnung kommt, ohne Hilfe ist er danach fort
+    const m = await make('mischatod');
+    expect(until(m, 12, () => m.fate.danger)).toBe(true);
+    for (let i = 0; i < 60 * 25 && !m.friend.dead && m.state === 'playing'; i++) {
+      m.enemy.grace = 1;
+      m.tick(DT, NO_INPUT);
+    }
+    expect(m.friend.dead).toBe(true);
+  });
 });

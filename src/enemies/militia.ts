@@ -1,4 +1,5 @@
 import { angDiff, clamp, damp, type Rng } from '../engine/math';
+import { STUN_LOCK } from '../gameplay/flashlight';
 import { hop, VAULT, type Leap } from '../gameplay/vault';
 import type { CollisionWorld } from '../world/collision';
 import type { NavGrid, NavPoint } from '../world/navgrid';
@@ -1497,7 +1498,8 @@ export class Militia {
         if (this.t >= this.stunTime) {
           // Nachbild auf der Netzhaut: wer die Zeit zur Flucht nutzt, entkommt; wer stehen bleibt, wird weiter gejagt
           this.aware = 0;
-          this.dazzle = 3.5;
+          // Es haelt so lange wie die Sperre der Lampe: ohne Blitz soll niemand sofort wieder gestellt werden
+          this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
           if (!p.hidden && this.sees(p)) {
             this.sinceSeen = 0;
             this.startChase();

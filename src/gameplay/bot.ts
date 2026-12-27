@@ -52,7 +52,10 @@ export class Bot {
       N = this.s.level.nav,
       q = this.foe,
       // Wie ein Mensch: wo er den Beamten gerade gesehen hat, geht er nicht entlang, wenn es einen anderen Weg gibt
-      wary = this.fight && q && this.s.time - q.t < 9;
+      last = this.s.exitOpen,
+      wary = this.fight && q && this.s.time - q.t < (last ? 16 : 9),
+      // Im Finale zaehlt der Umweg weniger als die Begegnung: er nimmt den anderen der beiden Wege
+      cost = (d: number): number => (last ? (d < 9 ? 14 : d < 20 ? 6 : 1) : d < 10 ? 7 : 1);
     this.path =
       N.path(
         p.x,
@@ -63,7 +66,7 @@ export class Bot {
         z,
         400000,
         wary || this.s.goal
-          ? (n) => (N.door[n] >= 0 && this.s.goal?.shut(N.door[n]) ? 900 : wary && Math.hypot(N.x[n] - q.x, N.z[n] - q.z) < 10 ? 7 : 1)
+          ? (n) => (N.door[n] >= 0 && this.s.goal?.shut(N.door[n]) ? 900 : wary ? cost(Math.hypot(N.x[n] - q.x, N.z[n] - q.z)) : 1)
           : undefined,
       ) ?? [];
     this.i = 1;

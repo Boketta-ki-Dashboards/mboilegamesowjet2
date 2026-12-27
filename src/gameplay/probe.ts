@@ -97,6 +97,30 @@ const folk = (s: GameSession, duty: Duty, d: number, side = 0, ok: (kind: string
   told = (s: GameSession, slot: 'reason' | 'home' | 'job', value: string): void => {
     s.bureau.claims.list.push({ slot, value, t: 0, ears: [1], file: true });
   };
+/** Vor den Schrank nahe (x, z) stellen, Gesicht zur Tuer; der Beamte kommt nach `sec` Sekunden aus `far` Metern. */
+const closetAt = (
+  s: GameSession,
+  x: number,
+  z: number,
+  far: number,
+  sec: number,
+): { id: number; at: (d: number, side?: number) => { x: number; y: number; z: number } } => {
+  const N = s.level.nav,
+    l = [...s.level.b.lockers].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0],
+    at = (d: number, side = 0): { x: number; y: number; z: number } => {
+      const px = l.x + Math.sin(l.yaw) * d + Math.cos(l.yaw) * side,
+        pz = l.z + Math.cos(l.yaw) * d - Math.sin(l.yaw) * side,
+        k = N.nearest(px, l.y + 0.1, pz, 4);
+      return k < 0 ? { x: px, y: l.y, z: pz } : { x: N.x[k], y: N.y[k], z: N.z[k] };
+    },
+    p = at(2.4),
+    e = at(far, 2);
+  s.clock.left = 0;
+  s.player.place(p.x, p.y, p.z, l.yaw);
+  Object.assign(s.enemy, { ...e, yaw: l.yaw + Math.PI, state: 'PATROL', wait: sec, sighted: true, grace: sec });
+  s.enemy.tell('sound', p.x, p.y, p.z);
+  return { id: l.id, at };
+};
 export const PROBES: Probe[] = [
   {
     id: 'geist',
@@ -503,9 +527,9 @@ export const PROBES: Probe[] = [
     seed: 23,
     name: L('Magadan: im Griff', 'Magadan: held', 'Магадан: в захвате'),
     todo: L(
-      'Er greift zu. Leertaste immer wieder drücken, bis du frei bist. Dann lauf.',
-      'He grabs you. Press space repeatedly until you are free. Then run.',
-      'Он хватает тебя. Жми пробел, пока не вырвешься. Потом беги.',
+      'Er greift zu. Der Balken zeigt eure Kräfte: Leertaste im Takt drücken, bis er voll ist. Dann lauf.',
+      'He grabs you. The bar shows your strength against his: press space in rhythm until it is full. Then run.',
+      'Он хватает тебя. Полоса показывает, кто сильнее: жми пробел в такт, пока она не заполнится. Потом беги.',
     ),
     setup: (s) => {
       away(s, 90);
@@ -694,6 +718,175 @@ export const PROBES: Probe[] = [
       const a = man(s, 'stand', 15);
       a.home = { x: a.c.x, y: a.c.y, z: a.c.z };
       s.foes.forEach((e) => (e.grace = 3));
+    },
+  },
+  // ------------------------------------------------ 0.14: die Stadt sieht dich
+  {
+    id: 'ansprache',
+    level: 1,
+    posters: 0,
+    at: { x: -20, z: 8, yaw: -1.4 },
+    seed: 41,
+    name: L('Workuta: jemand spricht dich an', 'Vorkuta: someone speaks to you', 'Воркута: с тобой заговорили'),
+    todo: L(
+      'Gleich kommt jemand auf dich zu. Antworte mit 1 bis 4, bevor die Zeit abläuft, und widersprich dir nicht.',
+      'Someone will walk up to you shortly. Answer with 1 to 4 before time runs out, and do not contradict yourself.',
+      'Сейчас к тебе подойдут. Ответь клавишами 1–4, пока есть время, и не противоречь себе.',
+    ),
+    setup: (s) => {
+      away(s, 90);
+      folk(s, 'informant', 13, 1.5);
+      s.bureau.hurry({ talk: true });
+    },
+  },
+  {
+    id: 'schrank',
+    level: 1,
+    posters: 5,
+    at: { x: 54, z: 38, yaw: 0 },
+    seed: 42,
+    name: L('Workuta: Schrank, niemand sieht zu', 'Vorkuta: locker, nobody watching', 'Воркута: шкаф, никто не видит'),
+    todo: L(
+      'Der Beamte hat dich gehört. Geh mit E in den Schrank, bevor er um die Ecke kommt: Er sucht und zieht weiter.',
+      'The officer heard you. Get into the locker with E before he comes around the corner: he searches and moves on.',
+      'Милиционер услышал тебя. Спрячься в шкаф клавишей E, пока он не вышел из-за угла: он поищет и уйдёт.',
+    ),
+    setup: (s) => {
+      s.civ.list = [];
+      closetAt(s, 53, 42, 24, 5);
+    },
+  },
+  {
+    id: 'zeuge',
+    level: 1,
+    posters: 5,
+    at: { x: 54, z: 38, yaw: 0 },
+    seed: 43,
+    name: L('Workuta: Schrank mit Zeuge', 'Vorkuta: locker with a witness', 'Воркута: шкаф и свидетель'),
+    todo: L(
+      'Jemand sieht, wo du dich versteckst. Kommt der Beamte in Rufweite, zeigt er auf deine Tür. Steig rechtzeitig wieder aus.',
+      'Someone sees where you hide. Once the officer is within earshot, he points at your door. Get out in time.',
+      'Кто-то видит, где ты прячешься. Когда подойдёт милиционер, он укажет на твою дверь. Вылезай вовремя.',
+    ),
+    setup: (s) => {
+      s.civ.list = [];
+      const q = closetAt(s, 53, 42, 24, 7),
+        c = folk(s, 'informant', 0),
+        l = s.level.b.lockers[q.id];
+      Object.assign(c, { ...q.at(5, 1.5), yaw: l.yaw + Math.PI, head: 0, role: 'walker' });
+    },
+  },
+  {
+    id: 'fenster',
+    level: 1,
+    posters: 5,
+    at: { x: 61.4, y: 0.4, z: 27.6, yaw: 0 },
+    seed: 44,
+    name: L('Workuta: das dritte Fenster', 'Vorkuta: the third window', 'Воркута: окно в третий раз'),
+    todo: L(
+      'Leertaste: durchs Fenster hinaus. Zweimal war es schon offen, nach diesem dritten Mal klemmt es 30 Sekunden.',
+      'Space: climb out of the window. It has been used twice; after this third time it jams for 30 seconds.',
+      'Пробел: вылезай в окно. Дважды оно уже выручало, после третьего раза его заклинит на 30 секунд.',
+    ),
+    setup: (s) => {
+      const p = s.player,
+        V = [...s.level.b.vaults]
+          .filter((q) => q.kind === 'window')
+          .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+      if (!V) return;
+      s.vaults.st[V.id].ages = [6, 3];
+      const zone = (q: { x: number; y: number; z: number }): number => s.level.b.col.ground(q.x, q.z, q.y + 0.3).zone,
+        I = zone(V.a) ? V.a : V.b,
+        O = I === V.a ? V.b : V.a,
+        // Einen Schritt weiter im Raum, Blick zum Fenster
+        dx = I.x - O.x,
+        dz = I.z - O.z,
+        l = Math.hypot(dx, dz) || 1;
+      p.place(I.x + (dx / l) * 0.1, I.y, I.z + (dz / l) * 0.1, Math.atan2(dx, dz));
+      s.clock.left = 0;
+      const D = s.level.b.doors.filter((d) => Math.hypot(d.x - p.x, d.z - p.z) < 9)[0],
+        k = D ? s.level.nav.nearest(D.x + (D.x - p.x) * 1.6, D.y, D.z + (D.z - p.z) * 1.6, 4) : -1;
+      if (k < 0) return;
+      const N = s.level.nav;
+      Object.assign(s.enemy, { x: N.x[k], y: N.y[k], z: N.z[k], state: 'PATROL', sighted: true, grace: 3 });
+      s.enemy.tell('sound', p.x, p.y, p.z);
+    },
+  },
+  {
+    id: 'zweitreffer',
+    level: 5,
+    posters: 9,
+    at: { x: 14, z: -68, yaw: Math.PI / 2 },
+    seed: 45,
+    name: L('Wolgograd: zwei Treffer im Finale', 'Volgograd: two flashes in the finale', 'Волгоград: две вспышки в финале'),
+    todo: L(
+      'Alle neun hast du. Der erste Blitz (F) bremst ihn nur kurz. Lauf, und blende nach 7,5 Sekunden noch einmal.',
+      'You have all nine. The first flash (F) only slows him briefly. Run, and flash again after 7.5 seconds.',
+      'Все девять у тебя. Первая вспышка (F) лишь ненадолго замедлит его. Беги и ослепи ещё раз через 7,5 секунды.',
+    ),
+    setup: (s) => {
+      const p = s.player,
+        x = p.x - Math.sin(p.yaw) * 14,
+        z = p.z - Math.cos(p.yaw) * 14;
+      s.clock.left = 0;
+      Object.assign(s.enemy, { x, z, y: s.level.b.baseH(x, z), yaw: p.yaw + Math.PI, state: 'ALERT', t: 0, sighted: true, grace: 1.2 });
+    },
+  },
+  {
+    id: 'umdrehen',
+    level: 4,
+    posters: 3,
+    at: { x: -12, z: -24, yaw: 0 },
+    seed: 46,
+    name: L('Leningrad: dreh dich um', 'Leningrad: turn around', 'Ленинград: обернись'),
+    todo: L(
+      'Nimm das Plakat vor dir mit E. Dann dreh dich um. Nicht jedes Mal steht dort etwas, aber hier schon.',
+      'Take the poster ahead with E. Then turn around. There is not always something there, but here there is.',
+      'Сними плакат перед собой клавишей E. Потом обернись. Не каждый раз там кто-то есть, но здесь есть.',
+    ),
+    opts: { turns: 'all' },
+    setup: (s) => {
+      away(s, 90);
+      const q = s.spot(s.active[0]),
+        k = s.level.nav.nearest(q.x + q.nx * 1.6, q.y - 1.5, q.z + q.nz * 1.6, 1.6),
+        N = s.level.nav;
+      if (k >= 0) s.player.place(N.x[k], N.y[k], N.z[k], Math.atan2(N.x[k] - q.x, N.z[k] - q.z));
+    },
+  },
+  {
+    id: 'mischatod',
+    level: 7,
+    posters: 8,
+    at: { x: -44, z: 28, yaw: Math.PI },
+    seed: 47,
+    name: L('Nowosibirsk: Mischa in Gefahr', 'Novosibirsk: Misha in danger', 'Новосибирск: Миша в опасности'),
+    todo: L(
+      'Der Beamte geht auf Mischa los. Blende ihn, mach Lärm oder ruf Mischa mit Q in Deckung. Tust du nichts, verlierst du ihn für dieses Kapitel.',
+      'The officer goes for Misha. Flash him, make noise or call Misha into cover with Q. If you do nothing, you lose him for this chapter.',
+      'Милиционер идёт на Мишу. Ослепи его, шуми или позови Мишу в укрытие клавишей Q. Не поможешь — потеряешь его до конца главы.',
+    ),
+    opts: { fate: { force: true }, misha: { phase: 'follow', first: true, second: true, met: true } },
+    setup: (s) => {
+      const p = s.player,
+        N = s.level.nav,
+        at = (d: number): { x: number; y: number; z: number } => {
+          const k = N.nearest(p.x - Math.sin(p.yaw) * d, p.y, p.z - Math.cos(p.yaw) * d, 3);
+          return { x: N.x[k], y: N.y[k], z: N.z[k] };
+        };
+      s.clock.left = 0;
+      Object.assign(s.friend, at(6));
+      s.friend.command(2);
+      s.friend.doing = 'there';
+      Object.assign(s.enemy, {
+        ...at(16),
+        yaw: p.yaw + Math.PI,
+        state: 'PATROL',
+        wait: 5,
+        sinceSeen: 9,
+        aware: 0,
+        grace: 2.5,
+        sighted: true,
+      });
     },
   },
 ];
