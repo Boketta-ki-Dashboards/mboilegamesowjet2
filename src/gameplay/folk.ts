@@ -266,6 +266,7 @@ export class Folk {
     return true;
   }
   private rush = 0;
+  private told = false;
   /** Der Weg zum Spieler. Ein kurzer Sprint schreckt nicht ab; wer davonlaeuft, hat sich entzogen, und bald versucht es ein anderer. */
   walk(j: { c: Civilian; t: number; re: number; hailed?: boolean; style?: Style; lost?: number; near?: number }, dt: number): 'go' | 'end' {
     const s = this.s,
@@ -297,7 +298,9 @@ export class Folk {
     if (d < reach && Math.abs(c.y - p.y) < 1.4 && (b.sees(c, 6) || j.near > 0.4 || j.style === 'tap')) {
       this.met.set(c.persona!.id, this.time);
       if (j.style === 'tap' && Math.abs(angDiff(p.yaw + Math.PI, Math.atan2(c.x - p.x, c.z - p.z))) > 1.2) b.tap(c);
-      const tip = this.r() < FOLK.tips || !s.surveil.begun ? this.tip(c) : false;
+      // Nie zwei blosse Zurufe nacheinander: Der Naechste stellt eine Frage. Nur der erste Kontakt einer Nacht ist immer harmlos
+      const tip = !this.told && (this.r() < FOLK.tips || !s.surveil.begun) ? this.tip(c) : false;
+      this.told = !!tip;
       if (tip) return 'end';
       b.end2(c);
       if (b.converse(c)) {
