@@ -656,6 +656,9 @@ export function busStop(
     b.solid(f, s * 2.35, -0.35, 0.16, 1.3, 0, 2.6);
   }
   if (o.modern) {
+    // Das geknickte Dach liegt auf hoeheren Wangen und einem Mittelpfeiler auf
+    for (const s of [-1, 1]) b.box(f, 'concrete', s * 2.35, 2.82, -0.35, 0.16, 0.5, 1.3, { tint: o.tint ?? [0.72, 0.74, 0.72] });
+    b.box(f, 'concrete', 0, 2.72, -0.95, 1.6, 0.32, 0.16, { tint: o.tint ?? [0.72, 0.74, 0.72] });
     for (let i = 0; i < 6; i++)
       b.box(f, 'concrete', -2.6 + i * 1.04, 2.85 + Math.abs(i - 2.5) * 0.12, -0.05, 1.1, 0.12, 2.6, {
         rz: (i - 2.5) * -0.09,
@@ -1100,6 +1103,13 @@ export function outdoorStairs(
       false,
     );
     b.solid(f, s * (w / 2 + 0.02), 0, 0.12, run, y0 - 1, Math.max(y0, y1) + 1, { see: true });
+  }
+  // Unter dem Lauf ist kein Durchgang, solange man sich dort den Kopf stiesse
+  for (let i = 0; i < 6; i++) {
+    const t0 = i / 6,
+      lo = y0 + (y1 - y0) * t0;
+    if (y1 <= y0 || lo - 1.5 > y0 + 1.9) continue;
+    b.solid(f, 0, run / 2 - ((i + 0.5) / 6) * run, w, run / 6, y0 - 1, Math.max(y0 - 0.9, lo - 0.3), { see: true });
   }
   b.mapRect('stairs', f, 0, 0, w, run);
   return f;

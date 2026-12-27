@@ -765,7 +765,7 @@ export const level: LevelDef = {
       b.box(f, 'metal', 0, 0.7, 0, 12.4, 0.2, 2.6, { tint: [0.14, 0.14, 0.15] });
       b.box(f, 'corr', 0, 3.5, 0, 12.3, 0.16, 3, { tint: [0.3, 0.3, 0.3] });
       for (const q of [-4.6, -3, 3, 4.6])
-        for (const s of [-1, 1]) b.cyl(f.sub(q, 0.46, s * 0.76, 0), 'metal', 0, 0, 0, 0.45, 0.45, 0.12, 14, [0.2, 0.2, 0.2]);
+        for (const s of [-1, 1]) b.disc(f.sub(q, 0.46, s * 0.76, 0), 'metal', 0, 0, 0, 0.45, 0.12, 14, [0.2, 0.2, 0.2]);
       b.box(f, 'woodG', 0, 2.0, 1.42, 2.2, 2.2, 0.08, { tint: [t[0] * 1.3, t[1] * 1.3, t[2] * 1.3] });
       b.solid(f, 0, 0, 12, 2.8, 0, 3.6);
     }
@@ -827,6 +827,7 @@ export const level: LevelDef = {
     signalBox(b);
     // Tunnelmund am Westende von Gleis 1: hier verschwindet der Vorortzug
     for (const s of [-1, 1]) b.box(b.frame(-52, -2.6 + s * 2.9, 0), 'granite', 0, 2.6, 0, 6, 5.2, 1.5, { tint: [0.5, 0.5, 0.5] });
+    b.solid(b.frame(-52, -2.6, 0), 0, 0, 6, 7.3, -1, 5.2);
     b.box(b.frame(-52, -2.6, 0), 'granite', 0, 5.4, 0, 6, 1.4, 7.4, { tint: [0.54, 0.54, 0.54] });
     b.box(b.frame(-53.6, -2.6, 0), 'flat', 0, 2.4, 0, 0.1, 4.8, 4.4, { tint: [0.005, 0.006, 0.008] });
     kiosk(b, 25.6, 31, Math.PI, 'ГАЗЕТИ', [0.36, 0.44, 0.56]);

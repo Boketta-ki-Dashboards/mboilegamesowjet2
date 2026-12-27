@@ -118,9 +118,9 @@ function dyeYard(b: WorldBuilder): void {
     [4, -31.9, -59.4],
   ] as const) {
     const g = b.frame(x, z, i);
-    b.cyl(g, 'woodG', 0, 0.45, 0, 0.92, 1.02, 0.9, 16, [0.5, 0.38, 0.26]);
-    for (const y of [0.2, 0.7]) b.cyl(g, 'metal', 0, y, 0, 1.0, 1.02, 0.06, 16, [0.2, 0.2, 0.2]);
-    b.cyl(g, 'flat', 0, 0.86, 0, 0.88, 0.88, 0.04, 16, C[i]);
+    b.rod(g, 'woodG', 0, 0.45, 0, 0.92, 1.02, 0.9, 16, [0.5, 0.38, 0.26]);
+    for (const y of [0.2, 0.7]) b.rod(g, 'metal', 0, y, 0, 1.0, 1.02, 0.06, 16, [0.2, 0.2, 0.2]);
+    b.rod(g, 'flat', 0, 0.86, 0, 0.88, 0.88, 0.04, 16, C[i]);
     b.solid(g, 0, 0, 1.8, 1.8, 0, 0.95, { see: true });
   }
   // Trockengestelle: Bahnen nehmen die Sicht, man geht hindurch
@@ -289,12 +289,12 @@ function breadYard(b: WorldBuilder): void {
         14,
         CLAY,
       );
-      b.cyl(f, 'glow', x, 1.14, -2.2, 0.46, 0.46, 0.04, 14, [1, 0.4, 0.12]);
+      b.rod(f, 'glow', x, 1.14, -2.2, 0.46, 0.46, 0.04, 14, [1, 0.4, 0.12]);
       b.solid(f, x, -2.2, 2, 2, 0, 1.2, { see: true });
       b.lamp(f, x, 1.7, -2.2, [1, 0.5, 0.2], 6, 6);
     }
     table(b, f, 2.4, 0.12, -1.4, 0, 0);
-    for (let i = 0; i < 5; i++) b.cyl(f, 'cloth', 1.96 + i * 0.22, 0.95, -1.4 + (i % 2) * 0.24, 0.13, 0.15, 0.06, 10, [1.1, 0.72, 0.34]);
+    for (let i = 0; i < 5; i++) b.rod(f, 'cloth', 1.96 + i * 0.22, 0.95, -1.4 + (i % 2) * 0.24, 0.13, 0.15, 0.06, 10, [1.1, 0.72, 0.34]);
     put(b, f, 'korb', 4.9, 0.12, -2.6, 0.4);
     b.locker(f, 5.35, 0.12, 0.2, -Math.PI / 2);
   });
@@ -327,7 +327,7 @@ function breadYard(b: WorldBuilder): void {
     for (const s of [-1, 1]) b.box(g, 'woodG', s * 1.5, 1.35, 0.6, 0.07, 2.7, 0.07, { tint: [0.4, 0.33, 0.25] });
     b.sign(g, `ОКНО ${i + 1}`, 'shop', 0, 2.3, 0.62, 1.3, 0.34);
     for (let k = 0; k < 6; k++)
-      b.cyl(g, 'cloth', -0.9 + (k % 3) * 0.32, 0.98 + Math.floor(k / 3) * 0.06, -0.1, 0.13, 0.15, 0.06, 10, [1.1, 0.72, 0.34]);
+      b.rod(g, 'cloth', -0.9 + (k % 3) * 0.32, 0.98 + Math.floor(k / 3) * 0.06, -0.1, 0.13, 0.15, 0.06, 10, [1.1, 0.72, 0.34]);
     b.use('bote' + i, g, 0.6, 1.1, 0.44, 0);
     baseLight(b, g, 0, 2.6, 0.2, AMBER, 8, 8);
   }
@@ -376,9 +376,9 @@ function office(b: WorldBuilder): void {
     for (const x of [-1.15, 1.15])
       for (const z of [-0.7, 0.7]) b.box(g, 'woodD', x, 0.38, z, 0.08, 0.76, 0.08, { tint: [0.48, 0.34, 0.24] });
     b.box(g, 'plaster2', 0, 0.82, 0, 2.4, 0.02, 1.5, { tint: [0.7, 0.62, 0.46] });
-    for (let i = 0; i < 5; i++) b.cyl(g.sub(-0.8 + i * 0.4, 0.9, -0.05, 0), 'plaster2', 0, 0, 0, 0.17, 0.19, 0.12, 8, [0.86, 0.8, 0.66]);
+    for (let i = 0; i < 5; i++) b.rod(g.sub(-0.8 + i * 0.4, 0.9, -0.05, 0), 'plaster2', 0, 0, 0, 0.17, 0.19, 0.12, 8, [0.86, 0.8, 0.66]);
     for (const x of [-0.72, -0.24, 0.24, 0.72]) for (const z of [-0.42, 0.34]) b.box(g, 'chrome', x, 0.88, z, 0.2, 0.09, 0.02);
-    b.cyl(g, 'enamel', 0, 0.85, 0.58, 0.1, 0.1, 0.04, 8, BLUE);
+    b.rod(g, 'enamel', 0, 0.85, 0.58, 0.1, 0.1, 0.04, 8, BLUE);
     b.solid(g, 0, 0, 2.6, 1.7, 0, 0.9, { see: true });
     b.use('modell', g, 0, 1.05, 0.88, 0);
     baseLight(b, g, 0, 2.5, 0.2, [1, 0.82, 0.54], 7, 7);
@@ -607,7 +607,7 @@ export const level: LevelDef = {
       8,
       CREAM,
     );
-    b.cyl(M, 'flat', 0, 0.36, 0, 0.88, 0.88, 0.02, 8, [0.05, 0.12, 0.16]);
+    b.rod(M, 'flat', 0, 0.36, 0, 0.88, 0.88, 0.02, 8, [0.05, 0.12, 0.16]);
     b.lathe(
       M,
       'enamel',
@@ -704,16 +704,16 @@ export const level: LevelDef = {
     b.box(T, 'woodG', 0, 0.42, -0.5, 2.6, 0.84, 0.9, { tint: [0.5, 0.4, 0.3] });
     b.solid(T, 0, -0.5, 2.6, 0.9, 0, 0.9, { see: true });
     for (let i = 0; i < 7; i++)
-      b.cyl(
-        T.sub(-1 + i * 0.33, 0.96, -0.5, 0),
+      // Stoffballen liegen der Tiefe nach nebeneinander
+      b.disc(
+        T,
         'cloth',
-        0,
-        0,
-        0,
-        0.1,
+        -1 + i * 0.33,
+        0.94,
+        -0.5,
         0.1,
         0.7,
-        10,
+        12,
         [
           [1.2, 0.3, 0.2],
           [0.3, 0.6, 1.2],

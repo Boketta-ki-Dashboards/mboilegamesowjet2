@@ -29,7 +29,7 @@ export function quarter(b: WorldBuilder): void {
     },
     (g, y) => {
       for (const x of [-1.6, 1.4]) {
-        b.cyl(g.sub(x, y + 0.75, -0.7, 0), 'mgreen', 0, 0, 0, 0.62, 0.62, 1.4, 16, [0.32, 0.42, 0.38]);
+        b.rod(g.sub(x, y + 0.75, -0.7, 0), 'mgreen', 0, 0, 0, 0.62, 0.62, 1.4, 16, [0.32, 0.42, 0.38]);
         b.tube(
           g,
           'metal',

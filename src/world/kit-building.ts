@@ -262,6 +262,14 @@ function balcony(b: WorldBuilder, f: Frame, x: number, y: number, w: number, o: 
       });
   }
 }
+/** Gesimsband rund ums Haus. Vier Leisten statt einer Platte: Eine Platte laege auch quer in jedem Treppenhaus. */
+export function band(b: WorldBuilder, f: Frame, w: number, d: number, y: number, h: number, out: number, mat: Mat, tint: RGB): void {
+  const t = out + 0.1;
+  for (const s of [-1, 1]) {
+    b.box(f, mat, 0, y, s * (d / 2 + out - t / 2), w + 2 * out, h, t, { tint, skip: s > 0 ? 'k' : 'f' });
+    b.box(f, mat, s * (w / 2 + out - t / 2), y, 0, t, h, d - 0.2, { tint, skip: s > 0 ? 'lfk' : 'rfk' });
+  }
+}
 export function cornice(b: WorldBuilder, f: Frame, w: number, d: number, y: number, mat: Mat, tint: RGB, k = 1): void {
   const s: [number, number][] = [
     [0.1, 0.14],
@@ -295,8 +303,9 @@ function roofTop(
     b.box(f, o.mat ?? 'concrete', x, h + p / 2 - 0.05, z, a, p + 0.1, c, { tint: [0.62, 0.62, 0.6] });
   for (let i = 0; i < Math.round(w / 14); i++) {
     const x = -w / 2 + 6 + i * 14 + b.r() * 3;
-    b.box(f, 'brickR', x, h + 0.7, (b.r() - 0.5) * d * 0.4, 0.9, 1.4, 0.6);
-    b.box(f, 'concrete', x, h + 1.45, 0, 1.1, 0.1, 0.8);
+    const z = (b.r() - 0.5) * d * 0.4;
+    b.box(f, 'brickR', x, h + 0.7, z, 0.9, 1.4, 0.6);
+    b.box(f, 'concrete', x, h + 1.45, z, 1.1, 0.1, 0.8);
   }
   for (let i = 0; i < (o.antennas ?? 2); i++) {
     const x = (b.r() - 0.5) * w * 0.9,
@@ -506,7 +515,8 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     }
     return q;
   };
-  wall(b, F, w, h, mat, mk(false), WO);
+  const front = mk(false);
+  wall(b, F, w, h, mat, front, WO);
   wall(b, K, w, h, mat, mk(true), WO);
   for (const s of [1, -1] as const) {
     const S = f.sub((s * w) / 2, 0, 0, (s * Math.PI) / 2),
@@ -520,14 +530,25 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     });
   }
   if (st === 'stalin') {
-    b.box(f, 'stone', 0, base + fh + 0.02, 0, w + 0.24, 0.22, d + 0.24, { tint: [1, 0.95, 0.86] });
+    band(b, f, w, d, base + fh + 0.02, 0.22, 0.12, 'stone', [1, 0.95, 0.86]);
     cornice(b, f, w, d, h - 0.1, 'plaster2', [0.95, 0.9, 0.8], 1.3);
     for (let i = 0; i <= n; i += 5)
       b.box(F, 'plaster2', -w / 2 + i * bayW, h / 2 + 1.8, 0.07, 0.55, h - 4.4, 0.16, { tint: [0.98, 0.93, 0.84], skip: 'k' });
-    for (let y = 0.95; y < fh + base - 0.2; y += 0.48) b.box(F, 'flat', 0, y, 0.004, w, 0.04, 0.01, { tint: mul(T, 0.2), skip: 'kltrb' });
+    // Putzfugen: nur auf der Wand, vor Fenstern, Tueren und Laeden setzen sie aus
+    for (let y = 0.95; y < fh + base - 0.2; y += 0.48) {
+      const cut = front
+        .filter((q) => y > q.y - 0.12 && y < q.y + q.h + 0.12)
+        .map((q) => [q.x - q.w / 2 - 0.14, q.x + q.w / 2 + 0.14])
+        .sort((p, q) => p[0] - q[0]);
+      let x = -w / 2;
+      for (const [p, q] of [...cut, [w / 2, w / 2]]) {
+        if (p - x > 0.1) b.box(F, 'flat', (x + p) / 2, y, 0.004, p - x, 0.04, 0.01, { tint: mul(T, 0.2), skip: 'kltrb' });
+        x = Math.max(x, q);
+      }
+    }
   }
   if (st === 'old') {
-    b.box(f, 'plaster2', 0, base + fh + 0.05, 0, w + 0.3, 0.2, d + 0.3, { tint: mul(T, 1.1) });
+    band(b, f, w, d, base + fh + 0.05, 0.2, 0.15, 'plaster2', mul(T, 1.1));
     cornice(b, f, w, d, h - 0.1, 'plaster2', mul(T, 1.05), 1.2);
   }
   if (st === 'constr') {
@@ -590,7 +611,8 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     parapet: st === 'stalin' ? 0.9 : 0.35,
     over: st === 'stalin' ? 0 : 0.2,
   });
-  for (const s of [-1, 1]) downpipe(b, F, s * (w / 2 - 0.4), 0, h);
+  // Ganz an der Hausecke, sonst liefe das Rohr vor dem aeussersten Fenster herunter
+  for (const s of [-1, 1]) downpipe(b, F, s * (w / 2 - 0.12), 0, h);
   // Kollision: massiver Koerper mit ausgesparten Treppenhaeusern
   const cuts = ent
     .filter((e) => e.stair !== false)

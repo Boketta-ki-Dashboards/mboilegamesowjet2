@@ -375,6 +375,7 @@ export function headframe(b: WorldBuilder, x: number, z: number, yaw: number, h 
   for (const q of [0, Math.PI]) b.star(f.sub(0, 0, 0, q), 'glow', 0, h + 3.2, 0, 1.5, 0.25, [0.9, 0.06, 0.04]);
   b.box(f, 'flat', 0, h + 1.2, 0, 0.12, 2.4, 0.12, { tint: t });
   b.box(f, 'brickR', 9, 5, 2, 9, 10, 14, { tint: [0.4, 0.38, 0.37] });
+  b.solid(f, 9, 2, 9, 14, -1, 10);
   b.box(f, 'corr', 5, 13, 2, 3, 2.4, 14, { rz: 0.5, tint: [0.3, 0.3, 0.3] });
   b.lamps.push({
     x,
@@ -404,6 +405,8 @@ export function farBlock(
 ): void {
   const f = b.frame(x, z, yaw, b.baseH(Math.max(-130, Math.min(130, x)), Math.max(-130, Math.min(130, z))));
   b.box(f, 'panel', 0, h / 2, 0, w, h, d, { tint, skip: 'b' });
+  // Ragt so ein Block ins Spielfeld, ist er wirklich fest
+  b.solid(f, 0, 0, w, d, -2, h);
   b.box(f, 'concrete', 0, h + 0.3, 0, w + 0.4, 0.6, d + 0.4, { tint: [tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8] });
   const fl = Math.floor(h / 2.9),
     n = Math.floor(w / 3.2);
@@ -603,6 +606,8 @@ export function water(b: WorldBuilder, x0: number, x1: number, z0: number, z1: n
         e = z0 + ((z1 - z0) * (j + 1)) / n;
       b.quad(f, 'water', [a, y, e], [c, y, e], [c, y, d], [a, y, d]);
     }
+  // Niemand laeuft auf dem Grund: Gesperrt ist nur, wer tiefer als knietief stuende; Stege und Kais darueber bleiben frei
+  b.solid(f, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y - 8, y - 0.35, { see: true });
   b.mapPolys.unshift({
     kind: 'water',
     pts: [

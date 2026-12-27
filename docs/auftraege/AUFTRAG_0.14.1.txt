@@ -1,0 +1,282 @@
+VORKUTA 1976 – THE NINE POSTERS
+UPDATE 0.14.1 – PERFORMANCE & PURSUIT
+
+Version 0.14.0 wurde von mir ausführlich auf meinem
+MacBook Pro M1 gespielt. Das Update gefällt mir insgesamt
+sehr gut. Die Städte wirken deutlich lebendiger.
+
+Jetzt möchte ich ein gezieltes Optimierungs- und
+Balancing-Update. Keine neuen Karten oder großen
+zusätzlichen Feature-Systeme.
+
+Arbeite im bisherigen Repository und Entwicklungszweig
+weiter. Behalte alle bestehenden Funktionen bei.
+
+========================================
+1. PERFORMANCE – HÖCHSTE PRIORITÄT
+========================================
+
+Analysiere die vier angehängten Gameplay-Screenshots.
+
+Meine real gemessenen Werte sind unter anderem:
+
+68 FPS / 1% Low 29 / 498 Draw Calls / 447k Dreiecke
+74 FPS / 1% Low 36 / 287 Draw Calls / 347k Dreiecke
+63 FPS / 1% Low 24 / 215 Draw Calls / 323k Dreiecke
+83 FPS / 1% Low 36 / 148 Draw Calls / 337k Dreiecke
+
+Während des Spielens komme ich regelmäßig in den
+40-FPS-Bereich.
+
+Zielhardware ist mein MacBook Pro M1 im Browser.
+Ich spiele besonders gerne mit dem PS1-Grafikfilter.
+
+Zielwerte als Optimierungsrichtung:
+
+- Möglichst stabile 60 FPS oder mehr
+- 1% Low möglichst über 45 FPS
+- Deutlich gleichmäßigere Framezeiten
+- Weniger Ruckler beim Drehen und Betreten von Gebäuden
+- Keine sichtbare Verschlechterung der Atmosphäre
+
+Untersuche zunächst die tatsächlichen Engpässe.
+
+Optimiere insbesondere:
+
+- Frustum Culling und räumliche Aufteilung
+- Verdeckte Objekte und nicht sichtbare Innenräume
+- Instancing und Zusammenfassung statischer Geometrie
+- Detailstufen entfernter Gebäude und NPCs
+- Schatten und Lichtberechnungen
+- Taschenlampenberechnung
+- Schnee und transparente Partikel
+- Materialwechsel und Shader
+- Unnötige Berechnungen pro Frame
+- Speicherallokationen und Garbage Collection
+- Wegfindung und Sichtprüfungen der NPCs
+- Animationen weit entfernter Figuren
+- Spiegel und zusätzliche Renderdurchgänge
+
+Prüfe besonders, warum im Innenraum trotz verdeckter
+Außenwelt noch so viele Dreiecke verarbeitet werden.
+
+Kiew benötigt besondere Aufmerksamkeit, da dort bereits
+in der vorherigen Version erhöhte Renderkosten
+dokumentiert wurden.
+
+Optional eine adaptive Renderauflösung mit sinnvoller
+Untergrenze und Hysterese implementieren, sofern sie
+messbar hilft. Separat abschaltbar machen.
+
+WICHTIG:
+
+Entferne keine der 1.052 neuen Objektplatzierungen.
+Keine leeren Städte als Performance-Trick.
+Keine pauschale Reduzierung der Sichtweite.
+Keine Verschlechterung des PS1-Looks.
+
+Die Simulation und Gegnergeschwindigkeit müssen
+unabhängig von der Bildrate bleiben.
+
+========================================
+2. GRAFIK- UND GEOMETRIEFEHLER
+========================================
+
+Untersuche die vier Screenshots einzeln.
+
+Bild 1:
+Am Himmel und zwischen Gebäuden scheinen mehrere
+Geometrieteile frei zu schweben. Prüfe insbesondere
+Fernkulissen, Fassaden, Dächer und LOD-Übergänge.
+
+Bild 2 und 3:
+Prüfe Treppen, Geländer, Gebäudeübergänge,
+Fensterrahmen und Kollisionsflächen.
+
+Bild 4:
+Eine riesige horizontale Fläche verdeckt einen
+erheblichen Teil des Treppenhauses.
+
+Prüfe insbesondere:
+
+- Kamera-Clipping
+- Geschossdecken
+- Treppenausschnitte
+- Boden- und Deckenhöhen
+- Falsche Geometrieabmessungen
+- Kollisionskörper
+- Sichtbarkeit angrenzender Stockwerke
+
+Identifiziere die tatsächlichen Ursachen im Code.
+
+Behebe vergleichbare Fehler systematisch auf allen
+15 Karten, falls die betroffenen Bauteile gemeinsam
+verwendet werden.
+
+========================================
+3. MILIZ – AGGRESSIVERES VERHALTEN
+========================================
+
+Die Miliz ist momentan noch zu leicht auszutricksen.
+
+Überarbeite gezielt src/enemies/militia.ts und die
+zugehörigen Verfolgungszustände.
+
+BLENDUNG IN GEBÄUDEN
+
+Entferne die bisherige verpflichtende Flucht aus
+Gebäuden nach einer erfolgreichen Blendung.
+
+Insbesondere die bisherige Sonderbehandlung über
+outOf und beginWithdraw im STUNNED-Zustand prüfen.
+
+Neues Verhalten:
+
+- Die Miliz bleibt im Gebäude.
+- Sie taumelt sichtbar zurück.
+- Sie schützt ihre Augen mit den Händen.
+- In Innenräumen dauert die vollständige Betäubung
+  etwa eine Sekunde länger als im Außenbereich.
+- Danach nimmt sie die Verfolgung sofort wieder auf,
+  sofern sie den Spieler wahrnehmen kann.
+
+Sie darf nicht automatisch das Gebäude verlassen.
+
+Wenn ich nach einer Blendung direkt neben ihr stehe,
+muss sie mich unmittelbar nach Ablauf der Betäubung
+wieder verfolgen können.
+
+Keine künstliche lange Ruhephase.
+
+Die bisherige reduzierte Wahrnehmung nach der
+Blendung darf auf kurze Distanz keinen kostenlosen
+Schutz bieten.
+
+Bei freier Sicht innerhalb von ungefähr 4–6 Metern
+soll die Miliz mich unmittelbar wiedererkennen.
+
+Bei erfolgreicher Flucht hinter eine Wand sucht sie
+am letzten bekannten Aufenthaltsort.
+
+Kein Wissen durch Wände.
+
+========================================
+4. VERFOLGUNGEN VERBESSERN
+========================================
+
+Die Miliz soll deutlich hartnäckiger wirken.
+
+- Etwa 25 % längere aktive Suche auf Standard
+- Schnellere Reaktion auf erneuten Sichtkontakt
+- Konsequenter durch Türen und Gebäude folgen
+- Bei Sichtverlust zunächst die letzte Laufrichtung
+  überprüfen
+- Bei wiederholten Fluchtwegen intelligente
+  Abfangmöglichkeiten nutzen
+- Treppen und enge Durchgänge zuverlässiger benutzen
+- Keine unnötigen Pausen an Türen oder Ecken
+- Keine grundlosen Rückzüge mitten in der Verfolgung
+
+Die normale Sprintgeschwindigkeit des Spielers
+weiterhin respektieren.
+
+Schwierigkeit durch intelligenteres Verhalten erhöhen.
+Keine unrealistischen Teleportationen oder
+unvermeidbaren Tode.
+
+Erkundungsmodus weiterhin zugänglich halten.
+Standard anspruchsvoller gestalten.
+Albtraum entsprechend hartnäckiger machen.
+
+========================================
+5. FENSTER UND MAUERN
+========================================
+
+Aktuell stehen in src/gameplay/vault.ts folgende Werte:
+
+Spieler schnell: 0,55 Sekunden
+Miliz: 0,80 Sekunden
+
+Neue Zielwerte:
+
+Spieler schnell: 0,55 Sekunden
+Spieler langsam: 1,25 Sekunden
+Miliz: 0,60 Sekunden
+
+Die Miliz soll fast genauso schnell wie der Spieler
+über Fenster und niedrige Mauern gelangen.
+
+Der Spieler erhält nur einen kleinen Zeitvorteil.
+
+Prüfe zusätzlich, ob die Miliz unnötig lange vor
+dem Überstieg stehen bleibt oder nach der Landung
+eine künstliche Pause macht.
+
+Animationen entsprechend synchronisieren.
+
+Die bisherige Sperre nach drei wiederholten
+Überstiegen für 30 Sekunden bleibt erhalten.
+
+Mischas Bewegung separat behandeln, damit diese
+Änderung sein Verhalten nicht unbeabsichtigt verändert.
+
+========================================
+6. BESTEHENDE BALANCE ERHALTEN
+========================================
+
+Unverändert bleiben:
+
+- 15 Prozentpunkte Energie je erfolgreicher Blendung
+- 7,5 Sekunden Taschenlampen-Cooldown
+- Zwei Blendtreffer im Finale
+- Mischas Befehle und seltenes Schicksal
+- Geister und Plakat-Jumpscares
+- NPC-Gespräche und Überwachungssystem
+- KGB-Kontrollen und Befreiungsbalken
+- Alle 176 bestehenden Sprachaufnahmen
+- Alle 15 Karten und bisherigen Missionen
+- Spielstände und freigeschaltete Gegenstände
+
+Beim ersten Finaltreffer weiterhin nur verlangsamte
+Verfolgung. Beim zweiten Treffer vollständige
+Betäubung mit der neuen Innenraumregel.
+
+========================================
+7. TESTS UND ABSCHLUSS
+========================================
+
+Prüfe gezielt folgende Situationen:
+
+1. Miliz in einem Zimmer blenden und daneben stehen.
+2. Miliz blenden und durch eine Tür flüchten.
+3. Miliz blenden und sich erfolgreich verstecken.
+4. Über drei Fenster hintereinander flüchten.
+5. Miliz auf Treppen und zwischen Stockwerken.
+6. Finale mit beiden Blendtreffern.
+7. Performance vor und nach der Optimierung aus
+   identischen Kameraperspektiven.
+
+Bestehende Tests, die ausdrücklich das alte
+Rückzugsverhalten verlangen, fachlich an die neuen
+Anforderungen anpassen.
+
+Keine Tests einfach löschen oder abschwächen.
+
+Dokumentiere die tatsächlichen Verbesserungen bei
+Draw Calls, Dreiecken und Framezeiten.
+
+Keine erfundenen FPS auf echter Mac-Hardware.
+
+Arbeite effizient. Keine stundenlangen GitHub-
+Testschleifen und keine unnötigen Wiederholungen
+auf Rechnern ohne Grafikkarte.
+
+Keine kostenpflichtigen API-Aufrufe.
+
+Speichere das Update als Version 0.14.1.
+Aktualisiere die private spielbare Vorschau.
+Kein Merge nach main und keine öffentliche
+Veröffentlichung.
+
+Beginne direkt mit der Umsetzung und arbeite
+selbstständig bis zum fertigen Update.

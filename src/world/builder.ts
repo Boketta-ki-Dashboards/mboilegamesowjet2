@@ -442,6 +442,45 @@ export class WorldBuilder {
       }
     this.mesh(f, mat, pos, nor, uv, idx, tint);
   }
+  /** Wie cyl, aber cy ist die Mitte der Hoehe. */
+  rod(f: Frame, mat: Mat, cx: number, cy: number, cz: number, r0: number, r1: number, h: number, seg = 10, tint?: RGB, cap = true): void {
+    this.cyl(f, mat, cx, cy - h / 2, cz, r0, r1, h, seg, tint, cap);
+  }
+  /** Runde Scheibe mit Achse nach vorn (+z): Raeder, Manometer, Klingeln. cz ist die Mitte der Dicke d. */
+  disc(f: Frame, mat: Mat, cx: number, cy: number, cz: number, r: number, d: number, seg = 14, tint?: RGB): void {
+    const pos: number[] = [],
+      nor: number[] = [],
+      uv: number[] = [],
+      idx: number[] = [],
+      t = def(mat).tile;
+    for (const s of [1, -1]) {
+      const c = pos.length / 3;
+      pos.push(cx, cy, cz + (s * d) / 2);
+      nor.push(0, 0, s);
+      uv.push(0, 0);
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2;
+        pos.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz + (s * d) / 2);
+        nor.push(0, 0, s);
+        uv.push((Math.cos(a) * r) / t, (Math.sin(a) * r) / t);
+        if (i) idx.push(c, s > 0 ? c + i : c + i + 1, s > 0 ? c + i + 1 : c + i);
+      }
+    }
+    const c = pos.length / 3;
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      for (const s of [1, -1]) {
+        pos.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz + (s * d) / 2);
+        nor.push(Math.cos(a), Math.sin(a), 0);
+        uv.push((a * r) / t, (s * d) / 2 / t);
+      }
+      if (i) {
+        const k = c + i * 2;
+        idx.push(k - 2, k - 1, k + 1, k - 2, k + 1, k);
+      }
+    }
+    this.mesh(f, mat, pos, nor, uv, idx, tint);
+  }
   cyl(f: Frame, mat: Mat, cx: number, cy: number, cz: number, r0: number, r1: number, h: number, seg = 10, tint?: RGB, cap = true): void {
     const p: [number, number][] = [
       [r0, 0],

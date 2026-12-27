@@ -136,8 +136,8 @@ function cureWing(b: WorldBuilder): void {
     b.vault('window', new Frame(f.x, f.y + 0.12, f.z, f.yaw), -6.75, -5.82, 0, 1.2, 0.95, 0.9);
     // Waescherei: Kessel, Mangel, Koerbe
     for (const x of [4.2, 6.4]) {
-      b.cyl(f, 'metal', x, 0.72, 4.8, 0.62, 0.62, 1.2, 14, [0.62, 0.64, 0.64]);
-      b.cyl(f, 'chrome', x, 1.36, 4.8, 0.66, 0.66, 0.08, 14, [0.6, 0.62, 0.62]);
+      b.rod(f, 'metal', x, 0.72, 4.8, 0.62, 0.62, 1.2, 14, [0.62, 0.64, 0.64]);
+      b.rod(f, 'chrome', x, 1.36, 4.8, 0.66, 0.66, 0.08, 14, [0.6, 0.62, 0.62]);
       b.solid(f, x, 4.8, 1.3, 1.3, 0, 1.4, { see: true });
     }
     b.box(f, 'enamel', -6.6, 0.95, 5.0, 2.6, 0.5, 0.8, { tint: [0.76, 0.78, 0.74] });

@@ -119,7 +119,7 @@ export function wallPhone(b: WorldBuilder, f: Frame, at: P2, fork: P2): void {
     7,
     [0.05, 0.05, 0.06],
   );
-  b.cyl(f.sub(0, 1.4, 0.165, 0), 'chrome', 0, 0, 0, 0.07, 0.07, 0.008, 14, [0.5, 0.5, 0.48]);
+  b.disc(f.sub(0, 1.4, 0.165, 0), 'chrome', 0, 0, 0, 0.07, 0.008, 14, [0.5, 0.5, 0.48]);
   b.sign(f, 'ДЕЖУРНЫЙ', 'plate', 0, 1.86, 0.02, 0.4, 0.12);
   b.device('phone', f, 0, 1.46, 0.16, 0, at, fork);
 }

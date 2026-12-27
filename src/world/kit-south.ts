@@ -36,7 +36,7 @@ export function palm(b: WorldBuilder, x: number, z: number, h = 7, r: () => numb
   for (let i = 0; i < n; i++) b.tube(f, 'woodG', [at(i / n), at((i + 1) / n)], 0.19 - 0.07 * (i / n), 8, [0.42, 0.34, 0.25]);
   for (let i = 1; i < 12; i++) {
     const p = at(i / 12);
-    b.cyl(f, 'woodG', p[0], p[1], 0, 0.2 - 0.06 * (i / 12), 0.235 - 0.07 * (i / 12), 0.1, 8, [0.3, 0.24, 0.17], false);
+    b.rod(f, 'woodG', p[0], p[1], 0, 0.2 - 0.06 * (i / 12), 0.235 - 0.07 * (i / 12), 0.1, 8, [0.3, 0.24, 0.17], false);
   }
   const t = at(1);
   for (let i = 0; i < 18; i++) {
@@ -111,7 +111,7 @@ export function leafTree(b: WorldBuilder, x: number, z: number, h = 7.5, tint: R
 /** Zypresse: schlanke dunkle Spindel. */
 export function cypress(b: WorldBuilder, x: number, z: number, h = 8): void {
   const f = b.frame(x, z, b.r() * 6, b.baseH(x, z));
-  b.cyl(f, 'woodG', 0, 0.4, 0, 0.1, 0.09, 0.8, 7, [0.3, 0.25, 0.2]);
+  b.rod(f, 'woodG', 0, 0.4, 0, 0.1, 0.09, 0.8, 7, [0.3, 0.25, 0.2]);
   b.lathe(
     f,
     'cloth',
@@ -177,8 +177,8 @@ export function lounger(b: WorldBuilder, f: Frame, x: number, z: number, ry: num
   b.solid(g, 0, 0.1, 0.62, 1.5, 0, 0.45, { see: true });
 }
 export function parasol(b: WorldBuilder, f: Frame, x: number, z: number, c: RGB = [0.62, 0.2, 0.14], shut = false): void {
-  b.cyl(f, 'metal', x, 1.2, z, 0.03, 0.03, 2.4, 7, [0.7, 0.7, 0.66]);
-  b.cyl(f, 'concrete', x, 0.08, z, 0.3, 0.26, 0.16, 12, [0.6, 0.6, 0.58]);
+  b.rod(f, 'metal', x, 1.2, z, 0.03, 0.03, 2.4, 7, [0.7, 0.7, 0.66]);
+  b.rod(f, 'concrete', x, 0.08, z, 0.3, 0.26, 0.16, 12, [0.6, 0.6, 0.58]);
   if (shut)
     b.lathe(
       f,

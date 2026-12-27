@@ -58,8 +58,8 @@ export const D: Record<number, Make> = {
     b.box(f, 'metal', 0, 0.98, 0.1, 0.5, 0.5, 0.02, { tint: [0.24, 0.26, 0.27] });
     for (const s of [-1, 1]) b.box(f, 'chrome', s * 0.26, 0.98, 0.16, 0.03, 0.52, 0.1, { tint: GREY });
     b.box(f, 'chrome', 0, 0.74, 0.18, 0.5, 0.03, 0.16, { tint: GREY });
-    b.cyl(f, 'chrome', 0.12, 0.765, 0.18, 0.06, 0.06, 0.02, 14, [0.7, 0.72, 0.72]);
-    b.cyl(f, 'chrome', -0.12, 1.16, 0.16, 0.018, 0.014, 0.12, 8, GREY);
+    b.rod(f, 'chrome', 0.12, 0.765, 0.18, 0.06, 0.06, 0.02, 14, [0.7, 0.72, 0.72]);
+    b.rod(f, 'chrome', -0.12, 1.16, 0.16, 0.018, 0.014, 0.12, 8, GREY);
     b.sign(f, 'ГАЗИРОВАННАЯ ВОДА', 'shop', 0, 1.74, 0.19, 0.78, 0.2);
     b.sign(f, '1 КОП.', 'plate', -0.2, 1.46, 0.19, 0.26, 0.12);
     b.sign(f, '3 КОП.', 'plate', 0.2, 1.46, 0.19, 0.26, 0.12);
@@ -88,7 +88,7 @@ export const D: Record<number, Make> = {
           q = (j: number, w: number): P3 => [P[j][0], 1.12 + Math.cos(w) * P[j][1], Math.sin(w) * P[j][1]];
         b.quad(f, 'enamel', q(i, c), q(i + 1, c), q(i + 1, a), q(i, a), { tint: YELL });
       }
-    for (const s of [-1, 1]) b.cyl(f.sub(s * 1.05, 1.12, 0, 0), 'enamel', 0, 0, 0, 0.02, 0.02, 0.02, 4);
+    for (const s of [-1, 1]) b.rod(f.sub(s * 1.05, 1.12, 0, 0), 'enamel', 0, 0, 0, 0.02, 0.02, 0.02, 4);
     b.sign(f, 'КВАС', 'stencil', 0, 1.2, 0.6, 1.1, 0.5);
     b.box(f, 'metal', 0, 0.5, 0, 2.2, 0.08, 0.7, { tint: [0.2, 0.3, 0.24] });
     for (const z of [-0.46, 0.46]) wheel(b, f, 0.1, 0.33, z, 0.33, 0.14);
@@ -96,7 +96,7 @@ export const D: Record<number, Make> = {
     b.box(f, 'metal', -1.86, 0.22, 0, 0.06, 0.46, 0.06, { tint: GREY });
     // Zapfstelle mit Hahn, Glaesern und Ablage
     b.box(f, 'chrome', 1.16, 0.84, 0, 0.16, 0.3, 0.5, { tint: GREY });
-    b.cyl(f, 'chrome', 1.28, 0.86, 0, 0.02, 0.015, 0.12, 7, [0.7, 0.68, 0.5]);
+    b.rod(f, 'chrome', 1.28, 0.86, 0, 0.02, 0.015, 0.12, 7, [0.7, 0.68, 0.5]);
     b.box(f, 'chrome', 1.32, 0.66, 0, 0.4, 0.02, 0.6, { tint: GREY });
     for (let i = 0; i < 4; i++)
       b.lathe(
@@ -384,7 +384,7 @@ export const D: Record<number, Make> = {
       6,
       GREY,
     );
-    b.cyl(f, 'metal', -0.44, 1.7, -0.26, 0.016, 0.016, 1.3, 6, GREY);
+    b.rod(f, 'metal', -0.44, 1.7, -0.26, 0.016, 0.016, 1.3, 6, GREY);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * 6.2832,
         c = ((i + 1) / 6) * 6.2832,
@@ -404,7 +404,7 @@ export const D: Record<number, Make> = {
     b.box(f, 'enamel', 0, 2.12, -0.04, 0.96, 0.05, 0.7, { tint: WHITE });
     b.box(f, 'glow', 0, 2.08, 0, 0.5, 0.03, 0.08, { tint: LAMP });
     b.box(f, 'metal', 0, 1.46, -0.22, 0.28, 0.46, 0.18, { tint: [0.3, 0.32, 0.32] });
-    b.cyl(f.sub(0, 1.5, -0.125, 0), 'chrome', 0, 0, 0, 0.075, 0.075, 0.012, 16, GREY);
+    b.disc(f.sub(0, 1.5, -0.125, 0), 'chrome', 0, 0, 0, 0.075, 0.012, 16, GREY);
     b.sign(f, '2 КОП.', 'plate', 0, 1.64, -0.128, 0.16, 0.07);
     b.tube(
       f,
@@ -458,8 +458,8 @@ export const D: Record<number, Make> = {
   },
   // 13 Haltestellensaeule
   13: (b, f) => {
-    b.cyl(f, 'metal', 0, 1.35, 0, 0.04, 0.04, 2.7, 9, YELL);
-    b.cyl(f, 'concrete', 0, 0.06, 0, 0.22, 0.2, 0.12, 12, GREY);
+    b.rod(f, 'metal', 0, 1.35, 0, 0.04, 0.04, 2.7, 9, YELL);
+    b.rod(f, 'concrete', 0, 0.06, 0, 0.22, 0.2, 0.12, 12, GREY);
     for (const s of [0, Math.PI]) {
       const g = f.sub(0, 0, 0, s);
       b.box(g, 'enamel', 0, 2.42, 0.028, 0.56, 0.4, 0.02, { tint: YELL });
@@ -470,7 +470,7 @@ export const D: Record<number, Make> = {
   },
   // 14 Fahrscheinentwerter an einer Stange
   14: (b, f) => {
-    b.cyl(f, 'chrome', 0, 1.1, 0, 0.018, 0.018, 2.2, 8, GREY);
+    b.rod(f, 'chrome', 0, 1.1, 0, 0.018, 0.018, 2.2, 8, GREY);
     b.box(f, 'enamel', 0, 1.36, 0.06, 0.13, 0.22, 0.11, { tint: [0.7, 0.3, 0.12] });
     b.box(f, 'flat', 0, 1.42, 0.118, 0.07, 0.012, 0.004, { tint: DARK });
     b.tube(
@@ -491,7 +491,7 @@ export const D: Record<number, Make> = {
   15: (b, f) => {
     b.box(f, 'metal', 0, 0.98, 0.1, 0.34, 0.5, 0.18, { tint: [0.36, 0.42, 0.44] });
     b.box(f, 'glass', 0, 1.14, 0.196, 0.28, 0.14, 0.006, { tint: [0.8, 0.9, 0.9] });
-    b.cyl(f.sub(0.21, 0.98, 0.1, 0), 'enamel', 0, 0, 0, 0.03, 0.03, 0.05, 10, DARK);
+    b.disc(f.sub(0.21, 0.98, 0.1, 0), 'enamel', 0, 0, 0, 0.03, 0.05, 12, DARK);
     for (let i = 0; i < 5; i++) b.box(f, 'flat', -0.08 + i * 0.03, 0.76, 0.22, 0.026, 0.13, 0.004, { tint: [0.8, 0.74, 0.56] });
     b.sign(f, 'КАССА', 'plate', 0, 1.3, 0.12, 0.3, 0.1);
     b.sign(f, '5 КОП.', 'plate', 0, 0.94, 0.195, 0.2, 0.08);
@@ -557,7 +557,7 @@ export const D: Record<number, Make> = {
         });
         if (!open) {
           b.sign(f, String(j * 4 + i + 1), 'plate', x, y + 0.16, 0.026, 0.12, 0.09);
-          b.cyl(f.sub(x + 0.13, y, 0.03, 0), 'chrome', 0, 0, 0, 0.025, 0.025, 0.02, 9, GREY);
+          b.disc(f.sub(x + 0.13, y, 0.03, 0), 'chrome', 0, 0, 0, 0.025, 0.02, 12, GREY);
         } else b.box(f, 'flat', x, y, 0.003, 0.42, 0.52, 0.004, { tint: DARK });
       }
   },
@@ -636,8 +636,8 @@ export const D: Record<number, Make> = {
       for (const z of [-1, 1]) {
         const g = f.sub(x, 0.42, z * 1.284, z > 0 ? 0 : Math.PI);
         wheel(b, f, x, 0.42, z * 1.26, 0.42, 0.18, [0.05, 0.05, 0.055]);
-        b.cyl(f.sub(x, 0.42, z * 1.31, z > 0 ? 0 : Math.PI), 'enamel', 0, 0, 0, 0.22, 0.22, 0.02, 14, [0.3, 0.32, 0.34]);
-        b.cyl(f.sub(x, 0.42, z * 1.33, z > 0 ? 0 : Math.PI), 'enamel', 0, 0, 0, 0.09, 0.09, 0.03, 10, [0.6, 0.6, 0.56]);
+        b.disc(f.sub(x, 0.42, z * 1.31, z > 0 ? 0 : Math.PI), 'enamel', 0, 0, 0, 0.22, 0.02, 14, [0.3, 0.32, 0.34]);
+        b.disc(f.sub(x, 0.42, z * 1.33, z > 0 ? 0 : Math.PI), 'enamel', 0, 0, 0, 0.09, 0.03, 12, [0.6, 0.6, 0.56]);
         // Radkasten: dunkler Bogen auf dem Blech
         b.prism(
           g,
@@ -662,7 +662,7 @@ export const D: Record<number, Make> = {
         b.box(f, 'leather', x + (h > 0.3 ? -0.22 : 0), y, -0.74, h > 0.3 ? 0.08 : d, h, 0.86, { rz: r2, tint: [0.36, 0.12, 0.09] });
       b.box(f, 'metal', x, F + 0.2, -0.74, 0.08, 0.4, 0.6, { tint: GREY });
     }
-    for (const x of [-1.2, 1.4]) b.cyl(f, 'chrome', x, F + 1.1, 0.5, 0.018, 0.018, 2.2, 8, GREY);
+    for (const x of [-1.2, 1.4]) b.rod(f, 'chrome', x, F + 1.1, 0.5, 0.018, 0.018, 2.2, 8, GREY);
     for (const z of [-0.3, 0.3]) b.box(f, 'chrome', 0, 2.44, z, L - 1.6, 0.03, 0.03, { tint: GREY });
     b.box(f, 'leather', 3.5, F + 0.42, -0.7, 0.5, 0.12, 0.5, { tint: DARK });
     b.box(f, 'leather', 3.24, F + 0.75, -0.7, 0.1, 0.6, 0.5, { tint: DARK });
@@ -684,7 +684,7 @@ export const D: Record<number, Make> = {
   },
   // 21 Teppichklopfstange mit Teppich
   21: (b, f) => {
-    for (const x of [-1.2, 1.2]) b.cyl(f, 'metal', x, 0.8, 0, 0.035, 0.035, 1.6, 8, [0.4, 0.44, 0.42]);
+    for (const x of [-1.2, 1.2]) b.rod(f, 'metal', x, 0.8, 0, 0.035, 0.035, 1.6, 8, [0.4, 0.44, 0.42]);
     b.box(f, 'metal', 0, 1.6, 0, 2.46, 0.06, 0.06, { tint: [0.4, 0.44, 0.42] });
     rug(b, f, 0.1, 0.98, 1.4, 1.16, 0.045);
     rug(b, f.sub(0, 0, 0, Math.PI), -0.1, 1.12, 1.4, 0.9, 0.045);
@@ -710,8 +710,8 @@ export const D: Record<number, Make> = {
   },
   // 22 Niedriges Karussell
   22: (b, f) => {
-    b.cyl(f, 'metal', 0, 0.45, 0, 0.05, 0.05, 0.9, 10, DARK);
-    b.cyl(f, 'metal', 0, 0.2, 0, 0.95, 0.95, 0.05, 18, [0.5, 0.2, 0.14]);
+    b.rod(f, 'metal', 0, 0.45, 0, 0.05, 0.05, 0.9, 10, DARK);
+    b.rod(f, 'metal', 0, 0.2, 0, 0.95, 0.95, 0.05, 18, [0.5, 0.2, 0.14]);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * 6.2832,
         c = Math.cos(a),
@@ -896,7 +896,7 @@ export const D: Record<number, Make> = {
   // 27 Waescheleine mit Klammern: Laken, Hemd, Hose, Handtuch
   27: (b, f, r) => {
     for (const x of [-1.7, 1.7]) {
-      b.cyl(f, 'metal', x, 1.0, 0, 0.035, 0.035, 2.0, 7, [0.4, 0.44, 0.42]);
+      b.rod(f, 'metal', x, 1.0, 0, 0.035, 0.035, 2.0, 7, [0.4, 0.44, 0.42]);
       b.box(f, 'metal', x, 1.98, 0, 0.05, 0.05, 0.9, { tint: [0.4, 0.44, 0.42] });
     }
     const CUT: [number, number][][] = [
@@ -1073,7 +1073,7 @@ export const D: Record<number, Make> = {
       b.sign(f, '0 4 8 1 7', 'plate', x, 1.74, 0.1805, 0.12, 0.04);
     }
     for (let i = 0; i < 4; i++)
-      b.cyl(
+      b.rod(
         f.sub(-0.18 + i * 0.12, 1.36, 0.14, 0),
         'enamel',
         0,
@@ -1143,7 +1143,7 @@ export const D: Record<number, Make> = {
     b.box(f, 'cloth', -0.08, 1.62, 0.252, 0.3, 0.24, 0.004, { tint: [1.1, 0.86, 0.5] });
     b.box(f, 'glow', 0.16, 1.68, 0.253, 0.11, 0.06, 0.004, { tint: [0.9, 0.62, 0.26] });
     b.box(f, 'flat', 0.15, 1.68, 0.256, 0.004, 0.06, 0.002, { tint: RED });
-    for (const y of [1.57, 1.51]) b.cyl(f.sub(0.16, y, 0.26, 0), 'enamel', 0, 0, 0, 0.018, 0.018, 0.02, 10, WHITE);
+    for (const y of [1.57, 1.51]) b.disc(f.sub(0.16, y, 0.26, 0), 'enamel', 0, 0, 0, 0.018, 0.02, 12, WHITE);
     b.lathe(
       f,
       'enamel',
@@ -1165,7 +1165,7 @@ export const D: Record<number, Make> = {
     b.box(f, 'enamel', -0.08, 0.74, 0.484, 0.5, 0.42, 0.012, { tint: DARK });
     b.box(f, 'glass', -0.08, 0.74, 0.492, 0.44, 0.35, 0.01, { tint: [0.3, 0.38, 0.4] });
     b.box(f, 'cloth', 0.02, 0.44, 0.483, 0.66, 0.1, 0.006, { tint: [0.9, 0.7, 0.4] });
-    for (const y of [0.88, 0.78, 0.68]) b.cyl(f.sub(0.28, y, 0.49, 0), 'enamel', 0, 0, 0, 0.022, 0.022, 0.03, 10, WHITE);
+    for (const y of [0.88, 0.78, 0.68]) b.disc(f.sub(0.28, y, 0.49, 0), 'enamel', 0, 0, 0, 0.022, 0.03, 12, WHITE);
     b.box(f, 'cloth', 0, 1.014, 0.26, 0.5, 0.008, 0.36, { ry: 0.78, tint: [1.8, 1.75, 1.6] });
     b.lathe(
       f,
@@ -1378,7 +1378,7 @@ export const D: Record<number, Make> = {
       DARK,
     );
     b.box(f, 'flat', -0.17, 0.93, 0.31, 0.03, 0.02, 0.006, { tint: DARK });
-    for (const x of [-0.13, 0.13]) b.cyl(f.sub(x, 0.79, 0.38, 0), 'enamel', 0, 0, 0, 0.018, 0.018, 0.03, 9, DARK);
+    for (const x of [-0.13, 0.13]) b.disc(f.sub(x, 0.79, 0.38, 0), 'enamel', 0, 0, 0, 0.018, 0.03, 12, DARK);
   },
   // 40 Kofferstapel mit Anhaengern
   40: (b, f) => {
@@ -1544,8 +1544,8 @@ export const D: Record<number, Make> = {
   },
   // 44 Stofffahne mit gefasstem Stern und gesticktem Emblem
   44: (b, f) => {
-    b.cyl(f, 'woodG', 0, 1.35, 0.1, 0.02, 0.02, 2.7, 8, [0.6, 0.42, 0.2]);
-    b.cyl(f, 'gold', 0, 2.74, 0.1, 0.03, 0.004, 0.12, 8);
+    b.rod(f, 'woodG', 0, 1.35, 0.1, 0.02, 0.02, 2.7, 8, [0.6, 0.42, 0.2]);
+    b.rod(f, 'gold', 0, 2.74, 0.1, 0.03, 0.004, 0.12, 8);
     b.lathe(
       f,
       'metal',
@@ -1665,7 +1665,7 @@ export const D: Record<number, Make> = {
         c,
       );
       b.box(f, 'gold', x, h + 0.04, 0.02, 0.06, 0.08, 0.07);
-      b.cyl(f.sub(x, h + 0.06, 0.09, 0), 'chrome', 0, 0, 0, 0.035, 0.035, 0.02, 10, WHITE);
+      b.disc(f.sub(x, h + 0.06, 0.09, 0), 'chrome', 0, 0, 0, 0.035, 0.02, 12, WHITE);
     }
     for (const x of [-0.3, 0.3]) wheel(b, f, x, 0.17, -0.2, 0.17, 0.06);
     b.tube(
@@ -1766,7 +1766,7 @@ export const D: Record<number, Make> = {
         YELL,
       );
     }
-    b.cyl(f, 'metal', 0, 1.42, 0, 0.012, 0.012, 0.46, 6, GREY);
+    b.rod(f, 'metal', 0, 1.42, 0, 0.012, 0.012, 0.46, 6, GREY);
     b.lathe(
       f,
       'glow',
@@ -1839,11 +1839,11 @@ export const D: Record<number, Make> = {
   // 50 Umstellbarer Richtungspfeil: Pfosten und Tafel, der Pfeil selbst ist beweglich (things)
   50: (b, f) => {
     b.box(f, 'metal', 0, 1.0, 0, 0.08, 2.0, 0.08, { tint: GREY });
-    b.cyl(f, 'concrete', 0, 0.05, 0, 0.24, 0.22, 0.1, 12, GREY);
+    b.rod(f, 'concrete', 0, 0.05, 0, 0.24, 0.22, 0.1, 12, GREY);
     b.box(f, 'enamel', 0, 1.5, 0.05, 1.0, 0.62, 0.03, { tint: WHITE });
     b.sign(f, 'ЦЕХ 1', 'plate', -0.3, 1.7, 0.07, 0.32, 0.13);
     b.sign(f, 'ЦЕХ 2', 'plate', 0.3, 1.7, 0.07, 0.32, 0.13);
-    b.cyl(f.sub(0, 1.44, 0.08, 0), 'chrome', 0, 0, 0, 0.03, 0.03, 0.03, 10, GREY);
+    b.disc(f.sub(0, 1.44, 0.08, 0), 'chrome', 0, 0, 0, 0.03, 0.03, 12, GREY);
     b.box(f, 'corr', 0, 1.86, 0.1, 1.1, 0.03, 0.26, { rx: 0.2, tint: GREY });
   },
 };

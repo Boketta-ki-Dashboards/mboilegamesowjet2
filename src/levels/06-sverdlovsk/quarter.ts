@@ -45,7 +45,7 @@ export function quarter(b: WorldBuilder): void {
       for (const s of [-1, 1]) {
         const e = g.sub(1 + s * 4.72, y, 0.6, (s * Math.PI) / 2);
         b.box(e, 'winDark', 0, 1.95, 0, 1.6, 0.76, 0.04, { uv: 5 });
-        b.cyl(e.sub(0, 0.95, 0.03, 0), 'chrome', 0, 0, 0, 0.14, 0.14, 0.06, 12, [0.7, 0.7, 0.64]);
+        b.disc(e.sub(0, 0.95, 0.03, 0), 'chrome', 0, 0, 0, 0.14, 0.06, 12, [0.7, 0.7, 0.64]);
         b.sign(e, '3 · ДЕПО', 'dark', 0, 2.42, 0.03, 0.9, 0.18);
         b.box(e, 'metal', 0, 0.36, 0.06, 2.0, 0.18, 0.12, { tint: [0.24, 0.24, 0.24] });
       }

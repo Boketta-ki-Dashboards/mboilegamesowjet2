@@ -103,7 +103,7 @@ export function quarter(b: WorldBuilder): void {
       b.box(B, 'enamel', s * 4.62, 0.72, 0, 0.08, 0.9, 2.5, { tint: T });
       b.box(B, 'glass', s * 4.62, 1.75, 0, 0.03, 1.16, 2.4, { tint: [0.7, 0.82, 0.86] });
       b.solid(B, s * 4.62, 0, 0.12, 2.5, 0, 2.6, { see: true });
-      for (const z of [-0.9, 0.9]) b.cyl(B.sub(s * 3.0, 0.42, z * 1.3, 0), 'flat', 0, 0, 0, 0.44, 0.44, 0.24, 14, [0.05, 0.05, 0.05]);
+      for (const z of [-0.9, 0.9]) b.disc(B.sub(s * 3.0, 0.42, z * 1.3, 0), 'flat', 0, 0, 0, 0.44, 0.24, 14, [0.05, 0.05, 0.05]);
     }
     for (let i = 0; i < 4; i++) {
       b.box(B, 'leather', -2.2 + i * 1.4, 0.72, -0.8, 0.5, 0.12, 0.74, { tint: [0.34, 0.14, 0.1] });

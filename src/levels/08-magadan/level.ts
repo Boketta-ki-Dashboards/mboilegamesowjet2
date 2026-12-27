@@ -514,7 +514,17 @@ export const level: LevelDef = {
       'iron',
       1.4,
     );
-    closedRoad(b, -87, 60, Math.PI / 2, 10);
+    // Die Strasse endet an der Kaikante; dahinter liegt schon die Bucht
+    closedRoad(b, -66.2, 57.5, Math.PI / 2, 11);
+    fence(
+      b,
+      [
+        [-67.4, 63.2],
+        [-67.4, 89],
+      ],
+      'iron',
+      1.1,
+    );
     closedRoad(b, 87, -67.6, -Math.PI / 2, 9, 'ДАЛЬШЕ ДОРОГИ НЕТ');
     for (const [x, z, y, w, h] of [
       [120, 40, 1.57, 60, 12],

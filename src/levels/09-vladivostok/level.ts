@@ -397,7 +397,7 @@ export const level: LevelDef = {
       b,
       [
         [-82.6, 67.6],
-        [-91, 67.6],
+        [-93, 67.6],
       ],
       'iron',
       1.1,
@@ -408,7 +408,7 @@ export const level: LevelDef = {
       b,
       [
         [-77.4, 67.6],
-        [91, 67.6],
+        [93, 67.6],
       ],
       'iron',
       1.1,

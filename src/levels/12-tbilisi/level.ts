@@ -109,7 +109,7 @@ function dock(b: WorldBuilder, i: number, s: Side): void {
     b.solid(f, k * 1.7, q * 2.6, 0.3, 0.3, 0, 4, { see: true });
   }
   b.box(f, 'mgreen', 0, 5.2, q * 2.2, 1.5, 0.2, 0.3, { tint: [0.36, 0.42, 0.4] });
-  b.cyl(f, 'metal', 0, 4.75, q * 2.0, 0.55, 0.55, 0.1, 18, [0.3, 0.3, 0.3]);
+  b.rod(f, 'metal', 0, 4.75, q * 2.0, 0.55, 0.55, 0.1, 18, [0.3, 0.3, 0.3]);
   baseLight(b, f, 1.6, 2.9, 2.4, s === 'low' ? WHITEL : [1, 0.7, 0.42], s === 'low' ? 13 : 8, 10);
 }
 /** Kaimauer am Fluss: die eine offene Seite des Talplatzes. */
@@ -215,7 +215,7 @@ function substation(b: WorldBuilder): void {
     b.box(q, 'mgreen', 0, 1.5, 0.12, 1.5, 1.5, 0.24, { tint: [0.46, 0.52, 0.48] });
     for (const x of [-0.45, 0, 0.45]) {
       b.box(q, 'enamel', x, 1.5, 0.26, 0.16, 0.34, 0.05, { tint: [0.82, 0.8, 0.74] });
-      if (x) b.cyl(q, 'enamel', x, 1.5, 0.3, 0.032, 0.03, 0.12, 10, [0.9, 0.88, 0.82]);
+      if (x) b.rod(q, 'enamel', x, 1.5, 0.3, 0.032, 0.03, 0.12, 10, [0.9, 0.88, 0.82]);
     }
     b.sign(q, 'ПРЕДОХРАНИТЕЛИ', 'plate', 0, 2.1, 0.25, 1.3, 0.18);
     b.use('panel', q, 0, 1.5, 0.32, 0);
@@ -226,14 +226,14 @@ function substation(b: WorldBuilder): void {
       b.box(h, 'mgreen', 0, 1.1, 0.2, 0.95, 2.2, 0.4, { tint: [0.38, 0.44, 0.42] });
       b.solid(h, 0, 0.2, 0.95, 0.4, 0, 2.2);
       b.sign(h, String(i + 1), 'plate', 0, 2.02, 0.405, 0.24, 0.24);
-      b.cyl(h, 'enamel', 0, 1.7, 0.4, 0.17, 0.17, 0.02, 14, [0.9, 0.88, 0.8]);
+      b.rod(h, 'enamel', 0, 1.7, 0.4, 0.17, 0.17, 0.02, 14, [0.9, 0.88, 0.8]);
       b.use('trenn' + i, h, 0, 1.12, 0.44, 0);
     }
     for (const x of [-3.6, -2.2]) {
       // Transformatoren hinter einem Gitter
       b.box(g, 'mpaint', x, 0.85, -2.3, 1.0, 1.4, 1.2, { tint: [0.42, 0.44, 0.42] });
       for (let k = 0; k < 5; k++) b.box(g, 'metal', x - 0.4 + k * 0.2, 0.8, -1.62, 0.05, 1.1, 0.12, { tint: [0.3, 0.32, 0.32] });
-      for (const s of [-0.25, 0.25]) b.cyl(g, 'enamel', x + s, 1.75, -2.3, 0.07, 0.05, 0.4, 8, [0.6, 0.36, 0.24]);
+      for (const s of [-0.25, 0.25]) b.rod(g, 'enamel', x + s, 1.75, -2.3, 0.07, 0.05, 0.4, 8, [0.6, 0.36, 0.24]);
       b.solid(g, x, -2.2, 1.1, 1.5, 0, 1.9, { see: true });
     }
     b.spots.push({ kind: 'hum', x: g.px(-2.9, -2), y: g.y + 1, z: g.pz(-2.9, -2), zone: b.zone });
@@ -318,8 +318,8 @@ function lookout(b: WorldBuilder): void {
     const a = (i / 8) * Math.PI * 2 + 0.39;
     pillar(b, P, Math.sin(a) * 3.1, Math.cos(a) * 3.1, 3, 0.18, 'plaster2', [0.86, 0.8, 0.68]);
   }
-  b.cyl(P, 'plaster2', 0, 3.2, 0, 3.6, 3.6, 0.36, 16, [0.84, 0.78, 0.66]);
-  b.cyl(P, 'roof', 0, 4.0, 0, 3.7, 0.3, 1.3, 16, [0.5, 0.3, 0.22]);
+  b.rod(P, 'plaster2', 0, 3.2, 0, 3.6, 3.6, 0.36, 16, [0.84, 0.78, 0.66]);
+  b.rod(P, 'roof', 0, 4.0, 0, 3.7, 0.3, 1.3, 16, [0.5, 0.3, 0.22]);
   b.roofMask(P, 0, 0, 6.4, 6.4, 3.2);
   b.lamp(P, 0, 2.7, 0, AMBER, 9, 9);
   table(b, P, 0, 0, 0, 0.3, 2);
@@ -340,7 +340,7 @@ function lookout(b: WorldBuilder): void {
         [0.36, 0.42, 0.4],
       );
   for (const y of [1.6, 3.2, 4.8]) b.box(M, 'mgreen', 0, y, 0, 1.4 - y * 0.12, 0.07, 1.4 - y * 0.12, { tint: [0.34, 0.4, 0.38] });
-  b.cyl(M, 'metal', 0, 6.7, 0, 0.8, 0.8, 0.14, 16, [0.3, 0.3, 0.3]);
+  b.rod(M, 'metal', 0, 6.7, 0, 0.8, 0.8, 0.14, 16, [0.3, 0.3, 0.3]);
   b.solid(M, 0, 0, 1.6, 1.6, 0, 6, { see: true });
   const br = M.sub(0, 0, 0.86);
   b.box(br, 'metal', 0, 1.15, 0.1, 0.7, 1.1, 0.2, { tint: [0.4, 0.42, 0.4] });

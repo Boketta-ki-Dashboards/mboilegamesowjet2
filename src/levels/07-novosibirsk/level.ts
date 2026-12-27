@@ -392,7 +392,7 @@ export const level: LevelDef = {
     ] as const)
       bench(b, x, z, y);
     mound(b, -36, 60, 1.6, 0.7);
-    mound(b, 22, 40, 1.8, 0.8);
+    mound(b, 22, 46, 1.8, 0.8);
     b.locker(E.front(-4, 0.36), 0, 0, 0);
     trash(b, b.frame(-2, 44, 0), 0, 0);
     phoneBooth(b, b.frame(16, 18.6, Math.PI), 0, 0);

@@ -159,7 +159,7 @@ export function farChimney(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: 
   const f = face(a, r, y);
   // Werkhalle am Fuss, damit der Schlot nie im Dunst schwebt
   farBox(b, f, h * 0.12, -10, h * 0.62, h * 0.17 + 10, h * 0.3, haze, 0.05);
-  b.cyl(f, 'far', 0, h / 2 - 8, 0, h * 0.045 + 0.6, h * 0.024 + 0.4, h + 16, 8, [haze, 0, 0], false);
+  b.rod(f, 'far', 0, h / 2 - 8, 0, h * 0.045 + 0.6, h * 0.024 + 0.4, h + 16, 8, [haze, 0, 0], false);
   for (const k of [0.8, 0.94]) farBox(b, f.sub(0, 0, 1), 0, h * k, h * 0.06 + 0.8, 1.1, 0.4, Math.min(1, haze + 0.3));
   if (red) lampDot(b, f, 0, h - 0.6, 2, haze, 0.7);
 }
@@ -201,8 +201,8 @@ export function farChurch(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: n
   const f = face(a, r, y),
     c: RGB = [haze, 0, 0];
   farBox(b, f, 0, -10, h * 0.8, h * 0.45 + 10, h * 0.5, haze);
-  b.cyl(f, 'far', 0, h * 0.55, -h * 0.2, h * 0.16, h * 0.16, h * 0.3, 8, c, false);
-  if (tent) b.cyl(f, 'far', 0, h * 0.84, -h * 0.2, h * 0.2, 0.05, h * 0.3, 8, c, false);
+  b.rod(f, 'far', 0, h * 0.55, -h * 0.2, h * 0.16, h * 0.16, h * 0.32, 8, c, false);
+  if (tent) b.rod(f, 'far', 0, h * 0.84, -h * 0.2, h * 0.2, 0.05, h * 0.3, 8, c, false);
   else
     b.lathe(
       f.sub(0, h * 0.68, -h * 0.2),
@@ -231,12 +231,13 @@ export function foreland(b: WorldBuilder, x0: number, z0: number, x1: number, z1
 /** Gestuftes Hochhaus mit Spitze: die Moskauer Fernsilhouette. */
 export function farTower(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number): void {
   const f = face(a, r, y);
-  farBox(b, f, 0, -10, h * 0.9, h * 0.3 + 10, h * 0.3, haze, 0.14);
-  for (const s of [-1, 1]) farBox(b, f, s * h * 0.32, 0, h * 0.2, h * 0.4, h * 0.2, haze, 0.1);
-  farBox(b, f, 0, 0, h * 0.42, h * 0.52, h * 0.26, haze, 0.16);
-  farBox(b, f, 0, 0, h * 0.28, h * 0.68, h * 0.2, haze, 0.12);
-  farBox(b, f, 0, 0, h * 0.16, h * 0.78, h * 0.14, haze);
-  b.cyl(f, 'far', 0, h * 0.89, -h * 0.07, h * 0.03, 0.05, h * 0.24, 6, [haze, 0, 0], false);
+  // Angestrahlt wird der ganze Bau, nach oben schwaecher: ein Turm, keine Stapel verschieden heller Kloetze
+  farBox(b, f, 0, -10, h * 0.9, h * 0.3 + 10, h * 0.3, haze, 0.05);
+  for (const s of [-1, 1]) farBox(b, f, s * h * 0.32, 0, h * 0.2, h * 0.4, h * 0.2, haze, 0.045);
+  farBox(b, f, 0, 0, h * 0.42, h * 0.52, h * 0.26, haze, 0.045);
+  farBox(b, f, 0, 0, h * 0.28, h * 0.68, h * 0.2, haze, 0.035);
+  farBox(b, f, 0, 0, h * 0.16, h * 0.78, h * 0.14, haze, 0.02);
+  b.rod(f, 'far', 0, h * 0.88, -h * 0.07, h * 0.03, 0.05, h * 0.24, 6, [haze, 0, 0], false);
   lampDot(b, f, 0, h * 1.01, 0, haze, 0.5, 0);
 }
 /** Kuppelbau mit Portal: Medresen und Baeder der alten Staedte Mittelasiens. */

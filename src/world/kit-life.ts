@@ -53,7 +53,7 @@ const box = (
     h: number,
     c: RGB,
     m: 'enamel' | 'metal' | 'chrome' = 'enamel',
-  ): void => b.cyl(f, m, x, y + h / 2, z, rad, rad, h, 9, c),
+  ): void => b.rod(f, m, x, y + h / 2, z, rad, rad, h, 9, c),
   /** Offener Karton mit Faechern; man sieht hinein */
   carton = (b: B, f: Frame, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, c = CARD): void => {
     const g = f.sub(x, y, z, ry);
@@ -65,8 +65,8 @@ const box = (
     }
   },
   can = (b: B, f: Frame, x: number, y: number, z: number, c: RGB): void => {
-    b.cyl(f, 'metal', x, y + 0.055, z, 0.038, 0.038, 0.11, 10, [0.62, 0.62, 0.6]);
-    b.cyl(f, 'enamel', x, y + 0.055, z, 0.0395, 0.0395, 0.075, 10, c, false);
+    b.rod(f, 'metal', x, y + 0.055, z, 0.038, 0.038, 0.11, 10, [0.62, 0.62, 0.6]);
+    b.rod(f, 'enamel', x, y + 0.055, z, 0.0395, 0.0395, 0.075, 10, c, false);
   };
 
 /** Metallregal eines Betriebs, wirklich benutzt: schwere Teile unten, Greifbares in der Mitte, Verstaubtes oben. Bretter: 0,13 / 0,64 / 1,14 / 1,65 m. */
@@ -79,13 +79,13 @@ export function workShelf(b: B, f: Frame, x: number, y: number, z: number, ry = 
     [0.12, 0.02, 0.13],
     [0.32, -0.04, 0.1],
   ] as const) {
-    b.cyl(g, 'rust', cx, 0.17, cz, rad, rad, 0.07, 14, [0.42, 0.36, 0.3]);
-    b.cyl(g, 'metal', cx, 0.2, cz, rad * 0.4, rad * 0.4, 0.09, 10, IRON);
+    b.rod(g, 'rust', cx, 0.17, cz, rad, rad, 0.07, 14, [0.42, 0.36, 0.3]);
+    b.rod(g, 'metal', cx, 0.2, cz, rad * 0.4, rad * 0.4, 0.09, 10, IRON);
   }
   // Zweites Brett: Ventile und eine Olkanne
   for (const cx of [-0.36, -0.2, -0.04]) {
-    b.cyl(g, 'metal', cx, 0.7, 0.02, 0.05, 0.05, 0.1, 9, [0.36, 0.33, 0.24]);
-    b.cyl(g, 'enamel', cx, 0.77, 0.02, 0.075, 0.075, 0.012, 12, RED);
+    b.rod(g, 'metal', cx, 0.7, 0.02, 0.05, 0.05, 0.1, 9, [0.36, 0.33, 0.24]);
+    b.rod(g, 'enamel', cx, 0.77, 0.02, 0.075, 0.075, 0.012, 12, RED);
   }
   b.prop('metal_jug', g, 0.28, 0.645, 0, 0.7, { s: 0.8 });
   // Griffhoehe: offener Sicherungskarton (leere Faecher), Handschuhe, Lieferschein
@@ -119,7 +119,7 @@ export function toolBoard(b: B, f: Frame, x: number, y: number, z: number, ry = 
     [3, 0.2],
   ] as const) {
     box(b, g, 'chrome', -0.65 + i * 0.26, -0.04 - l / 2, 0.035, 0.024, l, 0.008, ZINC);
-    b.cyl(g, 'chrome', -0.65 + i * 0.26, -0.05 - l, 0.035, 0.026, 0.026, 0.01, 8, ZINC);
+    b.rod(g, 'chrome', -0.65 + i * 0.26, -0.05 - l, 0.035, 0.026, 0.026, 0.01, 8, ZINC);
   }
   box(b, g, 'chrome', 0.39, -0.16, 0.035, 0.05, 0.3, 0.004, ZINC);
   box(b, g, 'woodG', 0.39, -0.02, 0.035, 0.08, 0.1, 0.022, WOOD);
@@ -128,9 +128,9 @@ export function toolBoard(b: B, f: Frame, x: number, y: number, z: number, ry = 
 /** Kabeltrommel mit heraushaengendem Rest */
 export function cableDrum(b: B, f: Frame, x: number, y: number, z: number, ry = 0, k = 1): void {
   const g = f.sub(x, y, z, ry);
-  for (const h of [0.05, 0.75]) b.cyl(g, 'woodG', 0, h * k, 0, 0.55 * k, 0.55 * k, 0.09 * k, 18, WOOD);
-  b.cyl(g, 'metal', 0, 0.4 * k, 0, 0.33 * k, 0.33 * k, 0.62 * k, 18, [0.1, 0.1, 0.11]);
-  for (let i = 0; i < 4; i++) b.cyl(g, 'metal', 0, (0.18 + i * 0.14) * k, 0, 0.345 * k, 0.345 * k, 0.05 * k, 18, [0.15, 0.15, 0.16]);
+  for (const h of [0.05, 0.75]) b.rod(g, 'woodG', 0, h * k, 0, 0.55 * k, 0.55 * k, 0.09 * k, 18, WOOD);
+  b.rod(g, 'metal', 0, 0.4 * k, 0, 0.33 * k, 0.33 * k, 0.62 * k, 18, [0.1, 0.1, 0.11]);
+  for (let i = 0; i < 4; i++) b.rod(g, 'metal', 0, (0.18 + i * 0.14) * k, 0, 0.345 * k, 0.345 * k, 0.05 * k, 18, [0.15, 0.15, 0.16]);
   b.tube(
     g,
     'metal',
@@ -188,7 +188,7 @@ export const MOTIFS = {
     for (let i = 0; i < 3; i++) box(b, f, 'flat', (r() - 0.5) * 0.2, 0.63, (r() - 0.5) * 0.2, 0.12, 0.03, 0.09, PAPER, r() * 3);
   }),
   gully: M('Gullydeckel', [0.7, 0.7, 0.01], 'flat', (b, f) => {
-    b.cyl(f, 'metal', 0, 0.006, 0, 0.34, 0.34, 0.012, 18, [0.17, 0.17, 0.18]);
+    b.rod(f, 'metal', 0, 0.006, 0, 0.34, 0.34, 0.012, 18, [0.17, 0.17, 0.18]);
     for (let i = -2; i <= 2; i++) box(b, f, 'flat', i * 0.1, 0.0135, 0, 0.035, 0.003, 0.42 - Math.abs(i) * 0.09, [0.05, 0.05, 0.055]);
   }),
   schacht: M('Schachtabdeckung', [0.9, 0.62, 0.01], 'flat', (b, f) => {
@@ -217,10 +217,10 @@ export const MOTIFS = {
     );
   }),
   saeule: M('Litfaßsäule', [1.2, 1.2, 3], 'ground', (b, f, r) => {
-    b.cyl(f, 'concrete', 0, 0.15, 0, 0.6, 0.58, 0.3, 18, [0.5, 0.5, 0.48]);
-    b.cyl(f, 'plaster2', 0, 1.4, 0, 0.5, 0.5, 2.2, 18, [0.66, 0.6, 0.5]);
-    b.cyl(f, 'metal', 0, 2.58, 0, 0.62, 0.56, 0.14, 18, GREEN);
-    b.cyl(f, 'metal', 0, 2.78, 0, 0.1, 0.5, 0.26, 18, GREEN);
+    b.rod(f, 'concrete', 0, 0.15, 0, 0.6, 0.58, 0.3, 18, [0.5, 0.5, 0.48]);
+    b.rod(f, 'plaster2', 0, 1.4, 0, 0.5, 0.5, 2.2, 18, [0.66, 0.6, 0.5]);
+    b.rod(f, 'metal', 0, 2.58, 0, 0.62, 0.56, 0.14, 18, GREEN);
+    b.rod(f, 'metal', 0, 2.78, 0, 0.1, 0.5, 0.26, 18, GREEN);
     const T = ['ЦИРК', 'КОНЦЕРТ', 'КИНО', 'ЛЕКЦИЯ', 'СПОРТ'];
     for (let i = 0; i < 5; i++) {
       const g = f.sub(0, 0, 0, (i / 5) * Math.PI * 2 + 0.2);
@@ -271,8 +271,8 @@ export const MOTIFS = {
     'ground',
     (b, f) => {
       box(b, f, 'woodG', 0, 0.48, 0, 0.05, 0.96, 0.05, WOOD);
-      b.cyl(f, 'enamel', 0, 1.02, 0, 0.07, 0.07, 0.14, 9, RED);
-      b.cyl(f, 'glow', 0, 1.02, 0, 0.055, 0.055, 0.145, 9, [0.9, 0.25, 0.12]);
+      b.rod(f, 'enamel', 0, 1.02, 0, 0.07, 0.07, 0.14, 9, RED);
+      b.rod(f, 'glow', 0, 1.02, 0, 0.055, 0.055, 0.145, 9, [0.9, 0.25, 0.12]);
     },
     { see: true },
   ),
@@ -283,7 +283,7 @@ export const MOTIFS = {
       for (let i = 0; i < 4 - l; i++) can(b, f, -0.13 + i * 0.088 + l * 0.044, 0.325 + l * 0.111, 0.02, l % 2 ? BLUE : RED);
   }),
   schach: M('Schachtisch mit angefangener Partie', [1.5, 1.3, 0.85], 'ground', (b, f, r) => {
-    b.cyl(f, 'concrete', 0, 0.36, 0, 0.16, 0.22, 0.72, 10, [0.55, 0.54, 0.5]);
+    b.rod(f, 'concrete', 0, 0.36, 0, 0.16, 0.22, 0.72, 10, [0.55, 0.54, 0.5]);
     box(b, f, 'stone', 0, 0.75, 0, 0.8, 0.06, 0.8, [0.62, 0.6, 0.55]);
     for (let i = 0; i < 8; i++)
       for (let j = 0; j < 8; j++)
@@ -291,11 +291,11 @@ export const MOTIFS = {
     for (let i = 0; i < 11; i++) {
       const h = 0.05 + r() * 0.05,
         c: RGB = i % 2 ? [0.12, 0.1, 0.08] : [0.8, 0.74, 0.6];
-      b.cyl(f, 'woodD', -0.28 + Math.floor(r() * 8) * 0.08, 0.782 + h / 2, -0.28 + Math.floor(r() * 8) * 0.08, 0.012, 0.022, h, 7, c);
+      b.rod(f, 'woodD', -0.28 + Math.floor(r() * 8) * 0.08, 0.782 + h / 2, -0.28 + Math.floor(r() * 8) * 0.08, 0.012, 0.022, h, 7, c);
     }
     for (const s of [-1, 1]) {
-      b.cyl(f, 'concrete', s * 0.62, 0.21, 0, 0.15, 0.17, 0.42, 9, [0.55, 0.54, 0.5]);
-      b.cyl(f, 'woodD', s * 0.62, 0.44, 0, 0.19, 0.19, 0.04, 12, WOOD);
+      b.rod(f, 'concrete', s * 0.62, 0.21, 0, 0.15, 0.17, 0.42, 9, [0.55, 0.54, 0.5]);
+      b.rod(f, 'woodD', s * 0.62, 0.44, 0, 0.19, 0.19, 0.04, 12, WOOD);
     }
   }),
   teetisch: M('Tischchen mit Teegläsern', [0.9, 0.65, 0.95], 'ground', (b, f) => {
@@ -306,16 +306,16 @@ export const MOTIFS = {
       [0.12, -0.1],
       [0.26, 0.14],
     ] as const) {
-      b.cyl(f, 'chrome', x, 0.79, z, 0.036, 0.034, 0.07, 9, ZINC);
-      b.cyl(f, 'enamel', x, 0.83, z, 0.032, 0.03, 0.09, 9, [0.42, 0.18, 0.06]);
+      b.rod(f, 'chrome', x, 0.79, z, 0.036, 0.034, 0.07, 9, ZINC);
+      b.rod(f, 'enamel', x, 0.83, z, 0.032, 0.03, 0.09, 9, [0.42, 0.18, 0.06]);
     }
-    b.cyl(f, 'enamel', -0.05, 0.82, 0.16, 0.06, 0.07, 0.13, 10, BLUE);
+    b.rod(f, 'enamel', -0.05, 0.82, 0.16, 0.06, 0.07, 0.13, 10, BLUE);
     for (let i = 0; i < 4; i++)
       box(b, f, 'enamel', 0.02 + i * 0.026, 0.757, -0.02 - (i % 2) * 0.02, 0.018, 0.014, 0.018, [0.94, 0.94, 0.9], i);
   }),
   becher: M('Zapfhahn mit Emaillebecher an der Kette', [0.4, 0.4, 1.1], 'ground', (b, f) => {
-    b.cyl(f, 'metal', 0, 0.45, 0, 0.055, 0.07, 0.9, 10, GREEN);
-    b.cyl(f, 'metal', 0, 0.93, 0, 0.08, 0.06, 0.08, 10, GREEN);
+    b.rod(f, 'metal', 0, 0.45, 0, 0.055, 0.07, 0.9, 10, GREEN);
+    b.rod(f, 'metal', 0, 0.93, 0, 0.08, 0.06, 0.08, 10, GREEN);
     b.tube(
       f,
       'chrome',
@@ -328,8 +328,8 @@ export const MOTIFS = {
       6,
       ZINC,
     );
-    b.cyl(f, 'enamel', 0.1, 0.62, 0.06, 0.045, 0.04, 0.08, 10, [0.86, 0.86, 0.82]);
-    b.cyl(f, 'enamel', 0.1, 0.665, 0.06, 0.047, 0.047, 0.01, 10, BLUE);
+    b.rod(f, 'enamel', 0.1, 0.62, 0.06, 0.045, 0.04, 0.08, 10, [0.86, 0.86, 0.82]);
+    b.rod(f, 'enamel', 0.1, 0.665, 0.06, 0.047, 0.047, 0.01, 10, BLUE);
     box(b, f, 'metal', 0, 0.02, 0.2, 0.32, 0.03, 0.32, [0.22, 0.22, 0.22]);
   }),
   melonen: M('Obstkisten', [1.5, 0.85, 0.75], 'ground', (b, f, r) => {
@@ -438,7 +438,7 @@ export const MOTIFS = {
   }),
   fassregen: M('Regentonne unter dem Fallrohr', [0.65, 0.65, 0.95], 'ground', (b, f) => {
     b.prop('Barrel_01', f, 0, 0, 0, 0.4, { s: 1 });
-    b.cyl(f, 'flat', 0, 0.86, 0, 0.27, 0.27, 0.01, 14, [0.06, 0.08, 0.1]);
+    b.rod(f, 'flat', 0, 0.86, 0, 0.27, 0.27, 0.01, 14, [0.06, 0.08, 0.1]);
   }),
   holzstapel: M('Gestapeltes Brennholz', [1.6, 0.5, 0.95], 'ground', (b, f, r) => {
     for (let l = 0; l < 6; l++)
@@ -455,9 +455,9 @@ export const MOTIFS = {
     'wall',
     (b, f, r) => {
       b.sign(f, String(3 + Math.floor(r() * 46)), 'street', 0, 0.12, 0.02, 0.36, 0.24);
-      b.cyl(f, 'enamel', 0, 0.4, 0.12, 0.03, 0.1, 0.07, 10, [0.2, 0.26, 0.24]);
+      b.rod(f, 'enamel', 0, 0.4, 0.12, 0.03, 0.1, 0.07, 10, [0.2, 0.26, 0.24]);
       box(b, f, 'metal', 0, 0.42, 0.05, 0.02, 0.02, 0.14, IRON);
-      b.cyl(f, 'glow', 0, 0.35, 0.12, 0.034, 0.03, 0.05, 8, [1, 0.8, 0.5]);
+      b.rod(f, 'glow', 0, 0.35, 0.12, 0.034, 0.03, 0.05, 8, [1, 0.8, 0.5]);
     },
     { y0: 2.1 },
   ),
@@ -469,7 +469,7 @@ export const MOTIFS = {
       box(b, f, 'woodG', 0, 0, 0.15, 1.1, 0.04, 0.28, WOOD);
       for (const s of [-1, 1]) b.box(f, 'metal', s * 0.4, -0.12, 0.1, 0.02, 0.24, 0.02, { tint: IRON, rx: 0.7 });
       for (let i = 0; i < 4; i++) {
-        b.cyl(f, 'enamel', -0.4 + i * 0.27, 0.1, 0.15, 0.08, 0.06, 0.15, 9, [0.52, 0.26, 0.16]);
+        b.rod(f, 'enamel', -0.4 + i * 0.27, 0.1, 0.15, 0.08, 0.06, 0.15, 9, [0.52, 0.26, 0.16]);
         for (let k = 0; k < 3; k++)
           box(
             b,
@@ -851,7 +851,7 @@ export const MOTIFS = {
         [0.2, 0.27, 0.24],
       );
     for (let i = 0; i < 6; i++)
-      b.cyl(f, 'enamel', (r() - 0.5) * 1.3, 0.38 + r() * 0.08, (r() - 0.5) * 0.6, 0.06, 0.06, 0.1, 9, [0.62, 0.3, 0.12]);
+      b.rod(f, 'enamel', (r() - 0.5) * 1.3, 0.38 + r() * 0.08, (r() - 0.5) * 0.6, 0.06, 0.06, 0.1, 9, [0.62, 0.3, 0.12]);
   }),
   tau: M('Aufgeschossenes Tau am Eisenpoller', [1, 1, 0.65], 'ground', (b, f) => {
     b.lathe(
@@ -1056,7 +1056,7 @@ export const MOTIFS = {
   }),
   kranhaken: M('Kranhaken auf Holzbohlen', [1, 0.8, 0.75], 'ground', (b, f) => {
     for (const z of [-0.25, 0.25]) box(b, f, 'woodG', 0, 0.06, z, 1, 0.12, 0.2, WOOD);
-    b.cyl(f, 'metal', 0, 0.44, 0, 0.12, 0.12, 0.2, 12, [0.6, 0.46, 0.12]);
+    b.rod(f, 'metal', 0, 0.44, 0, 0.12, 0.12, 0.2, 12, [0.6, 0.46, 0.12]);
     b.tube(
       f,
       'metal',
@@ -1073,11 +1073,11 @@ export const MOTIFS = {
     );
   }),
   gleisbock: M('Weichenlaterne', [0.5, 0.5, 1.2], 'ground', (b, f) => {
-    b.cyl(f, 'metal', 0, 0.42, 0, 0.04, 0.05, 0.84, 8, IRON);
+    b.rod(f, 'metal', 0, 0.42, 0, 0.04, 0.05, 0.84, 8, IRON);
     box(b, f, 'metal', 0, 0.98, 0, 0.26, 0.28, 0.26, [0.13, 0.13, 0.14]);
     for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
       box(b, f.sub(0, 0.98, 0, a), 'glow', 0, 0, 0.132, 0.14, 0.14, 0.004, a % Math.PI ? [0.5, 0.75, 0.95] : [1, 0.86, 0.6]);
-    b.cyl(f, 'metal', 0, 1.15, 0, 0.05, 0.14, 0.08, 10, IRON);
+    b.rod(f, 'metal', 0, 1.15, 0, 0.05, 0.14, 0.08, 10, IRON);
   }),
   kofferradio: M('Spankorb und Kofferradio', [0.8, 0.45, 0.5], 'ground', (b, f) => {
     b.lathe(
@@ -1109,7 +1109,7 @@ export const MOTIFS = {
     );
     box(b, f, 'enamel', 0.24, 0.13, 0, 0.3, 0.2, 0.1, [0.4, 0.13, 0.1]);
     box(b, f, 'chrome', 0.18, 0.13, 0.052, 0.14, 0.13, 0.006, ZINC);
-    b.cyl(f, 'chrome', 0.34, 0.34, 0, 0.004, 0.004, 0.24, 5, ZINC);
+    b.rod(f, 'chrome', 0.34, 0.34, 0, 0.004, 0.004, 0.24, 5, ZINC);
   }),
 } satisfies Record<string, Motif>;
 export type MotifId = keyof typeof MOTIFS;
