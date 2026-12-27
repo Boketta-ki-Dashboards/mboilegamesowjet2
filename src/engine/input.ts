@@ -13,6 +13,7 @@ const PAD: Partial<Record<Action, number[]>> = {
   stun: [7],
   spare: [13],
   shove: [4],
+  ally: [6],
 };
 export function deadzone(x: number, y: number, dz: number): [number, number] {
   const l = Math.hypot(x, y);
@@ -330,6 +331,7 @@ export class Input {
       f.stun = this.edge.has('stun');
       f.spare = this.edge.has('spare');
       f.mash = this.edge.has('shove');
+      f.ally = this.edge.has('ally');
       if (this.ans) f.answer = this.ans;
       this.ans = 0;
       this.edge.clear();
@@ -377,6 +379,7 @@ const PADN: Record<Action, string> = {
   stun: 'RT / R2',
   spare: '✚↓',
   shove: 'LB / L1',
+  ally: 'LT / L2',
   map: 'View / ✚↑',
   inventory: 'Y / △',
   pause: 'Menu',

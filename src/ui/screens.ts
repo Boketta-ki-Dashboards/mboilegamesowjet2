@@ -978,7 +978,7 @@ export class Screens {
     badge: boolean;
     rule: RuleId;
     feat: number;
-    misha: 'with' | 'behind' | 'away';
+    misha: 'with' | 'behind' | 'away' | 'alone' | 'dead';
     /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number]; note?: L10n | null };
     charm?: number;
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;

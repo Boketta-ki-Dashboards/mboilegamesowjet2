@@ -482,7 +482,7 @@ describe('Odessa: zwei Beamte', () => {
     s.tick(DT, { ...NO_INPUT, light: true });
     expect(A.state).toBe('STUNNED');
     expect(B.state).not.toBe('STUNNED');
-    expect(s.light.energy).toBeCloseTo(90, 0);
+    expect(s.light.energy).toBeCloseTo(85, 0);
   });
   it('Kran: die Last wandert sichtbar, landet nie auf jemandem, und ein breiter Weg bleibt frei', async () => {
     for (const side of ['left', 'right']) {

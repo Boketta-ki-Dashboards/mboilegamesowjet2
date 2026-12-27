@@ -617,6 +617,16 @@ export class Hud {
     this.el.append(e);
     setTimeout(() => e.remove(), sec * 1000);
   }
+  /** Kleiner Hinweis oben rechts; ein neuer ersetzt den alten, nie zwei zugleich. */
+  private noticeEl: HTMLElement | null = null;
+  private noticeT = 0;
+  notice(key: string, sec: number): void {
+    this.noticeEl ??= this.el.appendChild(h('div', { class: 'notice', role: 'status' }));
+    this.noticeEl.textContent = t(key);
+    this.noticeEl.classList.toggle('bad', key === 'fate.warn' || key === 'fate.dead');
+    this.noticeEl.classList.add('on');
+    this.noticeT = sec;
+  }
   sound(key: string, dir?: number): void {
     if (!this.set.subtitles) return;
     const d = dir === undefined ? '' : ' · ' + t(this.where(dir));
@@ -748,6 +758,7 @@ export class Hud {
         this.paperEl = null;
       }
     }
+    if (this.noticeT > 0 && (this.noticeT -= dt) <= 0) this.noticeEl?.classList.remove('on');
     if (this.quoteT > 0) {
       this.quoteT -= dt;
       if (this.quoteT <= 0) this.quoteEl.classList.remove('on');
@@ -987,7 +998,7 @@ export class Hud {
           g.fill();
           g.stroke();
         },
-        `Миша · ${t(s.friend.phase === 'moving' ? 'map.friendMoving' : s.friend.following ? 'map.friendWith' : 'map.friend')}`,
+        `Миша · ${t(s.friend.dead ? 'map.friendDead' : s.friend.order > 1 ? 'map.friend' + s.friend.order : s.friend.phase === 'moving' ? 'map.friendMoving' : s.friend.following ? 'map.friendWith' : 'map.friend')}`,
       );
     else if (s.player.zone)
       it(
@@ -1332,6 +1343,7 @@ export class Hud {
           I.touch.shove = false;
         },
       )),
+      btn('МИ', 'calc(4vw + 18vmin)', '55vh', () => I.tap('ally')),
       btn(t('a.crouch'), 'calc(4vw + 18vmin)', '37vh', (e) => {
         I.touch.crouch = !I.touch.crouch;
         e.classList.toggle('on', I.touch.crouch);

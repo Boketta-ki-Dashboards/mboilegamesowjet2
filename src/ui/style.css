@@ -1340,6 +1340,26 @@ input[type='range'].f::-moz-range-thumb {
   font: 400 0.95rem var(--m);
   color: #d9b36a;
 }
+.notice {
+  position: absolute;
+  right: max(2.4vw, env(safe-area-inset-right));
+  top: 9vh;
+  max-width: min(22rem, 60vw);
+  padding: 0.45rem 0.8rem;
+  font: 500 1rem/1.3 var(--s);
+  color: #ece2c4;
+  background: rgba(18, 17, 14, 0.78);
+  border-left: 3px solid #b9ae8a;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.notice.on {
+  opacity: 1;
+}
+.notice.bad {
+  border-left-color: var(--red);
+}
 .note {
   position: absolute;
   left: 50%;

@@ -256,9 +256,12 @@ class FriendView {
     else this.phase += (Math.min(0.3, Math.hypot(f.x - this.x, f.z - this.z)) / (0.75 + clamp((v - 2.2) / 2.2, 0, 1) * 0.62)) * Math.PI;
     this.x = f.x;
     this.z = f.z;
-    c.root.visible = true;
-    c.root.position.set(f.x, f.y, f.z);
-    c.root.rotation.y = f.yaw;
+    // Im Schrank versteckt oder nicht mit an Bord
+    c.root.visible = !f.inside && !(act && f.absent);
+    // Liegt reglos auf der Seite; mehr zeigt das Spiel nicht
+    const fa = f.fall * f.fall;
+    c.root.position.set(f.x, f.y + 0.16 * fa, f.z);
+    c.root.rotation.set(-1.5 * fa, f.yaw, 0, 'YXZ');
     const sw = Math.sin(t * 0.85) * 0.02;
     this.v = damp(this.v, v > 0.15 ? Math.min(v, 5) : 0, 12, dt);
     const u = this.v;

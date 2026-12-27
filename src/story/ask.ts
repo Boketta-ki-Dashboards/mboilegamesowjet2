@@ -297,6 +297,17 @@ export const STREET: readonly Ask[] = [
   { id: 'BUE_08', voice: 'pendler', slot: 'reason' },
   { id: 'FRA_01', voice: 'frau', slot: 'person' },
   {
+    // Nur ueber converse() gestellt, wenn sie von Mischas Tod wirklich weiss
+    id: 'NEU_10',
+    voice: 'frau',
+    when: () => false,
+    o: [
+      ok('Ich habe nur Schritte gehört.', 'I only heard footsteps.', 'Я слышал только шаги.'),
+      ok('Nein. Gehen Sie lieber ins Haus.', 'No. You had better go inside.', 'Нет. Идите лучше в дом.'),
+      rude('Lassen Sie mich.', 'Leave me be.', 'Оставьте меня.'),
+    ],
+  },
+  {
     // Nachbarin: beide Antworten sind moeglich. Sie merkt sich die Aussage; weitergeben kann sie nur, wer sie kennt
     id: 'NEU_01',
     voice: 'frau',

@@ -77,6 +77,8 @@ describe('Abfahrtsfilm', () => {
       }),
       e = B.b.exit;
     expect(s.exitOpen).toBe(true);
+    // Mischa ist an seiner Seite; allein und nach seinem Tod prueft ein eigener Fall
+    Object.assign(s.friend, { x: e.x + 1.2, y: e.y, z: e.z, phase: 'follow' });
     s.player.place(e.x, e.y, e.z, 0);
     s.tick(DT, NO_INPUT);
     expect(s.state).toBe('complete');
@@ -103,6 +105,21 @@ describe('Abfahrtsfilm', () => {
     expect(said).toEqual(['BEG_08']);
     expect(foe).toBeGreaterThan(100);
     expect(s.state).toBe('complete');
+  });
+  it.each(['allein', 'tot'])('Abfahrt ohne Mischa (%s): leerer Platz, eigener stiller Satz, kein Zuruf', async (how) => {
+    const s = new GameSession(await get(0), { collected: levelIds(1), quiet: true, seed: 3 }),
+      e = s.level.b.exit,
+      heard: string[] = [];
+    s.bus.on('line', (q) => heard.push(q.id));
+    s.bus.on('notice', (q) => heard.push(q.key));
+    if (how === 'tot') s.friend.die();
+    else s.friend.command(2);
+    s.player.place(e.x, e.y, e.z, 0);
+    s.tick(DT, NO_INPUT);
+    expect(s.friend.absent).toBe(true);
+    heard.length = 0;
+    for (let t = 0; t < SHOT.end; t += DT) s.epilogue(DT, t);
+    expect(heard).toEqual([how === 'tot' ? 'end.dead' : 'end.alone']);
   });
   it('die Kurve laeuft durch ihre Wegpunkte', () => {
     const P: [number, number][] = [

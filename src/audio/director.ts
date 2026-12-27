@@ -134,6 +134,14 @@ export class AudioDirector {
       A.play('stun', { gain: 0.95 });
       this.heartT = 0;
     });
+    b.on('fate', (e) => {
+      // Gedaempft und kurz: ein Aufprall, der Ruf reisst ab, dann wird es fuer einen Moment still
+      const q = this.src(e.x, e.y + 0.6, e.z);
+      A.play('fall_snow', { ...q, gain: 1.4, rate: 0.75, muffle: 0.6, ref: 5 });
+      this.later.push({ t: 0.1, f: () => A.play('gh_thud', { ...q, gain: 0.8, rate: 0.6, ref: 5 }) });
+      A.hush(0.1, 1.8, 2.4);
+      this.cue({ key: 'cue.fate', dir: this.dir(e.x, e.z) });
+    });
     b.on('vault', (e) => {
       const q = this.src(e.x, e.y, e.z),
         dir = this.dir(e.x, e.z),

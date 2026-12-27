@@ -181,6 +181,7 @@ export class HorrorDirector {
   readonly r: Rng;
   /** Letzte Ausloesung je Regel und je Kategorie (Spielzeit). */ readonly last = new Map<string, number>();
   log: { t: number; id: string; cat: Cat }[] = [];
+  /** Haeufigkeit des Geistes; nach Mischas Tod 1,25 */ rate = 1;
   private nextT = 14;
   private ghostT = Infinity;
   private ghostArmed = false;
@@ -200,7 +201,7 @@ export class HorrorDirector {
   /** Abstand bis zum naechsten Geist: anfangs 40 bis 75 s, spaeter 25 bis 50 s. */
   ghostGap(stage: number): number {
     const k = clamp((stage - 3) / 5, 0, 1);
-    return 40 - 15 * k + this.r() * (35 - 10 * k);
+    return (40 - 15 * k + this.r() * (35 - 10 * k)) / this.rate;
   }
   /** Der Geist ist vorueber (getroffen, entkommen, verpasst). */
   ghostDone(kind: 'hit' | 'escaped' | 'missed', stage: number): void {

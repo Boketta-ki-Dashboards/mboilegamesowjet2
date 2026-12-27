@@ -62,7 +62,11 @@ export function markers(s: GameSession, P: MapProjection): Marker[] {
   // Mischa steht immer dort auf der Karte, wo er wirklich ist; unterwegs zeigt ein Pfeil auf sein Ziel
   const f = s.friend,
     to = f.phase === 'moving' ? { x: P.x(f.meetAt.x), y: P.y(f.meetAt.z) } : undefined;
-  if (s.state !== 'complete') r.push({ kind: 'friend', id: 'friend', x: P.x(f.x), y: P.y(f.z), wx: f.x, z: f.z, level: f.y, to });
+  // Mit Auftrag und ausser Sicht zeigt die Karte den letzten bekannten Treffpunkt, nicht seinen geheimen Aufenthaltsort
+  if (s.state !== 'complete' && !f.dead) {
+    const q = f.phase === 'order' ? f.known : f;
+    r.push({ kind: 'friend', id: 'friend', x: P.x(q.x), y: P.y(q.z), wx: q.x, z: q.z, level: q.y, to });
+  }
   // Mit dem neunten Plakat steht der Ausgang sofort auf der Karte, kein leerer Zwischenzustand
   if (s.done) {
     const e = s.level.b.exit;

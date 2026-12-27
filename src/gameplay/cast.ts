@@ -37,6 +37,7 @@ export interface Persona {
   met: number;
   calls: number;
   /** Der Spieler hat ihn beim Melden gesehen */ exposed: boolean;
+  /** Weiss von Mischas Tod: gesehen, vorbeigekommen oder erzaehlt bekommen */ heard?: boolean;
 }
 /** Anteil verdeckter Informanten unter den geeigneten Bewohnern. */
 export const SHARE: Record<Difficulty, [number, number]> = { easy: [0.06, 0.1], normal: [0.15, 0.25], hard: [0.28, 0.36] };

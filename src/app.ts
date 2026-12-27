@@ -594,6 +594,7 @@ export class App {
               energy: cp?.energy,
               misha: cp?.misha,
               more: cp?.more,
+              fate: { off: this.settings.difficulty === 'easy' && !this.settings.mishaFate },
               avoid: this.save.data.ambush[this.level],
               tally: cp?.tally,
               // Vor dem Start gewaehlt; ein geladener Stand behaelt die Ausruestung seines Laufs
@@ -665,6 +666,10 @@ export class App {
       this.input.rumble(1, 700);
     });
     b.on('quote', (e) => H.quote(e.i));
+    b.on('notice', (e) => {
+      H.notice(e.key, e.dur);
+      if (e.key === 'fate.warn') this.input.rumble(0.7, 300);
+    });
     b.on('ghost', (e) => {
       if (e.e === 'hit') {
         // Die Taschen verschwinden; die Karte bleibt, denn der Fluchtweg soll sofort lesbar sein
@@ -991,7 +996,7 @@ export class App {
         badge: st?.badge ?? false,
         rule: d.night.rule,
         feat: s.tally.feat,
-        misha: s.friend.following ? (s.friend.dist(s.player) < 9 ? 'with' : 'behind') : 'away',
+        misha: s.friend.dead ? 'dead' : !s.friend.absent ? 'with' : s.friend.following ? 'behind' : s.friend.order > 1 ? 'alone' : 'away',
         newBest,
         stuns: s.tally.stuns,
         escapes: s.tally.escapes,

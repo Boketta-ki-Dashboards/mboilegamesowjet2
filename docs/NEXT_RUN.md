@@ -11,16 +11,32 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 ## Pakete
 
 - [x] **A** Auftrag gesichert, Sprachprüfung, Reststimmen, Raum aus dem Pausenbild, Vergleichslauf, Begegnungszähler
-- [ ] **B** Tbilissi neu: Hang, Denkmal, acht Stationen, Varianten, beide Fluchten, Abfahrt, Auswertung
-- [ ] **C1** Lampe 15 % / 7,5 s, Zweierfolge im Finale
-- [ ] **C2** Überstiege mit Navigation und Sperre
-- [ ] **C3** Schränke, Zeugen, Verrat
-- [ ] **C4** Aktive Gespräche, Fehlerstufen, Griffbalken
-- [ ] **C5** Geist: Timing, Schock, Umdrehplan
-- [ ] **C6** Mischa: Befehle, Schicksal
+- [x] **B** Tbilissi neu: Hang, Denkmal, acht Stationen, Varianten, beide Fluchten, Abfahrt, Auswertung
+- [x] **C1** Lampe 15 % / 7,5 s, Zweierfolge im Finale
+- [x] **C2** Überstiege mit Navigation und Sperre
+- [x] **C3** Schränke, Zeugen, Verrat
+- [x] **C4** Aktive Gespräche, Fehlerstufen, Griffbalken
+- [x] **C5** Geist: Timing, Schock, Umdrehplan
+- [x] **C6** Mischa: Befehle, Schicksal
 - [ ] **D** Sotschi, Kiew, Odessa, Taschkent
 - [ ] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
 - [ ] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
+
+## Wo was liegt (0.14)
+
+| Thema | Dateien |
+| --- | --- |
+| Tbilissi | `src/levels/12-tbilisi/` (Schritte `P`, `setup(seed)`, `upgrade()` fuer Staende aus 0.13) |
+| Alltagsmotive | `src/world/kit-life.ts`, gesetzt mit `tools/life-spec.ts` + `npx tsx tools/life-place.ts <stadt>` nach `src/levels/<stadt>/life.ts` |
+| Fernkulisse | `src/world/kit-far.ts` (Material `far`, je Viertel ein Zeichenaufruf) |
+| Lampe | `src/gameplay/flashlight.ts` (15 / 7,5), Zweierfolge `Militia.blind`, `shield()` |
+| Überstiege | `src/gameplay/vault.ts`, `WorldBuilder.vault()`, `NavGrid.bridge()`, offene Fenster über `Gap.sill` |
+| Schränke, Zeugen | `src/gameplay/hide.ts`, `Militia.onLocker/toLocker/loseTrail` |
+| Griff | `src/gameplay/grip.ts`; Fehlerstufen `Bureau.fault()`, Wirkung `ERR` in `militia.ts` |
+| Geist | `GAZE` in `phantom.ts`, Umdrehplan `src/gameplay/turnplan.ts` |
+| Mischa | Aufträge `friend.ts`/`orders.ts`, Schicksal `src/gameplay/fate.ts` |
+| Zwischenstand | `src/gameplay/more.ts` (`Checkpoint.more`) |
+| Tests | `tests/unit/v14.test.ts`, Tbilissi in `tests/unit/extra.test.ts` |
 
 ## Befunde aus A
 

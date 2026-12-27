@@ -23,6 +23,8 @@ import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
 import { freshMore, type MoreSave } from './more';
 import { HideWatch } from './hide';
+import { Fate } from './fate';
+import { ORDER_LINE, ORDERS } from './orders';
 import { TurnWatch, type Scare, type TurnKind } from './turnplan';
 import { aim as aimVault, hop, landing, VAULT, Vaults, type Leap, type VaultAim } from './vault';
 import { Surveil, type WatchEvent } from './surveil';
@@ -50,6 +52,7 @@ export interface InputFrame {
   /** Reservebatterie einlegen */ spare?: boolean;
   /** Antwort auf eine Ansprache: 1 bis 4, 0 oder fehlend = keine */ answer?: 0 | 1 | 2 | 3 | 4;
   /** Einzelner Druck auf Leertaste, A oder die Schaltflaeche: losreissen oder beiseiteschieben */ mash?: boolean;
+  /** Mischa rufen: Auftragsmenue in Hoerweite */ ally?: boolean;
   /** Dieselbe Taste wird gehalten; zaehlt nur mit der Barrierehilfe `assist` */ mashing?: boolean;
   assist?: boolean;
 }
@@ -100,6 +103,8 @@ export interface SessionEvents {
     y: number;
     z: number;
   };
+  /** Kleiner Hinweis oben rechts */ notice: { key: string; dur: number };
+  /** Mischa ist gestorben */ fate: { x: number; y: number; z: number };
   /** Kurzer Schreck beim Umdrehen, ohne Kontrollverlust und ohne Schutzzeit */ scare: {
     k: Exclude<Scare, 'full'>;
     x: number;
@@ -158,6 +163,10 @@ export interface SessionOpts {
   energy?: number;
   misha?: Partial<FriendSave>;
   /** Zustaende seit 0.14 aus einem Zwischenstand */ more?: MoreSave;
+  /** Mischas Schicksal: off = Erkundung mit abgeschalteter Gefahr, force = nur Tests und Testszenen */ fate?: {
+    off?: boolean;
+    force?: boolean;
+  };
   /** Umdrehplan erzwingen (nur Tests und Testszenen) */ turns?: TurnKind;
   tally?: Partial<Tally>;
   gear?: Loadout;
@@ -224,6 +233,7 @@ export class GameSession {
   readonly friend: Friend;
   readonly clock: TalkClock;
   talk: Talk | null = null;
+  /** Mischas seltenes Schicksal */ readonly fate: Fate;
   /** Umdrehplan dieser Nacht */ readonly turn: TurnWatch;
   /** Wer hat den Einstieg in den Schrank gesehen? */ readonly hide: HideWatch;
   /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
@@ -362,6 +372,13 @@ export class GameSession {
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
     this.hide = new HideWatch(this);
     this.turn = new TurnWatch(seed, o.turns);
+    this.fate = new Fate(this, seed, o.more ?? freshMore(), o.fate);
+    this.friend.tell = (key) => this.bus.emit('notice', { key, dur: 3 });
+    this.friend.free = (id) =>
+      this.hidden !== id &&
+      this.peek.id !== id &&
+      this.hide.pry?.id !== id &&
+      !this.foes.some((E) => (E.closed && E.lockerId === id) || (E.plan?.kind === 'locker' && E.plan.ref === id));
     this.surveil = new Surveil(this, this.bureau, seed, o.state?.found);
     for (const q of o.papers ?? []) if (!this.bureau.papers.includes(q)) this.bureau.papers.push(q);
     if (!o.quiet) this.civ.cast = this.bureau.cast;
@@ -432,6 +449,10 @@ export class GameSession {
       this.stage = this.goal.stage;
       for (let i = 1; i <= this.stage; i++) this.fired.add(i);
       this.friend.restore(o.misha, this.stage);
+    }
+    if (o.more) {
+      this.friend.resume(o.more.order, o.more.spot, o.more.fate);
+      if (o.more.fate === 2) this.fate.bonus();
     }
     this.demo =
       o.quiet || this.stage > 0 || o.plan !== undefined || !def.night.demo
@@ -637,8 +658,9 @@ export class GameSession {
       this.tally.feat += dt;
     this.style.light += this.light.on && this.lampOut <= 0 && p.zone === 0 ? dt : 0;
     if (this.light.on && p.zone === 0) this.shone = { x: p.x, y: p.y, z: p.z, t: this.time };
-    this.focus = this.hidden >= 0 || this.bureau.pinned ? null : this.findFocus();
+    this.focus = this.hidden >= 0 || this.bureau.pinned || this.leap ? null : this.findFocus();
     this.holding(dt, i);
+    this.calling(dt, i);
     if (this.talk && i.answer) this.reply(i.answer);
     else if (i.interact && !this.bureau.pinned) this.interact();
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
@@ -668,6 +690,7 @@ export class GameSession {
     this.people(dt);
     if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
     this.hide.update(dt);
+    if (!this.o.quiet || this.o.fate?.force) this.fate.update(dt);
     if (!this.o.quiet) this.surveil.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
@@ -825,12 +848,21 @@ export class GameSession {
       y = base + R.step - (f.kind === 'car' ? 0.62 : 0);
       yaw = Math.atan2(b.exit.x - x, b.exit.z - z);
     }
-    F.speed = t > 1 && t < 1.9 ? 1.3 : 0;
-    Object.assign(F, { x, y, z, yaw, head: 0, duck: 0 });
-    F.wave = t < 1 ? 1 : 0;
-    if (t >= 2.9 && !this.lastWord) {
-      this.lastWord = true;
-      this.speak('BEG_08', 'friend', F);
+    if (F.absent) {
+      // Leerer Platz neben dem Spieler und ein eigener stiller Satz
+      F.speed = F.wave = 0;
+      if (t >= 2.9 && !this.lastWord) {
+        this.lastWord = true;
+        this.bus.emit('notice', { key: F.dead ? 'end.dead' : 'end.alone', dur: 5 });
+      }
+    } else {
+      F.speed = t > 1 && t < 1.9 ? 1.3 : 0;
+      Object.assign(F, { x, y, z, yaw, head: 0, duck: 0 });
+      F.wave = t < 1 ? 1 : 0;
+      if (t >= 2.9 && !this.lastWord) {
+        this.lastWord = true;
+        this.speak('BEG_08', 'friend', F);
+      }
     }
     // Der Beamte tritt aus der Tuer und bleibt am Rand des Lichts stehen
     const E = this.enemy,
@@ -866,6 +898,8 @@ export class GameSession {
     if (this.state !== 'playing') return;
     this.state = 'complete';
     this.endTalk('left');
+    // Er faehrt nur mit, wenn er wirklich da ist
+    this.friend.absent = this.friend.dead || !this.friend.following || this.friend.inside || this.friend.dist(this.player) > 12;
     this.queue.length = 0;
     this.ghost.clear();
     this.focus = null;
@@ -951,12 +985,12 @@ export class GameSession {
     }
     const F = this.friend;
     // Unterwegs nur, wenn er noch etwas hat; Plakat, Tuer und Schrank gehen immer vor
-    if (!this.talk && Math.abs(p.y - F.y) < 1.5 && (F.offer || !F.following)) {
+    if (!this.talk && !F.dead && Math.abs(p.y - F.y) < 1.5) {
       const q = this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8);
       put(q < 0 ? q : q + 0.7, {
         kind: 'friend',
         id: 0,
-        key: 'prompt.friend',
+        key: this.fate.danger && F.dist(p) < 2.2 ? 'prompt.pull' : F.offer || !F.following ? 'prompt.friend' : 'prompt.order',
         ok: true,
         x: F.x,
         y: F.y + 1.45,
@@ -1047,6 +1081,7 @@ export class GameSession {
   /** Eingaben, die kein Halten kennen (Tests), loesen sofort aus */ private canHold = false;
   private holding(dt: number, i: InputFrame): void {
     this.canHold = i.holding !== undefined;
+    this.holdable = i.holding === true;
     const H = this.hold;
     if (!H) return;
     if (!i.holding || this.focus?.kind !== 'device' || this.focus.id !== H.id || this.hidden >= 0) {
@@ -1057,6 +1092,44 @@ export class GameSession {
     if (H.t < H.need) return;
     this.hold = null;
     if (!this.rule.use(this.level.b.devices[H.id])) this.bus.emit('hint', { key: 'hint.deviceBusy', dur: 2 });
+  }
+  /** Taste liegt auf Mischa: kurz = wie bisher sprechen, gehalten = Auftrag geben */ private palT = -1;
+  private calling(dt: number, i: InputFrame): void {
+    if (this.palT >= 0) {
+      if (this.focus?.kind !== 'friend') this.palT = -1;
+      else if (!i.holding) {
+        this.palT = -1;
+        this.meet();
+      } else if ((this.palT += dt) >= 0.35) {
+        this.palT = -1;
+        this.orders();
+      }
+    }
+    if (i.ally && this.hidden < 0 && !this.bureau.pinned && !this.leap) this.orders();
+  }
+  /** Auftragsmenue: vier Antworten auf denselben Tasten wie im Gespraech. In Hoerweite, auch waehrend Gefahr. */
+  orders(): boolean {
+    const F = this.friend,
+      p = this.player;
+    if (F.dead || this.state !== 'playing' || this.talk) return false;
+    if (F.dist(p) > 22 || Math.abs(F.y - p.y) > 7) {
+      this.bus.emit('notice', { key: 'order.far', dur: 2.5 });
+      return false;
+    }
+    this.talk = { who: 'friend', id: -1, line: '', a: null, b: null, opts: ORDERS, gain: 0, t: 0, dur: 6 };
+    this.bus.emit('talk', { open: this.talk, how: 'open' });
+    return true;
+  }
+  private order(k: number): void {
+    const F = this.friend,
+      o = (k + 1) as 1 | 2 | 3 | 4;
+    if (!F.command(o, this.player)) {
+      this.bus.emit('notice', { key: 'order.no' + o, dur: 3 });
+      return;
+    }
+    F.wave = 0.8;
+    this.speak(ORDER_LINE[k], 'friend', F);
+    this.bus.emit('notice', { key: 'order.go' + o, dur: 2.5 });
   }
   private interact(): void {
     if (this.hidden >= 0) {
@@ -1076,7 +1149,10 @@ export class GameSession {
       return;
     }
     if (f.kind === 'friend') {
-      this.meet();
+      if (this.fate.danger && this.friend.dist(this.player) < 2.2) this.fate.pull();
+      // Gehaltene Taste oeffnet das Auftragsmenue; ohne diese Auskunft gilt der kurze Druck sofort
+      else if (this.holdable) this.palT = 0;
+      else this.meet();
       return;
     }
     if (f.kind === 'civ') {
@@ -1283,8 +1359,8 @@ export class GameSession {
       if (T.who === 'kgb') {
         // Eine Kontrolle beendet nur der Ermittler oder die Zeit
         if (T.t > T.dur) this.endTalk('time');
-      } else if (this.danger || this.hidden >= 0) this.endTalk('danger');
-      else if (d > (T.who === 'friend' ? 3.6 : 6.5)) this.endTalk('left');
+      } else if (T.opts === ORDERS ? this.hidden >= 0 || this.state !== 'playing' : this.danger || this.hidden >= 0) this.endTalk('danger');
+      else if (d > (T.opts === ORDERS ? 26 : T.who === 'friend' ? 3.6 : 6.5)) this.endTalk('left');
       else if (T.t > T.dur) this.endTalk('time');
       return;
     }
@@ -1457,6 +1533,10 @@ export class GameSession {
       const c = this.civ.list.find((q) => q.id === T.id);
       this.talk = null;
       this.bus.emit('talk', { open: null, how: 'a' });
+      if (T.opts === ORDERS) {
+        this.order(i - 1);
+        return;
+      }
       this.bureau.answer(i - 1);
       if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
       return;
@@ -1584,6 +1664,11 @@ export class GameSession {
   // ---------------------------------------------------------------- Schrank
   private enterLocker(l: LockerDef): void {
     // Besetzt: er schnellt heraus. Danach bleibt Zeit zu blenden oder zu laufen
+    // Mischa sitzt schon darin: er wird nicht verdraengt
+    if (this.friend.locker === l.id) {
+      this.bus.emit('notice', { key: 'order.taken', dur: 2.5 });
+      return;
+    }
     const in_ = this.foes.find((E) => E.closed && E.lockerId === l.id);
     if (in_) {
       in_.burst(this.view(in_));
@@ -1997,6 +2082,7 @@ export class GameSession {
       G.clear();
       this.dir.ghostDone('missed', this.stage);
     }
+    this.dir.rate = this.friend.dead ? 1.25 : 1;
     G.update(dt, eye);
     this.turning(dt, eye);
     if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
@@ -2021,6 +2107,7 @@ export class GameSession {
       emit: (e) => this.horror(e),
     });
   }
+  private holdable = false;
   private lastFull = -1e9;
   /**
    * Umdrehen nach dem Abreissen. Ausgeloest wird nur durch eine wirkliche Drehung weg von der Wand; sitzt ihm die Miliz im
@@ -2190,7 +2277,18 @@ export class GameSession {
   }
   /** Zustaende seit 0.14, siehe more.ts */
   private packMore(): MoreSave {
-    return { ...freshMore(), errors: this.bureau.errors, vaults: this.vaults.save(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
+    const F = this.friend;
+    return {
+      ...freshMore(),
+      order: F.order,
+      spot: F.order > 1 || F.dead ? [F.x, F.y, F.z] : null,
+      // Eine laufende Bedraengnis gilt nach dem Laden als ueberstanden
+      fate: this.fate.danger ? 1 : this.fate.done,
+      active: Math.round(this.fate.active),
+      errors: this.bureau.errors,
+      vaults: this.vaults.save(),
+      blind: this.foes.map((E) => (E.blind ? 1 : 0)),
+    };
   }
   dispose(): void {
     this.bus.clear();

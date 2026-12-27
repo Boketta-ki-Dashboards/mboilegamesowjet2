@@ -194,6 +194,11 @@ export class Militia {
   private goal = { x: 1e9, y: 0, z: 0 };
   private repath = 0;
   private stuck = 0;
+  /**
+   * Mischa im Visier: er zeigt auf ihn, geht hin und haelt ihn fest. Jeder Blitz, jeder Hinweis und der Spieler selbst brechen das
+   * sofort ab.
+   */
+  prey: { x: number; y: number; z: number; hold: number; wait: number } | null = null;
   /** Laufender Ueberstieg; solange er dauert, entscheidet er nichts anderes. */ over: Leap | null = null;
   /** Wer zuletzt wo hinueberstieg: gegen endloses Hin und Her */ private crossed: { id: number; n: number; t: number } = {
     id: -1,
@@ -346,6 +351,7 @@ export class Militia {
     if (S === 'CAPTURE' || S === 'LOCKER_INVESTIGATE' || S === 'ALERT' || (S === 'CHASE' && this.sinceSeen < 2.2)) return false;
     // Eine laufende eigene Beobachtung wiegt schwerer als ein aelterer Bericht
     if (this.hint && this.hint.src === 'sight' && this.hint.age < 3 && src === 'radio') return false;
+    this.prey = null;
     this.hint = { x, y, z, age: 0, src };
     this.lx = x;
     this.ly = y;
@@ -426,6 +432,7 @@ export class Militia {
    */
   shield(p: PlayerView): void {
     if (this.state === 'CAPTURE') return;
+    this.prey = null;
     this.blind = true;
     this.flinch = FLINCH;
     this.touchT = 0;
@@ -438,6 +445,7 @@ export class Militia {
   }
   stun(): void {
     if (this.state === 'CAPTURE') return;
+    this.prey = null;
     this.blind = false;
     this.flinch = 0;
     const k = this.w.nav.nearest(this.x, this.y, this.z, 1.5);
@@ -703,6 +711,56 @@ export class Militia {
     const was = Math.floor(this.gait - 0.5);
     this.gait += m / this.pace;
     if (Math.floor(this.gait - 0.5) > was) w.emit('step');
+  }
+  private pressing(dt: number, p: PlayerView): void {
+    const Q = this.prey!,
+      d = Math.hypot(Q.x - this.x, Q.z - this.z);
+    // Der Spieler steht ihm vor der Nase: der ist ihm wichtiger
+    if (this.grace <= 0 && !p.hidden && this.dist(p) < 5.5 && this.sees(p)) {
+      this.prey = null;
+      this.sinceSeen = 0;
+      this.startChase();
+      return;
+    }
+    if (Q.wait > 0) {
+      Q.wait -= dt;
+      this.speed = damp(this.speed, 0, 10, dt);
+      this.face(Math.atan2(Q.x - this.x, Q.z - this.z), 7, dt);
+      this.gesture = 'point';
+      return;
+    }
+    this.gesture = '';
+    if (d < 1.15 && Math.abs(Q.y - this.y) < 1) {
+      Q.hold += dt;
+      this.speed = damp(this.speed, 0, 10, dt);
+      this.face(Math.atan2(Q.x - this.x, Q.z - this.z), 9, dt);
+      return;
+    }
+    Q.hold = Math.max(0, Q.hold - dt * 2);
+    this.repath -= dt;
+    if (this.repath <= 0 || this.pi >= this.path.length) {
+      this.go(Q.x, Q.y, Q.z);
+      this.repath = 0.5;
+    }
+    this.walk(this.p.walk * 1.45, dt);
+  }
+  /** Mischa ist weg: er sucht kurz dort, wo er ihn zuletzt sah. */
+  lose(q: { x: number; y: number; z: number }): void {
+    this.prey = null;
+    this.gesture = '';
+    this.lx = q.x;
+    this.ly = q.y;
+    this.lz = q.z;
+    this.beginSearch(false);
+  }
+  /** Der Spieler hat sich eingemischt. */
+  hunts(p: { x: number; y: number; z: number }): void {
+    this.gesture = '';
+    this.lx = p.x;
+    this.ly = p.y;
+    this.lz = p.z;
+    this.sinceSeen = 0;
+    this.startChase();
   }
   // ---------------------------------------------------------------- Vorfuehrung und Gesten
   /** Sichtbare Geste: knien, zeigen, umsehen, telefonieren. */ gesture: DemoAct | '' = '';
@@ -1176,6 +1234,10 @@ export class Militia {
     if (this.state !== 'STUNNED') this.dazzle = Math.max(0, this.dazzle - dt);
     if (this.state === 'SHOW') {
       this.showing(dt, p, playerSees);
+      return;
+    }
+    if (this.prey) {
+      this.pressing(dt, p);
       return;
     }
     if (this.stage < 1) return;

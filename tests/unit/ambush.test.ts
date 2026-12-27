@@ -107,7 +107,7 @@ describe.each(cities)('Zimmerhinterhalt in Stadt %i', (i) => {
       const e0 = q.light.energy;
       q.tick(DT, { ...NO_INPUT, stun: true });
       expect(q.enemy.state, P.key).toBe('STUNNED');
-      expect(e0 - q.light.energy).toBeCloseTo(10, 0);
+      expect(e0 - q.light.energy).toBeCloseTo(15, 0);
       expect(q.tally.stuns).toBe(1);
       // Der Spieler tritt zur Seite; wie er selbst im Weg steht, prueft ein eigener Fall
       const N = B.nav,

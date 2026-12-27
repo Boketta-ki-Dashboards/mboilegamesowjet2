@@ -15,7 +15,8 @@ export type Action =
   | 'inventory'
   | 'pause'
   | 'spare'
-  | 'shove';
+  | 'shove'
+  | 'ally';
 export interface Settings {
   v: number;
   lang: Lang;
@@ -61,6 +62,7 @@ export interface Settings {
   /** Weniger Lichtblitze */ calmFlash: boolean;
   /** Weniger Kamerabewegung */ calmCam: boolean;
   /** Losreissen durch Halten statt durch wiederholtes Druecken */ mashHold: boolean;
+  /** Mischa kann in sehr langen Laeufen sterben; laesst sich auf Erkundung abschalten */ mishaFate: boolean;
 }
 export const DEFAULT_KEYS: Record<Action, string> = {
   forward: 'KeyW',
@@ -77,6 +79,7 @@ export const DEFAULT_KEYS: Record<Action, string> = {
   pause: 'Escape',
   spare: 'KeyB',
   shove: 'Space',
+  ally: 'KeyQ',
 };
 export const DEFAULTS: Settings = {
   v: 1,
@@ -123,9 +126,10 @@ export const DEFAULTS: Settings = {
   calmFlash: false,
   calmCam: false,
   mashHold: false,
+  mishaFate: true,
 };
 export const GROUPS = {
-  gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp'],
+  gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp', 'mishaFate'],
   graphics: ['quality', 'scale', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
   audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'enemy', 'scareVol', 'dynamic', 'softHorror'],
   controls: ['sens', 'padSens', 'deadzone', 'invertY', 'vibration', 'touch', 'keys'],

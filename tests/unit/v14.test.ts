@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FLINCH, FLINCH_PACE, type Militia } from '../../src/enemies/militia';
 import { Flashlight, STUN_COST, STUN_LOCK } from '../../src/gameplay/flashlight';
 import { STAGES } from '../../src/gameplay/difficulty';
+import { FATE, Fate } from '../../src/gameplay/fate';
+import type { Order } from '../../src/gameplay/friend';
 import { GRIP, Grip } from '../../src/gameplay/grip';
 import { GAZE } from '../../src/enemies/phantom';
 import { TURNS, turnPlan, TurnWatch, type TurnKind } from '../../src/gameplay/turnplan';
@@ -694,5 +696,232 @@ describe('Geist und Umdrehen', () => {
     const s = await make(1, { quiet: false });
     s.bus.emit('scare', { k: 'ear', x: 0, y: 0, z: 0 });
     expect([s.daze, s.player.shock, s.enemy.grace]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('Mischa: Auftraege', () => {
+  const near = (s: GameSession): void => {
+    const F = s.friend;
+    s.player.place(F.x + 1.4, F.y, F.z, 0);
+  };
+  it.each([0, 6, 7, 8, 9])('Fortschritt %i: alle vier Auftraege gelten sofort und vor dem automatischen Folgen', async (n) => {
+    for (const o of [1, 2, 3, 4] as Order[]) {
+      const s = await make(1, { collected: nine(1, n) }),
+        F = s.friend,
+        said: string[] = [],
+        shown: string[] = [];
+      s.enemy.state = 'DORMANT';
+      s.bus.on('line', (e) => said.push(e.id));
+      s.bus.on('notice', (e) => shown.push(e.key));
+      near(s);
+      s.tick(DT, { ...NO_INPUT, ally: true });
+      expect(s.talk?.opts).toHaveLength(4);
+      tick(s, 0.3);
+      s.tick(DT, { ...NO_INPUT, answer: o as 1 | 2 | 3 | 4 });
+      expect(F.order).toBe(o);
+      expect(said).toContain('NEU_0' + (o + 4));
+      expect(shown[0]).toBe('order.go' + o);
+      if (o === 1) expect(F.following).toBe(true);
+      else {
+        // Er folgt nicht, auch wenn der Spieler weit weggeht und das naechste Plakat faellt
+        const l = s.level.b.spawn;
+        s.player.place(l.x, l.y, l.z, 0);
+        F.setCount(Math.min(9, n + 1), true);
+        tick(s, 3);
+        expect(F.following).toBe(false);
+      }
+    }
+  });
+  it('kurzer Druck spricht wie bisher, gehaltene Taste oeffnet das Auftragsmenue', async () => {
+    const s = await make(1),
+      F = s.friend;
+    s.enemy.state = 'DORMANT';
+    const aim = (): void => {
+      near(s);
+      s.player.yaw = Math.atan2(-(F.x - s.player.x), -(F.z - s.player.z));
+      s.player.pitch = 0;
+      s.tick(DT, NO_INPUT);
+      expect(s.focus?.kind).toBe('friend');
+    };
+    aim();
+    s.tick(DT, { ...NO_INPUT, holding: true, interact: true });
+    s.tick(DT, { ...NO_INPUT, holding: false });
+    expect(s.talk?.who).toBe('friend');
+    expect(s.talk?.opts).toBeUndefined();
+    s.endTalk('left');
+    aim();
+    s.tick(DT, { ...NO_INPUT, holding: true, interact: true });
+    tick(s, 0.5, { holding: true });
+    expect(s.talk?.opts).toHaveLength(4);
+  });
+  it('Verstecken: er geht hin, verschwindet erst im Schrank, und der Spieler verdraengt ihn nicht', async () => {
+    const s = await make(1),
+      F = s.friend,
+      shown: string[] = [];
+    s.enemy.state = 'DORMANT';
+    s.bus.on('notice', (e) => shown.push(e.key));
+    const l = s.level.b.lockers.find((q) => !q.zone)!;
+    Object.assign(F, { x: l.x + Math.sin(l.yaw) * 5, y: l.y, z: l.z + Math.cos(l.yaw) * 5 });
+    expect(F.command(3)).toBe(true);
+    expect(F.inside).toBe(false);
+    for (let t = 0; t < 25 && !F.inside && F.doing !== 'there'; t += DT) s.tick(DT, NO_INPUT);
+    expect(F.inside).toBe(true);
+    expect(shown).toContain('order.at3');
+    const k = s.level.b.lockers[F.locker];
+    s.player.place(k.x + Math.sin(k.yaw) * 1.2, k.y, k.z + Math.cos(k.yaw) * 1.2, k.yaw);
+    (s as unknown as { enterLocker(l: unknown): void }).enterLocker(k);
+    expect(s.hidden).toBe(-1);
+    expect(shown).toContain('order.taken');
+    // Ein Ruf holt ihn wieder heraus, vor die Tuer und nicht in die Wand
+    expect(F.command(1)).toBe(true);
+    expect(F.inside).toBe(false);
+    expect(s.level.b.col.clear(F.x, F.z, 0.2, F.y + 0.02, 1.6).ok).toBe(true);
+  });
+  it('Gaben gibt es je Phase genau einmal, egal welche Auftraege oder Ladevorgaenge dazwischen liegen', async () => {
+    const s = await make(1),
+      F = s.friend;
+    expect(F.offer).toBe(1);
+    F.first = true;
+    for (const o of [1, 2, 4, 1] as Order[]) {
+      F.command(o);
+      expect(F.offer).toBe(0);
+    }
+    F.setCount(7, false);
+    expect(F.offer).toBe(2);
+    F.second = true;
+    F.command(2);
+    expect(F.offer).toBe(0);
+    const q = s.snapshot()!,
+      r = await make(1, { collected: nine(1, 7), misha: q.misha, more: cleanMore(q.more) });
+    expect(r.friend.offer).toBe(0);
+    expect(r.friend.order).toBe(2);
+    expect(Math.hypot(r.friend.x - F.x, r.friend.z - F.z)).toBeLessThan(1.5);
+  });
+  it('„Pass auf dich auf“: er bricht den Sichtkontakt zur Streife und wartet danach erreichbar', async () => {
+    const s = await make(1, { collected: nine(1, 4) }),
+      F = s.friend,
+      E = s.enemy;
+    s.player.place(s.level.b.exit.x, s.level.b.exit.y, s.level.b.exit.z, 0);
+    s.exitOpen = false;
+    F.command(4);
+    face(s, E, 9);
+    const at = { x: s.player.x, y: s.player.y, z: s.player.z };
+    Object.assign(F, at);
+    s.player.place(s.level.b.spawn.x, s.level.b.spawn.y, s.level.b.spawn.z, 0);
+    let clear = 0;
+    for (let i = 0; i < 60 * 14; i++) {
+      Object.assign(E, { state: 'PATROL', wait: 9, grace: 1 });
+      s.tick(DT, NO_INPUT);
+      if (!s.level.b.col.los(E.x, E.y + 1.6, E.z, F.x, F.y + 1.4, F.z)) clear++;
+    }
+    expect(clear).toBeGreaterThan(60 * 4);
+  });
+});
+
+describe('Mischas Schicksal', () => {
+  /** Beamter sieht Mischa, Spieler steht in Rettungsnaehe, aber abgewandt vom Beamten. */
+  const threat = async (o: SessionOpts = {}): Promise<GameSession> => {
+    const s = await make(1, { collected: nine(1, 8), fate: { force: true }, ...o }),
+      F = s.friend,
+      E = s.enemy;
+    face(s, E, 9);
+    Object.assign(F, { x: s.player.x, y: s.player.y, z: s.player.z });
+    F.command(2);
+    F.doing = 'there';
+    // Spieler hinter Mischa, damit er nicht selbst das Ziel ist
+    const a = Math.atan2(F.x - E.x, F.z - E.z);
+    for (const d of [7, 6, 5, 4]) {
+      const k = s.level.nav.nearest(F.x + Math.sin(a) * d, F.y, F.z + Math.cos(a) * d, 1.5);
+      if (k < 0) continue;
+      s.player.place(s.level.nav.x[k], s.level.nav.y[k], s.level.nav.z[k], 0);
+      break;
+    }
+    Object.assign(E, { state: 'PATROL', grace: 0.4, wait: 5, sinceSeen: 9, aware: 0 });
+    return s;
+  };
+  /** Er haelt sich an Mischa: der Spieler bleibt fuer ihn unsichtbar. */
+  const blindFor = (s: GameSession): void => {
+    s.enemy.grace = 1;
+  };
+  it('in gewoehnlichen Laeufen passiert nichts: unter zwoelf aktiven Minuten, vor 7/9 oder ohne das seltene Los', async () => {
+    const s = await make(1, { collected: nine(1, 8), quiet: false });
+    expect(s.fate.threshold).toBeGreaterThanOrEqual(FATE.floor);
+    s.fate.active = s.fate.threshold - 1;
+    for (let i = 0; i < 60; i++) s.fate.update(1 / 600);
+    expect(s.fate.danger).toBe(false);
+    let n = 0;
+    for (let i = 0; i < 3000; i++) n += new Fate(s, i, { fate: 0, active: 0 }).chosen ? 1 : 0;
+    expect(Math.abs(n / 3000 - FATE.chance)).toBeLessThan(0.02);
+  });
+  it('Vorwarnung, dann mehrere Sekunden bis zum Zugriff; ohne Eingreifen stirbt er genau einmal', async () => {
+    const s = await threat(),
+      F = s.friend,
+      shown: string[] = [];
+    let dead = 0,
+      t = 0,
+      warned = -1;
+    s.bus.on('notice', (e) => {
+      shown.push(e.key);
+      if (e.key === 'fate.warn') warned = t;
+    });
+    s.bus.on('fate', () => dead++);
+    const mul = s.player.staminaMul;
+    for (; t < 40 && !F.dead; t += DT) {
+      blindFor(s);
+      s.tick(DT, NO_INPUT);
+    }
+    expect(warned).toBeGreaterThanOrEqual(0);
+    expect(F.dead).toBe(true);
+    expect(t - warned).toBeGreaterThan(FATE.warn + FATE.hold);
+    expect([dead, shown.filter((k) => k === 'fate.dead').length]).toEqual([1, 1]);
+    expect(s.player.staminaMul / mul).toBeCloseTo(1.1, 6);
+    // Danach enden Befehle, Gaben und Kartenmarke; Laden meldet es nicht noch einmal und gibt den Bonus nur einmal
+    expect([F.command(1), F.offer, F.following]).toEqual([false, 0, false]);
+    const q = s.snapshot()!,
+      r = await make(1, { collected: nine(1, 8), misha: q.misha, more: cleanMore(q.more) }),
+      again: string[] = [];
+    r.bus.on('notice', (e) => again.push(e.key));
+    tick(r, 1);
+    expect([r.friend.dead, again.length]).toEqual([true, 0]);
+    expect(r.player.staminaMul).toBeCloseTo(s.player.staminaMul, 6);
+  });
+  it.each(['blenden', 'laerm', 'verstecken', 'wegziehen'])('Rettung durch %s; danach droht in diesem Lauf nichts mehr', async (how) => {
+    const s = await threat(),
+      F = s.friend,
+      E = s.enemy;
+    for (let t = 0; t < 5 && !E.prey; t += DT) {
+      blindFor(s);
+      s.tick(DT, NO_INPUT);
+    }
+    expect(E.prey).not.toBeNull();
+    if (how === 'blenden') {
+      const y = Math.atan2(-(E.x - s.player.x), -(E.z - s.player.z));
+      s.player.yaw = y;
+      s.player.place(E.x + Math.sin(y) * 5, E.y, E.z + Math.cos(y) * 5, y);
+      E.stun();
+    } else if (how === 'laerm') E.tell('sound', s.player.x, s.player.y, s.player.z);
+    else if (how === 'verstecken') {
+      F.command(3);
+      F.inside = true;
+    } else {
+      s.player.place(F.x + 1, F.y, F.z, 0);
+      expect(s.fate.pull()).toBe(true);
+    }
+    for (let t = 0; t < 3; t += DT) {
+      blindFor(s);
+      s.tick(DT, NO_INPUT);
+      if (s.state !== 'playing') break;
+    }
+    expect(F.dead).toBe(false);
+    expect([s.fate.done, s.fate.danger]).toEqual([1, false]);
+    expect(cleanMore(s.snapshot()?.more ?? { fate: 1 }).fate).toBe(1);
+  });
+  it('Erkundung mit abgeschalteter Gefahr: nie', async () => {
+    const s = await threat({ fate: { force: true, off: true } });
+    for (let t = 0; t < 8; t += DT) {
+      blindFor(s);
+      s.tick(DT, NO_INPUT);
+    }
+    expect(s.fate.danger).toBe(false);
   });
 });

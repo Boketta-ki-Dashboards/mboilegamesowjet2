@@ -1998,7 +1998,7 @@ export class Bureau {
       if (this.converse(c)) {
         this.chain.gefragt++;
         this.talksLeft--;
-        this.nextTalk = this.time + this.tune.talks[1] * (0.76 + this.r() * 0.58);
+        this.nextTalk = this.time + (this.tune.talks[1] * (0.76 + this.r() * 0.58)) / (s.friend.dead ? 1.2 : 1);
         s.tally.talks++;
       } else {
         this.chain.ohneFrage++;
@@ -2018,6 +2018,9 @@ export class Bureau {
     const s = this.s,
       q = c.persona;
     if (!q || s.talk) return false;
+    // Wer von Mischas Tod weiss, fragt danach; alle anderen wissen von nichts
+    if (!force && !block && s.friend.dead && q.heard && (q.voice === 'frau' || q.voice === 'informantin') && !q.asked.includes('NEU_10'))
+      force = 'NEU_10';
     const a = force ? ask(force) : pick(STREET, q.voice, this.scene, block ? [] : q.asked, this.r, !!block, this.claims);
     if (!a) return false;
     if (!block) {

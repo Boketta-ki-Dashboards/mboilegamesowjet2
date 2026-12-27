@@ -15,7 +15,7 @@ export const gain = (energy: number): number => Math.round(clamp(100 - energy, 0
  * join:   laeuft zum Spieler (ab 8, egal welches Plakat)
  * follow: bleibt schraeg hinter ihm bis zur Flucht
  */
-export type Phase = 'start' | 'moving' | 'meet' | 'join' | 'follow';
+export type Phase = 'start' | 'moving' | 'meet' | 'join' | 'follow' | /* fuehrt einen Auftrag aus */ 'order';
 export interface FriendSave {
   phase: Phase;
   first: boolean;
@@ -54,6 +54,8 @@ interface P3 {
 const RUN = 4.75,
   JOG = 3.1;
 
+/** Auftrag an Mischa: 0 keiner, 1 mitkommen, 2 warten, 3 verstecken, 4 auf sich aufpassen */
+export type Order = 0 | 1 | 2 | 3 | 4;
 /** Mischa: genau einer je Versuch. Kein Schutz, kein Hindernis, loest nichts aus und verraet niemanden. */
 export class Friend {
   x: number;
@@ -93,6 +95,231 @@ export class Friend {
   private greeted = false;
   private urged = false;
   say: (id: FriendLine) => void = () => {};
+  // ------------------------------------------------ Auftraege (0.14)
+  /** 0 = von sich aus, 1 mitkommen, 2 warten, 3 verstecken, 4 auf sich aufpassen */ order: Order = 0;
+  /** wirklicher Zustand des Auftrags */ doing: 'none' | 'going' | 'there' | 'evade' = 'none';
+  /** reservierter Schrank */ locker = -1;
+  /** sitzt gerade darin und ist nicht zu sehen */ inside = false;
+  /** wird bedraengt */ scared = false;
+  dead = false;
+  /** 0..1: liegt am Boden */ fall = 0;
+  /** faehrt nicht mit: allein am Treffpunkt oder tot */ absent = false;
+  /** Wo der Spieler ihn zuletzt gesehen oder hinbeordert hat; steht so auf der Karte */ known: P3 = { x: 0, y: 0, z: 0 };
+  /** Rueckmeldung an den Spieler: Schluessel aus strings.ts */ tell: (key: string) => void = () => {};
+  /** Schrank frei? Die Sitzung kennt Spieler und Miliz */ free: (id: number) => boolean = () => true;
+  private target: P3 | null = null;
+  private calm = 0;
+  private evadeT = 0;
+  /** Der ausdrueckliche Auftrag gilt sofort und vor allem, was er von sich aus taete. */
+  command(o: Order, p?: P3): boolean {
+    if (this.dead) return false;
+    if (this.inside) this.leaveLocker();
+    if (o <= 1) {
+      this.order = o;
+      this.locker = -1;
+      this.doing = 'none';
+      this.target = null;
+      this.phase = 'join';
+      this.path = [];
+      this.trail = [];
+      this.re = this.gap = 0;
+      return true;
+    }
+    const at = o === 2 ? this.waitSpot() : o === 3 ? this.cover(p) : { x: this.x, y: this.y, z: this.z };
+    if (!at) return false;
+    this.order = o;
+    this.target = at;
+    this.doing = o === 4 ? 'evade' : 'going';
+    this.calm = 0;
+    this.phase = 'order';
+    this.path = [];
+    this.trail = [];
+    this.re = this.gap = 0;
+    this.known = { ...at };
+    return true;
+  }
+  private leaveLocker(): void {
+    const l = this.L.b.lockers[this.locker];
+    this.inside = false;
+    this.locker = -1;
+    if (l) {
+      const q = this.L.b.col.resolve(l.x + Math.sin(l.yaw) * 0.85, l.z + Math.cos(l.yaw) * 0.85, 0.28, l.y);
+      Object.assign(this, { x: q.x, z: q.z, y: this.L.b.col.ground(q.x, q.z, l.y + 0.3, 0.6).y });
+    }
+  }
+  /** Naher Punkt am Rand, nie im Tuerbereich und nie im Ausgang. */
+  private waitSpot(): P3 | null {
+    const N = this.L.nav,
+      b = this.L.b;
+    let best = -1,
+      bs = -1e9;
+    for (let i = 0; i < N.size; i++) {
+      const d = Math.hypot(N.x[i] - this.x, N.z[i] - this.z);
+      if (d > 5 || Math.abs(N.y[i] - this.y) > 0.8 || N.door[i] >= 0 || this.W.closed(i)) continue;
+      if (b.doors.some((q) => Math.hypot(q.x - N.x[i], q.z - N.z[i]) < 1.7) || Math.hypot(b.exit.x - N.x[i], b.exit.z - N.z[i]) < 6)
+        continue;
+      const s = (N.tight[i] > 1.2 ? 1.5 : 0) - d * 0.35;
+      if (s > bs) {
+        bs = s;
+        best = i;
+      }
+    }
+    return best < 0 ? { x: this.x, y: this.y, z: this.z } : { x: N.x[best], y: N.y[best], z: N.z[best] };
+  }
+  /** Erreichbarer freier Schrank oder eine Nische, die der Weg nicht einsieht. */
+  private cover(p?: P3): P3 | null {
+    const N = this.L.nav,
+      b = this.L.b,
+      c = b.col,
+      L = b.lockers
+        .filter((l) => this.free(l.id) && Math.hypot(l.x - this.x, l.z - this.z) < 34)
+        .map((l) => ({ l, q: { x: l.x + Math.sin(l.yaw) * 0.8, y: l.y, z: l.z + Math.cos(l.yaw) * 0.8 } }))
+        .map((k) => ({ ...k, d: N.distance(this.x, this.y, this.z, k.q.x, k.q.y, k.q.z) }))
+        .filter((k) => k.d < 42)
+        .sort((a, z) => a.d - z.d)[0];
+    if (L) {
+      this.locker = L.l.id;
+      return L.q;
+    }
+    let best = -1,
+      bs = 4;
+    for (let i = 0; i < N.size; i += 2) {
+      const d = Math.hypot(N.x[i] - this.x, N.z[i] - this.z);
+      if (d > 20 || Math.abs(N.y[i] - this.y) > 3 || N.tight[i] < 1.2 || N.door[i] >= 0 || this.W.closed(i)) continue;
+      let shut = 0;
+      for (let a = 0; a < 8; a++)
+        if (
+          !c.los(
+            N.x[i],
+            N.y[i] + 1.2,
+            N.z[i],
+            N.x[i] + Math.sin((a * Math.PI) / 4) * 4.5,
+            N.y[i] + 1.2,
+            N.z[i] + Math.cos((a * Math.PI) / 4) * 4.5,
+          )
+        )
+          shut++;
+      const s = shut - d * 0.12 - (p && Math.hypot(N.x[i] - p.x, N.z[i] - p.z) < 1.5 ? 3 : 0);
+      if (shut >= 5 && s > bs) {
+        bs = s;
+        best = i;
+      }
+    }
+    return best < 0 ? null : { x: N.x[best], y: N.y[best], z: N.z[best] };
+  }
+  /** Auftrag ausfuehren. Liefert true, solange er unterwegs ist. */
+  private obey(dt: number, E: Militia): boolean {
+    if (this.inside) {
+      this.speed = 0;
+      return false;
+    }
+    if (this.order === 4) {
+      const c = this.L.b.col,
+        seen = E.visible && !E.closed && E.dist(this) < 17 && c.los(E.x, E.y + 1.6, E.z, this.x, this.y + 1.4, this.z);
+      this.evadeT -= dt;
+      this.calm = seen ? 0 : this.calm + dt;
+      if (seen && this.evadeT <= 0) {
+        // Sichtlinie brechen und Abstand gewinnen
+        const N = this.L.nav;
+        let best = -1,
+          bs = -1e9;
+        for (let i = Math.floor(this.calm * 7) % 5; i < N.size; i += 9) {
+          const d = Math.hypot(N.x[i] - this.x, N.z[i] - this.z);
+          if (d < 6 || d > 26 || Math.abs(N.y[i] - this.y) > 5 || N.door[i] >= 0 || this.W.closed(i)) continue;
+          const e = Math.hypot(N.x[i] - E.x, N.z[i] - E.z);
+          if (e < 12 || c.los(E.x, E.y + 1.6, E.z, N.x[i], N.y[i] + 1.4, N.z[i])) continue;
+          const s = e - d * 0.7;
+          if (s > bs) {
+            bs = s;
+            best = i;
+          }
+        }
+        this.evadeT = 2.5;
+        if (best >= 0) {
+          this.target = { x: N.x[best], y: N.y[best], z: N.z[best] };
+          this.path = [];
+          this.gap = this.re = 0;
+          this.doing = 'evade';
+        }
+      } else if (this.calm > 5 && this.doing === 'evade') {
+        // Entwarnung: am bekannten Treffpunkt warten, wenn er nicht zu weit ist, sonst hier
+        this.target =
+          this.L.nav.distance(this.x, this.y, this.z, this.meetAt.x, this.meetAt.y, this.meetAt.z) < 90
+            ? { ...this.meetAt }
+            : { x: this.x, y: this.y, z: this.z };
+        this.known = { ...this.target };
+        this.path = [];
+        this.gap = this.re = 0;
+        this.doing = 'going';
+      }
+    }
+    const T = this.target;
+    if (!T || this.doing === 'there') {
+      this.speed *= Math.exp(-8 * dt);
+      return false;
+    }
+    if (Math.hypot(T.x - this.x, T.z - this.z) < 0.7 && Math.abs(T.y - this.y) < 1.2) {
+      if (this.order === 4 && this.doing === 'evade') {
+        this.speed *= Math.exp(-8 * dt);
+        return false;
+      }
+      this.doing = 'there';
+      this.path = [];
+      if (this.order === 3 && this.locker >= 0) {
+        const l = this.L.b.lockers[this.locker];
+        if (!this.free(this.locker)) {
+          // Inzwischen besetzt: er sagt Bescheid und bleibt in der Naehe
+          this.locker = -1;
+          this.tell('order.no3');
+          return false;
+        }
+        this.inside = true;
+        Object.assign(this, { x: l.x, y: l.y, z: l.z, yaw: l.yaw, speed: 0 });
+      }
+      this.known = { x: this.x, y: this.y, z: this.z };
+      this.tell('order.at' + this.order);
+      return false;
+    }
+    if (this.due(dt)) this.aim(T, 2, E);
+    this.walk(this.doing === 'evade' || E.dangerous ? RUN : JOG, dt);
+    return true;
+  }
+  die(): void {
+    this.dead = true;
+    this.absent = true;
+    this.phase = 'start';
+    this.inside = false;
+    this.locker = -1;
+    this.scared = false;
+    this.order = 0;
+    this.doing = 'none';
+    this.path = [];
+    this.trail = [];
+    this.speed = 0;
+    this.wave = 0;
+  }
+  /** Auftrag aus einem Zwischenstand; der Ort wird auf den naechsten gueltigen Punkt gesetzt. */
+  resume(order: number, spot: [number, number, number] | null, fate: number): void {
+    if (fate === 2) {
+      this.die();
+      this.fall = 1;
+      const q = spot ?? [this.x, this.y, this.z];
+      Object.assign(this, { x: q[0], y: q[1], z: q[2] });
+      return;
+    }
+    if (!order) return;
+    if (order === 1) {
+      this.order = 1;
+      this.phase = 'join';
+      return;
+    }
+    const N = this.L.nav,
+      k = spot ? N.nearest(spot[0], spot[1], spot[2], 6) : -1;
+    if (k < 0 || this.W.closed(k)) return;
+    Object.assign(this, { x: N.x[k], y: N.y[k], z: N.z[k], order, phase: 'order', doing: 'there' });
+    this.target = { x: this.x, y: this.y, z: this.z };
+    this.known = { ...this.target };
+  }
   constructor(
     private L: BuiltLevel,
     start: { x: number; z: number; yaw: number },
@@ -118,13 +345,23 @@ export class Friend {
   }
   /** Welcher Vorrat ist jetzt zu haben: 1, 2 oder keiner. */
   get offer(): 0 | 1 | 2 {
-    return this.phase === 'start' ? (this.first ? 0 : 1) : this.second ? 0 : 2;
+    // Gaben haengen am Fortschritt, nie am Auftrag: kein Befehl und kein Laden schenkt etwas doppelt
+    if (this.dead || this.inside) return 0;
+    return this.count < 7 ? (this.first ? 0 : 1) : this.second ? 0 : 2;
   }
   get following(): boolean {
     return this.phase === 'join' || this.phase === 'follow';
   }
   save(): FriendSave {
-    return { phase: this.phase, first: this.first, second: this.second, met: this.met };
+    const phase =
+      this.phase === 'order' || (this.order === 1 && this.count < 8)
+        ? this.count >= 8
+          ? 'join'
+          : this.count === 7
+            ? 'meet'
+            : 'start'
+        : this.phase;
+    return { phase, first: this.first, second: this.second, met: this.met };
   }
   /** Geladener Stand: Verbrauch uebernehmen, Ort aus der Zahl der Funde neu bestimmen (gepruefte Punkte, nie gespeicherte Koordinaten). */
   restore(q: Partial<FriendSave> | undefined, count: number): void {
@@ -141,6 +378,9 @@ export class Friend {
   setCount(n: number, heard: boolean): void {
     if (n === this.count) return;
     this.count = n;
+    if (n >= 7) this.home = this.meetAt;
+    // Ein ausdruecklicher Auftrag geht vor: er wartet, bis er gerufen wird
+    if (this.dead || this.order > 0) return;
     if (n >= 8) {
       if (!this.following) {
         this.phase = 'join';
@@ -162,7 +402,7 @@ export class Friend {
   private hops: (number | undefined)[] = [];
   /** Der Spieler ist gerade irgendwo hinueber: Mischa sucht sich den Weg selbst, statt gegen die Mauer zu laufen. */
   replan(): void {
-    if (!this.following) return;
+    if (!this.following || this.dead) return;
     this.trail.length = 0;
     this.phase = 'join';
     this.path = [];
@@ -276,6 +516,10 @@ export class Friend {
     speed: number;
   } | null = null;
   update(dt: number, p: FriendEye, E: Militia, pose: 'none' | 'talk' = 'none'): void {
+    if (this.dead) {
+      this.fall = Math.min(1, this.fall + dt / 0.55);
+      return;
+    }
     if (this.ride) {
       const r = this.ride;
       Object.assign(this, { x: r.x, y: r.y, z: r.z, yaw: r.yaw, speed: r.speed, head: 0, duck: 0 });
@@ -316,7 +560,10 @@ export class Friend {
     const x0 = this.x,
       z0 = this.z;
     let want = false;
-    if (pose === 'talk') this.speed *= Math.exp(-10 * dt);
+    if (d < 26 && sees && !this.inside) this.known = { x: this.x, y: this.y, z: this.z };
+    if (this.scared && this.order !== 3 && this.order !== 1) this.speed *= Math.exp(-10 * dt);
+    else if (pose === 'talk') this.speed *= Math.exp(-10 * dt);
+    else if (this.phase === 'order') want = this.obey(dt, E);
     else if (this.phase === 'moving') {
       if (this.due(dt)) this.aim(this.meetAt, 4, E);
       want = true;
