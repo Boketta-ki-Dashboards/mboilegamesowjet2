@@ -12,7 +12,7 @@ import { angDiff, clamp, damp, lerp, smooth } from '../engine/math';
 import type { Assets } from './assets';
 import type { Quality } from './quality';
 import { Character, MilitiaView, PlayerBody } from './characters';
-import { LevelView } from './levelview';
+import { castLayers, LAYER, LevelView } from './levelview';
 import { HauntView } from './haunt';
 import { RuleView } from './effects';
 import { trackLife } from '../gameplay/rules';
@@ -173,9 +173,14 @@ export class GameView {
     this.scene.environment = this.level.env;
     this.scene.environmentIntensity = 0.35;
     this.body = new PlayerBody(c);
+    // Der eigene Mantel hat fast 40.000 Dreiecke, immer im Bild; die feine Fassung weicht unter drei Millimeter ab
+    c.setForm(1);
     this.views = this.chars.slice(1).map((k) => new MilitiaView(k, n.guise ?? 'militia'));
     this.scene.add(...this.chars.map((k) => k.root));
-    for (const k of [...this.chars, ...this.haunt.actors]) k.skip(this.level.moonCam);
+    // Bewegte Figuren gehoeren nur in den Lampenschatten: Der Mondschatten wird selten erneuert, dort blieben sie stehen
+    this.spot.shadow.camera.layers.set(LAYER.lamp);
+    for (const k of [...this.chars, ...this.haunt.actors]) castLayers(k.root, false);
+    castLayers(this.scene, true);
   }
   private prevG: [number, number, number] = [0, 0, 0];
   private prevC = new Map<number, [number, number, number]>();
@@ -233,12 +238,14 @@ export class GameView {
   }
   attach(s: GameSession): void {
     this.of = s;
+    this.level.whole = false;
     this.body.charm(charmOf(this.set.charm) ?? null);
     this.mission?.attach(s);
     const to = s.goal?.plate;
     if (to) this.film.attach(to);
     this.snap(s);
     this.haunt.attach(s);
+    castLayers(this.scene, true);
     this.level.clearPrints();
     // Workuta: eine fremde Spur fuehrt ins Licht und hoert dort auf
     const F = this.L.def.night.foreign;
@@ -413,8 +420,9 @@ export class GameView {
         reach: Math.max(this.reach, this.shoveK, this.leapK * 0.95, this.gripK * (0.62 + 0.3 * this.tug)),
       });
       this.views.forEach((v, i) => {
-        v.mouth = s.voiced.who === s.foes[i] ? s.voiced.k : 0;
-        v.update(dt, s.foes[i], this.t);
+        const e = s.foes[i];
+        v.mouth = s.voiced.who === e ? s.voiced.k : 0;
+        v.update(dt, e, this.t, this.level.reachOf(cam, e.x, e.y, e.z));
       });
     }
     cam.fov = damp(cam.fov, fov, 8, dt);
@@ -475,7 +483,7 @@ export class GameView {
         s.captureT,
       );
     if (s.state === 'gameover') T.fade = 1;
-    this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
+    this.level.update(dt, this.t, s, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
   private torch(dt: number, s: GameSession, intro: boolean): void {
     // Beim Griff von vorn und im Treppenhaus verliert die Lampe ihr Ziel, bevor sie ausgeht
@@ -706,6 +714,7 @@ export class GameView {
       e = this.L.def.env;
     // Fernsicht: duennerer, eigener Nebel, damit die Daecher und der Fluchtweg lesbar werden
     this.level.moving = t >= SHOT.inside + 2;
+    this.level.whole = true;
     this.level.shared.uFogD.value = e.fogDensity * lerp(1, f.fog ?? 0.4, t < SHOT.out ? 0 : smooth(SHOT.out, SHOT.out + 2.5, t));
     Object.assign(T, {
       t: this.t,
@@ -728,7 +737,7 @@ export class GameView {
     // Kurze Schwarzblenden zwischen den Einstellungen, am Ende bleibt es dunkel
     const cut = (c: number): number => 1 - smooth(0, 0.14, Math.abs(t - c));
     T.fade = Math.max(1 - smooth(0, 0.25, t), cut(SHOT.inside), cut(SHOT.out), smooth(SHOT.dark + 0.6, SHOT.end - 0.1, t));
-    this.level.update(dt, this.t, s, cam, this.pipe.h, this.flash);
+    this.level.update(dt, this.t, s, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
   menu(dt: number, t: number, still: boolean, at: { x: number; y: number; z: number; lx: number; ly: number; lz: number }): void {
@@ -759,7 +768,7 @@ export class GameView {
     T.gamma = this.set.gamma;
     T.fade = T.blur = 0;
     this.haunt.root.visible = this.rules.root.visible = false;
-    this.level.update(dt, this.t, null, cam, this.pipe.h, this.flash);
+    this.level.update(dt, this.t, null, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
   render(): void {
     this.pipe.render(this.scene, this.cam);

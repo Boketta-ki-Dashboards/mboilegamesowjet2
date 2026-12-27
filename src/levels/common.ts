@@ -534,6 +534,7 @@ export function underpass(
   });
   for (const s of [-1, 1]) {
     const g = new Frame(x, 0, zc + s * (half + run / 2), s > 0 ? 0 : Math.PI);
+    b.portal(zone, f, 0, -D / 2, s * half, s > 0 ? 0 : Math.PI, w, D);
     b.holes.push({
       x0: x - w / 2 - 0.05,
       x1: x + w / 2 + 0.05,

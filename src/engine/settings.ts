@@ -27,6 +27,7 @@ export interface Settings {
   mapHelp: boolean;
   quality: 'auto' | QualityName;
   scale: number;
+  /** Aufloesung sinkt von selbst, wenn das Geraet 60 Bilder nicht haelt */ adaptive: boolean;
   grain: boolean;
   /** Staerke des Filmkorns */ grainAmt: number;
   vignette: boolean;
@@ -91,6 +92,7 @@ export const DEFAULTS: Settings = {
   mapHelp: false,
   quality: 'auto',
   scale: 1,
+  adaptive: true,
   grain: true,
   grainAmt: 1,
   vignette: true,
@@ -130,7 +132,7 @@ export const DEFAULTS: Settings = {
 };
 export const GROUPS = {
   gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp', 'mishaFate'],
-  graphics: ['quality', 'scale', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
+  graphics: ['quality', 'scale', 'adaptive', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
   audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'enemy', 'scareVol', 'dynamic', 'softHorror'],
   controls: ['sens', 'padSens', 'deadzone', 'invertY', 'vibration', 'touch', 'keys'],
   access: ['mashHold', 'calmFlash', 'calmCam', 'headBob', 'shake', 'fov', 'glitch', 'scare', 'subtitles', 'bigText', 'reducedMotion'],

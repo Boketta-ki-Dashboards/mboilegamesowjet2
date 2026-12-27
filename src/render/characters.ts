@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Assets } from './assets';
 import type { Quality } from './quality';
+import { lodReady, thin } from './lod';
 import { patch, type Shared } from './material';
 import { locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
@@ -23,6 +24,11 @@ export class Character {
   private morphs: THREE.SkinnedMesh[] = [];
   private own: { dispose(): void }[] = [];
   private mats: Record<string, THREE.MeshStandardMaterial> = {};
+  /** Drei Fassungen je Netz: voll, fein (Abweichung unter drei Millimetern), fern */ private forms: [
+    THREE.Mesh,
+    THREE.BufferGeometry[],
+  ][] = [];
+  private form = 0;
   private constructor(
     scene: THREE.Object3D,
     readonly name: string,
@@ -46,6 +52,7 @@ export class Character {
       A.texture('poly_wool_herringbone_diff', true),
       A.texture('poly_wool_herringbone_nor', false),
       A.texture('fabric_leather_01_nor', false),
+      lodReady(),
     ]);
     skin.flipY = false;
     const c = new Character(SkeletonUtils.clone(src), name);
@@ -77,6 +84,7 @@ export class Character {
     for (const o of [...c.head, ...c.body] as THREE.SkinnedMesh[]) {
       const k = (o.material as THREE.Material).name.replace(/\.\d+$/, '');
       o.material = mats[k] ?? mats.cloth;
+      c.forms.push([o, [o.geometry, thin(o.geometry, 0.45, 0.0015), thin(o.geometry, 0.2, 0.009)]]);
     }
     return c;
   }
@@ -94,19 +102,19 @@ export class Character {
       c = this.mats.cloth.color.set(white ? 0xd6d2c8 : L[Math.floor(k * L.length) % L.length]);
     c.multiplyScalar(white ? 4.2 : 3.4 + ((k * 7) % 1) * 1.2);
   }
+  /** Detailstufe nach Entfernung, mit etwas Spielraum gegen Flackern an der Grenze. Ganz nah bleibt immer das volle Modell. */
+  detail(d: number): void {
+    const s = this.form,
+      n = d < (s === 0 ? 3.4 : 3) ? 0 : d < (s === 2 ? 10 : 11.5) ? 1 : 2;
+    this.setForm(n);
+  }
+  setForm(n: number): void {
+    if (n === this.form) return;
+    this.form = n;
+    for (const [m, g] of this.forms) m.geometry = g[n];
+  }
   shadows(v: boolean): void {
     for (const m of [...this.head, ...this.body]) m.castShadow = v;
-  }
-  /** Bewegte Figuren nicht in den Mondschatten zeichnen: der wird nur alle paar Schritte erneuert und bliebe sonst stehen. */
-  skip(cam: THREE.Camera): void {
-    for (const o of [...this.head, ...this.body]) {
-      o.onBeforeShadow = (_r, _o, _c, sc, _g, dm) => {
-        if (sc === cam) dm.depthWrite = dm.colorWrite = false;
-      };
-      o.onAfterShadow = (_r, _o, _c, _sc, _g, dm) => {
-        dm.depthWrite = dm.colorWrite = true;
-      };
-    }
   }
   morph(n: string, v: number): void {
     for (const m of this.morphs) {
@@ -365,11 +373,17 @@ export class MilitiaView {
     }
   }
   /** Er spricht gerade: Lautstaerke 0 bis 1 */ mouth = 0;
-  update(dt: number, m: Militia, t: number): void {
+  /** `d` ist die Entfernung zur Kamera; negativ heisst, er kann gerade nicht im Bild sein. */
+  update(dt: number, m: Militia, t: number, d = 0): void {
     const c = this.c,
       r = c.rig;
-    c.root.visible = m.visible && !m.closed;
-    if (!c.root.visible) return;
+    c.root.visible = m.visible && !m.closed && d >= 0;
+    if (!c.root.visible) {
+      this.y = m.y;
+      this.wasYaw = m.yaw;
+      return;
+    }
+    c.detail(d);
     this.y = Math.abs(this.y - m.y) > 1 ? m.y : damp(this.y, m.y, 14, dt);
     c.root.position.set(m.x, this.y, m.z);
     c.root.rotation.y = m.yaw;
@@ -588,6 +602,7 @@ export class MilitiaView {
       k = smooth(0, 0.22, u),
       dist = 0.9 - k * 0.44 - smooth(0.3, 0.95, u) * 0.07 + jitter * 0.01;
     c.root.visible = true;
+    c.setForm(0);
     V1.set(fwd.x, 0, fwd.z).normalize();
     const eye = 1.735;
     c.root.position.set(cam.x + V1.x * dist, cam.y - eye + 0.012 - (1 - k) * 0.1, cam.z + V1.z * dist);
@@ -629,6 +644,7 @@ export class MilitiaView {
     const c = this.c,
       r = c.rig;
     c.root.visible = true;
+    c.setForm(0);
     V1.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
     c.root.position.set(cam.position.x - V1.x * 0.3, cam.position.y - 1.7, cam.position.z - V1.z * 0.3);
     c.root.rotation.y = Math.atan2(V1.x, V1.z);

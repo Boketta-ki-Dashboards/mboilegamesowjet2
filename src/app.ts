@@ -17,6 +17,7 @@ import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
 import { GameView, INTRO_TIME } from './render/gameview';
 import { Pipeline } from './render/pipeline';
+import { Adapt, RASTER_STEPS, STEPS } from './render/adapt';
 import { QUALITY, type Quality, type QualityName } from './render/quality';
 import { lang, setLang, STR, t } from './i18n/strings';
 import { Hud } from './ui/hud';
@@ -105,8 +106,7 @@ export class App {
   private raf = 0;
   private loadId = 0;
   private ft: number[] = [];
-  private autoScale = 1;
-  private autoT = 0;
+  private adapt = new Adapt();
   private still: HTMLElement;
   dev = false;
   private bot: Bot | null = null;
@@ -298,7 +298,7 @@ export class App {
     const w = innerWidth,
       hh = innerHeight,
       dpr = Math.min(devicePixelRatio || 1, this.q.name === 'ultra' ? 2 : 1.5),
-      k = Math.min(dpr, 1.5) * this.q.scale * this.settings.scale * this.autoScale,
+      k = Math.min(dpr, 1.5) * this.q.scale * this.settings.scale,
       W = Math.max(160, Math.round(w * k)),
       H = Math.max(90, Math.round(hh * k));
     this.r.setPixelRatio(1);
@@ -344,7 +344,8 @@ export class App {
     if (this.menuView) this.menuView.set = this.viewSettings();
     if (k === undefined || k === 'scale' || k === 'quality') {
       if (k !== 'scale') {
-        this.autoScale = 1;
+        this.adapt.reset();
+        this.pipe.scale = 1;
         const q = this.quality();
         if (q.name !== this.q.name) {
           this.q = q;
@@ -1032,22 +1033,23 @@ export class App {
       const a = [...this.ft].sort((x, y) => y - x),
         m = this.ft.reduce((x, y) => x + y, 0) / this.ft.length;
       this.hud.showFps(
-        `${(1 / m).toFixed(0)} fps · 1% ${(1 / a[0]).toFixed(0)} · ${this.gl.calls} dc · ${(this.gl.tris / 1000).toFixed(0)}k`,
+        `${(1 / m).toFixed(0)} fps · 1% ${(1 / a[0]).toFixed(0)} · ${this.gl.calls} dc · ${(this.gl.tris / 1000).toFixed(0)}k · ${this.pipe.sh}p`,
       );
     } else if (!this.settings.fps && this.frames % 60 === 0) this.hud?.showFps('');
     this.auto(raw);
   };
-  /** Automatik senkt nur die Renderaufloesung, in groben Stufen mit Wartezeit (kein Flackern). */
+  /** Anpassbare Aufloesung, siehe render/adapt.ts. Nur im laufenden Spiel; Menues und Ladebilder zaehlen nicht. */
   private auto(raw: number): void {
-    if (this.settings.quality !== 'auto' || this.test || this.state !== 'PLAYING') return;
-    this.autoT += raw;
-    if (this.autoT < 4) return;
-    this.autoT = 0;
-    const m = this.ft.reduce((x, y) => x + y, 0) / Math.max(1, this.ft.length);
-    if (m > 0.0245 && this.autoScale > 0.56) {
-      this.autoScale = Math.max(0.55, this.autoScale - 0.12);
-      this.resize();
+    if (this.test || this.state !== 'PLAYING') return;
+    if (!this.settings.adaptive) {
+      if (this.pipe.scale !== 1) {
+        this.adapt.reset();
+        this.pipe.scale = 1;
+      }
+      return;
     }
+    this.adapt.use(this.settings.retro ? RASTER_STEPS : STEPS);
+    if (this.adapt.add(raw)) this.pipe.scale = this.adapt.scale;
   }
   private frame(dt: number): void {
     this.frames++;

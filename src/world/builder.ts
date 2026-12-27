@@ -123,6 +123,20 @@ export interface VaultDef {
   b: { x: number; y: number; z: number };
   zone: number;
 }
+/**
+ * Oeffnung eines Raums nach draussen. Nur durch sie sieht man hinein und hinaus: Innenfenster sind undurchsichtige Bilder.
+ * Die Darstellung blendet danach aus, was hinter Waenden liegt (render/visibility.ts). `yaw` zeigt nach draussen.
+ */
+export interface PortalDef {
+  zone: number;
+  /** Mitte */ x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  w: number;
+  h: number;
+  /** Tuernummer oder -1 = immer offen */ door: number;
+}
 /** Bedienbares Geraet einer Stadtregel. */
 export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio' | 'hatch' | 'push';
 export interface DeviceDef {
@@ -254,6 +268,7 @@ export class WorldBuilder {
   /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
   /** Alltagsmotive aus 0.14, siehe life.ts */ life: { id: string; x: number; y: number; z: number; zone: number }[] = [];
   /** Ueberstiege: niedrige Mauern und offene Fenster */ vaults: VaultDef[] = [];
+  portals: PortalDef[] = [];
   /** Stellen, die frei bleiben muessen: Mischas Plaetze, Treffpunkte, Engstellen (x, z, Radius) */ keep: [number, number, number][] = [];
   zone = 0;
   mask!: GroundMask;
@@ -757,6 +772,11 @@ export class WorldBuilder {
       zone: this.zone,
     });
     return id;
+  }
+  /** Oeffnung nach draussen; x, y, z = Mitte, +z des Rahmens zeigt hinaus. */
+  portal(zone: number, f: Frame, x: number, y: number, z: number, ry: number, w: number, h: number, door = -1): void {
+    const g = f.sub(x, y, z, ry);
+    this.portals.push({ zone, x: g.x, y: g.y, z: g.z, yaw: g.yaw, w, h, door });
   }
   /**
    * Bewegliche Sperre einer Aufgabe (Rollgitter, Kiste): fester Kasten, den nur die Aufgabe ein- und ausschaltet. Das

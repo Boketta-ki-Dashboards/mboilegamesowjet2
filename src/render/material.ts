@@ -33,6 +33,36 @@ export const makeShared = (): Shared => ({
 const FOGFN = `
 uniform vec3 uFogC; uniform float uFogD; uniform float uFogH; varying vec3 vWp;
 float fogAmt(float d, float k){ float h = exp(-max(vWp.y - uFogH, 0.0) * 0.035); float f = d * uFogD * mix(0.55, 1.0, h) * k; return 1.0 - exp(-f * f * 1.15); }`;
+/**
+ * Punktlichter in einer echten Schleife. three rollt sie aus, bei zwoelf Leuchten wird daraus ein sehr grosser Shader. Hier endet
+ * die Rechnung sofort, wenn die Leuchte nicht bis zu diesem Bildpunkt reicht oder in einem anderen Raum haengt.
+ */
+const LIGHTS = ((): string => {
+  const C = THREE.ShaderChunk.lights_fragment_begin,
+    a = C.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'),
+    b = C.indexOf('#if ( NUM_SPOT_LIGHTS > 0 )');
+  return (
+    C.slice(0, a) +
+    `#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
+  for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+    vec3 toLight = pointLights[ i ].position - geometryPosition;
+    float reach = pointLights[ i ].distance;
+    if ( dot( toLight, toLight ) >= reach * reach ) continue;
+    PointLight pointLight = pointLights[ i ];
+    getPointLightInfo( pointLight, geometryPosition, directLight );
+    directLight.color *= ZONE;
+    if ( directLight.color.r + directLight.color.g + directLight.color.b > 0.0 )
+      RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  }
+#endif
+` +
+    // Lampe und Mond: ausserhalb des Kegels oder im Schatten entfaellt der Rest ebenso
+    C.slice(b).replaceAll(
+      '\tRE_Direct( directLight,',
+      '\tif ( directLight.color.r + directLight.color.g + directLight.color.b > 0.0 ) RE_Direct( directLight,',
+    )
+  );
+})();
 /** Weltmaterial: Dachschnee auf Flaechen, Naesse, Hoehennebel. `k` daempft Nebel fuer Leuchtendes. */
 export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: number; indoor?: boolean; wet?: boolean } = {}): void {
   const snow = o.indoor ? 0 : (o.snow ?? 1);
@@ -77,10 +107,7 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1.0 - snowK;');
     // Lichttrennung: Innenleuchten erhellen kein Aussen und umgekehrt (kein Durchscheinen durch Waende/Daecher)
     const zone = o.indoor ? 'uLZ[ i ]' : '(1.0 - uLZ[ i ])';
-    let L = THREE.ShaderChunk.lights_fragment_begin.replace(
-      'getPointLightInfo( pointLight, geometryPosition, directLight );',
-      `getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= ${zone};`,
-    );
+    let L = LIGHTS.replace('ZONE', zone);
     if (o.indoor)
       L = L.replace(
         'getDirectionalLightInfo( directionalLight, directLight );',

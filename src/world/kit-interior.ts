@@ -187,6 +187,20 @@ export function floorPlan(
         }
       }
   });
+  /** Fuehrt der Durchbruch durch die Aussenwand, ist er eine Oeffnung nach draussen. */
+  const out = (g: Gap, door: number): void => {
+    const e = 0.02,
+      h = (g.h ?? 2.15) + (g.sill ?? 0),
+      cx = (g.x0 + g.x1) / 2,
+      cz = (g.z0 + g.z1) / 2;
+    for (const [on, x, z, ry, w] of [
+      [g.x0 <= -W + e, -W, cz, -Math.PI / 2, g.z1 - g.z0],
+      [g.x1 >= W - e, W, cz, Math.PI / 2, g.z1 - g.z0],
+      [g.z0 <= -D + e, cx, -D, Math.PI, g.x1 - g.x0],
+      [g.z1 >= D - e, cx, D, 0, g.x1 - g.x0],
+    ] as const)
+      if (on && zone) b.portal(zone, f, x, y + h / 2, z, ry, w, h, door);
+  };
   for (const g of gaps)
     if (g.sill) {
       // Offenes Fenster: gemauerte Bruestung, abgewetztes Holzbrett, Fluegel nach innen aufgeschlagen
@@ -217,12 +231,13 @@ export function floorPlan(
         b.box(q, 'woodG', 0, s + top - 0.03, 0, gw, 0.06, 0.1, { tint: c });
       });
       b.solid(f, cx, cz, g.x1 - g.x0, g.z1 - g.z0, -1, y + s, { see: true });
+      out(g, -1);
     } else if (g.door) {
       const alongX = g.x1 - g.x0 >= g.z1 - g.z0,
         cx = (g.x0 + g.x1) / 2,
         cz = (g.z0 + g.z1) / 2;
-      b.door(f, cx, y, cz, alongX ? 0 : Math.PI / 2, alongX ? g.x1 - g.x0 : g.z1 - g.z0, g.h ?? 2.15, g.door, { double: g.double });
-    }
+      out(g, b.door(f, cx, y, cz, alongX ? 0 : Math.PI / 2, alongX ? g.x1 - g.x0 : g.z1 - g.z0, g.h ?? 2.15, g.door, { double: g.double }));
+    } else out(g, -1);
 }
 export function ceilingLamp(
   b: WorldBuilder,
@@ -611,7 +626,7 @@ export function stairwell(
   for (const s of [-1, 1]) b.solid(f, s * (0.68 + (W - 0.68) / 2), IN / 2, W - 0.68, STAIR.inset, -1, 8);
   b.solid(f, 0, IN / 2, 1.36, STAIR.inset, 2.3, 8);
   b.within(zone, () => {
-    b.door(f, 0, y0, -0.12, 0, 1.36, 2.12, 'wood', { double: true });
+    b.portal(zone, f, 0, 1.14, 0, 0, 1.36, 2.28, b.door(f, 0, y0, -0.12, 0, 1.36, 2.12, 'wood', { double: true }));
     if (o.locker !== false) b.locker(f, W - 0.33, y0, z(0.68), -Math.PI / 2);
   });
   b.mapRect('room', f, 0, IN - STAIR.d / 2, STAIR.w, STAIR.d);

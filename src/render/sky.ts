@@ -23,6 +23,7 @@ void main(){ vec3 v = normalize(d); float y = max(v.y, 0.0); vec3 c = mix(low, t
   });
   const s = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), m);
   s.frustumCulled = false;
-  s.renderOrder = -10;
+  // Zuletzt unter den undurchsichtigen Flaechen: Wolken werden nur gerechnet, wo wirklich Himmel zu sehen ist
+  s.renderOrder = 50;
   return s;
 }

@@ -373,6 +373,7 @@ export const STR = {
   's.mapHelp': ['Kartenhilfe (Wegandeutung)', 'Map help (route hint)', 'Помощь на карте (маршрут)'],
   's.quality': ['Qualität', 'Quality', 'Качество'],
   's.scale': ['Renderauflösung', 'Render scale', 'Масштаб рендера'],
+  's.adaptive': ['Auflösung automatisch anpassen', 'Adaptive resolution', 'Автоматическое разрешение'],
   's.grain': ['Filmkorn', 'Film grain', 'Зерно плёнки'],
   's.grainAmt': ['Filmkorn-Stärke', 'Film grain strength', 'Сила зерна'],
   's.vignette': ['Vignette', 'Vignette', 'Виньетка'],

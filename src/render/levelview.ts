@@ -1,5 +1,6 @@
 import { VAULT } from '../gameplay/vault';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Assets } from './assets';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
@@ -15,12 +16,29 @@ import { drawPoster } from '../posters/art';
 import { POSTERS } from '../posters/registry';
 import { posterId } from '../gameplay/progress';
 import { clamp, damp } from '../engine/math';
+import { thin } from './lod';
+import { Sight } from './visibility';
 
+/**
+ * Ebenen: 0 zeichnet das Hauptbild, 1 der Mondschatten, 2 der Schatten der Taschenlampe. Fuer die Schatten gibt es eigene, je
+ * Viertel zusammengefasste Koerper ohne Farben. Das sind eine Handvoll Zeichenaufrufe statt mehrerer Hundert.
+ */
+export const LAYER = { moon: 1, lamp: 2 } as const;
+const MOON = 1 << LAYER.moon,
+  LAMP = 1 << LAYER.lamp;
+/** Meldet Schattenwerfer, die nicht in den Sammelkoerpern stecken, bei den Schattenkameras an. */
+export function castLayers(root: THREE.Object3D, moon: boolean): void {
+  root.traverse((o) => {
+    if (o.castShadow && !(o as THREE.Light).isLight && o.layers.mask === 1) o.layers.mask = 1 | LAMP | (moon ? MOON : 0);
+  });
+}
 interface PoolLight {
   l: THREE.PointLight;
   k: number;
   v: number;
 }
+const BALL = new THREE.Sphere(),
+  COL = new THREE.Color();
 const M4 = new THREE.Matrix4(),
   V = new THREE.Vector3(),
   Q = new THREE.Quaternion(),
@@ -32,6 +50,12 @@ export class LevelView {
   readonly shared: Shared = makeShared();
   mats!: Materials;
   private zones = new Map<number, THREE.Group>();
+  /** Unbewegliches der Aussenwelt samt Huellkugel: wird gegen den wirklich sichtbaren Ausschnitt geprueft */ private still: {
+    o: THREE.Object3D;
+    s: THREE.Sphere;
+  }[] = [];
+  /** Tuerblaetter gehoeren zu beiden Seiten der Wand */ private leaves = new THREE.Group();
+  sight!: Sight;
   private sky!: THREE.Mesh;
   private rain!: Precipitation;
   private pool: PoolLight[] = [];
@@ -39,8 +63,8 @@ export class LevelView {
   private cones!: THREE.InstancedMesh;
   private coneDefs: LampDef[] = [];
   private streak: THREE.InstancedMesh | null = null;
-  private doors: { d: DoorDef; leaves: THREE.Object3D[] }[] = [];
-  private lockers: { d: LockerDef; door: THREE.Object3D[]; g: THREE.Group }[] = [];
+  private doors: { d: DoorDef; leaves: THREE.Object3D[]; root: THREE.Object3D | null; a: number; zones: number[] }[] = [];
+  private lockers: { d: LockerDef; door: THREE.Object3D[]; g: THREE.Group; a: number }[] = [];
   private posters = new Map<string, THREE.Mesh>();
   private batteries: THREE.Object3D[] = [];
   private waves: THREE.IUniform[] = [];
@@ -48,16 +72,20 @@ export class LevelView {
   private geos = new Map<string, THREE.BufferGeometry>();
   private winV: Float32Array = new Float32Array(0);
   private winC: Float32Array[] = [];
-  /** Mondschattenkamera, damit Figuren sich davon ausnehmen koennen. */
-  get moonCam(): THREE.Camera {
-    return this.moon.shadow.camera;
-  }
   private hemi!: THREE.HemisphereLight;
   moon!: THREE.DirectionalLight;
   private prints!: THREE.InstancedMesh;
   private printN = 0;
   private disposables: { dispose(): void }[] = [];
   private lampV: number[] = [];
+  private lampZone = -1;
+  private beacon: boolean[] = [];
+  private coneI: number[] = [];
+  private coneIn = false;
+  private pickN = 0;
+  private pickZ = -1;
+  private want: number[] = [];
+  private used = new Set<number>();
   private moonAt = new THREE.Vector3(1e9, 0, 0);
   stats = { tris: 0, batches: 0 };
   readonly lightInfo: { x: number; y: number; z: number; v: number; c: THREE.Color }[] = [];
@@ -143,15 +171,17 @@ export class LevelView {
       geo.setIndex(q.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(q.idx, 1) : new THREE.Uint16BufferAttribute(q.idx, 1));
       const m = new THREE.Mesh(geo, this.mats.get(q.mat, q.zone > 0)),
         glow = MATS[q.mat] as { kind?: string };
-      m.castShadow = !glow.kind;
+      // Schatten werfen die Sammelkoerper aus buildCasters()
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
       if (glow.kind === 'glass') m.renderOrder = 3;
       if (glow.kind === 'far') m.receiveShadow = false;
       this.zone(q.zone).add(m);
+      if (!q.zone) this.keep(m);
       this.stats.tris += q.idx.length / 3;
       this.stats.batches++;
     }
+    this.buildCasters();
     // Ausgangsfarben der beleuchteten Fenster merken
     this.winV = new Float32Array(b.windows.length).fill(1);
     this.winC = b.windows.map(
@@ -206,17 +236,82 @@ export class LevelView {
     pm.dispose();
     sk.geometry.dispose();
     (sk.material as THREE.Material).dispose();
+    this.root.add(this.leaves);
+    castLayers(this.root, true);
+    this.moon.shadow.camera.layers.set(LAYER.moon);
+    this.sight = new Sight(b, (i) => this.shut(i));
     this.root.updateMatrixWorld(true);
+  }
+  /** Huellkugel merken und die Pruefung selbst uebernehmen. */
+  private keep(m: THREE.Mesh): void {
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    m.frustumCulled = false;
+    this.still.push({ o: m, s: m.geometry.boundingSphere! });
+  }
+  /**
+   * Schattenkoerper: alle undurchsichtigen Flaechen einer Gegend in einem Netz aus Punkten und Dreiecken. Nur in den Ebenen der
+   * Schattenkameras, im Hauptbild unsichtbar. Dreiecke unter vier Zentimetern sind feiner als ein Bildpunkt der Schattenkarte.
+   */
+  private buildCasters(): void {
+    const S = 20,
+      cells = new Map<string, { pos: number[]; idx: number[]; zone: number; id: number }>(),
+      mat = this.own(new THREE.MeshBasicMaterial());
+    for (const q of this.L.b.batches.values()) {
+      if ((MATS[q.mat] as { kind?: string }).kind) continue;
+      const P = q.pos,
+        n = P.length / 3,
+        at = new Int32Array(n).fill(-1),
+        to = new Int32Array(n);
+      for (let i = 0; i < q.idx.length; i += 3) {
+        const [a, b, c] = [q.idx[i] * 3, q.idx[i + 1] * 3, q.idx[i + 2] * 3],
+          e = Math.max(
+            Math.abs(P[a] - P[b]) + Math.abs(P[a + 1] - P[b + 1]) + Math.abs(P[a + 2] - P[b + 2]),
+            Math.abs(P[a] - P[c]) + Math.abs(P[a + 1] - P[c + 1]) + Math.abs(P[a + 2] - P[c + 2]),
+          );
+        if (e < 0.04) continue;
+        const k = q.zone
+          ? 'i' + q.zone
+          : Math.floor((P[a] + P[b] + P[c]) / 3 / S) + '|' + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / S);
+        let cell = cells.get(k);
+        if (!cell) cells.set(k, (cell = { pos: [], idx: [], zone: q.zone, id: cells.size }));
+        for (const v of [q.idx[i], q.idx[i + 1], q.idx[i + 2]]) {
+          if (at[v] !== cell.id) {
+            at[v] = cell.id;
+            to[v] = cell.pos.length / 3;
+            cell.pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+          }
+          cell.idx.push(to[v]);
+        }
+      }
+    }
+    for (const c of cells.values()) {
+      const g = this.own(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+      g.setIndex(c.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(c.idx, 1) : new THREE.Uint16BufferAttribute(c.idx, 1));
+      const m = new THREE.Mesh(g, mat);
+      m.name = 'schatten';
+      m.castShadow = true;
+      m.matrixAutoUpdate = false;
+      m.layers.mask = c.zone ? LAMP : LAMP | MOON;
+      this.zone(c.zone).add(m);
+    }
+  }
+  /** Tuer ganz zu und blickdicht? */
+  private shut(i: number): boolean {
+    const d = this.doors[i];
+    return !!d?.d && d.d.style !== 'glass' && d.d.style !== 'grate' && d.a < 0.015;
   }
   env!: THREE.Texture;
   // ---------------------------------------------------------------- Boden
-  private async ground(): Promise<THREE.Mesh> {
+  private async ground(): Promise<THREE.Object3D> {
     const { b, def } = this.L,
       e = def.env,
       H = b.hgrid,
       n = H.n,
       pos = new Float32Array(n * n * 3),
       uv = new Float32Array(n * n * 2),
+      C = 32,
+      tiles = new Map<number, number[]>(),
       idx: number[] = [];
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
@@ -226,7 +321,14 @@ export class LevelView {
         pos[o * 3 + 2] = H.x0 + j * H.cell;
         uv[o * 2] = pos[o * 3] / 3.4;
         uv[o * 2 + 1] = pos[o * 3 + 2] / 3.4;
-        if (i < n - 1 && j < n - 1) idx.push(o, o + n, o + n + 1, o, o + n + 1, o + 1);
+        if (i < n - 1 && j < n - 1) {
+          const k = Math.floor(j / C) * 64 + Math.floor(i / C),
+            q = [o, o + n, o + n + 1, o, o + n + 1, o + 1];
+          idx.push(...q);
+          const t = tiles.get(k);
+          if (t) t.push(...q);
+          else tiles.set(k, q);
+        }
       }
     const g = this.own(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -257,22 +359,19 @@ export class LevelView {
         tPave: { value: pd },
         tPath: { value: td },
         uM: { value: new THREE.Vector2(mk.x0, 1 / (mk.n * mk.cell)) },
-        uHole: {
-          value: Array.from({ length: 8 }, (_, i) => {
-            const q = b.holes[i];
-            return q ? new THREE.Vector4(q.x0, q.x1, q.z0, q.z1) : new THREE.Vector4(1, 0, 1, 0);
-          }),
-        },
+        ...(b.holes.length ? { uHole: { value: b.holes.map((q) => new THREE.Vector4(q.x0, q.x1, q.z0, q.z1)) } } : {}),
         uGT: { value: new THREE.Color(...((e.snowCover > 0.5 ? [0.9, 0.94, 1] : [0.62, 0.62, 0.6]) as [number, number, number])) },
       });
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nuniform sampler2D tMask, tRoad, tPave, tPath; uniform vec2 uM; uniform vec3 uGT; uniform vec4 uHole[8]; vec3 gMask; float gPud;',
+          '#include <common>\nuniform sampler2D tMask, tRoad, tPave, tPath; uniform vec2 uM; uniform vec3 uGT; vec3 gMask; float gPud;' +
+            // Verworfene Bildpunkte bremsen die ganze Flaeche; ohne Unterfuehrung wird nichts ausgestanzt
+            (b.holes.length ? ` uniform vec4 uHole[${b.holes.length}];` : ''),
         )
         .replace(
           '#include <map_fragment>',
-          `for (int hi = 0; hi < 8; hi++) { vec4 q = uHole[hi]; if (vWp.x > q.x && vWp.x < q.y && vWp.z > q.z && vWp.z < q.w) discard; } gMask = texture2D(tMask, (vWp.xz - uM.x) * uM.y).rgb; vec3 g0 = texture2D(map, vMapUv).rgb * mix(0.86, 1.06, vn(vWp.xz * 0.13)); vec3 g1 = texture2D(map, vMapUv * 0.31).rgb; vec3 gc = mix(g0, g1, 0.35) * uGT; float nz = vn(vWp.xz * 1.7) * 0.6 + vn(vWp.xz * 5.1) * 0.4; vec3 c1 = texture2D(tPath, vWp.xz / 3.1).rgb; float w1 = smoothstep(0.25, 0.75, gMask.g + (nz - 0.5) * 0.5); gc = mix(gc, c1 * ${e.snowCover > 0.5 ? 'vec3(0.62, 0.66, 0.72)' : 'vec3(0.85)'}, w1); float w2 = smoothstep(0.3, 0.7, gMask.b + (nz - 0.5) * 0.25); vec3 c2 = texture2D(tPave, vWp.xz / 2.6).rgb * 0.82; float sn = uSnow * smoothstep(0.42, 0.72, nz + 0.12); gc = mix(gc, mix(c2, gc * 0.96, sn * 0.82), w2); float w3 = smoothstep(0.25, 0.75, gMask.r + (nz - 0.5) * 0.45); vec3 c3 = texture2D(tRoad, vWp.xz / 4.6).rgb * ${e.snowCover > 0.5 ? '0.86' : '0.9'}; gc = mix(gc, c3, w3); float hard = max(w2, w3); gPud = uWet * hard * smoothstep(0.52, 0.72, vn(vWp.xz * 0.55 + 3.7) * 0.75 + nz * 0.25); gc *= 1.0 - uWet * (0.34 * hard + 0.18) - gPud * 0.28; diffuseColor.rgb = gc;`,
+          `${b.holes.length ? `for (int hi = 0; hi < ${b.holes.length}; hi++) { vec4 q = uHole[hi]; if (vWp.x > q.x && vWp.x < q.y && vWp.z > q.z && vWp.z < q.w) discard; }` : ''} gMask = texture2D(tMask, (vWp.xz - uM.x) * uM.y).rgb; vec3 g0 = texture2D(map, vMapUv).rgb * mix(0.86, 1.06, vn(vWp.xz * 0.13)); vec3 g1 = texture2D(map, vMapUv * 0.31).rgb; vec3 gc = mix(g0, g1, 0.35) * uGT; float nz = vn(vWp.xz * 1.7) * 0.6 + vn(vWp.xz * 5.1) * 0.4; vec3 c1 = texture2D(tPath, vWp.xz / 3.1).rgb; float w1 = smoothstep(0.25, 0.75, gMask.g + (nz - 0.5) * 0.5); gc = mix(gc, c1 * ${e.snowCover > 0.5 ? 'vec3(0.62, 0.66, 0.72)' : 'vec3(0.85)'}, w1); float w2 = smoothstep(0.3, 0.7, gMask.b + (nz - 0.5) * 0.25); vec3 c2 = texture2D(tPave, vWp.xz / 2.6).rgb * 0.82; float sn = uSnow * smoothstep(0.42, 0.72, nz + 0.12); gc = mix(gc, mix(c2, gc * 0.96, sn * 0.82), w2); float w3 = smoothstep(0.25, 0.75, gMask.r + (nz - 0.5) * 0.45); vec3 c3 = texture2D(tRoad, vWp.xz / 4.6).rgb * ${e.snowCover > 0.5 ? '0.86' : '0.9'}; gc = mix(gc, c3, w3); float hard = max(w2, w3); gPud = uWet * hard * smoothstep(0.52, 0.72, vn(vWp.xz * 0.55 + 3.7) * 0.75 + nz * 0.25); gc *= 1.0 - uWet * (0.34 * hard + 0.18) - gPud * 0.28; diffuseColor.rgb = gc;`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -283,7 +382,7 @@ export class LevelView {
           '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, clamp(max(gMask.r, gMask.b) * 0.55 + gPud, 0.0, 1.0)));',
         );
     };
-    m.customProgramCacheKey = () => 'terrain' + e.snowCover + this.q.detail;
+    m.customProgramCacheKey = () => 'terrain' + e.snowCover + this.q.detail + 'h' + b.holes.length;
     if (!this.q.detail) {
       const f = m.onBeforeCompile;
       m.onBeforeCompile = (sh, r) => {
@@ -294,13 +393,43 @@ export class LevelView {
         );
       };
     }
-    const o = new THREE.Mesh(g, m);
-    o.receiveShadow = true;
-    o.matrixAutoUpdate = false;
-    return o;
+    // Kacheln von 30 Metern: gleiche Eckpunkte, eigene Dreiecksliste. Sonst wuerde immer das ganze Gelaende gezeichnet.
+    const all = new THREE.Group();
+    for (const t of tiles.values()) {
+      const q = this.own(new THREE.BufferGeometry()),
+        box = new THREE.Box3();
+      for (const k of ['position', 'normal', 'uv']) q.setAttribute(k, g.getAttribute(k));
+      q.setIndex(new THREE.Uint32BufferAttribute(t, 1));
+      for (const v of t) box.expandByPoint(V.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+      q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const o = new THREE.Mesh(q, m);
+      o.receiveShadow = true;
+      o.matrixAutoUpdate = false;
+      all.add(o);
+      this.keep(o);
+    }
+    this.land = all;
+    return all;
   }
+  private land!: THREE.Object3D;
   // ---------------------------------------------------------------- Objekte
-  private instances(src: THREE.Group, list: { m: number[]; zone: number; tint?: [number, number, number]; bronze?: boolean }[]): void {
+  private instances(src: THREE.Group, all: { m: number[]; zone: number; tint?: [number, number, number]; bronze?: boolean }[]): void {
+    // Nach Gegend getrennt, sonst reicht die Huelle ueber die ganze Karte, und alle Exemplare werden immer gezeichnet
+    const cells = new Map<string, typeof all>();
+    for (const p of all) {
+      const k = Math.floor(p.m[12] / (p.zone ? 9 : 45)) + '|' + Math.floor(p.m[14] / (p.zone ? 9 : 45)),
+        c = cells.get(k);
+      if (c) c.push(p);
+      else cells.set(k, [p]);
+    }
+    const mats = new Map<THREE.Material, THREE.Material>();
+    for (const c of cells.values()) this.instanced(src, c, mats);
+  }
+  private instanced(
+    src: THREE.Group,
+    list: { m: number[]; zone: number; tint?: [number, number, number]; bronze?: boolean }[],
+    mats: Map<THREE.Material, THREE.Material>,
+  ): void {
     const z = list[0].zone;
     src.updateMatrixWorld(true);
     src.traverse((o) => {
@@ -308,6 +437,7 @@ export class LevelView {
       if (!s.isMesh) return;
       let mat: THREE.Material;
       if (list[0].bronze) mat = this.mats.get('bronze', false);
+      else if (mats.has(s.material as THREE.Material)) mat = mats.get(s.material as THREE.Material)!;
       else {
         const sm = (s.material as THREE.MeshStandardMaterial).clone();
         this.own(sm);
@@ -329,11 +459,12 @@ export class LevelView {
           sm.metalness = Math.min(sm.metalness, 0.4);
         }
         patch(sm, this.shared, { snow: 0.9, indoor: z > 0 });
+        mats.set(s.material as THREE.Material, sm);
         mat = sm;
       }
       let geo = s.geometry;
       if (list[0].bronze) {
-        geo = geo.clone();
+        geo = thin(geo, 0.5, 0.0012).clone();
         this.own(geo);
         const c = geo.getAttribute('color');
         const a = new Float32Array(geo.getAttribute('position').count * 3);
@@ -423,6 +554,28 @@ export class LevelView {
       }
     }
   }
+  /** Fasst die festen Teile einer Gruppe je Material zu einem Netz zusammen; bewegliche Untergruppen bleiben. */
+  private fuse(g: THREE.Object3D): void {
+    const by = new Map<THREE.Material, THREE.Mesh[]>();
+    for (const o of g.children as THREE.Mesh[]) {
+      if (!o.isMesh || o.children.length) continue;
+      const l = by.get(o.material as THREE.Material);
+      if (l) l.push(o);
+      else by.set(o.material as THREE.Material, [o]);
+    }
+    for (const [mat, l] of by) {
+      if (l.length < 2) continue;
+      const parts = l.map((o) => {
+          o.updateMatrix();
+          return o.geometry.clone().applyMatrix4(o.matrix);
+        }),
+        m = new THREE.Mesh(this.own(mergeGeometries(parts)), mat);
+      parts.forEach((q) => q.dispose());
+      m.castShadow = m.receiveShadow = true;
+      g.remove(...l);
+      g.add(m);
+    }
+  }
   private bx(
     w: number,
     h: number,
@@ -451,7 +604,7 @@ export class LevelView {
       const leaves: THREE.Object3D[] = [];
       if (d.locked === 'gate') {
         // Sichtbar macht sie die Aufgabe selbst (missionview.ts)
-        this.doors.push({ leaves: [new THREE.Object3D(), new THREE.Object3D()] } as unknown as (typeof this.doors)[number]);
+        this.doors.push({ d: null as unknown as DoorDef, leaves: [], root: null, a: 0, zones: [] });
         continue;
       }
       const n = d.double ? 2 : 1,
@@ -507,11 +660,12 @@ export class LevelView {
             hinge.add(this.bx(0.1, 0.022, 0.022, G('chrome'), [0.55, 0.55, 0.5], s * (w - 0.12), 1.06, z * 0.06));
           }
         }
+        this.fuse(hinge);
         root.add(hinge);
         leaves.push(hinge);
       }
-      this.zone(d.zone).add(root);
-      this.doors.push({ d, leaves });
+      this.leaves.add(root);
+      this.doors.push({ d, leaves, root, a: 0, zones: this.L.b.portals.filter((p) => p.door === d.id).map((p) => p.zone) });
     }
   }
   /** Je Ueberstieg ein abgewetztes Brett auf der Kante und ein Blech, das nach dem dritten Mal quer darueberrutscht. */
@@ -540,6 +694,8 @@ export class LevelView {
         this.bx(w * 0.98, 0.07, 0.06, wood, [0.8, 0.66, 0.48], 0, h * 0.8, 0.02),
       );
       jam.position.set(0, v.h, 0.06);
+      this.fuse(jam);
+      this.fuse(g);
       g.add(jam);
       this.jams.push(jam);
       this.zone(v.zone).add(g);
@@ -588,15 +744,17 @@ export class LevelView {
         for (let k = 0; k < 4; k++)
           h.add(this.bx(w * 0.6, 0.016, 0.004, this.mats.get('flat', inn), [0.02, 0.02, 0.02], x, 0.3 + k * 0.05, 0.013));
         if (s > 0) h.add(this.bx(0.03, 0.2, 0.035, this.mats.get('chrome', true), [0.5, 0.5, 0.46], -s * (w - 0.05), 1.02, 0.03));
+        this.fuse(h);
         g.add(h);
         door.push(h);
       }
+      this.fuse(g);
       this.zone(d.zone).add(g);
       if (!this.slit.parent) {
         this.slit.visible = false;
         this.root.add(this.slit);
       }
-      this.lockers.push({ d, door, g });
+      this.lockers.push({ d, door, g, a: 0 });
     }
   }
   private buildPosters(): void {
@@ -687,6 +845,7 @@ export class LevelView {
         g.add(this.bx(0.046, 0.046, 0.016, this.mats.get('gold' as Mat, true) ?? m, [0.7, 0.55, 0.2], k * 0.065 - 0.03, y, 0.072));
       }
       g.add(this.bx(0.2, 0.006, 0.2, m, [0.62, 0.55, 0.42], 0, 0.004, 0));
+      this.fuse(g);
       g.position.set(p.x, p.y, p.z);
       g.rotation.y = p.x;
       this.zone(z).add(g);
@@ -739,6 +898,7 @@ export class LevelView {
   private buildLamps(): void {
     const L = this.L.b.lamps;
     this.lampV = L.map(() => 1);
+    this.beacon = L.map((l) => l.group.startsWith('beacon'));
     const tex = this.own(
       radial(128, [
         [0, 'rgba(255,255,255,1)'],
@@ -774,6 +934,8 @@ export class LevelView {
     this.halo.renderOrder = 6;
     this.root.add(this.halo);
     this.coneDefs = L.filter((l) => l.cone);
+    this.coneI = this.coneDefs.map((l) => L.indexOf(l));
+    this.coneIn = this.coneDefs.some((l) => l.zone > 0);
     const cg = this.own(new THREE.CylinderGeometry(0.12, 1, 1, 20, 1, true));
     cg.translate(0, -0.5, 0);
     const cm = this.own(
@@ -938,11 +1100,8 @@ export class LevelView {
     this.sky.position.copy(cp);
     (this.sky.material as THREE.ShaderMaterial).uniforms.t.value = t;
     const zone = s ? s.player.zone : 0;
-    for (const [z, g] of this.zones)
-      if (z) {
-        const d = b.zones[z];
-        g.visible = z === zone || Math.hypot(d.x - cp.x, d.z - cp.z) < d.r + 26;
-      }
+    // Massgeblich ist, wo die Kamera steht, nicht die Figur (Spind, Griff, Ueberstieg)
+    this.cull(cam, s ? b.col.ground(cp.x, cp.z, cp.y - 0.45).zone : 0);
     // Klemmbleche: rutschen quer ueber die Kante und nach Ablauf wieder zur Seite
     this.jams.forEach((g, i) => {
       const on = !!s && s.vaults.st[i].lock > 0,
@@ -952,46 +1111,67 @@ export class LevelView {
       g.position.x = (1 - k) * v.w * 0.8;
       g.rotation.z = (1 - k) * -0.9 + (on ? Math.sin(t * 40) * 0.012 * Math.max(0, 1 - (VAULT.lock - s.vaults.st[i].lock) * 1.6) : 0);
     });
-    // Leuchten: Helligkeit aus der Simulation, die naechsten belegen den Lichtpool
-    const C = new THREE.Color();
-    b.lamps.forEach((l, i) => {
-      const v = l.group.startsWith('beacon') ? (Math.sin(t * 2.1 + l.phase) > 0 ? 1 : 0.15) : s ? s.lampLevel(i) : 1;
-      this.lampV[i] = damp(this.lampV[i], v, v > this.lampV[i] ? 22 : 34, dt);
-      const k = this.lampV[i] * (l.kind === 'street' ? 0.62 : l.zone ? (l.zone === zone ? 0.34 : 0.1) : 0.5);
-      this.halo.setColorAt(i, C.setRGB(l.color[0] * k, l.color[1] * k, l.color[2] * k));
-    });
-    if (this.halo.instanceColor) this.halo.instanceColor.needsUpdate = true;
-    this.coneDefs.forEach((l, i) => {
-      const v = this.lampV[b.lamps.indexOf(l)];
-      this.cones.setColorAt(i, C.setRGB(l.color[0] * v, l.color[1] * v, l.color[2] * v));
-    });
-    if (this.cones.instanceColor) this.cones.instanceColor.needsUpdate = true;
-    if (this.streak) {
-      this.streakDefs.forEach((k, i) => {
-        const l = b.lamps[k],
-          v = this.lampV[k];
-        this.streak!.setColorAt(i, C.setRGB(l.color[0] * v, l.color[1] * v, l.color[2] * v));
-      });
-      this.streak.visible = zone === 0;
-      if (this.streak.instanceColor) this.streak.instanceColor.needsUpdate = true;
+    // Leuchten: Helligkeit aus der Simulation. Zur Grafikkarte geht nur, was sich geaendert hat.
+    const C = COL,
+      L = b.lamps;
+    let lit = zone !== this.lampZone;
+    this.lampZone = zone;
+    for (let i = 0; i < L.length; i++) {
+      const l = L[i],
+        v = this.beacon[i] ? (Math.sin(t * 2.1 + l.phase) > 0 ? 1 : 0.15) : s ? s.lampLevel(i) : 1,
+        was = this.lampV[i];
+      if (was === v) continue;
+      const now = damp(was, v, v > was ? 22 : 34, dt);
+      this.lampV[i] = Math.abs(now - v) < 0.003 ? v : now;
+      lit = true;
     }
-    const fx = V.set(0, 0, -1).applyQuaternion(cam.quaternion),
-      sc: { k: number; s: number }[] = [];
-    b.lamps.forEach((l, k) => {
-      if (l.int <= 0) return;
-      const dx = l.x - cp.x,
-        dz = l.z - cp.z,
-        d = Math.hypot(dx, dz, (l.y - cp.y) * 0.6);
-      if (d > l.range + 42) return;
-      const f = (dx * fx.x + dz * fx.z) / (d + 0.1);
-      let w = d - l.range * 0.55 - f * Math.min(d, 12) * 0.5;
-      if (l.zone) w += l.zone === zone ? -14 : d < 14 ? 2 : 24;
-      else if (zone) w += 9;
-      sc.push({ k, s: w });
-    });
-    sc.sort((a, c) => a.s - c.s);
-    const want = sc.slice(0, this.pool.length).map((q) => q.k),
-      used = new Set<number>();
+    if (lit) {
+      for (let i = 0; i < L.length; i++) {
+        const l = L[i],
+          k = this.lampV[i] * (l.kind === 'street' ? 0.62 : l.zone ? (l.zone === zone ? 0.34 : 0.1) : 0.5);
+        this.halo.setColorAt(i, C.setRGB(l.color[0] * k, l.color[1] * k, l.color[2] * k));
+      }
+      if (this.halo.instanceColor) this.halo.instanceColor.needsUpdate = true;
+      for (let i = 0; i < this.coneDefs.length; i++) {
+        const l = this.coneDefs[i],
+          v = this.lampV[this.coneI[i]];
+        this.cones.setColorAt(i, C.setRGB(l.color[0] * v, l.color[1] * v, l.color[2] * v));
+      }
+      if (this.cones.instanceColor) this.cones.instanceColor.needsUpdate = true;
+      if (this.streak) {
+        for (let i = 0; i < this.streakDefs.length; i++) {
+          const l = L[this.streakDefs[i]],
+            v = this.lampV[this.streakDefs[i]];
+          this.streak.setColorAt(i, C.setRGB(l.color[0] * v, l.color[1] * v, l.color[2] * v));
+        }
+        if (this.streak.instanceColor) this.streak.instanceColor.needsUpdate = true;
+      }
+    }
+    // Welche Leuchten den Lichtpool belegen, aendert sich langsam: alle sechs Bilder neu ordnen reicht
+    if (this.pickN-- <= 0 || zone !== this.pickZ) {
+      this.pickN = 5;
+      this.pickZ = zone;
+      const fx = V.set(0, 0, -1).applyQuaternion(cam.quaternion),
+        sc: { k: number; s: number }[] = [];
+      for (let k = 0; k < L.length; k++) {
+        const l = L[k];
+        if (l.int <= 0) continue;
+        const dx = l.x - cp.x,
+          dz = l.z - cp.z,
+          d = Math.hypot(dx, dz, (l.y - cp.y) * 0.6);
+        if (d > l.range + 42) continue;
+        const f = (dx * fx.x + dz * fx.z) / (d + 0.1);
+        let w = d - l.range * 0.55 - f * Math.min(d, 12) * 0.5;
+        if (l.zone) w += l.zone === zone ? -14 : d < 14 ? 2 : 24;
+        else if (zone) w += 9;
+        sc.push({ k, s: w });
+      }
+      sc.sort((a, c) => a.s - c.s);
+      this.want = sc.slice(0, this.pool.length).map((q) => q.k);
+    }
+    const want = this.want,
+      used = this.used;
+    used.clear();
     for (const p of this.pool) if (p.k >= 0 && want.includes(p.k)) used.add(p.k);
     this.lightInfo.length = 0;
     this.pool.forEach((p, i) => {
@@ -1029,7 +1209,8 @@ export class LevelView {
     this.fadePrints(t);
     const e = this.L.def.env;
     this.hemi.intensity = e.hemi;
-    if (this.moving || V.copy(cp).distanceToSquared(this.moonAt) > 9) {
+    // Der Mondschatten folgt in Schritten; sieht man gerade nicht hinaus, wartet er
+    if ((this.moving || V.copy(cp).distanceToSquared(this.moonAt) > 16) && this.sight.outside) {
       this.moonAt.copy(cp);
       V.set(...e.moonDir)
         .normalize()
@@ -1040,20 +1221,26 @@ export class LevelView {
       this.moon.shadow.needsUpdate = true;
     }
     if (s) {
-      this.doors.forEach((d, i) => {
-        const a = s.doorA[i] * 1.75;
-        d.leaves[0].rotation.y = a;
+      for (let i = 0; i < this.doors.length; i++) {
+        const d = this.doors[i],
+          a = s.doorA[i] * 1.75;
+        if (d.a === a) continue;
+        d.a = a;
+        if (d.leaves[0]) d.leaves[0].rotation.y = a;
         if (d.leaves[1]) d.leaves[1].rotation.y = -a;
-      });
-      this.lockers.forEach((l, i) => {
-        let a = clamp(s.lockerOpen[i], 0, 1) * 1.7;
-        const E = s.enemy,
+      }
+      for (let i = 0; i < this.lockers.length; i++) {
+        const l = this.lockers[i],
+          E = s.enemy,
           inside = E.closed && E.lockerId === i;
+        let a = clamp(s.lockerOpen[i], 0, 1) * 1.7;
         // Besetzt: die Tuer bebt in kurzen Stoessen, dazwischen bleibt ein schmaler Spalt mit Licht offen
         if (inside) a = 0.055 + (Math.sin(t * 1.9 + i) > 0.35 ? Math.abs(Math.sin(t * 43)) * 0.035 : 0);
+        if (l.a === a) continue;
+        l.a = a;
         l.door[0].rotation.y = -a;
         l.door[1].rotation.y = a;
-      });
+      }
       const E = s.enemy;
       this.slit.visible = E.closed;
       if (E.closed) {
@@ -1068,11 +1255,52 @@ export class LevelView {
       this.batteries.forEach((m, i) => (m.visible = !s.batteriesTaken.has(i)));
     }
   }
-  /** Aussenwelt fuer einen Spiegel im Innenraum ausblenden; Leuchten bleiben unveraendert. */
+  /** Nur zeichnen, was hinter Tueren, Fenstern und im Bild wirklich zu sehen sein kann. */
+  private cull(cam: THREE.PerspectiveCamera, zone: number): void {
+    const S = this.sight;
+    S.update(cam, this.whole ? 0 : zone);
+    this.view.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    if (this.everything) {
+      S.outside = true;
+      for (const d of this.L.b.zones) if (d.id && Math.hypot(d.x - cam.position.x, d.z - cam.position.z) < d.r + 26) S.zones.add(d.id);
+    }
+    const out = S.outside;
+    for (const [z, g] of this.zones) g.visible = z ? S.zones.has(z) : out;
+    this.land.visible = out;
+    this.show(out);
+    if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
+    for (const d of this.doors) if (d.root) d.root.visible = !d.zones.length || out || d.zones.some((z) => S.zones.has(z));
+  }
+  /** Filmkamera: ohne Raumbezug, die ganze Stadt */ whole = false;
+  /** Nur fuer tools/cull-check.mjs: nichts ausblenden */ everything = false;
+  private show(v: boolean): void {
+    this.sky.visible = this.prints.visible = this.rain.obj.visible = v;
+    // Auch Hallenlampen haben Lichtkegel
+    this.cones.visible = v || this.coneIn;
+    if (this.streak) this.streak.visible = v && this.lampZone === 0;
+  }
+  /** Liegt die Stelle in einem Bereich, den man gerade sehen kann (offene Tueren, gleicher Raum, draussen)? */
+  shows(x: number, y: number, z: number): boolean {
+    const k = this.L.b.col.ground(x, z, y + 0.3).zone;
+    return k ? this.sight.zones.has(k) : this.sight.outside;
+  }
+  /** Entfernung einer Figur zur Kamera oder -1, wenn sie nicht im Bild sein kann. */
+  reachOf(cam: THREE.Camera, x: number, y: number, z: number, r = 1.7): number {
+    const d = Math.hypot(x - cam.position.x, z - cam.position.z);
+    if (d < 2.5) return d;
+    BALL.center.set(x, y + 0.95, z);
+    BALL.radius = r;
+    return this.view.intersectsSphere(BALL) && this.shows(x, y, z) ? d : -1;
+  }
+  private view = new THREE.Frustum();
+  /** Aussenwelt fuer einen Spiegel im Innenraum ausblenden; danach gilt wieder, was die Hauptkamera sieht. */
   outside(v: boolean): void {
-    const g = this.zones.get(0);
-    if (g) g.visible = v;
-    this.halo.visible = this.cones.visible = this.prints.visible = this.sky.visible = v;
+    const g = this.zones.get(0),
+      o = v && this.sight.outside;
+    if (g) g.visible = o;
+    this.land.visible = o;
+    this.halo.visible = v;
+    this.show(o);
   }
   /** Fahrendes Fahrzeug im Bild: der Mondschatten folgt jedem Bild. */ moving = false;
   /** Lichtspalt im besetzten Spind: Vorzeichen auch ohne Ton. */
