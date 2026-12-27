@@ -403,6 +403,29 @@ export class AudioDirector {
         begin: () => this.utter(e),
       }),
     );
+    b.on('clash', (e) => {
+      const q = this.src(e.x, e.y + 1, e.z),
+        dir = this.dir(e.x, e.z),
+        snow = L.b.surfaceAt(P.x, P.z) === 'snow' && P.zone === 0;
+      if (e.e === 'wind') {
+        A.play('swing_1', { ...q, gain: 1.1, ref: 3 });
+        A.play('mantle_0', { ...q, gain: 1, ref: 3 });
+        this.cue({ key: 'cue.trip', dir });
+      } else if (e.e === 'counter') {
+        A.play('shoulder', { gain: 0.9 });
+        A.play('strain_' + r(3), { gain: 0.55, dry: true });
+        A.play('mantle_' + r(3), { ...q, gain: 1.1, ref: 3 });
+        this.later.push({ t: 0.5, f: () => A.play(snow ? 'fall_snow' : 'fall_stone', { ...q, gain: 1.1, ref: 4 }) });
+      } else if (e.e === 'hit') {
+        // Stolpern, Atem weg, Aufprall auf dem Boden, der hier wirklich liegt
+        A.play('tug_1', { gain: 0.8, rate: 1.2 });
+        A.play('strain_1', { gain: 0.8, dry: true, rate: 1.15 });
+        this.later.push({ t: 0.34, f: () => A.play(snow ? 'fall_snow' : 'fall_stone', { gain: 1.2, dry: true }) });
+        this.later.push({ t: 0.95, f: () => A.play('mantle_2', { gain: 0.7, dry: true }) });
+        this.shaken = Math.max(this.shaken, 3);
+        this.cue({ key: 'cue.fell' });
+      } else if (e.e === 'up') A.play('breath_run_' + r(3), { gain: 0.6, dry: true });
+    });
     b.on('state', (e) => {
       const q = this.src(e.x, e.y + 1.2, e.z),
         dir = this.dir(e.x, e.z),
@@ -425,6 +448,11 @@ export class AudioDirector {
           A.play('tug_0', { gain: 0.9 });
           A.play('strain_' + r(3), { gain: 0.6, dry: true });
           this.shaken = Math.max(this.shaken, 3.5);
+          break;
+        case 'tap':
+          A.play('mantle_1', { ...q, gain: 1.1, ref: 2 });
+          A.play('look_2', { gain: 0.35 * A.s.scareVol, limit: 1, id: 'look' });
+          this.cue({ key: 'cue.tap', dir });
           break;
         case 'hail':
           // Kurzer Zuruf und Schritte aus der Richtung, aus der er kommt

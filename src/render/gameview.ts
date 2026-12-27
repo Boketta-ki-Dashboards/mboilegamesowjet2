@@ -7,6 +7,7 @@ import { RIDE, SHOT } from '../gameplay/film';
 import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
+import { CLASH } from '../gameplay/folk';
 import { CAPTURE_TIME, type GameSession } from '../gameplay/session';
 import { angDiff, clamp, damp, lerp, smooth } from '../engine/math';
 import type { Assets } from './assets';
@@ -75,6 +76,7 @@ export class GameView {
   private reach = 0;
   private gripK = 0;
   private shoveK = 0;
+  /** Stoss mit beiden Armen beim Kontern, faellt schnell ab */ private thrust = 0;
   private leapK = 0;
   private tug = 0;
   /** Seite des letzten Rucks */ private tugS = 1;
@@ -281,7 +283,17 @@ export class GameView {
     s.bus.on('collect', () => {
       this.reach = 1;
     });
+    s.bus.on('clash', (e) => {
+      if (e.e === 'counter') {
+        this.thrust = 1;
+        this.kick = Math.max(this.kick, 0.35);
+      } else if (e.e === 'hit') this.kick = 1;
+    });
     s.bus.on('state', (e) => {
+      if (e.k === 'tap') {
+        this.kick = Math.max(this.kick, 0.4);
+        this.tug = Math.max(this.tug, 0.5);
+      }
       if (e.k === 'tug' || e.k === 'grab' || e.k === 'free') {
         this.tug = 1;
         this.tugS = -this.tugS;
@@ -362,9 +374,24 @@ export class GameView {
         roll += (this.tugS * tug * 0.06 + Math.sin(this.t * 2.9) * 0.014) * k;
       }
       this.tug = damp(this.tug, 0, 9, dt);
+      this.thrust = damp(this.thrust, 0, 4.5, dt);
       if (this.shoveK > 0.01) {
         roll -= 0.035 * this.shoveK * st.shake;
         pitch -= 0.03 * this.shoveK * st.shake;
+      }
+      // Sturz: nach vorn kippen, aufschlagen, einen Augenblick am Boden, dann aufstehen
+      const fl = s.folk.fall;
+      if (fl) {
+        const u = fl.t / CLASH.fall,
+          low = smooth(0.08, 0.26, u) * (1 - smooth(0.52, 1, u)),
+          hit = Math.exp(-(((u - 0.27) / 0.05) ** 2)),
+          up = Math.sin(clamp((u - 0.52) / 0.48, 0, 1) * Math.PI),
+          calm = st.calm || st.shake < 0.05 ? 0.35 : 0.5 + 0.5 * st.shake;
+        y -= low * (p.eyeH - 0.34) - hit * 0.03;
+        x -= Math.sin(yaw) * low * 0.42;
+        z -= Math.cos(yaw) * low * 0.42;
+        pitch += (-0.62 * smooth(0, 0.2, u) * (1 - smooth(0.24, 0.42, u)) + 0.22 * low * smooth(0.3, 0.5, u)) * calm;
+        roll += fl.side * (0.42 * low + 0.05 * hit - 0.07 * up) * calm;
       }
       // Ueberstieg: abstuetzen, Kopf nach vorn neigen, leicht zur Seite kippen; bei ruhiger Kamera nur die Hoehe
       this.leapK = damp(this.leapK, s.leap ? Math.sin(Math.PI * clamp(s.leap.t / s.leap.dur, 0, 1)) : 0, 16, dt);
@@ -419,7 +446,7 @@ export class GameView {
         lightOn: s.light.on && s.lampOut <= 0,
         hidden: s.hidden >= 0,
         t: this.t,
-        reach: Math.max(this.reach, this.shoveK, this.leapK * 0.95, this.gripK * (0.62 + 0.3 * this.tug)),
+        reach: Math.max(this.reach, this.shoveK, this.thrust, this.leapK * 0.95, this.gripK * (0.62 + 0.3 * this.tug)),
       });
       this.views.forEach((v, i) => {
         const e = s.foes[i];

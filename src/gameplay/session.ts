@@ -6,6 +6,7 @@ import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
 import { Player, SHOCK_TIME, SPRINT, stepNoise } from '../player/player';
 import { Rounds } from './beat';
+import { Folk } from './folk';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { BEAM } from './pursuit';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
@@ -117,6 +118,14 @@ export interface SessionEvents {
   lightDenied: { why: 'cooldown' | 'empty' | 'low' };
   stun: { energy: number; half: boolean };
   /** Der Strahl wird scharf gestellt, trifft (k 0..1) oder verfehlt sein Ziel */ beam: { k: 'on' | 'miss' };
+  /** Handgemenge mit einem Buerger auf der Flucht */ clash: {
+    k: 'trip' | 'grab';
+    e: 'wind' | 'hit' | 'miss' | 'counter' | 'up';
+    x: number;
+    y: number;
+    z: number;
+  };
+  /** Kleine Beobachtung ohne Spielwirkung */ mood: { k: string; x: number; y: number; z: number };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
   enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
   enemy: { e: string; x: number; y: number; z: number };
@@ -215,6 +224,7 @@ export class GameSession {
     return this.o.difficulty ?? 'normal';
   }
   /** Strategische Streife */ readonly rounds: Rounds;
+  /** Bevoelkerung: Begegnungen, Verfolgung, Beobachtungen */ readonly folk: Folk;
   state: SessionState = 'playing';
   time = 0;
   collected: Set<string>;
@@ -400,6 +410,15 @@ export class GameSession {
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
     this.homes = new Homes(this, seed, o.more?.homes, o.quiet);
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
+    this.folk = new Folk(this, this.bureau, seed);
+    this.civ.stance = (c) => {
+      if (c.ctl) return 'busy';
+      return this.folk.stance(c) === 'afraid' ? 'afraid' : 'watch';
+    };
+    this.civ.gate = {
+      ok: (i) => !b.doors[i].locked && !this.homes.shut(i) && !this.homes.hiddenShelf(i),
+      open: (i) => this.setDoor(i, true, 'friend'),
+    };
     this.hide = new HideWatch(this);
     this.turn = new TurnWatch(seed, o.turns);
     this.fate = new Fate(this, seed, o.more ?? freshMore(), o.fate);
@@ -724,6 +743,7 @@ export class GameSession {
     for (const E of this.foes) this.separate(E);
     this.people(dt);
     if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
+    this.folk.update(dt, this.exitOpen || this.stage >= 9);
     this.hide.update(dt);
     if (!this.o.quiet || this.o.fate?.force) this.fate.update(dt);
     if (!this.o.quiet) this.surveil.update(dt);
@@ -1469,8 +1489,9 @@ export class GameSession {
       if (T.who === 'kgb') {
         // Eine Kontrolle beendet nur der Ermittler oder die Zeit
         if (T.t > T.dur) this.endTalk('time');
-      } else if (T.opts === ORDERS ? this.hidden >= 0 || this.state !== 'playing' : this.danger || this.hidden >= 0) this.endTalk('danger');
-      else if (d > (T.opts === ORDERS ? 26 : T.who === 'friend' ? 3.6 : 6.5)) this.endTalk('left');
+      } else if (T.opts === ORDERS ? this.hidden >= 0 || this.state !== 'playing' : (this.danger && !T.haste) || this.hidden >= 0)
+        this.endTalk('danger');
+      else if (d > (T.opts === ORDERS ? 26 : T.who === 'friend' ? 3.6 : T.haste ? 13 : 6.5)) this.endTalk('left');
       else if (T.t > T.dur) this.endTalk('time');
       return;
     }
@@ -1491,6 +1512,7 @@ export class GameSession {
         this.civ.start(r, 'ask');
         this.clock.done();
         this.tally.talks++;
+        this.folk.mark('asked');
         this.openTalk({ who: 'commuter', id: r.id, line: this.clock.pick() < 0.6 ? 'PENDLER_01' : 'PENDLER_03', a: 'A', b: 'B' });
         // Ein lauter Zuruf auf der Strasse: hoert ihn der Beamte, geht er nachsehen
         this.heard(r.x, r.y, r.z, 26);
@@ -1528,6 +1550,7 @@ export class GameSession {
       this.civ.start(w, 'ask');
       this.clock.done();
       this.tally.talks++;
+      this.folk.mark('asked');
       this.openTalk({ who: 'woman', id: w.id, line: 'FRAU_01', a: 'D', b: 'C' });
       return;
     }
@@ -1599,6 +1622,7 @@ export class GameSession {
       return;
     }
     this.tellBy(c, o.line);
+    this.folk.own();
     this.talk = { who: 'civ', id: c.id, line: o.line, a: o.a, b: o.b, gain: 0, dur: 7.5, t: 0, topic: o.topic };
     this.bus.emit('talk', { open: this.talk, how: 'open' });
   }
@@ -1625,15 +1649,16 @@ export class GameSession {
       else if (!w.id) this.letGo(w.c);
     }
   }
-  private letGo(c: Civilian): void {
+  letGo(c: Civilian): void {
     Object.assign(c, { act: 'none', gesture: undefined, at: null, t: Math.min(c.t, 2.5) });
   }
-  openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then' | 'opts'> & { gain?: number; dur?: number }): void {
+  openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then' | 'opts' | 'haste'> & { gain?: number; dur?: number }): void {
     const D = this.o.difficulty ?? 'normal',
       read = t.opts
         ? t.opts.map((o) => o.t)
         : [t.a, t.b].filter((q): q is 'A' => typeof q === 'string' && /^[A-Z]$/.test(q)).map(shortText);
     this.talk = { gain: 0, dur: t.dur ?? answerTime(t.line, read, D), t: 0, ...t };
+    if (t.who === 'home' && t.id >= 0) this.folk.mark('asked');
     if (t.who === 'home') this.homes.note(t.opts ?? []);
     else this.bureau.offered(t.opts ?? []);
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
@@ -1642,7 +1667,8 @@ export class GameSession {
   }
   private reply(i: 1 | 2 | 3 | 4): void {
     const T = this.talk;
-    if (!T || T.t < 0.2) return;
+    // Eine Antwort braucht einen eigenen Druck, und ein Druck gibt nie zwei Antworten
+    if (!T || T.t < (T.opts && T.opts !== ORDERS && T.who !== 'home' ? 0.45 : 0.2)) return;
     if (T.opts) {
       if (!T.opts[i - 1]) return;
       const c = this.civ.list.find((q) => q.id === T.id);
@@ -1657,7 +1683,7 @@ export class GameSession {
         return;
       }
       this.bureau.answer(i - 1);
-      if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
+      if (c?.act === 'chat' && !this.words.some((w) => w.c === c) && !this.folk.pending(c)) this.letGo(c);
       return;
     }
     if (i !== 1 && i !== 2) return;
@@ -1708,7 +1734,7 @@ export class GameSession {
       }
       // Im Verhoer wertet die Kontrolle das Schweigen selbst
       if (T.who === 'ask') this.bureau.answer(-1, how === 'left' || how === 'danger' ? how : undefined);
-      if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
+      if (c?.act === 'chat' && !this.words.some((w) => w.c === c) && !this.folk.pending(c)) this.letGo(c);
       return;
     }
     if (c && T.who === 'civ') {
@@ -1756,6 +1782,10 @@ export class GameSession {
   /** Stumme Dauerhinweise der Stadtregel fuer das HUD. */
   get sign(): RuleSign | null {
     return this.state === 'playing' && this.hidden < 0 ? this.rule.sign() : null;
+  }
+  /** Jemand schlaegt dem Spieler die Tuer vor der Nase zu. */
+  shutDoor(id: number): void {
+    this.setDoor(id, false, 'enemy');
   }
   setDoor(id: number, open: boolean, by: Opener): void {
     const q = this.level.b.doors[id];

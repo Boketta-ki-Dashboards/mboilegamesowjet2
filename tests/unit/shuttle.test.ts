@@ -87,6 +87,8 @@ describe('Linienbus zur Schicht', () => {
     const [x, z] = B.doorPos,
       c = s.civ.list.find((q) => q.role === 'resident')!;
     Object.assign(c, { x: x + 3, z: z + 3, act: 'none', leaving: false, flee: false });
+    // Nur sie wartet hier; seit 0.16 sind insgesamt mehr Leute unterwegs
+    s.civ.list = s.civ.list.filter((q) => q === c || Math.hypot(q.x - x, q.z - z) > 8);
     expect(s.civ.board(x, z, 6)).toBe(1);
     for (let t = 0; t < 12 && s.civ.list.includes(c); t += DT) s.tick(DT, NO_INPUT);
     expect(s.civ.list.includes(c)).toBe(false);

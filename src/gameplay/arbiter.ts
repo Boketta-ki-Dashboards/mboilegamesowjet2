@@ -5,9 +5,9 @@ import type { GameSession } from './session';
  * hoechstens eines, und zwischen zweien liegt eine Pause. Der Zustand wird bei jeder Frage aus dem Spiel selbst abgelesen,
  * damit nie eine vergessene Sperre haengen bleibt.
  */
-export type Forced = 'ghost' | 'grab' | 'dialog' | 'closet' | 'capture' | 'finish';
+export type Forced = 'ghost' | 'grab' | 'dialog' | 'closet' | 'clash' | 'capture' | 'finish';
 /** Mindestabstand in Sekunden nach dem Ende eines Ereignisses, bevor ein anderes beginnt */
-const GAP: Record<Forced, number> = { ghost: 7, grab: 5, dialog: 3, closet: 6, capture: 0, finish: 0 };
+const GAP: Record<Forced, number> = { ghost: 7, grab: 5, dialog: 3, closet: 6, clash: 4, capture: 0, finish: 0 };
 export class Arbiter {
   private last: { k: Forced; t: number } | null = null;
   constructor(private s: GameSession) {}
@@ -16,6 +16,7 @@ export class Arbiter {
     if (s.state === 'capture' || s.state === 'gameover') return 'capture';
     if (s.state === 'complete') return 'finish';
     if (s.bureau?.grab) return 'grab';
+    if (s.folk?.fall || s.folk?.clash?.st === 'wind') return 'clash';
     if (s.ghosting || s.daze > 2.5) return 'ghost';
     if (s.bureau?.control) return 'dialog';
     if (s.foes.some((E) => E.state === 'CLOSET' || (E.state === 'AMBUSH' && E.dist(s.player) < 9))) return 'closet';

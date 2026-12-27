@@ -647,6 +647,15 @@ export class Homes {
     }
   }
   /** Geheimfaecher, auf die jemand hingewiesen hat: Die Anzeige nennt sie beim Namen */ readonly told2 = new Set<number>();
+  /** Wohnung, in der der Spieler gerade steht */
+  get inside(): Home | null {
+    const z = this.s.player.zone;
+    return z > 0 ? (this.list.find((h) => h.zone === z) ?? null) : null;
+  }
+  /** In fremden Zimmern und beim Durchsuchen spricht ihn niemand von der Strasse an. */
+  get busy(): boolean {
+    return !!this.job || !!this.inside;
+  }
   /** Deckt ein Bewohner das Versteck in diesem Schrank? */
   covers(locker: number): boolean {
     const T = this.folk.find((q) => q.home.lockers.includes(locker));

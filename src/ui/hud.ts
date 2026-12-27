@@ -488,12 +488,15 @@ export class Hud {
     this.gripEl.classList.toggle('on', on);
     this.pushBtn.classList.toggle(
       'on',
-      dev === 'touch' && (on || (!G && ((!!this.s.bureau.pushable && !this.s.bureau.shove) || (!!this.s.edge && !this.s.edge.blocked)))),
+      dev === 'touch' &&
+        (on ||
+          this.s.folk.clash?.st === 'wind' ||
+          (!G && ((!!this.s.bureau.pushable && !this.s.bureau.shove) || (!!this.s.edge && !this.s.edge.blocked)))),
     );
     // Dieselbe Taste, das passende Wort: schieben oder hinueber
-    const word = t(!on && this.s.edge && !this.s.edge.blocked ? 'vault.over' : 'a.shove');
+    const word = t(this.s.folk.clash?.st === 'wind' ? 'a.counter' : !on && this.s.edge && !this.s.edge.blocked ? 'vault.over' : 'a.shove');
     if (this.pushBtn.textContent !== word) this.pushBtn.textContent = word;
-    this.pushBtn.classList.toggle('big', on);
+    this.pushBtn.classList.toggle('big', on || this.s.folk.clash?.st === 'wind');
     if (!on || !G) {
       this.gripN = 0;
       this.gripV = 0;
@@ -767,10 +770,19 @@ export class Hud {
     this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none';
     this.dot.classList.toggle('hot', !!f);
     // Belichtung: der Ring schliesst sich, solange er im Kegel steht
-    const B = s.beam;
-    this.burn.classList.toggle('on', !!B);
-    if (B) this.burn.style.setProperty('--k', B.v.toFixed(3));
-    if (B) this.prompt('', t('prompt.beam'), true, 50, 58);
+    const B = s.beam,
+      X = s.folk.clash?.st === 'wind' ? s.folk.clash : null,
+      W = X || s.folk.fall ? null : s.bureau.inWay();
+    this.burn.classList.toggle('on', !!B || !!X);
+    this.burn.classList.toggle('alarm', !!X);
+    if (X) this.burn.style.setProperty('--k', Math.max(0, 1 - X.t / X.win).toFixed(3));
+    else if (B) this.burn.style.setProperty('--k', B.v.toFixed(3));
+    this.prm.classList.remove('urgent');
+    if (X || W) {
+      // Konter: gilt vor allem anderen, was hier gerade moeglich waere
+      this.prompt(dev === 'touch' ? '●' : keyLabel('interact', set, dev), t(X ? 'a.counter' : 'a.wayshove'), true, 50, 60);
+      this.prm.classList.add('urgent');
+    } else if (B) this.prompt('', t('prompt.beam'), true, 50, 58);
     else if (stun && s.refocus <= 0) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
     else if (s.hidden >= 0) {
       if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);

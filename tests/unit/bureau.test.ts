@@ -49,7 +49,7 @@ const officer = (s: GameSession, d = 1.8): Agent => {
 const good = (s: GameSession): 1 | 2 | 3 | 4 =>
   (s.talk!.opts!.findIndex((o) => judge(o, s.bureau.claims, 100, true, s.bureau.scene) === 'good') + 1) as 1 | 2 | 3 | 4;
 const answer = (s: GameSession, k: 1 | 2 | 3 | 4): void => {
-  tick(s, 0.4);
+  tick(s, 0.5);
   s.tick(DT, { ...NO_INPUT, answer: k });
 };
 const grabbed = (s: GameSession): Agent => {
@@ -349,6 +349,8 @@ describe('Fahndung', () => {
   it('einer Jagd entkommen und nicht mehr gesehen: Der Verdacht sinkt um zwoelf', () => {
     const s = make();
     s.bureau.susp.set(50);
+    // Seit 0.16 kommen auch in ruhigen Sekunden Leute auf ihn zu; hier geht es nur um das Vergessen
+    s.folk.update = () => {};
     Object.assign(s.enemy, { x: 26, y: 0, z: 26, state: 'CHASE' });
     s.tick(DT, NO_INPUT);
     s.enemy.state = 'DORMANT';

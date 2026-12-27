@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { arena, arenaWith, buildArena, facePoster, have, lookAt, setEnemy } from '../helpers/arena';
 import { DT, idle, press } from '../helpers/run';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
@@ -900,7 +901,7 @@ describe('Abschluss', () => {
     s.light.on = true;
     lookAt(s, s.enemy.x, 1.45, s.enemy.z);
     s.tick(DT, NO_INPUT);
-    press(s, 'light');
+    flash(s, 'light');
     expect(s.tally.stuns).toBe(1);
     s.enemy.state = 'PATROL';
     idle(s, 0.1);

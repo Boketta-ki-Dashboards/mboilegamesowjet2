@@ -829,6 +829,18 @@ input[type='range'].f::-moz-range-thumb {
 .burn.on {
   opacity: 1;
 }
+.burn.alarm {
+  background: conic-gradient(#e0412f calc(var(--k) * 360deg), rgba(235, 228, 208, 0.18) 0);
+}
+.prm.urgent {
+  font-size: 1.25em;
+  color: #ffe9d6;
+}
+.prm.urgent .key {
+  background: #b3261e;
+  border-color: #ffb8a8;
+  color: #fff;
+}
 .stam {
   position: absolute;
   left: 50%;

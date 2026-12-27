@@ -18,6 +18,7 @@ export interface Talk {
   /** Bis zu vier Antworten; ersetzt a und b */ opts?: Opt[];
   /** Zugewinn in Prozentpunkten, vor der Annahme sichtbar */ gain: number;
   t: number;
+  /** Kurze Frage waehrend einer Jagd: sperrt nichts und laeuft trotz Gefahr weiter */ haste?: boolean;
   /** Freiwilliges Gespraech: bestimmt die Reaktion */ topic?: Opening['topic'];
   /** Zeit bis zur neutralen Verabschiedung; Infinity bei Mischa */ dur: number;
 }

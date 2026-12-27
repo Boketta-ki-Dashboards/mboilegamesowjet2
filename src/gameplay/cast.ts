@@ -2,6 +2,7 @@ import { rng, type Rng } from '../engine/math';
 import type { CivKind } from './civilians';
 import type { Difficulty } from './difficulty';
 import type { Deed } from './suspicion';
+import type { FolkType } from '../story/street';
 
 /**
  * Besetzung einer Nacht. Vor dem ersten Schritt steht fest, wer hier unterwegs ist und fuer wen er arbeitet. Aussehen, Stimme
@@ -27,6 +28,7 @@ export interface Persona {
   tint: number;
   size: number;
   pace: number;
+  /** Was fuer ein Mensch er ist (street.ts); sagt nichts ueber `duty` */ type?: FolkType;
   /** Fragt von sich aus zurueck; unabhaengig von der Rolle */ curious: boolean;
   // ---- Gedaechtnis fuer die Dauer des Versuchs
   /** Zuletzt wirklich gesehen */ last: Sight | null;
@@ -72,6 +74,31 @@ export function person(id: number, r: Rng, duty: Duty): Persona {
     exposed: false,
   };
 }
+const TYPES: Record<CivKind, FolkType[]> = {
+  miner: ['factory', 'drunk', 'suspicious', 'pensioner'],
+  man: ['official', 'student', 'pensioner', 'soldier', 'nervous', 'kind'],
+  woman: ['babushka', 'kind', 'nervous', 'babushka'],
+  worker: ['suspicious', 'railman', 'factory', 'conductor'],
+  janitor: ['janitor'],
+  clerk: ['shopgirl', 'kind', 'shopgirl', 'babushka'],
+};
+const VOICE: Partial<Record<FolkType, [VoiceId, VoiceId]>> = {
+  suspicious: ['informant', 'informantin'],
+  janitor: ['informant', 'informantin'],
+  conductor: ['informant', 'informantin'],
+  official: ['informant', 'informantin'],
+  soldier: ['informant', 'informantin'],
+  shopgirl: ['informantin', 'informantin'],
+};
+/** Persoenlichkeit mit eigenem Wuerfel, damit Aussehen und Rollen aelterer Startwerte gleich bleiben. */
+function character(p: Persona, seed: number): Persona {
+  const r = rng(seed ^ 0x51e7 ^ (p.id * 7919)),
+    L = TYPES[p.kind],
+    w = womanly(p.kind);
+  p.type = p.duty === 'informant' && r() < 0.5 ? 'informer' : L[Math.floor(r() * L.length)];
+  if (p.type !== 'informer') p.voice = VOICE[p.type]?.[w ? 1 : 0] ?? (w ? 'frau' : 'pendler');
+  return p;
+}
 /** Wer in dieser Nacht unterwegs ist. `dense` verschiebt den Anteil innerhalb der Spanne (Moskau oben, Magadan unten). */
 export class Cast {
   readonly all: Persona[];
@@ -92,7 +119,7 @@ export class Cast {
       const j = Math.floor(r() * (i + 1));
       [D[i], D[j]] = [D[j], D[i]];
     }
-    this.all = D.map((q, i) => person(i, r, q));
+    this.all = D.map((q, i) => person(i, r, q)).map((p) => character(p, seed));
   }
   /** Naechste Person, die gerade nicht auf der Strasse ist. */
   take(prefer?: (p: Persona) => boolean): Persona | null {

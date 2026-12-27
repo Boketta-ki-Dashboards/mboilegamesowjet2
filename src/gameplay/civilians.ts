@@ -40,6 +40,8 @@ export type CivAct =
   | 'nod'
   | 'id'
   | 'emerge'
+  // Verfolgung: stellt ein Bein, breitet die Arme aus, geht zu Boden
+  | 'trip'
   | 'chatter';
 export interface Civilian {
   id: number;
@@ -74,6 +76,7 @@ export interface Civilian {
   /** Schon gesagte Zeilen */ said?: string[];
   /** Worauf er beim Sprechen zeigt */ at?: { x: number; z: number } | null;
   /** Person der Nacht mit Rolle und Gedaechtnis (cast.ts) */ persona?: Persona;
+  /** Redet trotz einer laufenden Verfolgung weiter */ brave?: boolean;
   /** Wird gerade von der Ueberwachung gefuehrt; das gewoehnliche Verhalten ruht */ ctl?: boolean;
 }
 export interface Sighting {
@@ -84,7 +87,7 @@ export interface Sighting {
   dz: number;
 }
 /** Passanten je Plakatstufe fuer Workuta; andere Staedte skalieren ueber `density`. */
-export const DENSITY = [7, 6, 6, 5, 5, 4, 3, 3, 2, 0];
+export const DENSITY = [8, 8, 8, 7, 7, 7, 6, 6, 5, 3];
 const KINDS: CivKind[] = ['miner', 'man', 'woman', 'worker', 'janitor', 'clerk'];
 interface P3 {
   x: number;
@@ -93,6 +96,8 @@ interface P3 {
 }
 export class Civilians {
   list: Civilian[] = [];
+  /** Was tut er, wenn in seiner Naehe gejagt wird? Ohne Angabe laeuft er weg. */ stance:
+    ((c: Civilian) => 'afraid' | 'watch' | 'busy') | null = null;
   private r: Rng;
   private next = 0;
   private spawnT = 0;
@@ -173,10 +178,14 @@ export class Civilians {
     }
     return -1;
   }
-  private route(c: Civilian, k: number, limit = 9000): boolean {
+  /** Tueren, durch die er in Begegnungen gehen darf, und wie er sie oeffnet (setzt die Sitzung) */ gate: {
+    ok(id: number): boolean;
+    open(id: number): void;
+  } | null = null;
+  private route(c: Civilian, k: number, limit = 9000, doors = false): boolean {
     const N = this.L.nav,
       q = N.path(c.x, c.y, c.z, N.x[k], N.y[k], N.z[k], limit);
-    if (!q || q.length < 2 || q.some((n) => n.door >= 0)) return false;
+    if (!q || q.length < 2 || q.some((n) => n.door >= 0 && !(doors && this.gate?.ok(n.door)))) return false;
     c.path = q;
     c.i = 1;
     c.pose = 'walk';
@@ -284,10 +293,10 @@ export class Civilians {
     this.list = this.list.filter((q) => q !== c);
   }
   /** Weg zu einem Punkt, ohne geschlossene Tueren; false, wenn es keinen gibt. */
-  send(c: Civilian, to: P3): boolean {
+  send(c: Civilian, to: P3, doors = false): boolean {
     const N = this.L.nav,
       k = N.nearest(to.x, to.y, to.z, 2.2);
-    return k >= 0 && this.route(c, k, 30000);
+    return k >= 0 && this.route(c, k, 30000, doors);
   }
   /** Einen Schritt auf dem gesetzten Weg gehen; true = angekommen. */
   lead(c: Civilian, dt: number, pace: number): boolean {
@@ -296,11 +305,13 @@ export class Civilians {
       c.speed = damp(c.speed, 0, 7, dt);
       return true;
     }
+    const d = (w as { door?: number }).door ?? -1;
+    if (d >= 0) this.gate?.open(d);
     this.walk(c, w, pace, dt);
     return c.i >= c.path.length;
   }
   /** Naechster Schritt zum Wegpunkt `w`: drehen, beschleunigen, an Waenden entlang. */
-  private walk(c: Civilian, w: P3, pace: number, dt: number): void {
+  walk(c: Civilian, w: P3, pace: number, dt: number): void {
     const col = this.L.b.col,
       dx = w.x - c.x,
       dz = w.z - c.z,
@@ -378,6 +389,33 @@ export class Civilians {
   dismiss(c: Civilian, p: P3): void {
     Object.assign(c, { role: 'resident', gesture: undefined, path: [], i: 0, pose: 'stand', t: 2 });
     if (this.list.includes(c)) this.goHome(c, p);
+  }
+  /**
+   * Jemand kommt des Weges: ausser Sicht, mit einem wirklichen Fussweg von hoechstens `max` Metern bis zum Spieler. Er gehoert zur
+   * Besetzung der Nacht und bleibt danach als Bewohner auf der Strasse.
+   */
+  visitor(p: P3 & { eye: number }, E: Militia, seen: (x: number, y: number, z: number) => boolean, max = 44): Civilian | null {
+    const N = this.L.nav;
+    for (let i = 0; i < 5; i++) {
+      const k = this.node(
+        p,
+        12,
+        30,
+        (n) => !seen(N.x[n], N.y[n] + 1.2, N.z[n]) && Math.abs(N.y[n] - p.y) < 8 && (!E.visible || E.dist({ x: N.x[n], z: N.z[n] }) > 14),
+      );
+      if (k < 0) return null;
+      const w = N.path(N.x[k], N.y[k], N.z[k], p.x, p.y, p.z, 16000);
+      if (!w || w.some((q) => q.door >= 0 && !this.gate?.ok(q.door))) continue;
+      let l = 0;
+      for (let j = 1; j < w.length; j++) l += Math.hypot(w[j].x - w[j - 1].x, w[j].z - w[j - 1].z);
+      if (l > max) continue;
+      return this.spawn(k, (q) => q.asked.length < 2);
+    }
+    return null;
+  }
+  /** Jemand steht schon da, wenn der Spieler um die Ecke kommt (folk.ts prueft Sicht und Abstand). */
+  bystander(k: number): Civilian {
+    return this.spawn(k);
   }
   /** Ein eiliger Passant taucht ausser Sicht auf und laeuft auf den Spieler zu. */
   hurry(p: P3 & { yaw: number; eye: number }, E: Militia): Civilian | null {
@@ -517,14 +555,41 @@ export class Civilians {
     const hunt = E.visible && (E.state === 'CHASE' || E.state === 'ALERT');
     for (const c of this.list) {
       if (c.role === 'actor' || c.ctl) continue;
-      if (c.act === 'chat' && !c.flee && !(hunt && E.dist(c) < 20)) {
+      if (c.act === 'chat' && !c.flee && !(hunt && E.dist(c) < 20 && !c.brave)) {
         this.perform(c, dt, p);
         continue;
       }
       if (c.act === 'chat') Object.assign(c, { act: 'none', gesture: undefined, at: null });
       const dp = Math.hypot(c.x - p.x, c.z - p.z),
         de = E.visible ? E.dist(c) : 99;
-      if (hunt && de < 20 && !c.flee) {
+      const st = hunt && !c.flee && (de < 20 || (dp < 18 && this.stance)) ? (this.stance?.(c) ?? 'afraid') : null;
+      if (st && st !== 'afraid') {
+        // Die meisten laufen nicht weg: Sie bleiben stehen, drehen sich um und sehen zu
+        c.speed = damp(c.speed, 0, 7, dt);
+        c.path = [];
+        c.i = 0;
+        c.act = c.act === 'point' ? 'point' : 'none';
+        c.pose = 'watch';
+        const a = angDiff(c.yaw, Math.atan2(p.x - c.x, p.z - c.z));
+        c.yaw += a * (1 - Math.exp(-3.5 * dt));
+        c.head = damp(c.head, clamp(a, -1.1, 1.1), 7, dt);
+        c.t = 2;
+        if (de < 1.1) {
+          // Dem Beamten im Lauf macht er mit einem Schritt Platz
+          const q = col.resolve(
+            c.x + ((c.x - E.x) / Math.max(de, 0.1)) * 2.2 * dt,
+            c.z + ((c.z - E.z) / Math.max(de, 0.1)) * 2.2 * dt,
+            0.24,
+            c.y,
+          );
+          c.x = q.x;
+          c.z = q.z;
+        }
+        if (c.act === 'point') c.actT += dt;
+        if (c.act === 'point' && c.actT > 2.4) c.act = 'none';
+        continue;
+      }
+      if (st && de < 20) {
         c.flee = c.leaving = true;
         c.freeze = 0.25 + this.r() * 0.4;
         c.path = [];

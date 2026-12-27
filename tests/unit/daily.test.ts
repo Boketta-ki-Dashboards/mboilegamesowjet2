@@ -102,7 +102,9 @@ describe('Wasserautomat, Pfeil und Radio', () => {
     expect(mid).toBeLessThan(0.7);
     expect(part('glass').v).toBe(1);
     expect(cues).toEqual(['coin', 'water_fill', 'coin']);
-    expect([c.at?.x, c.at?.z]).toEqual([d.x, d.z]);
+    // Jemand in der Naehe sieht her; wer, haengt davon ab, wer gerade dort steht
+    expect(s.civ.list.some((v) => v.at?.x === d.x && v.at?.z === d.z)).toBe(true);
+    expect(c.persona).toBeDefined();
     // Einmal je Lauf und ohne jede Belohnung
     s.tick(DT, NO_INPUT);
     expect(s.focus?.id === d.id && s.focus?.kind === 'device').toBe(false);

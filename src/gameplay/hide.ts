@@ -36,7 +36,9 @@ export class HideWatch {
       // Freie Sicht auf die Schranktuer selbst, nicht nur auf den Menschen davor
       if (!s.level.b.col.los(c.x, c.y + 1.55, c.z, fx, l.y + 1.2, fz)) continue;
       out.push(c);
-      if (!isState(c.persona.duty) && c.trait !== 'report') continue;
+      // Waehrend einer Jagd zeigen auch Buerger auf das Versteck, die der Miliz helfen wollen
+      if (!isState(c.persona.duty) && c.trait !== 'report' && !(s.danger && ['help', 'block', 'fight'].includes(s.folk.stance(c))))
+        continue;
       const mine = !c.ctl;
       if (mine) c.ctl = true;
       this.mem.push({ c, id, t: 0, told: false, mine });

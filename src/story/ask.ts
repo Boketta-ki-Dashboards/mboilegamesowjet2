@@ -1,6 +1,9 @@
 import type { L10n } from '../levels/types';
 import type { VoiceId } from '../gameplay/cast';
 import type { Rng } from '../engine/math';
+import { MIND, odd, ok, rude, T } from './opt';
+import { HASTE, STREET16, type FolkType } from './street';
+export { MIND };
 
 /**
  * Fragen und Antworten. Der Spieler erfindet seine Geschichte selbst; geprueft wird nur, ob sie zu dem passt, was sein
@@ -17,6 +20,7 @@ export interface Opt {
   /** Streitet eine frueher gemachte Aussage ab */ disown?: Slot;
   /** Legt etwas vor */ show?: PaperId;
   leave?: true;
+  /** Diese Antwort zieht genau diese Nachfrage nach sich */ then?: string;
 }
 export interface Claim {
   slot: Slot;
@@ -25,7 +29,6 @@ export interface Claim {
   /** Wer es gehoert hat */ ears: number[];
   /** In der Akte: gemeldet oder gegenueber einem Ermittler ausgesagt */ file: boolean;
 }
-const T = (de: string, en: string, ru: string): L10n => ({ de, en, ru });
 /** Antwortvorrat je Thema. Die Schluessel stehen im Gedaechtnis, nie der Wortlaut. */
 export const POOL: Record<Slot, Record<string, L10n>> = {
   job: {
@@ -137,11 +140,10 @@ export interface Ask {
   /** Bevorzugt in diesen Staedten */ city?: number[];
   /** Papiere, die hier eine zusaetzliche Antwort geben */ paper?: PaperId[];
   /** Stellt sich in den Weg */ block?: true;
+  /** Passt zu diesen Menschen (street.ts); ohne Angabe fragt es jeder mit dieser Stimme */ type?: FolkType[];
+  /** Nur als Nachfrage */ only?: true;
+  /** Wer so fragt, meint es gut und hilft danach wirklich */ help?: true;
 }
-const ok = (de: string, en: string, ru: string, say?: Opt['say']): Opt => ({ t: T(de, en, ru), say }),
-  odd = (de: string, en: string, ru: string, x: Partial<Opt> = {}): Opt => ({ t: T(de, en, ru), tone: 'odd', ...x }),
-  rude = (de: string, en: string, ru: string): Opt => ({ t: T(de, en, ru), tone: 'rude' });
-export const MIND = rude('Das geht Sie nichts an.', "That's none of your business.", 'Это вас не касается.');
 export const LEAVE: Opt = { t: T('Weitergehen.', 'Walk on.', 'Уйти.'), leave: true };
 export const RUN: Opt = { t: T('Weglaufen!', 'Run!', 'Бежать!'), leave: true };
 export const PAPERS: Record<PaperId, Opt> = {
@@ -453,7 +455,9 @@ export const CHECK: readonly Ask[] = [
     when: (s) => [3, 9, 12, 13, 14].includes(s.city),
   },
 ];
-const byId = new Map([...STREET, ...CHECK].map((a) => [a.id, a]));
+/** Alle Fragen der Strasse, alte und neue */
+export const STREETS: readonly Ask[] = [...STREET, ...STREET16];
+const byId = new Map([...STREETS, ...HASTE, ...CHECK].map((a) => [a.id, a]));
 export const ask = (id: string): Ask => byId.get(id)!;
 
 function shuffle<A>(L: A[], r: Rng): A[] {
@@ -527,13 +531,29 @@ export const fair = (a: Ask, C: Claims, s: Scene): boolean =>
       ),
   );
 /** Erste Frage: eine, die dieser Mensch noch nicht gestellt hat und die zur Lage passt. */
-export function pick(L: readonly Ask[], voice: VoiceId, s: Scene, asked: readonly string[], r: Rng, block = false, C?: Claims): Ask | null {
+export function pick(
+  L: readonly Ask[],
+  voice: VoiceId,
+  s: Scene,
+  asked: readonly string[],
+  r: Rng,
+  block = false,
+  C?: Claims,
+  type?: FolkType,
+): Ask | null {
   const F = L.filter(
-    (a) => a.voice === voice && !!a.block === block && !asked.includes(a.id) && (!a.when || a.when(s)) && (!C || fair(a, C, s)),
+    (a) =>
+      a.voice === voice &&
+      !a.only &&
+      (!a.type || (!!type && a.type.includes(type))) &&
+      !!a.block === block &&
+      !asked.includes(a.id) &&
+      (!a.when || a.when(s)) &&
+      (!C || fair(a, C, s)),
   );
   if (!F.length) return null;
   // Was zur Stadt, zur Akte oder zur Beobachtung passt, kommt zuerst
-  const w = F.map((a) => (a.city?.includes(s.city) ? 3 : 1) + (a.when && !a.city ? 2.5 : 0)),
+  const w = F.map((a) => (a.city?.includes(s.city) ? 3 : 1) + (a.when && !a.city ? 2.5 : 0) + (a.type ? 2 : 0)),
     sum = w.reduce((p, q) => p + q, 0);
   let u = r() * sum;
   for (let i = 0; i < F.length; i++) if ((u -= w[i]) <= 0) return F[i];

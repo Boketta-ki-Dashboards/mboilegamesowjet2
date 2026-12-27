@@ -230,6 +230,10 @@ export class Surveil {
     let u = this.r() * C.reduce((a, c) => a + c.w, 0);
     return C.find((c) => (u -= c.w) <= 0)?.q ?? C[0]?.q ?? null;
   }
+  /** Fenster, Gardine und Wohnungstuer als kleine Beobachtung zwischendurch */
+  peep(k: 'curtain' | 'window' | 'slam'): boolean {
+    return this.force(k === 'curtain' ? 'curtain' : k === 'window' ? 'watcher' : 'crack');
+  }
   /** Spieltest-Szenen und Tests: ein bestimmtes Ereignis sofort versuchen. */
   force(id: WatchId): boolean {
     return RULES.find((q) => q.id === id)!.go(this);

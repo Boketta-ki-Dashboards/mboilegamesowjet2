@@ -40,6 +40,8 @@ export class Bot {
   log: string[] = [];
   /** Wie oft er bei seiner eigenen Geschichte bleibt (0 bis 1) */ wit = 0.85;
   /** Tastendruecke je Sekunde beim Losreissen */ hands = 5;
+  private duel: unknown = null;
+  private ready = 9;
   private thinking = 0;
   private around = 0;
   private side = -1;
@@ -88,6 +90,15 @@ export class Bot {
     const s = this.s,
       B = s.bureau,
       T = s.talk;
+    // Jemand holt aus: Ein guter Spieler reagiert meistens rechtzeitig
+    const X = s.folk.clash;
+    if (X?.st === 'wind') {
+      if (this.duel !== X) {
+        this.duel = X;
+        this.ready = s.rng() < this.wit ? 0.25 + s.rng() * 0.45 : 9;
+      }
+      if (X.t > this.ready) f.interact = true;
+    }
     if (B.grab) {
       if (this.press === 0) {
         f.mash = true;
@@ -125,7 +136,10 @@ export class Bot {
           Math.hypot(k.x - p.x, k.z - p.z) < 1.15 &&
           (k.x - p.x) * w[0] + (k.z - p.z) * w[2] > 0.5,
       );
-    if (c && c.act === 'block' && this.press === 0) {
+    if (B.inWay() && this.press === 0) {
+      f.interact = true;
+      this.press = 26;
+    } else if (c && c.act === 'block' && this.press === 0) {
       f.mash = true;
       this.press = 40;
     }

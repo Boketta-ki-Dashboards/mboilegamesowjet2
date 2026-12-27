@@ -77,6 +77,24 @@ export function statePose(r: Rig, c: Civilian, t: number, strain: number): boole
       r.aim('thigh_r', -0.12, -1, -0.25 * k);
       return true;
     }
+    case 'trip': {
+      // Er holt aus: Gewicht auf ein Bein, das andere schwingt flach vor; die Arme halten das Gleichgewicht
+      const k = smooth(0, 0.35, T),
+        g = smooth(0.4, 0.75, T);
+      r.rot('spine_01', -0.1 * k + 0.05 * g, 0.24 * k, 0.12 * k);
+      r.rot('head', 0.16 * k, -0.18 * k, 0);
+      r.aim('thigh_r', lerp(-0.1, 0.34, g), lerp(-1, -0.72, k), lerp(0, lerp(-0.35, 0.78, g), k));
+      r.aim('calf_r', lerp(0, 0.3, g), lerp(-1, -0.6, k), lerp(0, lerp(-0.7, 0.75, g), k));
+      r.aim('thigh_l', 0.16, -1, 0.12 * k);
+      r.aim('calf_l', 0.02, -1, -0.22 * k);
+      r.offset.y = -0.05 * k;
+      for (const [s, e] of BOTH) {
+        r.aim('upperarm_' + e, s * lerp(0.17, 0.7, k), lerp(-1, -0.35, k), lerp(0, s > 0 ? 0.55 : -0.2, k));
+        r.aim('lowerarm_' + e, s * 0.2, lerp(-1, 0.25, k), 0.7);
+        r.fingers(e, 0.5, 0.4);
+      }
+      return true;
+    }
     case 'reach': {
       const k = smooth(0, 0.4, T);
       r.rot('spine_01', 0.18 * k, 0.12 * k);
