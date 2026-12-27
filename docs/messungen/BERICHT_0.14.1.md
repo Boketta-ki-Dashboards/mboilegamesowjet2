@@ -1,6 +1,6 @@
 # Messwerte 0.14.0 → 0.14.1
 
-Gemessen in der Cloud **ohne Grafikkarte**. Deshalb stehen hier Zeichenaufrufe, Dreiecke und Rechenzeiten, aber **keine Bilder je Sekunde für den Mac**. Die misst nur das Spiel selbst: **Grafik → FPS anzeigen**.
+Gemessen in der Cloud **ohne Grafikkarte**. Deshalb stehen hier Zeichenaufrufe, Dreiecke und Zeiten im Vergleich, aber **keine Bilder je Sekunde für den Mac**. Die misst nur das Spiel selbst: **Grafik → FPS anzeigen**.
 
 ## Bildkosten aus denselben Kameras
 
@@ -24,6 +24,21 @@ Gemessen in der Cloud **ohne Grafikkarte**. Deshalb stehen hier Zeichenaufrufe, 
 | Odessa | 330 (753) → 223 (437) | 350 (898) → 133 (403) | 292k → 176k | 293k → 79k |
 | Taschkent | 309 (718) → 191 (362) | 325 (810) → 151 (404) | 354k → 244k | 286k → 142k |
 | **Mittel** | **−35 %** | **−70 %** | **−39 %** | **−75 %** |
+
+## Bildzeiten
+
+`tools/frame-times.mjs`: dieselbe Kamerafahrt durch beide Versionen, in Gehtempo vom Freien ins Gebäude, abwechselnd je zehn Bilder. Alle Zeiten in Millisekunden. Die Grafik rechnet hier der Prozessor, deshalb zählt nur der Vergleich, **nicht die Höhe der Werte**. Rohdaten: [bildzeiten-0.14.0-0.14.1.json](bildzeiten-0.14.0-0.14.1.json).
+
+| Stadt | Bilder | Bildzeit, Mitte | Bildzeit, langsamstes 1 % | Rechenzeit im Hauptfaden, Mitte | Rechenzeit, langsamstes 1 % |
+| --- | --- | --- | --- | --- | --- |
+| Workuta | 280 | 92,4 → 68,6 (−26 %) | 170,5 → 120,3 (−29 %) | 6,6 → 4,8 (−27 %) | 20,8 → 25,4 (+22 %) |
+| Moskau | 230 | 116,5 → 96,4 (−17 %) | 219,5 → 194,8 (−11 %) | 7,8 → 5,3 (−32 %) | 19,5 → 15,9 (−18 %) |
+| Kiew | 250 | 104,7 → 88,7 (−15 %) | 191,6 → 151,9 (−21 %) | 7,9 → 5,6 (−29 %) | 18,3 → 21,6 (+18 %) |
+
+- **Bildzeit** ist um 15 bis 26 % kürzer, das langsamste Hundertstel um 11 bis 29 %. Das ist weniger als bei den Zeichenaufrufen, weil die Softwaregrafik vor allem Dreiecke rechnet.
+- **Rechenzeit im Hauptfaden** ist in der Mitte um 27 bis 32 % kürzer. Beim langsamsten Hundertstel, hier zwei bis drei Bilder, ist **keine klare Verbesserung** zu sehen. Die teuren Einzelbilder waren meist die ersten nach dem Laden, ein Ausreißer von 33 ms ließ sich in zwei Wiederholungen nicht wiederfinden.
+- Die Simulation stand dabei still. Ihre Spitzen (Wegsuche, Speichermüll) stehen unten.
+- **Pixelarbeit** steckt nicht in diesen Zeiten, das Messfenster war absichtlich winzig. Bei einem Fenster von 1440 × 800 auf einem Retina-Bildschirm, Qualität „Mittel“, rechnet das Spiel mit PS1-Filter jetzt 972 × 540 statt 2160 × 1200 Bildpunkte: 0,52 statt 2,59 Millionen, **80 % weniger**. Ohne PS1-Filter bleibt die Bildgröße gleich.
 
 ## Ursachen der Ruckler
 

@@ -145,6 +145,7 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 Vollständig in [messungen/BERICHT_0.14.1.md](messungen/BERICHT_0.14.1.md). Kurz:
 
 - **Zeichenaufrufe:** draußen 35 % weniger, in Innenräumen 70 % weniger. **Dreiecke:** 39 % und 75 % weniger.
+- **Bildzeit im Softwarebild:** 15 bis 26 % kürzer, langsamstes Hundertstel 11 bis 29 %. Mit PS1-Filter 80 % weniger Bildpunkte.
 - **Ladezeit im Softwarebild:** im Mittel ein Fünftel länger.
 - **Bildraten auf dem Mac:** noch nicht gemessen.
 - **Testspieler auf „Standard“:** Hauptstädte 83 von 120, Zusatznächte 41 von 60.
