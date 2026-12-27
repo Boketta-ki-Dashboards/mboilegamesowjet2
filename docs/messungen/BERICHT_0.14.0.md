@@ -57,13 +57,15 @@ Ein Programm mit echten Eingaben, das die Lösung kennt. Es benutzt Lampe, Schr�
 
 ## Zusatznächte
 
-| Nacht | kürzester Weg | Faktor | Schritte | Erkundung | Standard | Albtraum |
-| --- | --- | --- | --- | --- | --- | --- |
-| Sotschi | 263 → 438 m | 1,7 | 7 | 5/6 | 16/20 | 3/6 |
-| Tbilissi | 400 → 641 m | 1,6 | 8 | 6/6 | 14/20 | 4/6 |
-| Kiew | 229 → 539 m | 2,4 | 7 | 6/6 | 17/20 | 3/6 |
-| Odessa | 194 → 466 m | 2,4 | 6 | 6/6 | 14/20 | 2/6 |
-| Taschkent | 213 → 600 m | 2,8 | 7 | 5/6 | 12/20 | 3/6 |
+| Nacht | kürzester Weg | Faktor | Schritte | Auswahl mit Folgen | Erkundung | Standard | Albtraum |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sotschi | 263 → 438 m | 1,7 | 7 | 0 → 2 | 5/6 | 16/20 | 3/6 |
+| Tbilissi | 400 → 641 m | 1,6 | 8 | 0 → 3 | 6/6 | 14/20 | 4/6 |
+| Kiew | 229 → 539 m | 2,4 | 7 | 1 → 3 | 6/6 | 17/20 | 3/6 |
+| Odessa | 194 → 466 m | 2,4 | 6 | 1 → 2 | 6/6 | 14/20 | 2/6 |
+| Taschkent | 213 → 600 m | 2,8 | 7 | 1 → 3 | 5/6 | 12/20 | 3/6 |
+
+„Auswahl mit Folgen“ zählt Stellen, an denen ein Fehlgriff möglich ist und Lärm macht. Fluchtweg, Strom, Kabine und Last kommen als freie Entscheidungen dazu.
 
 Das Ziel von 8 bis 12 aktiven Minuten für einen Menschen ist **nicht nachgemessen**. Der Testspieler sucht und liest nicht.
 

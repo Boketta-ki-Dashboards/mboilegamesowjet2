@@ -22,6 +22,12 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 - [x] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
 - [x] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
 
+## Stand
+
+- Private Vorschau: Version 0.14.0, 487 Dateien mit dem getesteten Build abgeglichen (27. Dezember 2026).
+- Bestanden: 695 Unit-Tests, 40 Browser-Tests, Lint, Typen, Asset-Prüfung, 280 Simulationsläufe ohne Hänger, alle 176 Aufnahmen dekodiert.
+- Offen: menschlicher Durchlauf, echte Hardware, Reststimmen.
+
 ## Nächster Schritt
 
 1. **Niklas spielt.** Kurze Reihenfolge: Workuta bis zum dritten Plakat, Tbilissi ganz, dann die Testszenen „Schrank“, „Fenster“ und „Griff“.
@@ -59,7 +65,7 @@ Bekannt und offen: Kiew liegt bei den Zeichenaufrufen 22 % über 0.13.1 (Richtwe
 
 | Befehl | Zweck |
 | --- | --- |
-| `npx tsx tools/messung.ts 12 8 normal` | Weg, Zeiten, Begegnungskette, Fläche |
+| `npx tsx tools/messung.ts 12 8 normal` | Weg, Zeiten, Begegnungskette, Fläche; mit `STIL=schleichen` oder `STIL=rennen` andere Gangart |
 | `node tools/motif-sheet.mjs <ordner> [motiv]` | Motive aus `kit-life.ts` im Spielbild |
 | `node tools/evidence-100.mjs <ordner> <vorsilbe> <szene>` | Bilder; `GAME_URL` wählt den Build |
 | `npx tsx tools/extra-check.ts 12` | Erreichbarkeit einer Zusatznacht |
