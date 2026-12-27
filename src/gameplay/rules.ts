@@ -94,6 +94,10 @@ export class CityRule {
   noise(): number {
     return 1;
   }
+  /** Faktor auf die Abstaende zwischen Erscheinungen; unter 1 = haeufiger */
+  haunt(): number {
+    return 1;
+  }
   /** Faktor auf die Sichtweite des Beamten, bezogen auf den Spieler. */
   sight(d: number): number {
     void d;

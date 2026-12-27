@@ -543,7 +543,7 @@ export class HauntView {
     const S = this.lv.shared,
       many = Math.ceil(5 * (this.L.def.civil ?? 0.8)) > 2,
       // Beim Buswechsel sind bis zu sechs Pendler zusaetzlich unterwegs
-      crowd: CharName[] = this.L.def.night.crowd ? ['man', 'woman', 'miner_npc', 'man', 'worker'] : [],
+      crowd: CharName[] = this.L.def.night.crowd || this.L.def.night.busy ? ['man', 'woman', 'miner_npc', 'man', 'worker'] : [],
       names: CharName[] = [
         ...(many
           ? (['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker', 'woman', 'man'] as const)

@@ -39,7 +39,8 @@ export type Work =
   | 'listen'
   | 'smoke'
   | 'read'
-  | 'wait';
+  | 'wait'
+  | 'sit';
 export type Tool =
   | 'broom'
   | 'shovel'
@@ -71,6 +72,8 @@ export interface WorkOpt {
   /** Blickpunkt; sonst zur Hauswand */ f?: [number, number];
   tool?: Tool;
   /** Ding Nummer i veraendert sich danach um d */ add?: [number, number];
+  /** Genauer Platz abseits des Wegenetzes, zum Beispiel auf einer Bank */ at?: [number, number];
+  /** Sitzhoehe ueber dem ueblichen Stuhl */ up?: number;
 }
 export type Do = ['go', number, number, Tool?] | [Work, number, WorkOpt?];
 export interface Role {

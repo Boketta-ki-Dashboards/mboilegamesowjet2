@@ -82,6 +82,7 @@ export interface NightDef {
   /** Engpaesse, die der Beamte abschneiden kann (Bruecken, untere Treppen) */ cuts?: { x: number; y?: number; z: number }[];
   beams?: Beam[];
   haunts?: Haunt[];
+  /** Belebter Ort: mehr Modelle zugleich (haunt.ts) */ busy?: boolean;
   /** Pendlerstroeme beim Buswechsel */ crowd?: { from: Pt2; to: Pt2; /** kommt mit dem Linienbus an */ bus?: boolean }[];
   /** Bus, der beim Wechsel wirklich vorfaehrt */ shuttle?: ShuttleDef;
   /** Fremde Fussspur zum Einstieg (Workuta) */ foreign?: Pt2[];

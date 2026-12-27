@@ -475,6 +475,11 @@ export class GameSession {
       gate: (id, open) => this.gate(id, open),
       view: () => this.view(),
       say: (id, who, q) => this.speak(id, who, q),
+      get life() {
+        return self.everyday;
+      },
+      guard: (at) => this.bureau.guard(at),
+      quiet: !!o.quiet,
       get aided() {
         return self.friend.first;
       },
@@ -2285,6 +2290,7 @@ export class GameSession {
       b = this.level.b,
       G = this.ghost,
       hunted = E.dangerous;
+    this.dir.tempo = this.rule.haunt();
     this.civ.update(dt, this.stage, { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw }, E);
     const eye = {
       x: p.x,

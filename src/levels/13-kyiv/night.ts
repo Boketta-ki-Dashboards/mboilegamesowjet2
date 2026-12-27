@@ -2,6 +2,7 @@ import type { NightDef } from '../../gameplay/night';
 
 export const night: NightDef = {
   rule: 'platform',
+  busy: true,
   guise: 'inspector',
   learn: {
     de: 'Wer zweimal durch dieselbe Sperre geht, fällt ihm auf. Die Zange hörst du, bevor du ihn siehst.',

@@ -27,6 +27,7 @@ import { yardWall } from '../../world/kit-annex';
 import { put, street } from '../../world/life';
 import { Frame, type WorldBuilder } from '../../world/builder';
 import { LIFE } from './life';
+import { station } from './decor';
 import type { RGB } from '../../world/materials';
 import { Kyiv } from './mission';
 import { night } from './night';
@@ -454,7 +455,8 @@ export const level: LevelDef = {
     echo: 0.5,
     vis: 32,
   },
-  civil: 1.05,
+  // Die Reisenden, Schlangen und Traeger stellt der Bahnhof selbst (station.ts)
+  civil: 0.55,
   terrain: { half: 70, base, drift: 0.03, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'wet' },
   night,
   mission: (h, n, v, s) => new Kyiv(h, n, v, s),
@@ -956,6 +958,7 @@ export const level: LevelDef = {
     farChurch(b, [14, 156, 33], 14, 0.55);
     farMast(b, [-30, 190, 26], 74, 0.66);
     street(b, LIFE);
+    station(b, S.zone);
     b.spawn = { x: -42, y: 0.3, z: 38, yaw: -Math.PI / 2 };
     b.landmarks.push(
       { x: 0, z: 16, name: 'ВОКЗАЛ' },

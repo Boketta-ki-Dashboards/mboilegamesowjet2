@@ -44,6 +44,7 @@ interface Actor {
   /** Arbeitet gerade am Platz */ on: boolean;
   /** macht Pause, weil der Spieler vor ihm steht */ off: boolean;
   delay: number;
+  /** Weg vom Eingang zum eigenen Platz, einmalig */ pre: Do | null;
 }
 export interface Live {
   q: Scene16;
@@ -54,6 +55,7 @@ export interface Live {
   /** Sekunden, die der Spieler sie schon sehen konnte */ seen: number;
   stay: number;
   noise: number;
+  /** Gefuehrt von einer Aufgabe (Bahnhof Kiew): endet nur auf deren Wunsch */ held?: boolean;
 }
 /** Freie Fahrspuren fuer ein Fahrzeug dieser Breite: rechts, ohne Hindernis und ohne Stufe */
 function lanes(s: GameSession, w: number, L: number): { p: [number, number][]; h: number[] }[] {
@@ -210,12 +212,78 @@ export class Everyday {
             0,
             R.do.findIndex((d) => d[0] !== 'go'),
           );
-      L.cast.push({ c, do: R.do, i: i0, t: late ? 0 : this.r() * 3, on: false, off: false, delay: late ? i * 1.1 : 0 });
+      L.cast.push({ c, do: R.do, i: i0, t: late ? 0 : this.r() * 3, on: false, off: false, delay: late ? i * 1.1 : 0, pre: null });
     });
     this.live.push(L);
     this.shown.push(q.id);
     this.s.bus.emit('life', { id: q.id, x: f.x, y: f.y + 1, z: f.z, k: 'begin' });
     return L;
+  }
+  /** Alle halten inne und sehen her, bis sie wieder losgelassen werden */ still = false;
+  /**
+   * Eine Gruppe fuer einen Betriebszustand: Wo gerade niemand hinsieht, steht sie schon da; sonst kommt jeder zu Fuss von einem
+   * der Eingaenge `from`.
+   */
+  place(
+    q: Scene16,
+    from: readonly (readonly [number, number, number?])[],
+    /** Sie treten aus einer Tuer, auch vor aller Augen */ born = false,
+  ): Live | null {
+    const s = this.s,
+      N = s.level.nav,
+      f = new Frame(0, this.b.baseH(0, 0), 0, 0),
+      L: Live = {
+        q,
+        f,
+        cast: [],
+        things: (q.things ?? []).map(([k, x, z, n]) => ({ k, x, y: this.b.col.ground(x, z, 1).y, z, yaw: 0, n })),
+        t: 0,
+        seen: 0,
+        stay: 1e9,
+        noise: 2,
+        held: true,
+      };
+    // Platz schaffen: Wer ohnehin nur unterwegs ist und nicht gesehen wird, geht zuerst
+    const spare = s.civ.list
+      .filter(
+        (c) =>
+          c.role === 'resident' &&
+          !c.ctl &&
+          !s.inView(c.x, c.y + 1.4, c.z) &&
+          Math.hypot(c.x - s.player.x, c.z - s.player.z) > 9 &&
+          s.talk?.id !== c.id,
+      )
+      .sort((a, c) => Math.hypot(c.x - s.player.x, c.z - s.player.z) - Math.hypot(a.x - s.player.x, a.z - s.player.z));
+    while (spare.length && s.civ.list.length + q.cast.length > LIFE16.people) s.civ.remove(spare.shift()!);
+    for (const [i, R] of q.cast.entries()) {
+      if (s.civ.list.length >= LIFE16.people + 6) break;
+      const y = this.b.col.ground(R.p[0], R.p[1], 1).y,
+        hidden = born || (!s.inView(R.p[0], y + 1.4, R.p[1]) && Math.hypot(R.p[0] - s.player.x, R.p[1] - s.player.z) > 5),
+        door = from.find(([x, z, h = 0]) => !s.inView(x, h + 1.4, z) && Math.hypot(x - s.player.x, z - s.player.z) > 7);
+      if (!hidden && !door) continue;
+      const a = hidden ? R.p : door!,
+        c = s.civ.hire(R.k, { x: a[0], y: hidden ? y : (door![2] ?? 0), z: a[1] });
+      if (!c || N.zone.length === 0) continue;
+      c.yaw = Math.atan2(R.p[0] - c.x, R.p[1] - c.z);
+      L.cast.push({
+        c,
+        do: R.do,
+        i: 0,
+        t: hidden && !born ? this.r() * 4 : 0,
+        on: false,
+        off: false,
+        delay: hidden && !born ? 0 : i * 0.9,
+        pre: hidden ? null : ['go', R.p[0], R.p[1]],
+      });
+    }
+    if (!L.cast.length && !L.things.length) return null;
+    this.live.push(L);
+    this.shown.push(q.id);
+    return L;
+  }
+  /** Neue Anweisung fuer alle einer Gruppe */
+  order(L: Live, make: (i: number, c: Civilian) => Do[]): void {
+    L.cast.forEach((a, i) => Object.assign(a, { do: make(i, a.c), i: 0, t: 0, on: false, pre: null, delay: i * 0.5 }));
   }
   // ---------------------------------------------------------------- Fahrzeuge
   private arrive(q: Scene16): boolean {
@@ -292,7 +360,7 @@ export class Everyday {
   private free(a: Actor): void {
     const c = a.c;
     Object.assign(c, { ctl: false, work: null, tool: null, gesture: undefined, path: [], i: 0, t: 4 + this.r() * 8 });
-    if (c.pose === 'walk') c.pose = 'stand';
+    if (c.pose === 'walk' || c.pose === 'sit') c.pose = 'stand';
   }
   /** Szene aufloesen: Alle werden wieder gewoehnliche Bewohner und gehen ihrer Wege. */
   end(L: Live): void {
@@ -316,7 +384,8 @@ export class Everyday {
     this.rideT -= dt;
     if (calm && this.wait <= 0) {
       this.wait = 2.2;
-      const room = s.civ.list.length,
+      const free = this.live.filter((L) => !L.held).length,
+        room = s.civ.list.length,
         C = this.list
           .filter(
             (q) =>
@@ -326,8 +395,7 @@ export class Everyday {
               room + q.cast.length <= LIFE16.people,
           )
           .sort((a, b) => this.shown.filter((i) => i === a.id).length - this.shown.filter((i) => i === b.id).length || this.r() - 0.5);
-      if (this.live.length < LIFE16.most && C.some((q) => this.begin(q)))
-        this.wait = LIFE16.gap[0] + this.r() * (LIFE16.gap[1] - LIFE16.gap[0]);
+      if (free < LIFE16.most && C.some((q) => this.begin(q))) this.wait = LIFE16.gap[0] + this.r() * (LIFE16.gap[1] - LIFE16.gap[0]);
     }
     if (calm && this.rideT <= 0 && !this.ride && p.zone === 0) {
       const q = this.list.find((v) => v.at === 'road');
@@ -347,7 +415,7 @@ export class Everyday {
     if (d < 34 && s.inView(L.f.px(0, 2), L.f.y + 1.2, L.f.pz(0, 2))) L.seen += dt;
     // Eine Verfolgung in der Naehe, Alarm oder genug gesehen: Der Alltag ist vorbei
     const scared = hunt && s.foes.some((E) => E.visible && Math.hypot(E.x - L.f.x, E.z - L.f.z) < 24);
-    if (scared || !L.cast.length || L.seen > L.stay || (d > 78 && L.t > 20) || (L.t > 240 && d > 30)) {
+    if (L.held ? scared : scared || !L.cast.length || L.seen > L.stay || (d > 78 && L.t > 20) || (L.t > 240 && d > 30)) {
       this.end(L);
       return;
     }
@@ -378,6 +446,13 @@ export class Everyday {
       a.off = true;
       return;
     }
+    if (this.still) {
+      // Mitten in der Bewegung stehen geblieben; nur der Kopf folgt dem Spieler
+      c.speed = damp(c.speed, 0, 12, dt);
+      c.work = null;
+      c.head = damp(c.head, clamp(angDiff(c.yaw, Math.atan2(p.x - c.x, p.z - c.z)), -1.3, 1.3), 2.2, dt);
+      return;
+    }
     if (dp < 2.3 && Math.abs(c.y - p.y) < 1.2 && !s.talk && s.inView(c.x, c.y + 1.4, c.z)) {
       // Ansprechbar wie jeder andere: Er laesst die Arbeit sinken und sieht her
       this.free(a);
@@ -392,7 +467,7 @@ export class Everyday {
       a.delay -= dt;
       return;
     }
-    const D = a.do[a.i % a.do.length];
+    const D = a.pre ?? a.do[a.i % a.do.length];
     if (D[0] === 'go') {
       const [, x, z, tool] = D as ['go', number, number, Civilian['tool']?],
         to = { x: L.f.px(x, z), y: c.y + 0.2, z: L.f.pz(x, z) };
@@ -405,15 +480,15 @@ export class Everyday {
         if (Math.hypot(to.x - c.x, to.z - c.z) < 0.5 || !s.civ.send(c, to)) return this.next(a);
       }
       a.t += dt;
-      if (s.civ.lead(c, dt, tool === 'barrow' || tool === 'crate' || tool === 'sack' ? 0.85 : 1.1) || a.t > 14) this.next(a);
+      if (s.civ.lead(c, dt, tool === 'barrow' || tool === 'crate' || tool === 'sack' ? 0.85 : 1.1) || a.t > 45) this.next(a);
       return;
     }
     const [w, sec, o = {}] = D as [Work, number, import('../story/everyday').WorkOpt?];
     if (!a.on) {
       a.on = true;
       c.path = [];
-      c.pose = w === 'smoke' ? 'smoke' : w === 'read' ? 'read' : w === 'wait' ? 'wait' : 'stand';
-      c.work = w === 'smoke' || w === 'read' || w === 'wait' ? null : w;
+      c.pose = w === 'smoke' || w === 'read' || w === 'wait' || w === 'sit' ? w : 'stand';
+      c.work = c.pose === 'stand' ? w : null;
       c.tool = o.tool ?? null;
       c.act = 'none';
     }
@@ -434,6 +509,13 @@ export class Everyday {
       c.z = pz;
       c.yaw = Math.atan2(cx - px, cz - pz);
     } else c.yaw += angDiff(c.yaw, yaw) * (1 - Math.exp(-4 * dt));
+    if (o.at) {
+      // Auf die Bank: der letzte halbe Schritt fuehrt neben das Wegenetz
+      const k = 1 - Math.exp(-5 * dt);
+      if (o.up) c.y += (this.b.col.ground(...([L.f.px(...o.at), L.f.pz(...o.at)] as const), L.f.y + 0.6).y + o.up - c.y) * k;
+      c.x += (L.f.px(...o.at) - c.x) * k;
+      c.z += (L.f.pz(...o.at) - c.z) * k;
+    }
     c.head = damp(c.head, w === 'look' ? 0 : Math.sin(L.t * 0.4 + c.id) * 0.25, 3, dt);
     if (a.t >= sec) {
       if (o.add) {
@@ -448,7 +530,8 @@ export class Everyday {
     }
   }
   private next(a: Actor): void {
-    a.i = (a.i + 1) % a.do.length;
+    if (a.pre) a.pre = null;
+    else a.i = (a.i + 1) % a.do.length;
     a.t = 0;
     a.on = false;
   }

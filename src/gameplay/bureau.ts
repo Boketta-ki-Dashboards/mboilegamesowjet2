@@ -933,7 +933,12 @@ export class Bureau {
     // Posten der Stadt sind besetzt, bevor man sie sieht
     // Ein Posten weit hinter dem Spieler zieht ab, damit der naechste besetzt ist
     const far = this.agents.find(
-      (a) => a.st === 'post' && !a.p.knows && Math.hypot(a.c.x - p.x, a.c.z - p.z) > 62 && !s.inView(a.c.x, a.c.y + 1.4, a.c.z),
+      (a) =>
+        a.st === 'post' &&
+        !this.sent.has(a) &&
+        !a.p.knows &&
+        Math.hypot(a.c.x - p.x, a.c.z - p.z) > 62 &&
+        !s.inView(a.c.x, a.c.y + 1.4, a.c.z),
     );
     if (far) this.drop(far);
     if (this.room)
@@ -1039,6 +1044,33 @@ export class Bureau {
     this.agents.push(a);
     return a;
   }
+  /** Posten einer Aufgabe: Ausweiskontrolle an festen Stellen; eine leere Liste zieht sie wieder ab. */
+  guard(at: { x: number; z: number; yaw: number }[]): void {
+    for (const a of this.agents.filter((q) => q.post && this.sent.has(q))) {
+      this.sent.delete(a);
+      a.post = null;
+      a.home = null;
+      if (a.st !== 'control' && a.st !== 'leave') this.leave(a);
+    }
+    // Andere Posten raeumen den Platz, sofern niemand hinsieht und keiner gerade mit dem Spieler zu tun hat
+    for (const a of [...this.agents]) {
+      if (this.agents.length + at.length <= 3) break;
+      if (['post', 'stand', 'watch', 'leave'].includes(a.st) && !this.s.inView(a.c.x, a.c.y + 1.4, a.c.z)) this.drop(a);
+    }
+    for (const q of at) {
+      if (this.agents.length >= 3) return;
+      const y = this.s.level.b.col.ground(q.x, q.z, 1).y,
+        seen = this.s.inView(q.x, y + 1.4, q.z),
+        from = seen ? this.unseen({ x: q.x, y, z: q.z }, 8, 40) : null;
+      if (seen && !from) continue;
+      const post: Post = { ...q, y, min: 1, check: 3.4, strict: true, duty: 'officer' },
+        a = this.recruit(from ?? { x: q.x, y, z: q.z }, 'post', post);
+      a.home = { x: q.x, y, z: q.z };
+      this.sent.add(a);
+      if (from) this.leave(a);
+    }
+  }
+  private sent = new Set<Agent>();
   private recruits = 0;
   /** Sekunden seit der letzten Jagd, 0 = keine offen */ private fleeT = 0;
   /** Fruehester naechster Wachposten an einer Engstelle */ private nextGuard = 0;

@@ -4,6 +4,7 @@ import type { Militia, PlayerView } from '../enemies/militia';
 import type { InputFrame } from './session';
 import type { Friend } from './friend';
 import type { Goal } from './goal';
+import type { Everyday } from './everyday';
 import type { NightDef, Route, Variant } from './night';
 import { CityRule, type RuleHost } from './rules';
 
@@ -85,6 +86,9 @@ export interface MissionHost extends RuleHost {
   readonly aided: boolean;
   /** Gesprochene Zeile am Ort einer Figur */ say(id: string, who: 'civ' | 'miliz', q: { x: number; y: number; z: number }): void;
   /** Was der Gegner vom Spieler wahrnehmen kann */ view(): PlayerView;
+  /** Alltagsszenen, damit eine Aufgabe eigene Gruppen fuehren kann */ readonly life: Everyday;
+  /** Ermittler auf Kontrollposten stellen; leere Liste = abziehen */ guard(at: { x: number; z: number; yaw: number }[]): void;
+  /** Pruefstand ohne Regie */ readonly quiet: boolean;
 }
 export interface Prompt {
   text: L10n;

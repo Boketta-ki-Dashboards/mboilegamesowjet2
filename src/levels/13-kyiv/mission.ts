@@ -4,6 +4,7 @@ import type { NightDef, Variant } from '../../gameplay/night';
 import type { RuleSign } from '../../gameplay/rules';
 import { SHAPES, type Shape } from '../../ui/shapes';
 import type { DeviceDef } from '../../world/builder';
+import { Station } from './station';
 
 /** Sperren: Durchgang als Strecke quer zum Weg. Wer dieselbe zweimal passiert und dabei gesehen wird, faellt auf. */
 export const GATES: { id: string; ax: number; az: number; bx: number; bz: number; side: 'x' | 'z' }[] = [
@@ -97,6 +98,7 @@ export class Kyiv extends Mission {
   private runT = 0;
   private bars: number[] = [];
   private clear = false;
+  /** Betrieb des Bahnhofs: sieben Zustaende */ readonly station: Station;
   constructor(m: MissionHost, n: NightDef, v: Variant, seed: number) {
     super(m, n, v, seed);
     const C = (this.cfg = setup(seed)),
@@ -148,8 +150,22 @@ export class Kyiv extends Mission {
       this.parts.push({ id: 'bar' + i, kind: 'bar', x: q.x - 4.1, y: 1.05, z: q.z, yaw: 0, v: 0, on: true, w: 8.1 });
       this.lampAt('sig' + i, q.x + 4.3, 1.55, q.z, 0, 0.16, [1, 0.12, 0.06]);
     }
+    this.parts.push(...Station.parts());
     this.open(false);
     this.shift(FAR);
+    this.station = new Station(
+      {
+        m,
+        sfx: (id, q, gain, cue) => this.sfx(id, q, gain, cue),
+        tell: (text, dur) => this.tell(text, dur),
+        part: (id) => this.part(id),
+        no: () => this.cfg.no[0],
+        real: () => this.cfg.real,
+        told: () => this.phase >= P.Roster,
+        done: () => this.phase >= P.Signal,
+      },
+      seed,
+    );
   }
   private lampAt(id: string, x: number, y: number, z: number, yaw: number, w: number, tint: [number, number, number]): void {
     this.parts.push({ id, kind: 'lampG', x, y, z, yaw, v: 1, on: true, w, tint });
@@ -178,10 +194,12 @@ export class Kyiv extends Mission {
   /** Zeilen der Tafel; nach dem Stromstoss stimmt das Gleis nicht mehr. */
   private rows(bad: boolean): string[] {
     const { no, dest, real, board, voice } = this.cfg,
+      // Bei Verspaetung klappt statt der Uhrzeit die Wartezeit herunter
+      late = this.station?.late,
       R: [string, string, string, number][] = [
         ['105', 'КРИМ', '01:10', 1],
-        [no[0], DEST[dest[0]][0], '01:40', bad ? board : real],
-        [no[1], DEST[dest[1]][0], '01:45', bad ? real : voice],
+        [no[0], DEST[dest[0]][0], late ? '+45ХВ' : '01:40', bad ? board : real],
+        [no[1], DEST[dest[1]][0], late ? '+20ХВ' : '01:45', bad ? real : voice],
         ['198', 'ЧОП', '05:20', 1],
       ];
     // Reihenfolge der beiden Kandidaten haengt nicht davon ab, welcher stimmt
@@ -279,6 +297,8 @@ export class Kyiv extends Mission {
     return [];
   }
   beat(): [number, number][] | null {
+    const own = this.phase < P.Climb ? this.station.beat() : null;
+    if (own) return own;
     switch (this.phase) {
       case P.Tag:
         return [
@@ -469,12 +489,28 @@ export class Kyiv extends Mission {
   }
   lamp(k: number, group: string, v: number): number {
     if (group === 'ost') return this.phase >= P.Home ? v * 1.15 : v * 0.25;
-    return super.lamp(k, group, v);
+    return super.lamp(k, group, v) * this.station.fx.lamps;
   }
   get plate(): string {
     return DEST[this.cfg.dest[0]][0];
   }
+  /** Zuege und Menge verschlucken Schritte, die Stille traegt sie weiter. */
+  noise(): number {
+    return this.station.noise(this.m.player.x, this.m.player.z);
+  }
+  /** In der Stille und im leeren Bahnhof kommen sie schneller. */
+  haunt(): number {
+    return this.station.fx.ghost;
+  }
+  private wasLate = false;
+  private hid = 0;
+  /** Zeit, bei der die Uhren in der Stille stehen bleiben */ private stop = 0;
+  sight(d: number): number {
+    return this.hid > 0.4 && d > 4.5 ? 0.38 : 1;
+  }
   get motor() {
+    const n = this.station.moving;
+    if (n) return { id: 'ride_train' as const, ...n };
     return this.run && this.train > -88 ? { id: 'ride_train' as const, x: clamp(17 + this.train, -50, 40), y: 2, z: -2.6 } : null;
   }
   private show(p: Paper, quiet: boolean): void {
@@ -577,8 +613,14 @@ export class Kyiv extends Mission {
   update(dt: number): void {
     super.update(dt);
     const { player: p, enemy: E, time } = this.m;
+    this.station.update(dt);
+    const op = this.station.op,
+      late = this.station.late;
+    if (late !== this.wasLate) this.part('flap').text = this.rows(this.surge < 0 && this.phase >= P.Roster);
+    this.wasLate = late;
+    this.hid = this.station.cover() ? Math.min(1, this.hid + dt * 2) : Math.max(0, this.hid - dt);
     // Uhr: laeuft, springt nach dem Stromstoss einmal um elf Minuten zurueck
-    const min = 88 + time / 60 - (this.surge < 0 && this.phase >= P.Roster ? 11 : 0);
+    const min = 88 + (op === 'stille' ? this.stop : (this.stop = time)) / 60 - (this.surge < 0 && this.phase >= P.Roster ? 11 : 0);
     this.part('min').v = ((min % 60) / 60) * 6.2832;
     this.part('hour').v = ((min % 720) / 720) * 6.2832;
     if (this.surge > 0 && time > this.surge) {
@@ -668,6 +710,7 @@ export class Kyiv extends Mission {
   sign(): RuleSign | null {
     const a = this.m.time - this.markT;
     if (a < 6 && this.marked >= 0) return { key: 'rule.gate', v: 1 - a / 6, good: false };
+    if (this.hid > 0.4) return { key: 'rule.crowd', v: 1, good: true };
     return this.pass ? { key: 'rule.pass', v: 1, good: true } : null;
   }
   result() {
@@ -678,6 +721,8 @@ export class Kyiv extends Mission {
         : L3('Jeder Beleg beim ersten Mal richtig', 'Every piece of evidence right the first time', 'Все улики верны с первого раза');
   }
   fact(name: string): boolean {
+    if (name.startsWith('op:')) return this.station.op === name.slice(3);
+    if (name === 'train') return this.station.train === 2;
     return name === 'mixup' && this.phase >= P.Roster && this.surge < 0;
   }
   next(): Next {

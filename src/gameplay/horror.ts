@@ -218,6 +218,7 @@ export class HorrorDirector {
     this.ghostT = Math.min(this.ghostT, delay);
   }
   /** Pause bis zur naechsten Erscheinung, vom Fortschritt abhaengig; Mischas Tod und die Flucht verkuerzen sie, aber nie unter 14 s. */
+  /** Tempo der Gegend: Faktor auf den Abstand (rules.ts haunt) */ tempo = 1;
   ghostGap(stage: number): number {
     const k = clamp((stage - 3) / 5, 0, 1),
       G = GHOST.gap,
@@ -230,7 +231,7 @@ export class HorrorDirector {
     this.ghostT =
       kind === 'missed'
         ? GHOST.retry[0] + this.r() * (GHOST.retry[1] - GHOST.retry[0])
-        : Math.max(GHOST.breath, this.ghostGap(stage) - (this.now - this.began));
+        : Math.max(GHOST.breath, this.ghostGap(stage) * this.tempo - (this.now - this.began));
     this.calm = Math.max(this.calm, kind === 'missed' ? 0 : 6);
   }
   note(cat: Cat, id: string, t: number): void {

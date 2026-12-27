@@ -73,6 +73,188 @@ export class MissionView {
     return m;
   }
   /** Beschriftete Flaeche; `draw` zeichnet auf eine Leinwand, `glow` leuchtet selbst. */
+  /** Drehgestelle, Kasten und Dach, wie sie alle Wagen teilen */
+  private chassis(o: THREE.Object3D, W: number, tint: [number, number, number], h = 2.72): void {
+    this.box(o, 'dark', 0, 0.72, 0, W - 0.3, 0.5, 2.3);
+    this.box(o, 'dark', 0, 0.94 + h / 2, 0, W - 0.2, h, 2.78, tint);
+    this.box(o, 'steel', 0, 0.94 + h + 0.06, 0, W - 0.3, 0.18, 2.5, [0.16, 0.17, 0.17]);
+    const wheels = [-W * 0.34 - 0.9, -W * 0.34 + 0.9, W * 0.34 - 0.9, W * 0.34 + 0.9].map((x) =>
+      new THREE.CylinderGeometry(0.44, 0.44, 1.7, 12).rotateX(Math.PI / 2).translate(x, 0.46, 0),
+    );
+    o.add(new THREE.Mesh(this.own(mergeGeometries(wheels)), this.mat('dark')));
+    wheels.forEach((q) => q.dispose());
+  }
+  /** Schlafwagen mit beleuchteten Abteilen und Fahrgaesten; in der Stille (v = 1) stehen alle am Fenster und sehen heraus. */
+  private sleeper(o: THREE.Object3D, W: number, title: string, seed: number): (q: Part, dt: number) => void {
+    this.chassis(o, W, [0.05, 0.12, 0.08]);
+    const sides: [THREE.Mesh, THREE.Mesh][] = [];
+    for (const s of [0, Math.PI]) {
+      const q = new THREE.Group();
+      q.rotation.y = s;
+      o.add(q);
+      const make = (stare: boolean): THREE.Mesh => {
+        const m = this.face(
+          q,
+          W - 0.2,
+          2.72,
+          1.395,
+          70,
+          (g, w, h) => {
+            g.fillStyle = '#1d3a28';
+            g.fillRect(0, 0, w, h);
+            g.fillStyle = '#c2a14e';
+            g.fillRect(0, h * 0.6, w, h * 0.03);
+            g.fillRect(0, h * 0.09, w, h * 0.014);
+            const n = 10;
+            for (let i = 0; i < n; i++) {
+              const x = ((i + 0.5) * w) / n,
+                door = i === 0 || i === n - 1,
+                a = x - w * 0.036,
+                ww = w * 0.072,
+                y = h * 0.17,
+                hh = h * 0.38,
+                k = (i * 7 + seed * 5 + (s ? 3 : 0)) % 11,
+                dark = !door && k === 4;
+              g.fillStyle = '#0c1610';
+              g.fillRect(a - 3, y - 3, ww + 6, (door ? h * 0.76 : hh) + 6);
+              const l = g.createLinearGradient(0, y, 0, y + hh);
+              l.addColorStop(0, dark ? '#1a2430' : '#ffd890');
+              l.addColorStop(1, dark ? '#0c1218' : '#b07434');
+              g.fillStyle = l;
+              g.fillRect(a, y, ww, hh);
+              if (door) continue;
+              // Vorhang, Tischlampe, Fahrgaeste
+              if (!dark) {
+                g.fillStyle = 'rgba(120,40,26,.85)';
+                g.fillRect(a, y, ww * 0.14, hh);
+                g.fillRect(a + ww * 0.86, y, ww * 0.14, hh);
+                g.fillStyle = '#fff0c0';
+                g.beginPath();
+                g.arc(x, y + hh * 0.86, ww * 0.07, 0, 7);
+                g.fill();
+              }
+              const folk = stare ? 2 : k % 3;
+              for (let j = 0; j < folk; j++) {
+                const px = a + ww * (folk === 1 ? 0.3 + (k % 2) * 0.4 : 0.3 + j * 0.42),
+                  up = stare ? 0.4 : 0.56 + ((k + j) % 3) * 0.06,
+                  r = ww * 0.12;
+                g.fillStyle = stare ? '#0a0806' : '#2a1a10';
+                g.beginPath();
+                g.arc(px, y + hh * up, r, 0, 7);
+                g.fill();
+                g.beginPath();
+                g.ellipse(px, y + hh * (up + 0.42), r * 1.9, hh * 0.32, 0, Math.PI, 0);
+                g.fill();
+                g.fillRect(px - r * 1.9, y + hh * (up + 0.42), r * 3.8, hh * (0.58 - up));
+                if (!stare && (k + j) % 2) {
+                  g.fillStyle = '#3a2a1c';
+                  g.fillRect(px - r * 1.2, y + hh * up - r * 1.25, r * 2.4, r * 0.7);
+                }
+                if (stare) {
+                  // Blasse Gesichter ohne Zuege, dicht an der Scheibe
+                  g.fillStyle = '#b9b0a0';
+                  g.beginPath();
+                  g.ellipse(px, y + hh * up, r * 0.62, r * 0.84, 0, 0, 7);
+                  g.fill();
+                  g.fillStyle = '#120c08';
+                  for (const e of [-1, 1]) {
+                    g.beginPath();
+                    g.arc(px + e * r * 0.26, y + hh * up - r * 0.1, r * 0.13, 0, 7);
+                    g.fill();
+                  }
+                }
+              }
+              g.fillStyle = '#0c1610';
+              g.fillRect(a, y + hh * 0.24, ww, 2);
+            }
+            g.fillStyle = '#d8cfae';
+            g.font = `600 ${h * 0.085}px Oswald, sans-serif`;
+            g.textAlign = 'center';
+            g.fillText(title, w / 2, h * 0.075);
+            g.fillText('СПАЛЬНИЙ', w * 0.24, h * 0.74);
+            g.fillText(`ВАГОН ${seed + 4}`, w * 0.74, h * 0.74);
+          },
+          0.62,
+        ).m;
+        m.position.y = 2.3;
+        return m;
+      };
+      sides.push([make(false), make(true)]);
+    }
+    return (q) => {
+      for (const [a, c] of sides) {
+        a.visible = q.v < 0.5;
+        c.visible = !a.visible;
+      }
+    };
+  }
+  /** Elektrolok ЧС4: roter Kasten, heller Streifen, drei Scheinwerfer nach Osten */
+  private loco(o: THREE.Object3D, W: number, title: string): () => void {
+    this.chassis(o, W, [0.24, 0.05, 0.04], 2.9);
+    for (const s of [0, Math.PI]) {
+      const q = new THREE.Group();
+      q.rotation.y = s;
+      o.add(q);
+      this.face(
+        q,
+        W - 0.2,
+        2.9,
+        1.395,
+        60,
+        (g, w, h) => {
+          g.fillStyle = '#6e1c14';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#d8c48a';
+          g.fillRect(0, h * 0.52, w, h * 0.07);
+          for (let i = 0; i < 5; i++) {
+            g.fillStyle = '#14100e';
+            g.fillRect(w * (0.24 + i * 0.12), h * 0.18, w * 0.07, h * 0.18);
+          }
+          for (const x of [0.05, 0.89]) {
+            g.fillStyle = '#ffdf9a';
+            g.fillRect(w * x, h * 0.14, w * 0.06, h * 0.26);
+          }
+          g.fillStyle = '#efe2b8';
+          g.font = `700 ${h * 0.12}px Oswald, sans-serif`;
+          g.textAlign = 'center';
+          g.fillText(title, w / 2, h * 0.76);
+        },
+        0.35,
+      ).m.position.y = 2.39;
+    }
+    const f = new THREE.Group();
+    f.position.x = W / 2 - 0.1;
+    f.rotation.y = Math.PI / 2;
+    o.add(f);
+    this.face(
+      f,
+      2.76,
+      2.9,
+      0.02,
+      60,
+      (g, w, h) => {
+        g.fillStyle = '#6e1c14';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#d8c48a';
+        g.fillRect(0, h * 0.52, w, h * 0.07);
+        g.fillStyle = '#2a3338';
+        g.fillRect(w * 0.08, h * 0.14, w * 0.38, h * 0.28);
+        g.fillRect(w * 0.54, h * 0.14, w * 0.38, h * 0.28);
+        g.fillStyle = '#fff6da';
+        for (const [x, y, r] of [
+          [0.5, 0.06, 0.06],
+          [0.16, 0.7, 0.07],
+          [0.84, 0.7, 0.07],
+        ]) {
+          g.beginPath();
+          g.arc(w * x, h * y, w * r, 0, 7);
+          g.fill();
+        }
+      },
+      0.9,
+    ).m.position.y = 2.39;
+    return () => {};
+  }
   private face(
     o: THREE.Object3D,
     w: number,
@@ -254,6 +436,9 @@ export class MissionView {
         return () => {};
       }
       case 'coach': {
+        const kind = p.text?.[1] ?? '';
+        if (kind === 'lok') return this.loco(o, W, p.text?.[0] ?? '');
+        if (kind.startsWith('gast')) return this.sleeper(o, W, p.text?.[0] ?? '', Number(kind.slice(4)));
         // Vorortzug: gestreckter Kasten, Fenster und Tueren auf einer gemeinsamen Leinwand
         this.box(o, 'dark', 0, 0.72, 0, W - 0.3, 0.5, 2.3);
         this.box(o, 'dark', 0, 2.3, 0, W - 0.2, 2.72, 2.78, [0.05, 0.12, 0.08]);
