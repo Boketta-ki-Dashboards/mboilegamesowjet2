@@ -2078,6 +2078,11 @@ body.tch .hud.mapon .quote .q {
   font-family: var(--s);
   margin: 0.3rem 0 0.8rem;
 }
+.probes h4 {
+  margin: 1.1rem 0 0.5rem;
+  font-weight: 500;
+  color: var(--dim);
+}
 .probes .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));

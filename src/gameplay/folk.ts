@@ -12,7 +12,7 @@ import { TEMPER, type Stance } from '../story/street';
 /** Die Bevoelkerung (0.16): alle Stellwerte fuer Begegnungen und Verfolgungen an einer Stelle. */
 export const FOLK = {
   /** Erste aktive Begegnung nach so vielen Sekunden geeigneter Spielzeit */ first: { main: [10, 25], extra: [8, 20] } as Span,
-  /** Abstand zwischen zwei Begegnungen, von Beginn zu Beginn */ every: { main: [21, 36], extra: [15, 27] } as Span,
+  /** Abstand zwischen zwei Begegnungen, von Beginn zu Beginn */ every: { main: [21, 36], extra: [17, 29] } as Span,
   /** Nach einem gescheiterten Versuch gleich den naechsten suchen */ retry: 1.5,
   /** So lange vor dem Termin geht jemand los, damit er rechtzeitig da ist */ lead: 8,
   /** Suchradius in Metern: am Anfang und wenn lange niemand kam */ reach: [24, 52] as [number, number],
@@ -26,6 +26,10 @@ type Span = Record<'main' | 'extra', [number, number]>;
 export const CLASH = {
   /** Erste Gelegenheit nach so vielen Sekunden Jagd */ first: [4, 8] as [number, number],
   /** Wahrscheinlichkeit je geeigneter Gelegenheit */ chance: { main: 0.35, extra: 0.45 },
+  /** Kurze Frage im Vorbeilaufen: haelt niemanden fest und hat deshalb ihre eigene, kuerzere Pause */ haste: {
+    chance: 0.5,
+    every: [11, 19] as [number, number],
+  },
   /** Danach ist fuer alle Ruhe */ cooldown: { main: [18, 30], extra: [15, 25] } as Span,
   /** Zeit zum Kontern in Sekunden */ window: { easy: 1, normal: 0.85, hard: 0.7 } as Record<Difficulty, number>,
   /** Echte Reichweite von Bein und Arm */ range: 1.3,
@@ -33,7 +37,7 @@ export const CLASH = {
   /** So lange muss die Miliz noch brauchen, damit es fair bleibt: Sturz, Griff, kurze Frage, Versperren */ eta: {
     trip: 2.6,
     grab: 4.6,
-    haste: 3.6,
+    haste: 2.2,
     block: 1.9,
   },
   /** Verzoegerung beim Wegschubsen */ shove: 0.35,
@@ -539,12 +543,11 @@ export class Folk {
     this.vx = damp(this.vx, p.vx, 2.2, dt);
     this.vz = damp(this.vz, p.vz, 2.2, dt);
     this.look -= dt;
+    this.hasteT -= dt;
     if (this.look > 0) return;
     this.look = 0.25;
     this.shouts();
     if (
-      this.chaseT < this.first ||
-      this.cool > 0 ||
       this.clash ||
       this.fall ||
       s.hidden >= 0 ||
@@ -558,6 +561,12 @@ export class Folk {
       s.homes.busy
     )
       return;
+    if (this.chaseT > 2.5 && this.hasteT <= 0 && this.calling()) return;
+    if (this.chaseT < this.first || this.cool > 0) {
+      // Schon vor der ersten Gelegenheit kommt jemand vom Laerm angelockt um die Ecke
+      if (this.cool < 6) this.summon();
+      return;
+    }
     const C = this.reachable();
     if (!C.length) {
       this.summon();
@@ -571,6 +580,37 @@ export class Folk {
     const eta = this.eta();
     for (const q of C) if (this.commit(q.c, q.to, eta)) return;
     this.cool = 2;
+  }
+  private hasteT = 0;
+  /** Jemand am Weg ruft ihm eine Frage zu. Er kann antworten oder einfach weiterlaufen. */
+  private calling(): boolean {
+    const s = this.s,
+      p = s.player,
+      v = Math.hypot(this.vx, this.vz) || 1;
+    if (this.eta() <= CLASH.eta.haste) return false;
+    const c = s.civ.list.find((q) => {
+      if (!q.persona || q.ctl || q.flee || q.leaving || !['none', 'point'].includes(q.act) || (q.role !== 'resident' && q.role !== 'crowd'))
+        return false;
+      const dx = q.x - p.x,
+        dz = q.z - p.z,
+        d = Math.hypot(dx, dz);
+      return (
+        d > 3 &&
+        d < 10.5 &&
+        Math.abs(q.y - p.y) < 1.8 &&
+        (dx * this.vx + dz * this.vz) / (d * v) > 0.1 &&
+        !['ally', 'afraid'].includes(this.stance(q)) &&
+        this.b.sees(q, 14)
+      );
+    });
+    if (!c) return false;
+    const [a, b] = CLASH.haste.every;
+    this.hasteT = a + this.r() * (b - a);
+    if (this.r() > CLASH.haste.chance) {
+      this.hasteT = 4;
+      return false;
+    }
+    return this.question(c);
   }
   private summonT = 0;
   /** Die Strasse vor ihm ist leer: Um die naechste Ecke steht jemand, der den Laerm gehoert hat. Nie im Bild, nie dicht vor ihm. */
@@ -592,9 +632,9 @@ export class Folk {
         dx = N.x[k] - p.x,
         dz = N.z[k] - p.z,
         d = Math.hypot(dx, dz);
-      if (d < 13 || d > 27 || N.zone[k] || N.door[k] >= 0 || N.tight[k] > 1.05 || s.level.sealed[k] || Math.abs(N.y[k] - p.y) > 1.5)
+      if (d < 11 || d > 27 || N.zone[k] || N.door[k] >= 0 || N.tight[k] > 1.05 || s.level.sealed[k] || Math.abs(N.y[k] - p.y) > 1.5)
         continue;
-      if ((dx * p.vx + dz * p.vz) / (d * v) < 0.5 || s.inView(N.x[k], N.y[k] + 1.2, N.z[k])) continue;
+      if ((dx * p.vx + dz * p.vz) / (d * v) < 0.15 || s.inView(N.x[k], N.y[k] + 1.2, N.z[k])) continue;
       if (s.foes.some((E) => E.visible && E.dist({ x: N.x[k], z: N.z[k] }) < 12)) continue;
       const c = s.civ.bystander(k);
       c.yaw = Math.atan2(-dx, -dz);
@@ -902,7 +942,9 @@ export class Folk {
       haste: true,
     });
     this.stats.haste++;
-    this.rest(c);
+    // Eine Frage ist kein Hindernis: Beinstellen und Blockaden warten danach nur kurz
+    this.cool = Math.max(this.cool, 3);
+    this.met.set(q.id + 1000, this.time);
     return true;
   }
   /** Jemand fragt mitten in der Verfolgung (auch fuer Spieltest-Szenen) */

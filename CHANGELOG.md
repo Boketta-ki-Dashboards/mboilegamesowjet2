@@ -1,5 +1,58 @@
 # Änderungen
 
+## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (27. Dezember 2026)
+
+Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege/), Stand je Anforderung: [docs/AUFGABEN_0.16.md](docs/AUFGABEN_0.16.md). Messwerte: [docs/messungen/BERICHT_0.16.0.md](docs/messungen/BERICHT_0.16.0.md). Eine Fassung 0.15.0 gab es nicht; was der Nachtrag daraus nennt, steckt hier. Keine Sprachausgabe erzeugt, keine Kosten.
+
+### Miliz
+
+- **Blenden dauert jetzt:** Der Strahl muss 1,1 Sekunden auf dem Gesicht bleiben. Nach 0,25 Sekunden wehrt der Beamte ab und wird langsamer. Rutscht der Strahl weg, kostet das keine Batterie.
+- **Die Jagd überlebt die Blendung.** Er merkt sich, wo du warst, wohin du liefst, welches Haus, welche Tür, was er hörte. Danach sucht er dort weiter.
+- **Wut:** zwei Sekunden lang zehn Prozent schneller, mit Ausruf und vorgebeugtem Lauf. Nie schneller als dein Sprint.
+- **Er denkt mit:** Streifen zu Plakaten, Stromkästen, Abkürzungen, Häusern und Schränken. Wo du gerade bist, weiß er nicht.
+- **Schränke sind kein sicherer Ort mehr,** aber meist ein guter. Er prüft sie nach Routine, Verdacht, Meldung oder weil er dich sah.
+- **Entdeckung im Schrank** mit Schritten, Atem, Griff, aufgerissener Tür und Stoß.
+
+### Die Bevölkerung
+
+- **Leute kommen auf dich zu.** Der erste nach rund einer Viertelminute, danach etwa alle halbe Minute, in den Zusatznächten öfter. Sie rufen, holen dich ein, gehen neben dir her, tippen dir auf die Schulter.
+- **77 Situationen, 15 Persönlichkeiten,** ein bis drei Fragen. Die passende Antwort liegt nicht immer am selben Platz, eine gehaltene Taste beantwortet nichts.
+- **In der Verfolgung** sehen sie zu, zeigen, versperren Türen allein oder zu zweit, stellen ein Bein, halten dich fest. Wenige helfen.
+- **Neuer Konter:** E oder Leertaste zum Wegstoßen, 0,85 Sekunden Zeit. Sonst fällst du und stehst nach anderthalb Sekunden wieder.
+- **Losreißen** auch durch Halten der Taste, einstellbar.
+
+### Geister und Horror
+
+- **Geister alle 30 bis 60 Sekunden,** zehn Arten. Nur was du wirklich siehst, zählt.
+- **Schock:** Lampe zwei Sekunden tot, kein Sprint, dunkler Rand, schwerer Atem. Pause und Karte setzen nichts zurück.
+- **Geister in Schränken:** selten, höchstens zweimal je Nacht, manchmal kratzt es vorher.
+- **30 neue unheimliche Ereignisse** zusätzlich zu den bisherigen.
+
+### Die Städte
+
+- **86 begehbare Wohnungen** hinter den Türen der Treppenhäuser, mit Schubladen, Funden, Bewohnern und Geheimnissen ([docs/WOHNUNGEN.md](docs/WOHNUNGEN.md)).
+- **30 neue Nebenorte,** zwei je Stadt, jeder mit zwei Türen, Fenster und Verstecken. Vom Klavierstimmer bis zur Taucherbude.
+- **45 Alltagsszenen,** drei je Stadt, dazu eigene Klänge der Gegend.
+- **Kiewer Bahnhof** mit Reisenden, Kiosken, Uhren und sieben Betriebszuständen: Nachtzug, Umstieg, Verspätung, Kontrolle, Stille, leere Halle, Normalbetrieb.
+- **Fluchtfenster** in sechs Plakathäusern, die bisher Sackgassen waren. In Wladiwostok hat der Kai jetzt Deckung.
+
+### Hände, Bewegung, Ton
+
+- **Neue Hände** mit Daumen, Fingern und Ärmel, die um die Lampe greifen. Eigene Bewegung für Sprint, Zielen, Sturz, Griff, Schrank und leere Batterie.
+- **Figuren** mit Gelenkgrenzen, Atem und Treppenschritt ([docs/ANIMATIONEN.md](docs/ANIMATIONEN.md)).
+- **62 neue Geräusche** mit Untertiteln.
+- **147 fehlende Aufnahmen** vorbereitet, nichts gesendet ([docs/RESTSTIMMEN.md](docs/RESTSTIMMEN.md)).
+
+### Leistung
+
+- Geschlossene Türen, Schränke und Schubladen teilen sich gemeinsame Netze, die Hände bestehen aus wenigen Teilen. Trotz aller neuen Inhalte liegen die Zeichenaufrufe draußen nur rund 5 % über 0.14.1, drinnen gleichauf.
+
+### Behoben
+
+- Bei einer Routinekontrolle am Schrank überhörte die Miliz Alarmglocken und Zurufe.
+- Bürger, die von hinten kamen, holten den Spieler nie ein und liefen stumm nebenher.
+- Busse und Bahnen konnten die Straße dauerhaft versperren. Sie hupen und machen Platz.
+
 ## 0.14.1 – Performance & Pursuit (27. Dezember 2026)
 
 Grundlage: 0.14.0, Commit `bcb5ec2`. Auftrag: [docs/auftraege/AUFTRAG_0.14.1.txt](docs/auftraege/AUFTRAG_0.14.1.txt). Messwerte: [docs/messungen/BERICHT_0.14.1.md](docs/messungen/BERICHT_0.14.1.md). Keine neuen Karten, keine Aufnahmen, keine Kosten. Alle 1.052 Gegenstände aus 0.14.0 stehen unverändert.

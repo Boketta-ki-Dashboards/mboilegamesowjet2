@@ -519,7 +519,7 @@
       ["audio/sfx6.json", "Zeitmarken des Klangpakets 0.13"],
       [
         "audio/sfx7.flac",
-        "Klangpaket 0.16 mit 32 Klaengen (Bahnhof, Wohnungen, Durchsuchen, Schrankgeist, Menge), vollstaendig synthetisiert, Gespraeche nur als Tonfall ohne Worte (19)"
+        "Klangpaket 0.16 mit 62 Klaengen (Bahnhof, Wohnungen, Durchsuchen, Schrankgeist, Menge, Strassenarbeit, Tiere, Gegend), vollstaendig synthetisiert, Gespraeche nur als Tonfall ohne Worte (19)"
       ],
       ["audio/sfx7.json", "Zeitmarken des Klangpakets 0.16"],
       ["audio/loop_volga", "Leerlauf des Dienstwagens als Schleife, vollstaendig synthetisiert (17)"],

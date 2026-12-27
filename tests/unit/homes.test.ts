@@ -307,3 +307,42 @@ describe('Wohnungen in der Verfolgung', () => {
     expect(p!.some((q) => q.door === h.door)).toBe(true);
   });
 });
+
+describe('Wohnungen: Schreckmomente', () => {
+  it('wer in einer Wohnung bleibt, erlebt binnen einer Minute etwas; verschiedene Momente, und alles raeumt sich wieder auf', async () => {
+    const seen = new Set<string>();
+    let calm = 0,
+      n = 0;
+    for (const [city, seed] of [
+      [1, 3],
+      [7, 11],
+      [12, 5],
+      [15, 21],
+    ]) {
+      const s = new GameSession(await level(city), { seed });
+      for (const E of s.foes) E.standDown();
+      s.ghost.update = s.spirits.update = () => {};
+      s.dread.begin = () => {};
+      s.bus.on('home', (e) => {
+        if (e.k === 'scare') {
+          seen.add(e.id);
+          n++;
+        }
+      });
+      const h = s.homes.list.find((q) => q.type === 'uncanny' || q.type === 'empty') ?? s.homes.list[0],
+        c = h.rooms.find((q) => q.k === 'living')!,
+        r = s.level.b.col.resolve(c.x, c.z, 0.28, h.y);
+      s.player.place(r.x, h.y, r.z, 0);
+      s.player.zone = h.zone;
+      const before = n;
+      // Er sieht sich langsam um
+      run(s, 60, { lookX: 0.004 });
+      if (n === before) calm++;
+      if (s.homes.scare) run(s, 35, { lookX: 0.004 });
+      expect(s.state).toBe('playing');
+      s.dispose();
+    }
+    expect(calm).toBe(0);
+    expect(seen.size).toBeGreaterThan(3);
+  });
+});

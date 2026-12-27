@@ -28,9 +28,9 @@ export const DIFF: Record<Difficulty, DiffMods> = {
   },
   normal: { sight: 1, speed: 1, react: 1, search: 1.25, stun: 2.2, drain: 1, stamina: 1, hint: false, gentle: false, cut: 0.5, cell: 45 },
   hard: {
-    sight: 1.2,
-    speed: 1.05,
-    react: 0.68,
+    sight: 1.15,
+    speed: 1.03,
+    react: 0.72,
     search: 1.75,
     stun: 1.8,
     drain: 1.35,

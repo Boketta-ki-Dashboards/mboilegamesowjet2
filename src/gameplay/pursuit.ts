@@ -6,9 +6,9 @@ export const BEAM = {
   /** Ab hier hebt er den Arm und wird langsamer */ react: 0.25,
   /** Tempo waehrend der Belichtung: am Anfang der Abwehr und kurz vor der Blendung */ slow: [0.66, 0.26] as [number, number],
   /** Geglueckte Blendung: der Schreck gibt dem Spieler diesen Anteil Ausdauer zurueck */ breath: {
-    easy: 0.4,
-    normal: 0.25,
-    hard: 0.12,
+    easy: 0.5,
+    normal: 0.42,
+    hard: 0.3,
   } as Record<Difficulty, number>,
   /** So lange bleibt der Strahl scharf gestellt, auch wenn man ihn kurz verliert */ window: 2.6,
   /** Verliert ihn der Kegel, geht die Belichtung in dieser Zeit wieder auf null zurueck */ fade: 0.7,

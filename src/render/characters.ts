@@ -461,6 +461,15 @@ export class MilitiaView {
         r.fingers('l', 0.55, 1);
       }
     }
+    if (m.knob > 0 && S !== 'STUNNED') {
+      // Tuer: Die linke Hand fasst die Klinke und drueckt das Blatt auf, die Schulter geht mit
+      const a = smooth(0, 0.7, m.knob);
+      r.aim('upperarm_l', 0.1 + 0.1 * (1 - a), -0.9 + 0.5 * a, 0.2 + 0.7 * a);
+      r.aim('lowerarm_l', -0.12 * a, -0.6 + 0.62 * a, 0.5 + 0.5 * a);
+      r.aim('hand_l', -0.1, -0.1 * a, 1);
+      r.fingers('l', 0.35 + 0.75 * a);
+      r.rot('spine_03', 0.05 * a, -0.16 * a);
+    }
     const V = m.checking;
     if (V && m.speed < 0.4) {
       // Umsehen, stehen bleiben, greifen, aufreissen, hineinsehen

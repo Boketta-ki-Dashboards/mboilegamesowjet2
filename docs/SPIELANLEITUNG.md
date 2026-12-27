@@ -25,7 +25,9 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 | Situation | Tastatur | Controller | Touch |
 | --- | --- | --- | --- |
 | Vier Antworten (Fragen von Fremden, Kontrollen) | 1 bis 4 | Steuerkreuz links, oben, rechts, unten | Antwort antippen |
-| Losreißen | Leertaste im Takt | A oder LB im Takt | große Taste rechts |
+| Losreißen | Leertaste im Takt, oder halten (Einstellung) | A oder LB im Takt | große Taste rechts |
+| Wegstoßen, wenn jemand ein Bein stellt oder den Weg versperrt | E oder Leertaste | A oder LB | große Taste rechts |
+| Möbel durchsuchen | E, dann ein bis drei Sekunden stehen bleiben | A oder ✕ | Benutzen |
 | Übersteigen (niedrige Mauer, offenes Fenster) | Leertaste | LB | Schieben |
 | Mischa etwas sagen | Q, dann 1 bis 4 | LT, dann Steuerkreuz | Taste „МИ“ |
 | Beiseiteschieben | Leertaste | LB | Schieben |
@@ -95,10 +97,14 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 - **Er weiß nur, was er erfährt.** Er sieht, hört, liest Spuren oder bekommt etwas gemeldet. Ist der Hinweis alt, sucht er am falschen Ort.
 - **Schon vor dem dritten Plakat** kann er dich verfolgen, wenn du laut bist oder im Licht stehst.
-- **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 15 % Energie. Danach bleibt die Lampe 7,5 Sekunden aus. Er taumelt zurück und hält sich die Augen zu, draußen 2,6 Sekunden, in Gebäuden eine Sekunde länger (auf „Standard“).
-- **Nach dem Blitz: weg.** Er bleibt im Haus. Stehst du noch in seiner Nähe oder in seinem Blickfeld, jagt er dich sofort weiter. Bist du hinter einer Wand, sucht er dort, wo er dich zuletzt gesehen oder gehört hat.
+- **Blenden:** Steht er höchstens 6,5 m vor dir, drücke F und halte den Strahl 1,1 Sekunden auf sein Gesicht. Verlierst du ihn vorher, kostet es nichts. Ein Treffer kostet 15 % Energie, danach bleibt die Lampe 7,5 Sekunden aus. Er taumelt, draußen 2,2 Sekunden, in Gebäuden 3,2 (auf „Standard“), und du bekommst Luft zurück.
+- **Nach dem Blitz: weg.** Danach ist er zwei Sekunden lang wütend und schneller. Er bleibt im Haus. Stehst du noch in seiner Nähe oder in seinem Blickfeld, jagt er dich sofort weiter. Bist du hinter einer Wand, sucht er dort, wo er dich zuletzt gesehen oder gehört hat.
 - **Um die Ecke:** Er läuft erst in die Richtung, in die du verschwunden bist. Rennen hört er auch hinter der Ecke, Schleichen nicht. Nimmst du zweimal denselben Fluchtweg, wartet er am anderen Ende.
-- **Schränke:** Sicher sind sie nur, wenn er dich nicht hineingehen sieht.
+- **Schränke:** Meist sicher, wenn dich niemand hineingehen sieht. Manchmal prüft er trotzdem einen. Kratzt es darin, nimm einen anderen.
+- **Leute auf der Straße** sprechen dich an, auch auf der Flucht. Bleib bei deiner Geschichte, sie merken sich, was du sagst. Auf der Flucht kannst du an einer Frage einfach vorbeilaufen.
+- **Kommt dir auf der Flucht jemand entgegen,** weich aus oder stoß ihn mit E weg, sobald die Anzeige leuchtet.
+- **Geist erwischt dich:** zwei Sekunden kein Licht, kein Sprint. Geh weiter, bleib nicht stehen.
+- **Wohnungen:** Hinter den Türen der Treppenhäuser findest du Batterien, Schlüssel und Verstecke. Wohnt jemand dort, sieht er dich beim Wühlen.
 - **Rennen:** Auf „Erkundung“ und „Standard“ bist du schneller als er, aber nur für kurze Zeit. Nach einem langen Sprint muss auch er verschnaufen.
 - **Mischa** trägt eine dunkelblaue Jacke und einen weinroten Schal. Er wartet kurz nach dem Start und gibt bis zu 25 % Energie. Ab dem siebten Plakat läuft er zu einem Treffpunkt auf der Karte und gibt noch einmal so viel. Ab dem achten geht er mit dir bis zur Abfahrt.
 - **Bewohner** kannst du mit E ansprechen. Was sie über die Miliz sagen, stimmt in diesem Augenblick.
@@ -119,24 +125,9 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.14 (etwa zehn Minuten)
+### Zuerst: neu in 0.16 (etwa 15 Minuten)
 
-Steht unten rechts im Menü **V0.14.1 — PERFORMANCE & PURSUIT**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
-
-Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
-
-1. **Tbilissi West: enge Höfe** und **Tbilissi Ost: Unterwerk.** Findest du ohne Karte die Richtung, nur an der Statue?
-2. **Workuta: jemand spricht dich an.** Reicht die Zeit zum Lesen und Antworten?
-3. **Magadan: im Griff.** Verstehst du den Balken sofort?
-4. **Workuta: Schrank, niemand sieht zu** und **Schrank mit Zeuge.** Merkst du den Unterschied rechtzeitig?
-5. **Workuta: das dritte Fenster.** Fühlt sich das Hinausklettern flüssig an?
-6. **Wolgograd: zwei Treffer im Finale.** Hörst und siehst du, dass er nach dem ersten Blitz weiterläuft?
-7. **Leningrad: dreh dich um.**
-8. **Nowosibirsk: Mischa in Gefahr.** Einmal retten, einmal zusehen.
-
-Danach eine Zusatznacht ganz, am besten Tbilissi auf „Standard“. Notiere, wie lange du brauchst und wo du nicht weiterwusstest.
-
-Danach ein normales Kapitel, am besten Moskau auf „Standard“. Achte auf drei Dinge: Ist es beunruhigend oder nur lästig? Kommen Kontrollen zu oft? Klingen Motor und Stoff echt?
+Eigene Seite: [SPIELTEST_0.16.md](SPIELTEST_0.16.md).
 
 ### Danach: alles Übrige
 

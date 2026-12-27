@@ -288,18 +288,22 @@ export class Screens {
             btn(t('listen.open'), () => a.show('listen')),
             h('span', {}, t('listen.about')),
           ),
-          h(
-            'div',
-            { class: 'list' },
-            ...PROBES.map((p) =>
-              h(
-                'div',
-                {},
-                btn(p.name[lang()], () => a.probe(p.id)),
-                h('span', {}, p.todo[lang()]),
+          // Zuerst die dreissig Abnahmeszenen der neuen Fassung, darunter die aelteren
+          ...([true, false] as const).flatMap((fresh) => [
+            h('h4', {}, t(fresh ? 'probe.new' : 'probe.old')),
+            h(
+              'div',
+              { class: 'list' },
+              ...PROBES.filter((p) => !!p.no === fresh).map((p) =>
+                h(
+                  'div',
+                  {},
+                  btn(p.name[lang()], () => a.probe(p.id)),
+                  h('span', {}, p.todo[lang()]),
+                ),
               ),
             ),
-          ),
+          ]),
         ),
       ),
     );

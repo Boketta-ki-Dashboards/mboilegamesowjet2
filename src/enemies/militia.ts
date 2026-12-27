@@ -230,6 +230,7 @@ export class Militia {
   private wait = 0;
   private points: { x: number; y: number; z: number; locker: number; look?: number }[] = [];
   private doorT = 0;
+  /** Hand an der Klinke, 0 bis 1: greift beim Oeffnen zu und laesst danach los */ knob = 0;
   private retreatAt = { x: 0, y: 0, z: 0 };
   private dormantT = 0;
   constructor(
@@ -895,6 +896,7 @@ export class Militia {
     const w = this.w;
     const hunt = this.state === 'CHASE';
     if (this.doorT > 0) {
+      this.knob = Math.min(1, this.knob + dt * 10);
       this.doorT -= dt;
       if (this.doorT <= 0) w.openDoor(this.blocked);
       // Auf der Jagd stoesst er sie im Laufen auf
@@ -1571,6 +1573,7 @@ export class Militia {
     this.flinch = Math.max(0, this.flinch - dt);
     this.hot = this.state === 'CHASE' ? HOT : Math.max(0, this.hot - dt);
     this.rage = Math.max(0, this.rage - dt);
+    this.knob = Math.max(0, this.knob - dt * 3);
     this.chased = this.state === 'CHASE' ? this.chased + dt : this.state === 'STUNNED' ? this.chased : Math.max(0, this.chased - dt * 0.5);
     if (this.way) this.way.t += dt;
     for (const [k, v] of this.checked)

@@ -342,6 +342,8 @@ export const STR = {
   'feat.archive': ['Dienstplan und Telefon genutzt', 'Roster and phone used', 'График и телефон'],
   'listen.title': ['Hörraum', 'Listening room', 'Комната прослушивания'],
   'listen.open': ['Hörraum öffnen', 'Open listening room', 'Открыть прослушивание'],
+  'probe.new': ['Neu in 0.16: dreißig Abnahmeszenen', 'New in 0.16: thirty acceptance scenes', 'Новое в 0.16: тридцать проверочных сцен'],
+  'probe.old': ['Aus früheren Fassungen', 'From earlier versions', 'Из прежних версий'],
   'listen.about': [
     'Alle Stimmen einzeln prüfen, trocken oder wie im Spiel.',
     'Check every voice on its own, dry or as in the game.',

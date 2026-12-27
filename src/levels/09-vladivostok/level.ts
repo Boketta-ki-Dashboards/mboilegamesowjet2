@@ -113,7 +113,7 @@ export const level: LevelDef = {
   dress: { news: 1, mail: 2, speakers: 2, laundry: 1, props: [['old_military_crate', 2, [1.0, 0.6, 0.6]]] },
   terrain: { half: 92, base, drift: 0.12, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'wet' },
   // Vier offene Hangstufen, wenige Treppen: Er sieht und hoert hier etwas weniger weit, sonst reisst keine Jagd ab (gemessen, 0.16)
-  mods: { hearing: 0.85, sight: 0.78 },
+  mods: { hearing: 0.78, sight: 0.7 },
   night,
   build(b) {
     b.path('road', 7, [-96, -58], [-20, -56], [66, -68]);

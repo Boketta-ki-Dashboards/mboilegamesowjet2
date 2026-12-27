@@ -112,5 +112,7 @@ d = 1.1; t = T(d); S['car_horn'] = fade(norm(rev(np.tanh(1.8 * filt(sum(np.sin(2
 off, J, buf, sr = 0, {}, [], 24000
 for k, x in S.items():
     x = resample_poly(fade(np.asarray(x, float), .001, .012), 80, 147); J[k] = [round(off / sr, 5), round(len(x) / sr, 5)]; pad = np.zeros(int(.03 * sr)); buf += [x, pad]; off += len(x) + len(pad)
-sf.write(f'{OUT}/sfx7.flac', np.clip(np.concatenate(buf), -.99, .99).astype(np.float32), sr, subtype='PCM_16')
+# 13 statt 16 Bit: rund 78 dB Umfang reichen fuer Einzelklaenge und sparen ein Drittel der Datei
+pcm = (np.clip(np.round(np.clip(np.concatenate(buf), -.99, .99) * 4096), -4096, 4095) * 8).astype('<i2')
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'flac', '-compression_level', '12', '-lpc_type', 'cholesky', '-lpc_passes', '4', f'{OUT}/sfx7.flac'], input=pcm.tobytes(), check=True)
 json.dump(J, open(f'{OUT}/sfx7.json', 'w'), separators=(',', ':')); print(len(J), round(off / sr, 1), 's', os.path.getsize(f'{OUT}/sfx7.flac') // 1024, 'KB')

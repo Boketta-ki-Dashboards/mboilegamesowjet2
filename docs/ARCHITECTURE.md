@@ -204,3 +204,22 @@ Alles in `src/enemies/militia.ts`:
 - **Fluchtwege:** `routes` merkt sich, wo er den Spieler verlor und wo er ihn wiedersah. Beim nächsten Mal läuft er ans andere Ende (`intercept()`). In der Erkundung nicht.
 
 Prüfwerkzeuge: `annex-check.ts` (Erreichbarkeit), `gap-check.ts` (geht jede Netzkante in 10-cm-Schritten ab), `map-data.ts` mit `map-sheet.py` (Lageplan), `messung.ts` (Probeläufe).
+
+## Seit 0.16
+
+| System | Dateien | Kern |
+| --- | --- | --- |
+| Strahl, Wut, Streife, Schrank | `src/gameplay/pursuit.ts` (alle Werte), `beat.ts`, `src/enemies/militia.ts` | `memory` bewahrt die Jagd über die Blendung. `keen` lässt ihn auf heißer Spur ohne Halt laufen. `PRESSURE` regelt den Druck je Schwierigkeit. |
+| Bevölkerung | `src/gameplay/folk.ts` (`FOLK`, `CLASH`), `src/story/street.ts`, `ask.ts` | Eine Begegnung zählt erst, wenn sie den Spieler erreicht. Scheitert sie, folgt nach 1,5 s der nächste Versuch mit einer anderen Person. |
+| Gefahren zusammen | `src/gameplay/arbiter.ts` | Höchstens ein Kontrollverlust zugleich. `Folk.eta()` schätzt den Weg der Miliz, damit ein Sturz nie den sicheren Tod bedeutet. |
+| Geister | `src/gameplay/spirits.ts` (`GHOST`, `SHOCK`, `CLOSET_GHOST`), `dread.ts` | Nur gesehene Erscheinungen setzen die Uhr zurück. Schock läuft in Spielzeit. |
+| Wohnungen | `src/world/homes.ts`, `src/gameplay/homes.ts` | eigene Seite: [WOHNUNGEN.md](WOHNUNGEN.md) |
+| Nebenorte | `src/world/places.ts`, `place-spots.ts` | 30 Häuser aus Bausteinen, zwei je Stadt, mit Hofmauer und Überstieg. Neue Plätze sucht `tools/place-find.ts`. |
+| Alltag | `src/story/everyday.ts`, `src/gameplay/everyday.ts`, `shuttle.ts` | Szenen als Daten. Fahrzeuge kommen und verschwinden ungesehen und geben die Straße frei. |
+| Kiewer Bahnhof | `src/levels/13-kyiv/station.ts`, `decor.ts` | Sieben Zustände als Tabelle `OPS`. |
+| Bewegung | `src/animations/rig.ts` | Gelenkgrenzen und höchste Drehgeschwindigkeit für alle Figuren. |
+| Hände | `src/render/hands.ts` | `weld()` fasst alle Glieder zu einem Netz je Stoff zusammen, bewegt über starre Knochen. |
+| Ruhende Türen, Schränke, Schubladen | `src/render/rest.ts` | Geschlossen stecken sie in gemeinsamen Netzen. `wake()` nimmt eines heraus, sobald es sich bewegt. |
+| Testszenen | `src/gameplay/probe-016.ts` | `no` ist die Nummer aus dem Auftrag, Abschnitt 22. |
+
+Prüfwerkzeuge: `statistik.ts` (Läufe je Karte mit Begegnungen, Geistern, Streifen, unfairen Folgen), `home-check.ts`, `life-check.ts`, `annex-check.ts`.
