@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 27. Dezember 2026 · Version 0.14.1 „Performance & Pursuit“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 27. Dezember 2026 · Version 0.16.0 „Du bist nicht allein“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Niklas hat 0.14.0 auf einem MacBook Pro M1 ausführlich gespielt und für gut befunden. 0.14.1 geht auf seine Messwerte und Bilder ein: weniger Zeichenlast, vier behobene Geometriefehler, hartnäckigere Miliz. 176 Sprachaufnahmen sind im Spiel. Es fehlen: seine Messung von 0.14.1 auf dem Mac und die Aufnahmen für 36 neue oder noch computererzeugte Zeilen.
+Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. 0.16.0 setzt drei Aufträge zugleich um: hartnäckigere Miliz, eine Bevölkerung, die eingreift, häufige Geister, 86 Wohnungen, 30 Nebenorte, 45 Alltagsszenen, einen lebendigen Kiewer Bahnhof und neue Hände. Der Stand je Anforderung steht in [AUFGABEN_0.16.md](AUFGABEN_0.16.md). 176 Sprachaufnahmen sind im Spiel, 147 weitere Zeilen sind vorbereitet und nicht erzeugt. Es fehlen: das Urteil von Niklas und seine Messung auf dem Mac.
 
 ## Aktuelles Ziel
 
@@ -16,6 +16,24 @@ Vorgabe von Niklas Boketta:
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
 - **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
+
+## Nachweise zum Auftrag 0.16
+
+| Bereich | Nachweis |
+| --- | --- |
+| Alle Anforderungen einzeln | [AUFGABEN_0.16.md](AUFGABEN_0.16.md) mit Datei und Test |
+| 30 Abnahmeszenen | `acceptance.test.ts`, spielbar unter **Kapitel**, „Neu in 0.16“ |
+| 20 Läufe je Karte auf Standard, je 8 auf Erkundung und Albtraum | [messungen/BERICHT_0.16.0.md](messungen/BERICHT_0.16.0.md) |
+| Animationen | [ANIMATIONEN.md](ANIMATIONEN.md), Bilder `evidence/016-*.jpg` |
+| Fehlende Aufnahmen | [RESTSTIMMEN.md](RESTSTIMMEN.md) |
+| Spieltest für Niklas | [SPIELTEST_0.16.md](SPIELTEST_0.16.md) |
+
+**Angepasste Tests, keiner gelöscht:**
+
+- Das Testfeld der Miliz bleibt leer (`bare`), sonst stünden dort die neuen Häuser.
+- `night.test.ts` erlaubt mehr Gespräche je Nacht, weil der Auftrag eine höhere Rate verlangt.
+- Vier Fälle hängen am Zufall der Karte und suchen jetzt an mehr Stellen, mit mehreren Startwerten oder einem anderen: Wolga in Sotschi, Wasserautomat, zwei Geisterfälle. Die Erfolgsrate des Wasserautomaten ist vorher und nachher gleich (5 von 12 Startwerten).
+- `polar.test.ts` Nr. 22 zählt Leute nicht mit, die gerade eine Alltagsszene spielen. Dass sie Platz machen, prüft `everyday.test.ts`.
 
 ## Nachweise zum Auftrag 0.14.1
 
@@ -253,11 +271,15 @@ Zum Vergleich 0.12.0:
 - Ermittler und Offiziere unterscheiden sich nur durch Hut und Mantelton, nicht im Verhalten.
 - Die Miliz weicht dem Wagen aus, indem sie an ihm entlanggleitet; ihr Wegenetz kennt ihn nicht.
 - Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
-- Auf „Standard“ schafft der Testspieler Swerdlowsk nur in 6 und Moskau in 7 von 12 Läufen.
 - **Zeit je Zusatznacht:** Das Ziel von 8 bis 12 Minuten kann nur ein Mensch messen.
 - **Kiew** braucht 22 % mehr Zeichenaufrufe als in 0.13.1, der Richtwert war 15 %.
 - **Hauptstädte:** Neu sind Nebenorte, Verbindungen und Gegenstände. Die begehbare Außenfläche ist nicht gewachsen.
-- Zehn neue Zeilen aus 0.14 erscheinen nur als Untertitel.
+- **Fehlende Stimmen:** 147 Zeilen laufen als Untertitel oder mit alter Computerstimme, siehe [RESTSTIMMEN.md](RESTSTIMMEN.md).
+- **0.16, Schwierigkeit:** Der Testspieler schafft auf „Standard“ gut ein Drittel der Nächte, in 0.14.1 waren es zwei Drittel. Er nutzt weder Überstiege noch neue Verstecke gezielt. Ob es für einen Menschen passt, muss Niklas entscheiden.
+- **0.16, Wladiwostok** bleibt die schwerste Hauptstadt.
+- **0.16, Bewegung:** Alle neuen Bewegungen sind an Standbildern und Gelenkwerten geprüft, nicht als laufendes Bild auf einem echten Bildschirm.
+- **0.16, Antwortfeld:** Bei kleinen Fenstern verdeckt das Feld mit vier Antworten das Gesicht des Gegenübers.
+- **0.16, Sackgassen:** Der Kulturpalast in Wolgograd und das Kino in Moskau haben ein Plakat, aber nur einen Ausgang. Dass man dort an der Miliz vorbeikommt, prüft `ambush.test.ts` für jedes Plakatzimmer.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.
 - Sechs Zitate sind allgemein überliefert, aber nicht am Volltext geprüft, siehe [ZITATE.md](ZITATE.md).
 - Alle Plakate sind eigene Entwürfe, keine historischen Originale. Straßen und Läden sind erfunden.
@@ -278,17 +300,18 @@ Zum Vergleich 0.12.0:
 
 ## Nächste Schritte
 
-1. Tbilissi ganz spielen und die neuen Testszenen ausprobieren, Zeit notieren.
-2. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
-3. Aufnahmen im Spiel anhören, auffällige Zeilen nennen, siehe [STIMMEN.md](STIMMEN.md).
+1. Niklas spielt die 15 Minuten aus [SPIELTEST_0.16.md](SPIELTEST_0.16.md) und misst auf dem Mac.
+2. Danach die Härte nachstellen: `PRESSURE`, `BEAM.breath` in `src/gameplay/pursuit.ts`, `DIFF` in `difficulty.ts`, Kontakte in `FOLK` und `CLASH` (`folk.ts`), Geister in `GHOST` (`spirits.ts`).
+3. Reststimmen nur nach eigener Freigabe erzeugen.
 4. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
-5. Logo nach `assets/branding/` hochladen.
-6. Später und nur auf Wunsch: GitHub Pages aktivieren.
 
 ## Rückmeldungen
 
 - 0.9.0, Spielaufnahme: Lichtringe an Laternen und beim Blenden, zu passive Miliz, Taschen zeigen 1/9 statt 2/9. Alles in 0.9.1 behoben.
 - 0.9.1, Auftrag mit drei Bildschirmfotos: letztes Plakat neben Tor 4, Riesenregal im Schnee, Treppenhaus, künstliche Stimmen, starrer Ablauf. Bis auf die Stimmen in 0.10.0 behoben.
+
+- 0.14.0, ausführlich auf dem MacBook Pro M1 gespielt: vier Messwerte und Bilder, führten zu 0.14.1.
+- 0.14.1, weitere Spieltests: Miliz zu leicht, Passanten und Geister zu selten, Hände unnatürlich. Grundlage für 0.16.0.
 
 ## Prompt zum Fortsetzen
 

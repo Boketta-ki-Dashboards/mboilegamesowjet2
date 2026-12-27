@@ -34,7 +34,9 @@ const toExit = (page: Page): Promise<void> =>
     s.player.place(e.x, e.y, e.z, 0);
   });
 
-test('Passant: Frage mit zwei Antworten, Taste 1, danach Ruhe; ohne Antwort laeuft er weiter', async ({ page }) => {
+test('Passant: Frage mit zwei Antworten, Taste 1, danach Atempause, dann spricht jemand anders; ohne Antwort laeuft er weiter', async ({
+  page,
+}) => {
   await open(page, { seed: 4, save: all });
   await play(page, 7);
   const ask = async (): Promise<string | undefined> => {
@@ -66,14 +68,24 @@ test('Passant: Frage mit zwei Antworten, Taste 1, danach Ruhe; ohne Antwort laeu
   await expect(box).not.toHaveClass(/on/);
   await page.evaluate(() => window.__game.freeze(true));
   expect((await state(page)).state).toBe('PLAYING');
-  // Mindestens 45 Sekunden Abstand
+  // Seit 0.16 (Auftrag, Abschnitt 6): zwoelf Sekunden Luft, danach kommt binnen vierzig Sekunden der Naechste, und es ist nicht derselbe
   let s = await state(page);
   const t0 = s.time;
-  while (s.time - t0 < 44) {
+  while (s.time - t0 < 12) {
     s = await step(page, 60, {}, false);
     expect(s.talk).toBeNull();
   }
-  // Zweite und letzte Ansprache: niemand antwortet, das Fenster schliesst sich von selbst
+  while (s.time - t0 < 52 && !s.talk) s = await step(page, 30, {}, false);
+  expect(s.talk).toBeTruthy();
+  expect(s.talk!.line).not.toMatch(/^PENDLER_/);
+  await page.evaluate(() => {
+    const q = window.__game.app.session!;
+    // Diese Unterhaltung ist hier nicht das Thema
+    q.talk!.dur = 0;
+    q.folk.update = () => undefined;
+  });
+  expect((await step(page, 10, {}, false)).talk).toBeNull();
+  // Zweite Frage des Pendlers: niemand antwortet, das Fenster schliesst sich von selbst
   expect(await ask()).toBeTruthy();
   // Die Frist richtet sich nach der Laenge von Frage und Antworten
   const dur = await page.evaluate(() => window.__game.app.session!.talk!.dur);
