@@ -20,7 +20,7 @@ Auftrag: [auftraege/AUFTRAG_0.14.1.txt](auftraege/AUFTRAG_0.14.1.txt), verbindli
 ## Stand
 
 - Bestanden: 745 Unit-Tests, 40 Browser-Tests, Lint, Typen, Asset-Prüfung, 270 Simulationsläufe ohne Hänger.
-- Private Vorschau: VORSCHAU
+- Private Vorschau: Version 0.14.1, 487 Dateien mit dem getesteten Build abgeglichen (27. Dezember 2026).
 - Offen: Messung auf dem Mac, Reststimmen.
 
 ## Nächster Schritt
