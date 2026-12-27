@@ -20,7 +20,15 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 - [x] **C6** Mischa: Befehle, Schicksal
 - [x] **D** Sotschi, Kiew, Odessa, Taschkent
 - [x] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
-- [ ] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
+- [x] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
+
+## Nächster Schritt
+
+1. **Niklas spielt.** Kurze Reihenfolge: Workuta bis zum dritten Plakat, Tbilissi ganz, dann die Testszenen „Schrank“, „Fenster“ und „Griff“.
+2. Nach seinem Urteil nachstellen: Zeit je Zusatznacht (Ziel 8 bis 12 Minuten, nur vom Menschen messbar), Härte der Hauptstädte (Workuta schafft der Testspieler am seltensten).
+3. Reststimmen erst nach neuer Freigabe: 36 Zeilen, 1.637 Zeichen, `tools/voice/reststimmen.json`.
+
+Bekannt und offen: Kiew liegt bei den Zeichenaufrufen 22 % über 0.13.1 (Richtwert 15 %). `SWE_03` ist sehr schnell gesprochen.
 
 ## Wo was liegt (0.14)
 
@@ -28,6 +36,8 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 | --- | --- |
 | Tbilissi | `src/levels/12-tbilisi/` (Schritte `P`, `setup(seed)`, `upgrade()` fuer Staende aus 0.13) |
 | Alltagsmotive | `src/world/kit-life.ts`, gesetzt mit `tools/life-spec.ts` + `npx tsx tools/life-place.ts <stadt>` nach `src/levels/<stadt>/life.ts` |
+| Neue Viertel der Hauptstädte | `src/levels/<stadt>/quarter.ts`, Bausteine `src/world/kit-annex.ts` |
+| Bündelung kleiner Bauteile | `WorldBuilder.pack()` in `src/world/builder.ts` |
 | Fernkulisse | `src/world/kit-far.ts` (Material `far`, je Viertel ein Zeichenaufruf) |
 | Lampe | `src/gameplay/flashlight.ts` (15 / 7,5), Zweierfolge `Militia.blind`, `shield()` |
 | Überstiege | `src/gameplay/vault.ts`, `WorldBuilder.vault()`, `NavGrid.bridge()`, offene Fenster über `Gap.sill` |
@@ -53,6 +63,9 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 | `node tools/motif-sheet.mjs <ordner> [motiv]` | Motive aus `kit-life.ts` im Spielbild |
 | `node tools/evidence-100.mjs <ordner> <vorsilbe> <szene>` | Bilder; `GAME_URL` wählt den Build |
 | `npx tsx tools/extra-check.ts 12` | Erreichbarkeit einer Zusatznacht |
+| `npx tsx tools/annex-check.ts 3` | neue Nebenorte und Überstiege erreichbar |
+| `npx tsx tools/gap-check.ts 3` | Spalten und Kanten, an denen Figuren hängen könnten |
+| `node tools/bild-messung.mjs aus.json http://localhost:4173/ 3 12` | Zeichenaufrufe, Dreiecke, Ladezeit, Gegenstände |
 
 ## Regeln
 

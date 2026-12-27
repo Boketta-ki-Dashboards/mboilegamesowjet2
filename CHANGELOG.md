@@ -11,7 +11,7 @@ Grundlage: 0.13.1, Commit `e6c86b4`. Messwerte: [docs/messungen/BERICHT_0.14.0.m
 - **Alle 15 Städte:** ein Viertel mit begehbarem Nebenort, mindestens drei Überstiege, 66 bis 98 zusätzliche Gegenstände, Fernkulisse in drei Tiefen.
 - **Übersteigen:** niedrige Mauern und offene Fenster, auch für Gegner und Mischa. Nach drei Nutzungen klemmt die Stelle 30 Sekunden.
 - **Zeugen am Schrank:** Wer dich hineingehen sieht, zeigt einem Beamten in Hörweite die richtige Tür.
-- **Gespräche mit Frist und Folgen:** Leute sprechen dich früher an. Fehler machen die Miliz in drei Stufen schneller und aufmerksamer.
+- **Gespräche mit Frist und Folgen:** Leute sprechen dich früher an. Jeder Fehler macht die Miliz etwas schneller und lässt sie länger suchen, höchstens fünf Stufen.
 - **Griff mit Kraftbalken** statt Kästchen.
 - **Mischa** nimmt vier Aufträge an, sucht selbst Deckung und kann sehr selten sterben. Mit Vorwarnung, Rettung und Schalter zum Abstellen.
 - **Umdrehen nach dem Plakat:** ein Plan je Lauf, meistens passiert nichts.

@@ -43,6 +43,8 @@ test('Passant: Frage mit zwei Antworten, Taste 1, danach Ruhe; ohne Antwort laeu
       s.enemy.grace = 1e6;
       s.collected.add('l07-p01');
       s.stage = 1;
+      // Hier geht es um den Passanten: Eine Bewohnerin, die zufaellig danebensteht, spraeche sonst zuerst
+      s.civ.nearby = () => null;
       s.player.place(30, s.level.b.baseH(30, 16), 16, -0.5);
       s.clock.soon(0);
     });
@@ -73,7 +75,11 @@ test('Passant: Frage mit zwei Antworten, Taste 1, danach Ruhe; ohne Antwort laeu
   }
   // Zweite und letzte Ansprache: niemand antwortet, das Fenster schliesst sich von selbst
   expect(await ask()).toBeTruthy();
-  expect((await step(page, 60 * 4)).talk).toBeNull();
+  // Die Frist richtet sich nach der Laenge von Frage und Antworten
+  const dur = await page.evaluate(() => window.__game.app.session!.talk!.dur);
+  expect(dur).toBeLessThan(15);
+  expect((await step(page, Math.ceil((dur - 1) * 60))).talk).toBeTruthy();
+  expect((await step(page, 75)).talk).toBeNull();
   await expect(box).not.toHaveClass(/on/);
 });
 

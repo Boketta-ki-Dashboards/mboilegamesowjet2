@@ -70,7 +70,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 - **Merk dir, was du sagst.** Wer von der Nachtschicht erzählt und später keine Arbeit hat, fällt auf. Ermittler kennen auch, was andere gemeldet haben.
 - **Männer im Mantel** fragen zwei- bis viermal. Bleib stehen und bei deiner Geschichte. Zwei Fehler, und er greift zu.
 - **Im Griff:** Der Balken zeigt eure Kräfte. Drücke die Leertaste im Takt, bis er voll ist. Danach meide den Ort, denn er erkennt dich wieder.
-- **Antworte rechtzeitig.** Auf Fremde läuft eine Frist. Jede falsche Antwort macht die Miliz für den Rest des Kapitels schneller und aufmerksamer, in drei Stufen.
+- **Antworte rechtzeitig.** Auf Fremde läuft eine Frist. Jede falsche Antwort macht die Miliz in diesem Versuch etwas schneller und lässt sie länger suchen, höchstens fünfmal.
 - **Steht jemand im Weg:** ansprechen, wegschieben oder außen herum. Schieben kostet knapp eine Sekunde.
 - **So beruhigt es sich:** langsam gehen, Lampe aus, in einer Gruppe bleiben. Mit einer gefundenen Zeitung kannst du dort unauffällig warten, wo auch andere stehen.
 - **Zu schnell für deine Finger?** Unter **Barrierearmut** gibt es „Losreißen: Halten statt Drücken“.

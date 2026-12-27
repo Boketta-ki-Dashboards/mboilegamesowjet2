@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 26. Dezember 2026 · Version 0.13.1 „Die Augen des Staates“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 27. Dezember 2026 · Version 0.14.0 „Die Stadt sieht dich“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.13 ist umgesetzt. Es fehlen: Sprachaufnahmen, ein Test auf echter Hardware und ein menschliches Ohr für den Ton.
+Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.14 ist umgesetzt, 176 Sprachaufnahmen sind im Spiel. Es fehlen: ein Durchlauf durch einen Menschen, ein Test auf echter Hardware und die Aufnahmen für 36 neue oder noch computererzeugte Zeilen.
 
 ## Aktuelles Ziel
 
@@ -16,6 +16,23 @@ Vorgabe von Niklas Boketta:
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
 - **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
+
+## Nachweise zum Auftrag 0.14
+
+| Prüfung aus dem Auftrag | Nachweis |
+| --- | --- |
+| Fünf Zusatznächte: alle Schritte, drei Varianten, falsche Griffe, beide Wege, Zwischenstände aus 0.13 | `extra.test.ts`, `extra.spec.ts` |
+| 20 Läufe je Zusatznacht auf „Standard“, dazu je 6 auf „Erkundung“ und „Albtraum“ | [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md) |
+| Alles erreichbar, keine Engstellen, nichts verstellt | `tools/extra-check.ts`, `tools/annex-check.ts`, `tools/gap-check.ts`, `daily.test.ts` |
+| Lampe 15 % und 7,5 s, Zweierfolge im Finale | `flashlight.test.ts`, `v14.test.ts` |
+| Überstiege: Spieler, Miliz, Mischa, Sperre nach drei Nutzungen | `v14.test.ts`; Szene „Fenster“, Bild `014-ueberstieg.jpg` |
+| Schrank: Zeuge, richtige Tür, Aufgeflogen | `v14.test.ts`; Szenen „Schrank“ und „Zeuge“ |
+| Gespräche mit Frist, Fehlerstufen, Griffbalken | `bureau.test.ts`, `v14.test.ts`, `state.spec.ts` (Tastatur, Controller, Touch) |
+| Geist: Blick, Schock, Umdrehplan | `night.test.ts`, `v14.test.ts` |
+| Mischa: Aufträge, Warnung, Rettung, Tod nur einmal und abschaltbar | `v14.test.ts`; Szene „mischatod“ |
+| Jede neue Testszene erreicht ihr Ereignis | `probe.test.ts` |
+| Kulisse in allen 15 Städten, auch aus der Abfahrtskamera | Bilder durchgesehen, `docs/evidence/014-*.jpg` |
+| 176 Aufnahmen unverändert und abspielbar | `voice.spec.ts` und Dekodierung aller Dateien |
 
 ## Nachweise zum Auftrag 0.13
 
@@ -58,11 +75,11 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 586 Tests |
-| Browser-Tests (Chromium) | 38 von 38 bestanden, darunter die ganze Kampagne, alle fünf Zusatznächte und die Überwachung mit Tastatur, Controller und Touch |
-| GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. Einzelne Echtzeit-Tests überschritten dort in wechselnden Läufen ihre Wartezeit, weil der Rechner unter ein Bild je Sekunde schaffte. Hier waren alle 33 grün. |
+| Unit-Tests | 695, alle grün |
+| Browser-Tests (Chromium) | 40 von 40 bestanden, darunter die ganze Kampagne, alle fünf Zusatznächte und die Überwachung mit Tastatur, Controller und Touch |
+| GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. In früheren Läufen überschritten einzelne Echtzeit-Tests dort ihre Wartezeit. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
-| Asset-Prüfung | 273 Dateien mit Lizenz, 34,9 MB |
+| Asset-Prüfung | 449 Dateien mit Lizenz, 38,1 MB |
 | Tonprüfung | 220 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
 
 ## Fluchtwege
@@ -107,6 +124,14 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Nowosibirsk, Startwert 500:** Im riskanten Lauf melden zwei Zeugen das Abreißen, der Beamte läuft zu ihnen, und der Lauf endet mit der Festnahme. Der vorsichtige Lauf wird genauso oft gejagt, bricht aber öfter den Sichtkontakt ab und entkommt.
 - **Workuta:** Dieser Vergleich deckte einen Fehler im Entwurf auf. Auch langsame Schritte blieben 48 s lesbar, Vorsicht lohnte sich nicht. Jetzt verwehen sie nach 20 s.
 
+## Messwerte 0.13.1 → 0.14.0
+
+Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz:
+
+- **Zeichenaufrufe:** Hauptstädte 6 bis 14 % weniger, Zusatznächte 6 bis 22 % mehr. **Dreiecke:** 9 bis 48 % mehr.
+- **Ladezeit im Softwarebild:** Hauptstädte bis zu drei Sekunden länger. Auf echter Grafikkarte nicht gemessen.
+- **Testspieler auf „Standard“:** Hauptstädte 52 von 80 (0.13.1: 61 von 80), Zusatznächte 69 von 100. Er nutzt weder Überstiege noch Mischas Aufträge.
+
 ## Messwerte 0.12.0 → 0.13.0
 
 `node tools/perf.mjs medium`, beide Stände gleichzeitig auf demselben Rechner.
@@ -148,6 +173,8 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Bildraten auf echter Hardware sind nicht gemessen.** Hier gibt es keine Grafikkarte.
 
 ## Schwierigkeit
+
+**0.14.0:** auf „Standard“ 52 von 80 in den Hauptstädten und 69 von 100 in den Zusatznächten, siehe [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Das ist schwerer als vorher: Ein Lampentreffer kostet jetzt 15 % und 7,5 Sekunden, im Finale braucht es zwei. Der Testspieler nutzt die neuen Hilfen (Überstiege, Mischas Aufträge) nicht. Die Tabellen darunter sind älter.
 
 Geschaffte Läufe des automatischen Testspielers in 0.13.0:
 
@@ -198,7 +225,11 @@ Zum Vergleich 0.12.0:
 - Ermittler und Offiziere unterscheiden sich nur durch Hut und Mantelton, nicht im Verhalten.
 - Die Miliz weicht dem Wagen aus, indem sie an ihm entlanggleitet; ihr Wegenetz kennt ihn nicht.
 - Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
-- Auf „Standard“ schafft der Testspieler Odessa nur in gut jedem zweiten Lauf.
+- Auf „Standard“ schafft der Testspieler Odessa in 11 von 20 Läufen und Workuta in 3 von 8.
+- **Zeit je Zusatznacht:** Das Ziel von 8 bis 12 Minuten kann nur ein Mensch messen.
+- **Kiew** braucht 22 % mehr Zeichenaufrufe als in 0.13.1, der Richtwert war 15 %.
+- **Hauptstädte:** Neu sind Nebenorte, Verbindungen und Gegenstände. Die begehbare Außenfläche ist nicht gewachsen.
+- Zehn neue Zeilen aus 0.14 erscheinen nur als Untertitel.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.
 - Sechs Zitate sind allgemein überliefert, aber nicht am Volltext geprüft, siehe [ZITATE.md](ZITATE.md).
 - Alle Plakate sind eigene Entwürfe, keine historischen Originale. Straßen und Läden sind erfunden.
@@ -219,11 +250,12 @@ Zum Vergleich 0.12.0:
 
 ## Nächste Schritte
 
-1. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
-2. Aufnahmen im Spiel anhören, auffällige Zeilen nennen, siehe [STIMMEN.md](STIMMEN.md).
-3. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
-4. Logo nach `assets/branding/` hochladen.
-5. Später und nur auf Wunsch: GitHub Pages aktivieren.
+1. Tbilissi ganz spielen und die neuen Testszenen ausprobieren, Zeit notieren.
+2. Die fünf Minuten aus der [Spielanleitung](SPIELANLEITUNG.md) ausprobieren, dann den Mac-Testplan.
+3. Aufnahmen im Spiel anhören, auffällige Zeilen nennen, siehe [STIMMEN.md](STIMMEN.md).
+4. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
+5. Logo nach `assets/branding/` hochladen.
+6. Später und nur auf Wunsch: GitHub Pages aktivieren.
 
 ## Rückmeldungen
 

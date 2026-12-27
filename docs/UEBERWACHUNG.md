@@ -1,4 +1,4 @@
-# Die Augen des Staates (0.13)
+# Die Augen des Staates (seit 0.13, erweitert in 0.14)
 
 Wie Verdacht, Informanten, Kontrollen, Griff, Sperren und der schwarze Wolga funktionieren. **Achtung, verrät das Spiel.**
 
@@ -13,7 +13,7 @@ Wie Verdacht, Informanten, Kontrollen, Griff, Sperren und der schwarze Wolga fun
 | Anteil Informanten | 6–10 % | 15–25 % | 28–36 % |
 | Antwortzeit in der Kontrolle | 17 s | 11 s | 7 s |
 | Fragen | 2 | 2–4 | 3–4 |
-| Griff | 5 Drücke in 3,4 s | 8 in 2,5 s | 10 in 2,5 s |
+| Griff: Zeit für den Kraftbalken | 4,2 s | 3,2 s | 2,9 s |
 | Ermittler zugleich | 1 | 1, ab Stufe 5 zwei | 2, ab Stufe 5 drei |
 
 In Moskau darf ein Ermittler mehr unterwegs sein, höchstens drei.
@@ -61,9 +61,21 @@ Ein Informant meldet nur, was er selbst gesehen hat, und nur den Ort dieses Auge
 
 ## Griff
 
-Befreist du dich, fällt der Beamte, liegt 4,6 Sekunden, steht auf und bleibt in seinem Bereich. Er erkennt dich wieder, ruft und zeigt; nur Miliz in Hörweite reagiert. Misslingt es, hält er 1,5 Sekunden länger fest und ruft. Danach kommt eine letzte Gelegenheit mit drei Drücken mehr, dann die Festnahme.
+Befreist du dich, fällt der Beamte, liegt 4,6 Sekunden, steht auf und bleibt in seinem Bereich. Er erkennt dich wieder, ruft und zeigt; nur Miliz in Hörweite reagiert. Misslingt es, hält er 1,5 Sekunden länger fest und ruft. Danach kommt eine letzte, etwas schwerere Gelegenheit, dann die Festnahme.
+
+Seit 0.14 zeigt ein stufenloser Balken die Kräfte: Regelmäßiges Drücken füllt ihn, ab 0,3 Sekunden Pause sinkt er. Ein verborgenes Zählziel gibt es nicht.
 
 **Barrierearmut → Losreißen: Halten statt Drücken** ersetzt das Drücken durch Halten.
+
+## Gespräche mit Folgen (0.14)
+
+- Bewohner sprechen dich von sich aus und früher an. Auf Fremde läuft eine Frist, die sich nach der Länge von Frage und Antworten richtet.
+- Jede eindeutig falsche Antwort, jeder Widerspruch und jede verpatzte Kontrolle zählt genau eine Fehlerstufe, höchstens fünf je Versuch. Je Stufe jagt die Miliz 1 % schneller, sucht 4 % länger und kehrt nach einer Blendung 1 % früher zurück (`ERR` in `militia.ts`).
+
+## Zeugen am Schrank (0.14)
+
+- Wer dich hineingehen **sieht**, kann einem Beamten in Hörweite genau diese Tür zeigen. Wer nichts gesehen hat, weiß nichts.
+- Der Beamte öffnet dann die gezeigte Tür statt irgendeiner. Rechtzeitig aussteigen hilft.
 
 ## Im Weg
 

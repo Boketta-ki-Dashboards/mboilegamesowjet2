@@ -2,23 +2,25 @@
 
 Zusatzkampagne ab 0.12.0. Hauptmenü → **Fünf Nächte außer Plan**. Die erste Nacht ist sofort offen, jede geschaffte Nacht öffnet die nächste.
 
-| Nacht | Stadt | Aufgabe | Gegner | Zwei Wege hinaus | Abfahrt | Andenken |
+**Achtung, verrät die Lösungen.** Umgebaut in 0.14.0: Wer nur läuft, braucht je Nacht 438 bis 641 Meter, vorher waren es 194 bis 400.
+
+| Nacht | Stadt | Schritte | Gegner | Zwei Wege hinaus | Abfahrt | Andenken |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11 | Sotschi | Schlüsselbrett lesen, zwei Hälften eines Aufnahmebogens finden, Gästebuch aus dem richtigen Zimmer holen | Portier | Speisesaal, hell · leeres Becken, offen | Kleinbus | Zimmeranhänger |
-| 12 | Tbilissi | Strom verteilen, Ersatzsicherung holen und einsetzen, Notbremse lösen | Streckenaufseher | Talfahrt, laut · Servicetreppe, schmal | Nachtwagen | kleine Glocke |
-| 13 | Kiew | Fahrkarte finden, Tafel vergleichen, Dienstplan lesen, am richtigen Gleis stempeln | Kontrolleur | Kopfende, hell · Fußende, Unterführung | letzter Zug | Kastanienblatt |
-| 14 | Odessa | zwei Frachtzeichen lesen, passende Kiste markieren, Kran bedienen | zwei Milizbeamte | Kaikante, offen · Hallengasse, eng | Boot | Anker |
-| 15 | Taschkent | Stoffstreifen holen, Muster am Markt finden, Paket gegen Fahrschein tauschen | Marktaufseher | Zaun, hell · Säulengang, Deckung | Trolleybus | blaue Kachel |
+| 11 | Sotschi | Schichtzettel lesen → Schlüsselbrett vergleichen → halben Bogen im Kurflügel holen → richtigen Wäschewagen nehmen → zweite Hälfte finden → Gästebuch im Archiv | Portier | durch den Salon, hell · Promenade am Meer, offen | Kleinbus | Zimmeranhänger |
+| 12 | Tbilissi | Schichttafel lesen → Strom auf einen Hang legen → Sicherung holen → einsetzen → Kurzschluss finden → auf den Grat → Seilräder ausrichten und einkuppeln → Notbremse lösen | Streckenaufseher | Talfahrt, laut · Servicetreppe und Hinterhof | Nachtwagen | kleine Glocke |
+| 13 | Kiew | Fahrkarte finden → mit der Tafel abgleichen → Kofferanhänger umdrehen → Dienstplan lesen → stempeln → zum Stellwerk → Abschnitt freigeben | Kontrolleur | Gepäckübergang, hell · Unterführung, dunkel | letzter Zug | Kastanienblatt |
+| 14 | Odessa | Schichtkarte lesen → zwei Frachtzeichen lesen → passende Plombe nehmen → richtige Kiste plombieren → auf den Kranstand → Last schwenken | zwei Milizbeamte | Hofmauer und Kaikante · Steg, Zollhof, Osttreppe | Boot | Anker |
+| 15 | Taschkent | Stoffstreifen nehmen → Borte im Färberhof abnehmen → Marktmodell vergleichen → Paket in der richtigen Zeile → Siegel vergleichen → gegen Fahrschein tauschen → Osttor am Handrad öffnen | Marktaufseher | Nordosttor, hell · Umweg unter den Stoffbahnen | Trolleybus | blaue Kachel |
 
 ## Regeln
 
-- **Sotschi – Spiegel:** Der Portier sieht dich, wenn der Winkel über einen Spiegel wirklich passt. Zug am Vorhang nimmt ihm das Bild, die Ringe klirren aber. Bild und Regel benutzen dieselbe Rechnung.
-- **Tbilissi – Kabine:** Kommt sie an, läutet es, und der Aufseher läuft zur Glocke. Beim zweiten Mal prüft er zuerst die Treppe.
-- **Kiew – Sperren:** Wer zweimal durch dieselbe Sperre geht, fällt auf. Die Lochzange hört man vor dem Kontrolleur.
-- **Odessa – Doppelstreife:** Der zweite Beamte kennt nur den Ort aus der Funkmeldung. Sie kommt zwei Sekunden verzögert an und veraltet nach zwölf. Nach einer Blendung lässt dich der andere 15 Sekunden in Ruhe. Nie greifen beide zugleich zu.
-- **Taschkent – Gitter:** Zwei Stockschläge und ein Schatten warnen. Ein Gitter fällt nur, wenn niemand darunter steht und danach alles erreichbar bleibt.
+- **Sotschi – Spiegel:** Der Portier sieht dich, wenn der Winkel über einen Spiegel wirklich passt. Zug am Vorhang nimmt ihm das Bild, die Ringe klirren aber. Bild und Regel benutzen dieselbe Rechnung. Der Wäschewagen ist Deckung, die man selbst schiebt.
+- **Tbilissi – Kabine:** Kommt sie an, läutet es, und der Aufseher läuft zur Glocke. Die leere Kabine ist also ein Köder. Beim zweiten Mal prüft er zuerst die Treppe.
+- **Kiew – Sperren und Belege:** Wer zweimal durch dieselbe Sperre geht und dabei gesehen wird, fällt auf. Tafel und Durchsage können falsch sein, der handgeschriebene Dienstplan stimmt.
+- **Odessa – Doppelstreife:** Der zweite Beamte kennt nur den Ort aus der Funkmeldung. Sie kommt zwei Sekunden verzögert an und veraltet nach zwölf. Wer den Meldenden blendet, bricht die Meldung ab. Die Handsirene lockt genau einen. Nach einer Blendung lässt dich der andere 15 Sekunden in Ruhe. Nie greifen beide zugleich zu.
+- **Taschkent – Gitter:** Zwei Stockschläge und ein Schatten warnen. Ein Gitter fällt nur, wenn niemand darunter steht und danach alles erreichbar bleibt. Welches zuerst fällt, steht am Marktmodell.
 
-Zeichen, Zimmer, Gleise und Muster hängen vom Startwert ab. Alle Lösungen sind an Formen und Ziffern lesbar, Russischkenntnisse braucht man nie.
+Jede Nacht hat drei feste Varianten, dazu wechseln Zeichen, Zimmer, Gleise und Muster mit dem Startwert. Alle Lösungen sind an Formen, Kerben und Ziffern lesbar, Russischkenntnisse braucht man nie. **Zwischenstände aus 0.13** landen auf dem entsprechenden neuen Schritt.
 
 ## Mischa
 
@@ -26,17 +28,17 @@ Wie in der Hauptkampagne: erste Batterie am Anfang, zweite am Treffpunkt, Beglei
 
 ## Testspieler
 
-Stand 0.13.0.
+Stand 0.14.0, Weg = kürzeste begehbare Strecke durch alle Schritte.
 
-| Nacht | Erkundung (von 6) | Standard (von 12) | Albtraum (von 6) |
-| --- | --- | --- | --- |
-| Sotschi | 6 | 12 | 5 |
-| Tbilissi | 6 | 10 | 2 |
-| Kiew | 6 | 10 | 1 |
-| Odessa | 6 | 7 | 2 |
-| Taschkent | 6 | 10 | 2 |
+| Nacht | Weg vorher → jetzt | Erkundung | Standard | Albtraum | mittlere Zeit Standard |
+| --- | --- | --- | --- | --- | --- |
+| Sotschi | 263 → 438 m | 5 von 6 | 17 von 20 | 3 von 6 | 120 → 218 s |
+| Tbilissi | 400 → 641 m | 6 von 6 | 14 von 20 | 4 von 6 | 224 → 264 s |
+| Kiew | 229 → 539 m | 6 von 6 | 15 von 20 | 3 von 6 | 107 → 271 s |
+| Odessa | 194 → 466 m | 6 von 6 | 11 von 20 | 2 von 6 | 232 → 204 s |
+| Taschkent | 213 → 600 m | 4 von 6 | 12 von 20 | 4 von 6 | 84 → 268 s |
 
-Ein automatischer Testspieler, kein Mensch. In keiner Nacht blieb ein Lauf hängen.
+Ein Programm, kein Mensch: Es kennt die Lösung und liest nichts. In keiner Nacht blieb ein Lauf hängen. **Das Ziel von 8 bis 12 aktiven Minuten für einen Menschen ist nicht nachgemessen.** Mehr Werte: [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md).
 
 ## Fiktion
 
@@ -47,6 +49,7 @@ Alle Gebäude, Betriebe und Personen sind erfunden. Belegt oder allgemein bekann
 ```
 npx tsx tools/extra-check.ts                 # Erreichbarkeit, Kartenrand, beide Wege
 npx tsx tools/extra-walk.ts                  # kreuz und quer laufen, Haenger finden
-npx tsx tools/extra-runs.ts 14 6 normal      # Testspieler
+npx tsx tools/messung.ts 14 20 normal       # Testspieler mit Wegen und Begegnungen
+npx tsx tools/gap-check.ts 14                # Stellen, an denen Figuren haengen koennten
 npm run test:e2e -- extra                    # im Browser: Menue bis Ergebnis
 ```
