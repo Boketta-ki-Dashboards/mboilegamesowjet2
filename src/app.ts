@@ -1001,6 +1001,7 @@ export class App {
         goal: s.goal ? { unit: s.goal.unit, count: s.goal.count, note: s.goal.result() } : undefined,
         charm,
         state: { ...s.bureau.tally },
+        errors: s.bureau.errors,
         awards,
       }),
     );

@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FLINCH, FLINCH_PACE, type Militia } from '../../src/enemies/militia';
 import { Flashlight, STUN_COST, STUN_LOCK } from '../../src/gameplay/flashlight';
+import { STAGES } from '../../src/gameplay/difficulty';
+import { GRIP, Grip } from '../../src/gameplay/grip';
 import { cleanMore, freshMore } from '../../src/gameplay/more';
+import { SPRINT } from '../../src/player/player';
 import { posterId } from '../../src/gameplay/progress';
 import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../src/gameplay/session';
 import { VAULT, Vaults } from '../../src/gameplay/vault';
@@ -367,5 +370,236 @@ describe('Fenster und niedrige Mauern', () => {
     expect(max).toBeLessThan(0.16);
     const n = (E.x - v.x) * Math.sin(v.yaw) + (E.z - v.z) * Math.cos(v.yaw);
     expect(n).toBeLessThan(-0.4);
+  });
+});
+
+describe('Schraenke: nur wer den Einstieg sah, kennt die Tuer', () => {
+  const front = (s: GameSession, id: number, d: number): { x: number; y: number; z: number } => {
+    const l = s.level.b.lockers[id];
+    return { x: l.x + Math.sin(l.yaw) * d, y: l.y, z: l.z + Math.cos(l.yaw) * d };
+  };
+  /** Schrank mit freiem Platz davor, damit Sichtlinien eindeutig sind. */
+  const open = (s: GameSession, d = 7): number =>
+    s.level.b.lockers.findIndex((l) => {
+      const q = { x: l.x + Math.sin(l.yaw) * d, z: l.z + Math.cos(l.yaw) * d },
+        k = s.level.nav.nearest(q.x, l.y, q.z, 0.8);
+      return (
+        !l.zone && k >= 0 && s.level.b.col.los(q.x, l.y + 1.7, q.z, l.x + Math.sin(l.yaw) * 0.7, l.y + 1.3, l.z + Math.cos(l.yaw) * 0.7)
+      );
+    });
+  const enter = (s: GameSession, id: number, E?: Partial<Militia>): void => {
+    const l = s.level.b.lockers[id],
+      q = front(s, id, 1.1);
+    s.player.place(q.x, q.y, q.z, l.yaw);
+    if (E) Object.assign(s.enemy, { grace: 0, headYaw: 0, ...E });
+    (s as unknown as { enterLocker(l: unknown): void }).enterLocker(l);
+  };
+  const facing = (s: GameSession, id: number, d: number): Partial<Militia> => {
+    const q = front(s, id, d),
+      l = s.level.b.lockers[id];
+    return { ...q, yaw: l.yaw + Math.PI, sinceSeen: 0 };
+  };
+  it('ungesehen: er geht langsam zum letzten Ort, sieht sich um und zieht mindestens 10 m weiter', async () => {
+    const s = await make(1, { collected: nine(1, 5) }),
+      E = s.enemy,
+      id = open(s),
+      q = front(s, id, 7);
+    // Er jagt, hat aber seit zwei Sekunden keine Sicht mehr
+    enter(s, id, { ...q, yaw: s.level.b.lockers[id].yaw, state: 'CHASE', sinceSeen: 3, lx: q.x, ly: q.y, lz: q.z });
+    expect(E.state).toBe('SEARCH');
+    let scan = 0,
+      max = 0;
+    for (let i = 0; i < 60 * 26 && s.state === 'playing'; i++) {
+      s.tick(DT, NO_INPUT);
+      if (E.scan > 0 && Math.abs(E.headYaw) > 0.5) scan++;
+      max = Math.max(max, E.dist(s.level.b.lockers[id]));
+      expect(E.state).not.toBe('LOCKER_INVESTIGATE');
+    }
+    expect(s.state).toBe('playing');
+    expect(scan).toBeGreaterThan(20);
+    expect(max).toBeGreaterThan(10);
+  });
+  it('direkt gesehen: er kommt an genau diese Tuer, und es bleiben 1,2 bis 1,8 s zum Aussteigen', async () => {
+    const s = await make(1, { collected: nine(1, 5) }),
+      E = s.enemy,
+      id = open(s, 5);
+    let quiet = -1,
+      caught = -1;
+    s.bus.on('enemy', (e) => {
+      if (e.e === 'quiet' && quiet < 0) quiet = s.time;
+    });
+    s.bus.on('capture', () => (caught = s.time));
+    enter(s, id, { ...facing(s, id, 5), state: 'CHASE' });
+    expect(E.state).toBe('LOCKER_INVESTIGATE');
+    expect(E.lockerId).toBe(id);
+    for (let i = 0; i < 60 * 9 && caught < 0; i++) s.tick(DT, NO_INPUT);
+    expect(caught - quiet).toBeGreaterThan(1.2);
+    expect(caught - quiet).toBeLessThan(1.85);
+  });
+  it('rechtzeitig wieder draussen: der Schrank bleibt leer, er ruft und zieht weiter', async () => {
+    const s = await make(1, { collected: nine(1, 5) }),
+      E = s.enemy,
+      id = open(s, 5),
+      heard: string[] = [];
+    s.bus.on('enemy', (e) => heard.push(e.e));
+    enter(s, id, { ...facing(s, id, 5), state: 'CHASE' });
+    tick(s, 1);
+    // Der Spieler ist laengst woanders, ausser Sicht
+    s.hidden = -1;
+    s.lockerPhase = 'none';
+    s.player.place(s.level.b.spawn.x, s.level.b.spawn.y, s.level.b.spawn.z, 0);
+    Object.assign(E, { grace: 0 });
+    for (let i = 0; i < 60 * 9 && !heard.includes('empty'); i++) s.tick(DT, NO_INPUT);
+    expect(heard).toContain('empty');
+    expect(s.state).toBe('playing');
+    expect(E.state).toBe('SEARCH');
+  });
+  it('ein Zeuge verraet nur den Schrank, dessen Einstieg er sah; wer spaeter kommt, weiss nichts', async () => {
+    const s = await make(1, { collected: nine(1, 5), quiet: false }),
+      id = open(s, 6);
+    tick(s, 0.2);
+    const c = s.civ.list.find((q) => q.persona) ?? s.civ.list[0];
+    expect(c).toBeDefined();
+    s.civ.list = [c];
+    Object.assign(c, {
+      ...front(s, id, 6),
+      yaw: s.level.b.lockers[id].yaw + Math.PI,
+      head: 0,
+      act: 'none',
+      flee: false,
+      role: 'walker',
+      ctl: false,
+    });
+    c.persona ??= { duty: 'citizen' } as never;
+    c.persona!.duty = 'informant';
+    s.enemy.state = 'DORMANT';
+    enter(s, id);
+    expect(s.hide.mem.map((m) => m.id)).toEqual([id]);
+    // Zu spaet: derselbe Mensch blickt beim naechsten Mal in die andere Richtung
+    s.hidden = -1;
+    c.yaw = s.level.b.lockers[id].yaw;
+    enter(s, id);
+    expect(s.hide.mem).toHaveLength(0);
+  });
+  it('Verrat: kommt ein Beamter in Rufweite, zeigt der Zeuge auf die richtige Tuer und genau einer geht hin', async () => {
+    const s = await make(1, { collected: nine(1, 5), quiet: false }),
+      E = s.enemy,
+      id = open(s, 7),
+      l = s.level.b.lockers[id];
+    tick(s, 0.2);
+    const c = s.civ.list.find((q) => q.persona)!;
+    s.civ.list = [c];
+    Object.assign(c, { ...front(s, id, 5), yaw: l.yaw + Math.PI, head: 0, act: 'none', flee: false, role: 'walker', ctl: false });
+    c.persona!.duty = 'informant';
+    E.state = 'DORMANT';
+    enter(s, id);
+    tick(s, 1);
+    Object.assign(E, { ...front(s, id, 7), yaw: l.yaw, state: 'PATROL', grace: 0, wait: 5 });
+    const said: string[] = [];
+    s.bus.on('line', (e) => said.push(e.id));
+    tick(s, 0.2);
+    expect(said).toContain('NEU_03');
+    expect(c.act).toBe('cry');
+    expect(Math.hypot(c.at!.x - l.x, c.at!.z - l.z)).toBeLessThan(0.01);
+    expect(E.state).toBe('LOCKER_INVESTIGATE');
+    expect(E.lockerId).toBe(id);
+    expect(s.hide.busy).toBe(true);
+  });
+  it('stumme Zeilen stehen gleichlautend in der Reststimmenliste', async () => {
+    const { SILENT } = await import('../../src/story/silent'),
+      R = (await import('../../tools/voice/reststimmen.json')).default.zeilen;
+    for (const q of SILENT) {
+      const r = R.find((z) => z.id === q.id)!;
+      expect([r.ru, r.de, r.en, r.rolle]).toEqual([q.ru, q.de, q.en, q.voice]);
+    }
+  });
+});
+
+describe('Losreissen: ein Balken, kein Zaehler', () => {
+  const run = (rate: (t: number) => number, o: { hz?: number; round?: 1 | 2; d?: 'easy' | 'normal' | 'hard'; max?: number } = {}) => {
+    const g = new Grip(GRIP[o.d ?? 'normal'], o.round ?? 1),
+      dt = 1 / (o.hz ?? 60);
+    let next = 0,
+      n = 0;
+    while (!g.done && !g.over) {
+      if (g.t >= next - 1e-9 && n < (o.max ?? 99)) {
+        g.pull();
+        n++;
+        next += 1 / rate(g.t);
+      }
+      g.tick(dt);
+    }
+    return { ok: g.done, t: g.t, fill: g.fill, n };
+  };
+  it('Standard: rund vier Anschlaege je Sekunde befreien in 1,6 bis 2,2 s, zwei je Sekunde scheitern', () => {
+    const a = run(() => 4);
+    expect(a.ok).toBe(true);
+    expect(a.t).toBeGreaterThan(1.6);
+    expect(a.t).toBeLessThan(2.2);
+    expect(run(() => 2).ok).toBe(false);
+    expect(GRIP.normal.dur).toBe(3.2);
+  });
+  it('gleich viele Anschlaege, anderer Rhythmus, andere Fuellung', () => {
+    const even = run(() => 4, { max: 8 }),
+      slow = run(() => 2.4, { max: 8 }),
+      burst = run((t) => (t < 0.7 ? 12 : 0.5), { max: 8 });
+    expect(even.ok).toBe(true);
+    expect(slow.ok).toBe(false);
+    expect(burst.ok).toBe(false);
+    expect(Math.abs(slow.fill - burst.fill)).toBeGreaterThan(0.01);
+  });
+  it.each([30, 60, 120])('bei %i Hz derselbe Verlauf', (hz) => {
+    expect(run(() => 4, { hz }).t).toBeCloseTo(run(() => 4, { hz: 240 }).t, 1);
+  });
+  it('letzte Chance ist etwas schwerer, Haemmern hilft kaum mehr als ein guter Takt', () => {
+    expect(run(() => 4, { round: 2 }).t).toBeGreaterThan(run(() => 4).t + 0.2);
+    expect(run(() => 14).t).toBeGreaterThan(1.1);
+  });
+  it('unregelmaessig mit Pausen: der Balken sinkt sichtbar', () => {
+    const g = new Grip(GRIP.normal, 1);
+    for (let i = 0; i < 60; i++) {
+      if (i % 15 === 0) g.pull();
+      g.tick(1 / 60);
+    }
+    const top = g.fill;
+    for (let i = 0; i < 60; i++) g.tick(1 / 60);
+    expect(g.fill).toBeLessThan(top - 0.2);
+  });
+});
+
+describe('Fehlerstufen', () => {
+  it('jedes Ereignis zaehlt genau einmal, hoechstens fuenf; ein Zwischenstand behaelt die Stufe, ein neuer Lauf nicht', async () => {
+    const s = await make(1, { collected: nine(1, 4) }),
+      B = s.bureau;
+    for (const id of ['a', 'a', 'a', 'b']) B.fault(id);
+    expect(B.errors).toBe(2);
+    for (const id of ['c', 'd', 'e', 'f', 'g']) B.fault(id);
+    expect(B.errors).toBe(5);
+    const more = cleanMore(JSON.parse(JSON.stringify(s.snapshot()!.more)));
+    expect((await make(1, { collected: nine(1, 4), more })).bureau.errors).toBe(5);
+    expect((await make(1)).bureau.errors).toBe(0);
+  });
+  it.each([0, 1, 5])('Stufe %i: Tempo, Suche und Rueckzug folgen dem Grundwert', async (n) => {
+    const speed = async (k: number): Promise<number> => {
+      const s = await make(1, { collected: nine(1, 4) });
+      s.bureau.errors = k;
+      face(s, s.enemy, 14);
+      s.enemy.speed = 4;
+      let m = 0;
+      for (let i = 0; i < 90; i++) {
+        const a = [s.enemy.x, s.enemy.z];
+        s.tick(DT, NO_INPUT);
+        if (i > 30) m += Math.hypot(s.enemy.x - a[0], s.enemy.z - a[1]);
+      }
+      return m;
+    };
+    expect((await speed(n)) / (await speed(0))).toBeCloseTo(1 + 0.01 * n, 1);
+    const s = await make(1);
+    s.bureau.errors = n;
+    expect(s.enemy.stunTime).toBeCloseTo((await make(1)).enemy.stunTime * (1 - 0.01 * n), 6);
+  });
+  it('auf Standard bleibt der Sprint auch bei fuenf Fehlern schneller als die Jagd', () => {
+    expect(STAGES[9].chase * 1.05).toBeLessThan(SPRINT * 1.0);
+    expect(SPRINT * 0.975).toBeLessThan(SPRINT);
   });
 });

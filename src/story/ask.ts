@@ -297,6 +297,16 @@ export const STREET: readonly Ask[] = [
   { id: 'BUE_08', voice: 'pendler', slot: 'reason' },
   { id: 'FRA_01', voice: 'frau', slot: 'person' },
   {
+    // Nachbarin: beide Antworten sind moeglich. Sie merkt sich die Aussage; weitergeben kann sie nur, wer sie kennt
+    id: 'NEU_01',
+    voice: 'frau',
+    o: [
+      ok('Zur Schicht.', 'To my shift.', 'На смену.', { goal: 'work' }),
+      ok('Nach Hause.', 'Home.', 'Домой.', { goal: 'home' }),
+      rude('Das geht Sie nichts an.', "That's none of your business.", 'Это не ваше дело.'),
+    ],
+  },
+  {
     id: 'FRA_02',
     voice: 'frau',
     o: [

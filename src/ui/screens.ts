@@ -983,6 +983,7 @@ export class Screens {
     charm?: number;
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;
     awards: AwardId[];
+    /** Fehlerstufe des Laufs */ errors?: number;
   }): HTMLElement {
     const a = this.a,
       L = entry(o.level)!,
@@ -1046,6 +1047,7 @@ export class Screens {
               ...row(t('st.talks'), String(o.state.talks)),
               ...row(t('st.passed'), String(o.state.passed)),
               ...row(t('st.failed'), String(o.state.failed)),
+              ...(o.errors === undefined ? [] : row(t('st.errors'), `${o.errors} / 5`)),
               ...row(t('st.freed'), String(o.state.freed)),
               ...row(t('st.reports'), String(o.state.reports)),
               ...row(t('st.exposed'), String(o.state.exposed)),

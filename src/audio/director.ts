@@ -285,6 +285,15 @@ export class AudioDirector {
           A.play('strain_' + r(3), { gain: 0.6, dry: true });
           this.shaken = Math.max(this.shaken, 3.5);
           break;
+        case 'hail':
+          // Kurzer Zuruf und Schritte aus der Richtung, aus der er kommt
+          A.play('murmur', { ...q, gain: 0.7, ref: 4 });
+          this.cue({ key: 'cue.hail', dir });
+          break;
+        case 'warned':
+          A.play('rad_static_1', { ...q, gain: 1.1, ref: 5 });
+          this.cue({ key: 'cue.warned', dir });
+          break;
         case 'tug':
           A.play('tug_' + (e.n % 3), { gain: 0.75, rate: 0.92 + Math.random() * 0.18, limit: 3, id: 'tug' });
           if (e.n % 2 === 0) A.play('strain_' + r(3), { gain: 0.5, rate: 0.95 + Math.random() * 0.12, limit: 1, id: 'strain', dry: true });

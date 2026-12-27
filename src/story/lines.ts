@@ -1,5 +1,6 @@
 import data from './lines.json';
 import type { Lang } from '../levels/types';
+import { SILENT } from './silent';
 
 /**
  * Sprachmanifest: einzige Quelle fuer Untertitel, Klangdateien und den Export (tools/voice/export.mjs).
@@ -13,7 +14,7 @@ export interface Line {
   en: string;
 }
 export const LINES: readonly Line[] = data.lines;
-const byId = new Map(LINES.map((l) => [l.id, l]));
+const byId = new Map([...LINES, ...SILENT].map((l) => [l.id, l]));
 export const line = (id: string): Line => {
   const l = byId.get(id);
   if (!l) throw new Error('Unbekannte Sprachzeile ' + id);

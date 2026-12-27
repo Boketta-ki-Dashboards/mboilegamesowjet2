@@ -6,7 +6,7 @@ import { compose, MOMENTS, type NightDef } from '../../src/gameplay/night';
 import { Archive, Crowd, Cutoff, Gusts, Horn, HORN, Prints, STEAM, Sweep, Valve, trackLife } from '../../src/gameplay/rules';
 import { GAZE, HIT_TIME } from '../../src/enemies/phantom';
 import { gain } from '../../src/gameplay/friend';
-import { ANSWER_TIME } from '../../src/gameplay/talk';
+import { answerTime, shortText } from '../../src/gameplay/talk';
 import { parseSave, SaveStore, freshSave } from '../../src/gameplay/save';
 import { LINES, line } from '../../src/story/lines';
 import { rng } from '../../src/engine/math';
@@ -611,7 +611,12 @@ describe('Passant und Zeuge', () => {
       ev: string[] = [];
     s.bus.on('line', (e) => ev.push(e.id));
     run(s, 8, () => !!s.talk);
-    expect(s.talk).toMatchObject({ who: 'commuter', a: 'A', b: 'B', dur: ANSWER_TIME });
+    expect(s.talk).toMatchObject({
+      who: 'commuter',
+      a: 'A',
+      b: 'B',
+      dur: answerTime(s.talk!.line, [shortText('A'), shortText('B')], 'normal'),
+    });
     expect(ev[0]).toMatch(/^PENDLER_0[13]$/);
     const c = s.civ.list[0],
       d = Math.hypot(c.x, c.z);
@@ -631,7 +636,7 @@ describe('Passant und Zeuge', () => {
       s.bus.on('line', (e) => said.push(e.id));
       run(s, 0.4);
       f(s);
-      run(s, 5);
+      run(s, 9);
       expect(s.talk).toBeNull();
       return [how, said];
     };

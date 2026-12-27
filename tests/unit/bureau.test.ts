@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { DOWN, RISE, TUNE, type Agent, type StateEvent } from '../../src/gameplay/bureau';
+import { DOWN, RISE, type Agent, type StateEvent } from '../../src/gameplay/bureau';
 import type { Civilian } from '../../src/gameplay/civilians';
 import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../src/gameplay/session';
 import { judge } from '../../src/story/ask';
@@ -196,19 +196,20 @@ describe('Personenkontrolle', () => {
 });
 
 describe('Griff und Befreiung', () => {
-  it('acht einzelne Druecke in 2,5 Sekunden befreien; der Beamte faellt, bleibt liegen, steht auf und verfolgt nicht', () => {
+  it('vier Anschlaege je Sekunde befreien in 1,6 bis 2,2 s; der Beamte faellt, bleibt liegen, steht auf und verfolgt nicht', () => {
     const s = make(),
       a = grabbed(s);
-    expect([s.bureau.grab!.need, s.bureau.grab!.dur]).toEqual([8, 2.5]);
+    expect(s.bureau.grab!.g.dur).toBe(3.2);
     let i = 0;
     const t = tick(
       s,
       3,
-      () => ({ mash: i++ % 12 === 0 }),
+      () => ({ mash: i++ % 15 === 0 }),
       () => !s.bureau.grab,
     );
-    expect(t).toBeLessThan(2.5);
-    expect(kinds(s).filter((k) => k === 'tug').length).toBe(8);
+    expect(t).toBeGreaterThan(1.6);
+    expect(t).toBeLessThan(2.2);
+    expect(kinds(s).filter((k) => k === 'tug').length).toBeGreaterThan(5);
     expect([a.st, a.p.knows, s.bureau.tally.freed]).toEqual(['down', true, 1]);
     expect(s.bureau.susp.log.at(-1)!.deed).toBe('breakout');
     // Sofort wieder beweglich
@@ -234,7 +235,8 @@ describe('Griff und Befreiung', () => {
       first = false;
       return f;
     });
-    expect(s.bureau.grab!.hits).toBe(1);
+    expect(s.bureau.grab!.g.pulls).toBe(1);
+    expect(s.bureau.grab!.g.fill).toBe(0);
     const q = make();
     grabbed(q);
     first = true;
@@ -249,11 +251,11 @@ describe('Griff und Befreiung', () => {
   it('misslingt es, haelt er laenger fest und ruft; danach eine letzte, schwerere Gelegenheit, dann Festnahme', () => {
     const s = make();
     grabbed(s);
-    tick(s, 4, {}, () => kinds(s).includes('held'));
+    tick(s, 5, {}, () => kinds(s).includes('held'));
     expect(kinds(s)).toContain('held');
     expect(s.state).toBe('playing');
     tick(s, 3, {}, () => s.bureau.grab?.round === 2);
-    expect(s.bureau.grab!.need).toBe(TUNE.normal.mash.n + 3);
+    expect(s.bureau.grab!.g.fill).toBe(0);
     tick(s, 4);
     expect(kinds(s)).toContain('arrest');
     expect(s.state).toBe('capture');
@@ -261,7 +263,7 @@ describe('Griff und Befreiung', () => {
   it('die letzte Gelegenheit kann noch gelingen', () => {
     const s = make();
     grabbed(s);
-    tick(s, 6, {}, () => s.bureau.grab?.round === 2);
+    tick(s, 8, {}, () => s.bureau.grab?.round === 2);
     let i = 0;
     tick(
       s,

@@ -25,10 +25,10 @@ const live = (page: Page, n: number): Promise<void> =>
     const A = window.__game.app;
     for (let i = 0; i < k; i++) window.__game.step(1, A.input.frame(A.input.poll(1 / 60), true) as never, i === k - 1);
   }, n);
-const grab = (page: Page): Promise<{ hits: number; need: number } | null> =>
+const grab = (page: Page): Promise<{ pulls: number; fill: number } | null> =>
   page.evaluate(() => {
     const g = window.__game.app.session!.bureau.grab;
-    return g ? { hits: g.hits, need: g.need } : null;
+    return g ? { pulls: g.g.pulls, fill: g.g.fill } : null;
   });
 const freed = (page: Page): Promise<number> => page.evaluate(() => window.__game.app.session!.bureau.tally.freed);
 const until = async (page: Page, f: () => Promise<boolean>, max = 60): Promise<void> => {
@@ -36,21 +36,20 @@ const until = async (page: Page, f: () => Promise<boolean>, max = 60): Promise<v
   expect(await f()).toBe(true);
 };
 
-test('Tastatur: Griff mit acht Druecken, Halten zaehlt einmal; Kontrolle mit den Tasten 1 bis 4', async ({ page }) => {
+test('Tastatur: Griff mit Kraftbalken, Halten zaehlt einmal; Kontrolle mit den Tasten 1 bis 4', async ({ page }) => {
   await open(page, { save: SAVE() });
   await probe(page, 'griff', 8);
   await until(page, async () => !!(await grab(page)));
   await expect(page.locator('.grip')).toHaveClass(/on/);
-  await expect(page.locator('.grip b')).toHaveText('[ LEERTASTE WIEDERHOLT DRÜCKEN ]');
-  await expect(page.locator('.grip .boxes i')).toHaveCount(8);
+  await expect(page.locator('.grip b')).toHaveText('[ LEERTASTE IM TAKT DRÜCKEN ]');
+  await expect(page.locator('.grip .force span')).toHaveText('Losreißen');
   await page.keyboard.down('Space');
   await live(page, 30);
-  expect((await grab(page))!.hits).toBe(1);
-  await expect(page.locator('.grip .boxes i.on')).toHaveCount(1);
+  expect((await grab(page))!.pulls).toBe(1);
   await page.keyboard.up('Space');
-  for (let i = 0; i < 9 && (await grab(page)); i++) {
+  for (let i = 0; i < 16 && (await grab(page)); i++) {
     await page.keyboard.press('Space');
-    await live(page, 8);
+    await live(page, 9);
   }
   expect(await freed(page)).toBe(1);
   await expect(page.locator('.grip')).not.toHaveClass(/on/);
@@ -101,7 +100,7 @@ test('Controller: vier Antworten auf dem Steuerkreuz, Losreissen mit A', async (
   await until(page, async () => !!(await grab(page)));
   await live(page, 1);
   await expect(page.locator('.grip b')).toContainText('A / ✕');
-  for (let i = 0; i < 9 && (await grab(page)); i++) {
+  for (let i = 0; i < 16 && (await grab(page)); i++) {
     await press(0);
     await live(page, 4);
     await press(null);
@@ -189,7 +188,7 @@ test.describe('Touch', () => {
     await live(page, 1);
     const big = (await page.locator('.tb.push').boundingBox())!;
     expect(big.width).toBeGreaterThan(90);
-    for (let i = 0; i < 9 && (await grab(page)); i++) {
+    for (let i = 0; i < 16 && (await grab(page)); i++) {
       await tap('.tb.push');
       await live(page, 7);
     }

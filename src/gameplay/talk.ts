@@ -1,4 +1,6 @@
-import type { Answer } from '../story/lines';
+import { answer, line, type Answer } from '../story/lines';
+import type { L10n } from '../levels/types';
+import type { Difficulty } from './difficulty';
 import type { Reply, Opening } from '../story/chat';
 import type { Opt } from '../story/ask';
 import { rng, type Rng } from '../engine/math';
@@ -18,7 +20,15 @@ export interface Talk {
   /** Freiwilliges Gespraech: bestimmt die Reaktion */ topic?: Opening['topic'];
   /** Zeit bis zur neutralen Verabschiedung; Infinity bei Mischa */ dur: number;
 }
-export const ANSWER_TIME = 3.2;
+/** So viele Sekunden bleiben zum Antworten, nachdem Frage und Antworten vollstaendig gelesen sind. */
+export const WINDOW: Record<Difficulty, number> = { easy: 7, normal: 4, hard: 3 };
+/** Lese- bzw. Hoerdauer der Frage, Lesedauer der Antworten, dann das Antwortfenster. Die laengste Sprachfassung zaehlt. */
+export function answerTime(id: string, options: L10n[], d: Difficulty): number {
+  const len = (q: L10n): number => Math.max(q.de.length, q.en.length, q.ru.length),
+    hear = 0.6 + len(line(id)) * 0.058,
+    read = options.reduce((a, o) => a + 0.25 + len(o) * 0.024, 0);
+  return Math.min(18, hear + read + WINDOW[d]);
+}
 /** Direkte Ansprachen: hoechstens zwei je Kapitel, 45 bis 75 Sekunden Abstand, nie waehrend der Endflucht. */
 export class TalkClock {
   left = 2;
@@ -49,3 +59,5 @@ export class TalkClock {
     return this.r();
   }
 }
+/** Beschriftung einer kurzen Antwort in allen Sprachen (nur fuer die Lesezeit). */
+export const shortText = (a: Answer): L10n => ({ de: answer(a, 'de'), en: answer(a, 'en'), ru: answer(a, 'ru') });

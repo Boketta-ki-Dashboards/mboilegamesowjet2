@@ -455,6 +455,13 @@ export class MilitiaView {
       this.knife.visible = false;
       k = 13;
     }
+    if (m.scan > 0 && m.speed < 0.6) {
+      // Er sieht sich um: Kopf und Schultern drehen, dazwischen beugt er sich vor
+      const w = Math.sin(m.scan * 2.6),
+        b = Math.max(0, Math.sin(m.scan * 1.7));
+      r.rot('spine_02', 0.26 * b, w * 0.22);
+      r.rot('head', 0.1 * b, w * 0.35);
+    }
     if (m.over) {
       // Ueber die Kante: eine Hand abgestuetzt, Knie angezogen, Oberkoerper vorgebeugt
       const a = Math.sin(Math.PI * clamp(m.over.t / m.over.dur, 0, 1));

@@ -4,7 +4,7 @@ import type { BuiltLevel, L10n } from '../levels/types';
 import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
-import { Player, stepNoise } from '../player/player';
+import { SPRINT, Player, stepNoise } from '../player/player';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
@@ -12,7 +12,7 @@ import { SIRENS, type Fx, type SirenKind } from './stages';
 import { Civilians, type Civilian } from './civilians';
 import { compose, type NightDef, type Variant } from './night';
 import { Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleSign } from './rules';
-import { ANSWER_TIME, TalkClock, type Talk } from './talk';
+import { answerTime, shortText, TalkClock, type Talk } from './talk';
 import { farewell, gestureOf, holds, opening, reaction, type Know } from '../story/chat';
 import { type Mission, type MissionHost, type MissionSave } from './mission';
 import type { PaperId } from '../story/ask';
@@ -22,6 +22,7 @@ import { DAILY_ACT, Things } from './things';
 import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
 import { freshMore, type MoreSave } from './more';
+import { HideWatch } from './hide';
 import { aim as aimVault, hop, landing, VAULT, Vaults, type Leap, type VaultAim } from './vault';
 import { Surveil, type WatchEvent } from './surveil';
 import type { Volga } from './volga';
@@ -215,6 +216,7 @@ export class GameSession {
   readonly friend: Friend;
   readonly clock: TalkClock;
   talk: Talk | null = null;
+  /** Wer hat den Einstieg in den Schrank gesehen? */ readonly hide: HideWatch;
   /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
   /** Laufender Ueberstieg des Spielers */ leap: Leap | null = null;
   /** Kante vor dem Spieler, sofern er sie jetzt nehmen koennte */ edge:
@@ -308,6 +310,10 @@ export class GameSession {
       const E: Militia = new Militia(
         {
           col: b.col,
+          inside: (id) => this.hidden === id,
+          alarm: () => this.bureau.errors,
+          // Ausser im Albtraum bleibt der Sprint immer schneller als die Jagd
+          cap: o.difficulty === 'hard' ? undefined : SPRINT * 0.975,
           vault: over,
           nav: level.nav,
           rng: k ? rng(seed ^ 0x7a31) : this.rng,
@@ -344,6 +350,8 @@ export class GameSession {
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
+    this.bureau.errors = this.warned = o.more?.errors ?? 0;
+    this.hide = new HideWatch(this);
     this.surveil = new Surveil(this, this.bureau, seed, o.state?.found);
     for (const q of o.papers ?? []) if (!this.bureau.papers.includes(q)) this.bureau.papers.push(q);
     if (!o.quiet) this.civ.cast = this.bureau.cast;
@@ -647,6 +655,7 @@ export class GameSession {
     for (const E of this.foes) this.separate(E);
     this.people(dt);
     if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
+    this.hide.update(dt);
     if (!this.o.quiet) this.surveil.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
@@ -1416,7 +1425,11 @@ export class GameSession {
     Object.assign(c, { act: 'none', gesture: undefined, at: null, t: Math.min(c.t, 2.5) });
   }
   openTalk(t: Pick<Talk, 'who' | 'id' | 'line' | 'a' | 'b' | 'then' | 'opts'> & { gain?: number; dur?: number }): void {
-    this.talk = { gain: 0, dur: ANSWER_TIME, t: 0, ...t };
+    const D = this.o.difficulty ?? 'normal',
+      read = t.opts
+        ? t.opts.map((o) => o.t)
+        : [t.a, t.b].filter((q): q is 'A' => typeof q === 'string' && /^[A-Z]$/.test(q)).map(shortText);
+    this.talk = { gain: 0, dur: answerTime(t.line, read, D), t: 0, ...t };
     this.bureau.offered(t.opts ?? []);
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
     this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
@@ -1563,7 +1576,9 @@ export class GameSession {
       return;
     }
     const p = this.player,
-      seen = this.foes.map((E) => E.visible && E.sees(this.view(E)));
+      seen = this.foes.map((E) => E.visible && E.sees(this.view(E))),
+      loud = p.sprinting || p.speed > 3.3;
+    this.hide.entry(l.id);
     this.lockerFrom = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch };
     this.hidden = l.id;
     this.lockerPhase = 'enter';
@@ -1573,8 +1588,21 @@ export class GameSession {
     p.crouch = 0;
     this.focus = null;
     this.bus.emit('locker', { id: l.id, phase: 'enter' });
-    const r = this.foes.map((E, k) => E.onLocker(l.id, this.view(E), seen[k]));
+    const r = this.foes.map((E, k) => E.onLocker(l.id, this.view(E), seen[k], loud));
     if (r.includes('caught')) this.bus.emit('hint', { key: 'hint.lockerSeen' });
+  }
+  /** Ein Ermittler hat die Tuer geoeffnet: der Spieler steht davor, ohne eigene Entscheidung. */
+  dragOut(): void {
+    const l = this.level.b.lockers[this.hidden];
+    if (!l) return;
+    const c = this.level.b.col,
+      p = this.player,
+      q = c.resolve(l.x + Math.sin(l.yaw) * 0.7, l.z + Math.cos(l.yaw) * 0.7, 0.3, l.y),
+      g = c.ground(q.x, q.z, l.y);
+    Object.assign(p, { x: q.x, z: q.z, y: g.y, vy: g.y, vx: 0, vz: 0, zone: g.zone, yaw: l.yaw + Math.PI, pitch: 0 });
+    this.hidden = -1;
+    this.lockerPhase = 'none';
+    this.bus.emit('locker', { id: l.id, phase: 'exit' });
   }
   private lockerTick(dt: number, i: InputFrame): void {
     const l = this.level.b.lockers[this.hidden],
@@ -1820,6 +1848,11 @@ export class GameSession {
       this.bus.emit('capture', { kind: this.captureKind, variant: this.captureVariant });
       return;
     }
+    if (e === 'empty') {
+      this.speak('NEU_04', 'miliz', E);
+      this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
+      return;
+    }
     if (e === 'peek' && q?.id !== undefined) {
       // Sitzt der Spieler unentdeckt darin, ruettelt er nur am Griff und geht weiter
       if (q.id === this.hidden) e = 'rattle';
@@ -2025,8 +2058,14 @@ export class GameSession {
     this.bus.emit('siren', { kind, x0, z0, x1, z1, cx, cz, dur: S.dur, gain });
     this.civ.siren(x0, z0);
   }
+  /** Fehlerstufe, die schon ueber Funk zu hoeren war */ private warned = 0;
   private say(id: SayId, mode: 'shout' | 'radio'): void {
     const E = this.enemy;
+    if (mode === 'radio' && this.bureau.errors > this.warned) {
+      // Der naechste Funkkontakt traegt die Warnung weiter: ab jetzt hoert man, dass er vorbereitet ist
+      this.warned = this.bureau.errors;
+      this.bus.emit('state', { k: 'warned', x: E.x, y: E.y, z: E.z, n: this.warned });
+    }
     this.bus.emit('say', { id, mode, x: E.x, y: E.y + 1.5, z: E.z });
   }
   /** Funkverkehr auf Streife; Rufe kommen ueber enemyEvent. */
@@ -2075,7 +2114,7 @@ export class GameSession {
   }
   /** Zustaende seit 0.14, siehe more.ts */
   private packMore(): MoreSave {
-    return { ...freshMore(), vaults: this.vaults.save(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
+    return { ...freshMore(), errors: this.bureau.errors, vaults: this.vaults.save(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
   }
   dispose(): void {
     this.bus.clear();

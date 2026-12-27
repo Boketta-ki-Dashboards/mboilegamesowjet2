@@ -292,7 +292,9 @@ export class Hud {
   private gripEl: HTMLElement;
   private gripT = h('b');
   private gripNo = h('span');
-  private gripBox = h('div', { class: 'boxes' });
+  private gripFill = h('i');
+  private gripBox = h('div', { class: 'force', role: 'progressbar' }, this.gripFill, h('span', {}));
+  private gripV = 0;
   private gripBar = h('i');
   private gripN = 0;
   private pushBtn!: HTMLElement;
@@ -473,7 +475,7 @@ export class Hud {
     const k = keyLabel('shove', this.set, 'kb');
     return k === '␣' ? t('key.space') : k;
   }
-  /** Griff: Formularfeld mit Kaestchen, die sich mit jedem Druck fuellen. */
+  /** Griff: ein Kraftbalken. Seine Breite ist der Simulationswert, nur die Bewegung wird kurz geglaettet. */
   private grip(dev: Device): void {
     const G = this.s.bureau.grab,
       on = !!G && G.held <= 0;
@@ -489,10 +491,12 @@ export class Hud {
     this.pushBtn.classList.toggle('big', on);
     if (!on || !G) {
       this.gripN = 0;
+      this.gripV = 0;
       return;
     }
-    if (this.gripN !== G.need) {
-      this.gripN = G.need;
+    if (this.gripN !== G.round) {
+      this.gripN = G.round;
+      this.gripV = G.g.fill;
       const k =
         dev === 'pad'
           ? 'A / ✕'
@@ -502,12 +506,13 @@ export class Hud {
               ? t('key.space')
               : keyLabel('shove', this.set, 'kb');
       this.gripT.textContent = `[ ${t(this.set.mashHold ? 'grip.hold' : 'grip.press', { k })} ]`;
-      this.gripNo.textContent = t(G.round === 1 ? 'grip.first' : 'grip.last');
-      this.gripBox.replaceChildren(...Array.from({ length: G.need }, () => h('i')));
+      this.gripNo.textContent = G.round === 1 ? '' : t('grip.last');
+      this.gripBox.lastElementChild!.textContent = t('grip.first');
     }
-    const n = Math.floor(G.hits);
-    [...this.gripBox.children].forEach((e, i) => e.classList.toggle('on', i < n));
-    this.gripBar.style.width = `${Math.max(0, 1 - G.t / G.dur) * 100}%`;
+    this.gripV += (G.g.fill - this.gripV) * 0.45;
+    this.gripFill.style.width = `${Math.min(1, this.gripV) * 100}%`;
+    this.gripBox.setAttribute('aria-valuenow', String(Math.round(G.g.fill * 100)));
+    this.gripBar.style.width = `${Math.max(0, 1 - G.g.t / G.g.dur) * 100}%`;
     this.gripEl.classList.toggle('hit', this.s.time - G.last < 0.09);
   }
   /** Gesprochene Zeile: Sprecher, russischer Satz, Uebersetzung und Richtung. */

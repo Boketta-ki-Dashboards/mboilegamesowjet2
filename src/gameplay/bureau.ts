@@ -22,6 +22,8 @@ import type { Difficulty } from './difficulty';
 import type { GameSession, InputFrame } from './session';
 import { profile, type Post, type StateProfile } from './state-cities';
 import { Suspicion, type Deed } from './suspicion';
+import { GRIP, Grip, type GripTune } from './grip';
+import { answerTime } from './talk';
 
 /**
  * Staatliche Ueberwachung: Informanten unter den Bewohnern, Ermittler, Personenkontrollen, Griff und Befreiung, versperrte
@@ -54,7 +56,8 @@ export type AgentState =
   | 'down'
   | 'rise'
   | 'stand'
-  | 'leave';
+  | 'leave'
+  | /* oeffnet einen Schrank, gefuehrt von hide.ts */ 'pry';
 export interface Agent {
   c: Civilian;
   p: Persona;
@@ -80,6 +83,7 @@ export interface Job {
   at: P3;
   re: number;
   mate?: Civilian;
+  /** Hat schon kurz gegruesst */ hailed?: boolean;
   agent?: Agent;
   /** Durchgang, den er verstellt */ way?: Passage;
   said?: boolean;
@@ -104,10 +108,7 @@ export interface Control {
 export interface Grab {
   a: Agent;
   /** 1 erster Griff, 2 letzte Gelegenheit */ round: 1 | 2;
-  t: number;
-  dur: number;
-  need: number;
-  hits: number;
+  /** Kraftbalken, siehe grip.ts */ g: Grip;
   /** Zwischen beiden Runden haelt er nur fest und ruft */ held: number;
   /** Letzter Tastendruck, fuer die sichtbare Bewegung */ last: number;
 }
@@ -123,6 +124,9 @@ export type StateEventKind =
   | 'failed'
   | 'grab'
   | 'tug'
+  | 'fault'
+  | 'warned'
+  | 'hail'
   | 'held'
   | 'free'
   | 'arrest'
@@ -218,11 +222,10 @@ export function cleanBureau(v: unknown): BureauSave | null {
 }
 interface Tune {
   answer: number;
-  ask: number;
   questions: [number, number];
   gap: number;
   block: number;
-  mash: { n: number; dur: number };
+  grip: GripTune;
   agents: number;
   /** Ab dieser Summe gilt eine Kontrolle als gescheitert */ fail: number;
   /** Abstand zwischen zwei Meldungen */ calls: number;
@@ -231,39 +234,36 @@ interface Tune {
 export const TUNE: Record<Difficulty, Tune> = {
   easy: {
     answer: 17,
-    ask: 15,
     questions: [2, 2],
     gap: 160,
     block: 230,
-    mash: { n: 5, dur: 3.4 },
+    grip: GRIP.easy,
     agents: 1,
     fail: 3,
     calls: 45,
-    talks: [2, 100],
+    talks: [3, 115],
   },
   normal: {
     answer: 11,
-    ask: 10,
     questions: [2, 4],
     gap: 58,
     block: 105,
-    mash: { n: 8, dur: 2.5 },
+    grip: GRIP.normal,
     agents: 1,
     fail: 2,
     calls: 24,
-    talks: [3, 75],
+    talks: [6, 74],
   },
   hard: {
     answer: 7,
-    ask: 7,
     questions: [3, 4],
     gap: 62,
     block: 60,
-    mash: { n: 10, dur: 2.5 },
+    grip: GRIP.hard,
     agents: 2,
     fail: 2,
     calls: 12,
-    talks: [4, 55],
+    talks: [8, 58],
   },
 };
 export const DOWN = 4.6,
@@ -307,7 +307,8 @@ export class Bureau {
     ohneFrage: 0,
     zuWeit: 0,
   };
-  private nextTalk = 26;
+  private nextTalk: number;
+  /** Seit wann jemand faellig ist, ohne dass sich einer fand */ private due = 0;
   private talksLeft: number;
   private misha = 12;
   private level = 1;
@@ -329,6 +330,8 @@ export class Bureau {
     this.tune = TUNE[d];
     this.tally = { ...NO_STATE, ...(save?.tally ?? {}) };
     this.talksLeft = Math.max(0, this.tune.talks[0]);
+    // Erste Ansprache nach 30 bis 55 Sekunden, je Versuch anders
+    this.nextTalk = 30 + rng(seed ^ 0x3c19)() * 25;
     this.nextControl *= d === 'easy' ? 2 : 1;
     if (save) {
       this.susp.set(save.v ?? 0);
@@ -1227,6 +1230,8 @@ export class Bureau {
         idle();
         break;
       }
+      case 'pry':
+        break;
       case 'down':
         idle();
         c.act = 'down';
@@ -1274,6 +1279,7 @@ export class Bureau {
   /** Der Spieler entzieht sich der Kontrolle: Er wird nicht gejagt, aber man kennt ihn jetzt. */
   private fled(a: Agent): void {
     const s = this.s;
+    this.fault(`flee${a.p.id}:${Math.round(this.nextControl)}`);
     this.susp.add('flee', this.time);
     this.ranT = 120;
     a.p.knows = true;
@@ -1288,8 +1294,23 @@ export class Bureau {
     this.cry(a, 'KGB_53');
     s.bus.emit('state', { k: 'known', x: a.c.x, y: a.c.y, z: a.c.z, n: 1 });
   }
+  // ------------------------------------------------ Fehlerstufen
+  /**
+   * Fehler im Umgang mit den Behoerden, 0 bis 5. Jedes Ereignis zaehlt ueber seine Kennung genau einmal, egal wie oft es als
+   * Antwort, Verdacht oder Meldung weiterlaeuft. Der Verdacht selbst bleibt davon getrennt.
+   */
+  errors = 0;
+  private faults = new Set<string>();
+  private checks = 0;
+  fault(id: string): void {
+    if (this.errors >= 5 || this.faults.has(id)) return;
+    this.faults.add(id);
+    this.errors++;
+    this.emit('fault', this.s.player, this.errors);
+  }
   // ------------------------------------------------ Kontrolle
   private begin(a: Agent): void {
+    this.checks++;
     const [lo, hi] = this.tune.questions,
       L = this.susp.level,
       n = clamp(lo + (L >= 4 ? 1 : 0) + (L >= 5 ? 1 : 0) + (this.prof.long ? 1 : 0), lo, hi + (this.prof.long ? 1 : 0));
@@ -1363,11 +1384,14 @@ export class Bureau {
       return;
     }
     if (o?.show) this.usePaper(o.show);
+    // Er kennt die Aussage nur, wenn sie ihm wirklich gemeldet oder vor ihm gemacht wurde
+    const told = o && v === 'contradiction' ? this.claims.conflict(o, ear, true) : null;
     if (o) this.claims.say(o, ear, true, this.time);
     if (v === 'good') {
       if (this.r() < 0.5 || C.strikes === 0) this.susp.add('credible', this.time);
     } else {
       if (v !== 'silent') this.susp.add(v === 'contradiction' ? 'contradiction' : 'odd', this.time);
+      this.fault(`check${this.checks}:${C.i}`);
       C.strikes += v === 'contradiction' ? 1.5 : 1;
     }
     C.i++;
@@ -1402,7 +1426,7 @@ export class Bureau {
     else if (!C.follow) {
       C.follow = true;
       C.n++;
-      s.speak('KGB_32', 'civ', C.a.c);
+      s.speak(told?.slot === 'goal' && told.value === 'home' ? 'NEU_02' : 'KGB_32', 'civ', C.a.c);
       C.wait = 2;
       C.after = 'next';
     } else C.after = 'odd';
@@ -1456,8 +1480,7 @@ export class Bureau {
   }
   // ------------------------------------------------ Griff
   seize(a: Agent, round: 1 | 2 = 1): void {
-    const M = this.tune.mash;
-    this.grab = { a, round, t: 0, dur: round === 1 ? M.dur : M.dur + 0.1, need: round === 1 ? M.n : M.n + 3, hits: 0, held: 0, last: -9 };
+    this.grab = { a, round, g: new Grip(this.tune.grip, round), held: 0, last: -9 };
     a.st = 'hold';
     a.t = 0;
     a.c.act = 'hold';
@@ -1489,26 +1512,23 @@ export class Bureau {
       }
       return;
     }
-    G.t += dt;
     this.turnTo(G.a.c, dt, 9);
-    if (i.mash) {
-      G.hits++;
+    if (i.mash && G.g.pull()) {
       G.last = this.time;
-      this.emit('tug', G.a.c, G.hits);
-    } else if (i.assist && i.mashing) {
-      // Barrierehilfe: Halten fuellt dieselbe Anzeige in gut der halben Zeit
-      const n = Math.floor(G.hits);
-      G.hits += (G.need / (G.dur * 0.62)) * dt;
-      if (Math.floor(G.hits) > n) {
-        G.last = this.time;
-        this.emit('tug', G.a.c, Math.floor(G.hits));
-      }
+      this.emit('tug', G.a.c, G.g.pulls);
     }
-    if (G.hits >= G.need - 1e-6) {
+    const hold = !!i.assist && !!i.mashing;
+    G.g.tick(dt, hold);
+    if (hold && this.time - G.last > 0.24) {
+      // Barrierehilfe: gehaltene Taste, dieselbe sichtbare Bewegung
+      G.last = this.time;
+      this.emit('tug', G.a.c, ++G.g.pulls);
+    }
+    if (G.g.done) {
       this.freed();
       return;
     }
-    if (G.t < G.dur) return;
+    if (!G.g.over) return;
     if (G.round === 1) {
       // Er haelt fest und ruft; bis jemand kommt, bleibt eine letzte Gelegenheit
       G.held = 1.5;
@@ -1896,28 +1916,45 @@ export class Bureau {
     const s = this.s,
       p = s.player;
     if (this.talksLeft <= 0 || this.time < this.nextTalk || !this.quietNow() || this.jobs.some((j) => j.k === 'greet')) return;
-    const c = s.civ.list
-      .filter(
-        (k) =>
-          k.persona?.curious &&
-          !k.ctl &&
-          k.act === 'none' &&
-          !k.flee &&
-          !k.leaving &&
-          k.role === 'resident' &&
-          Math.hypot(k.x - p.x, k.z - p.z) < 13 &&
-          this.sees(k, 14),
-      )
-      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    const near = s.civ.list
+        .filter(
+          (k) =>
+            k.persona &&
+            !k.ctl &&
+            k.act === 'none' &&
+            !k.flee &&
+            !k.leaving &&
+            k.role === 'resident' &&
+            k.persona.asked.length < 2 &&
+            Math.abs(k.y - p.y) < 7,
+        )
+        .map((k) => ({ k, d: Math.hypot(k.x - p.x, k.z - p.z) }))
+        .sort((a, b) => a.d - (a.k.persona!.curious ? 7 : 0) - (b.d - (b.k.persona!.curious ? 7 : 0))),
+      // Wer kommt, muss ihn wirklich gesehen haben
+      c = near.find((q) => q.d < 24 && this.sees(q.k, 25))?.k;
     if (c) this.chain.geeignet++;
     if (!c || !s.civ.send(c, p)) {
       this.nextTalk = this.time + 1.5;
+      // Findet sich laenger niemand, fuehrt der Alltag einen Bewohner in diese Gegend; ansprechen darf er ihn erst bei Sicht
+      if (++this.due % 5 === 0) {
+        const k = near.find((q) => q.d > 9 && q.d < 60)?.k;
+        if (k) s.civ.send(k, this.ahead(6));
+      }
       return;
     }
+    this.due = 0;
     this.chain.annaeherung++;
     this.start({ k: 'greet', c, p: c.persona!, st: 'go', t: 0, at: { x: p.x, y: p.y, z: p.z }, re: 0 });
     s.civ.send(c, p);
   }
+  /** Punkt vor dem Spieler, seitlich versetzt: niemand stellt sich ihm mitten in den Lauf. */
+  private ahead(d: number, side = 1): P3 {
+    const p = this.s.player,
+      v = Math.hypot(p.vx, p.vz),
+      a = v > 0.6 ? Math.atan2(p.vx, p.vz) : p.yaw + Math.PI;
+    return { x: p.x + Math.sin(a) * d + Math.cos(a) * side * 1.1, y: p.y, z: p.z + Math.cos(a) * d - Math.sin(a) * side * 1.1 };
+  }
+  private rush = 0;
   private quietNow(): boolean {
     const s = this.s;
     return (
@@ -1925,8 +1962,11 @@ export class Bureau {
       !this.pinned &&
       !s.danger &&
       s.hidden < 0 &&
+      !s.leap &&
+      s.daze <= 0 &&
+      !s.goal?.riding &&
+      s.state === 'playing' &&
       s.player.zone <= 0 &&
-      !s.player.sprinting &&
       !s.arbiter.now &&
       !s.runner &&
       !this.agents.some((a) => a.called)
@@ -1937,32 +1977,40 @@ export class Bureau {
       c = j.c,
       p = s.player,
       d = Math.hypot(c.x - p.x, c.z - p.z);
-    if (!this.quietNow() || d > 17 || j.t > 11) {
+    // Ein kurzer Sprint schreckt nicht ab; wer davonlaeuft, hat sich unauffaellig entzogen
+    this.rush = p.sprinting ? this.rush + dt : Math.max(0, this.rush - dt * 2);
+    if (!this.quietNow() || this.rush > 2.6 || d > 34 || j.t > 24) {
       if (s.danger) this.chain.gefahr++;
       else this.chain.zuWeit++;
+      this.rush = 0;
       this.end(j);
-      this.nextTalk = this.time + 12;
+      this.nextTalk = this.time + 14;
       return;
     }
-    if (d < 2.5 && this.sees(c, 6)) {
+    if (!j.hailed && d < 10 && this.sees(c, 12)) {
+      j.hailed = true;
+      c.gesture = 'nod';
+      this.emit('hail', c);
+    }
+    if (d < 2.6 && this.sees(c, 6)) {
       this.end(j);
       this.chain.erreicht++;
       if (this.converse(c)) {
         this.chain.gefragt++;
         this.talksLeft--;
-        this.nextTalk = this.time + this.tune.talks[1] * (0.8 + this.r() * 0.5);
+        this.nextTalk = this.time + this.tune.talks[1] * (0.76 + this.r() * 0.58);
         s.tally.talks++;
       } else {
         this.chain.ohneFrage++;
-        this.nextTalk = this.time + 20;
+        this.nextTalk = this.time + 8;
       }
       return;
     }
     if (j.re <= 0) {
       j.re = 0.6;
-      s.civ.send(c, p);
+      s.civ.send(c, d > 5 ? this.ahead(Math.min(4, 1.2 + p.speed * 0.9), c.id % 2 ? 1 : -1) : p);
     }
-    if (d > 2.1) s.civ.lead(c, dt, Math.min(2.3, 1.5 + p.speed * 0.35));
+    if (d > 2.1) s.civ.lead(c, dt, Math.min(2.9, 1.6 + p.speed * 0.42));
     else this.face(c, p.x, p.z, dt, 6);
   }
   /** Eroeffnet eine neue Gespraechssituation; false, wenn diese Person nichts Passendes zu fragen hat. */
@@ -1979,14 +2027,19 @@ export class Bureau {
     q.met++;
     this.tally.talks++;
     this.openAsk = { c, p: q, q: a, block };
+    const O = options(a, this.claims, q.id, false, this.papers, this.r);
     s.openTalk({
       who: 'ask',
       id: c.id,
       line: a.id,
       a: null,
       b: null,
-      opts: options(a, this.claims, q.id, false, this.papers, this.r),
-      dur: this.tune.ask,
+      opts: O,
+      dur: answerTime(
+        a.id,
+        O.map((o) => o.t),
+        s.o.difficulty ?? 'normal',
+      ),
     });
     return true;
   }
@@ -2017,6 +2070,7 @@ export class Bureau {
         q.saw.push({ deed: 'contradiction', at: this.sight() });
       } else if (v === 'leave') this.susp.add('abrupt', this.time);
     }
+    if (v === 'contradiction') this.fault(`street${q.id}:${O.q.id}`);
     if (O.block) {
       if (v === 'good') this.stepAside(O.block);
       return;

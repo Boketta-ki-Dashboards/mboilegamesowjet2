@@ -1288,30 +1288,34 @@ input[type='range'].f::-moz-range-thumb {
   font: 600 1.42rem/1.1 var(--f);
   letter-spacing: 0.02em;
 }
-.grip .boxes {
-  display: flex;
-  gap: 0.3rem;
-  justify-content: center;
-}
-.grip .boxes i {
-  flex: 0 1 2.4rem;
-  height: 2rem;
-  border: 2px solid #1c1a15;
+.grip .force {
   position: relative;
+  height: 2.7rem;
+  border: 3px solid #1c1a15;
+  background: repeating-linear-gradient(90deg, rgba(28, 26, 21, 0.16) 0 2px, transparent 2px 10%), #b9ae8a;
+  overflow: hidden;
 }
-.grip .boxes i.on::before,
-.grip .boxes i.on::after {
-  content: '';
+.grip .force i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(115deg, #a32a1d 0 14px, #8c2218 14px 28px);
+  border-right: 4px solid #1c1a15;
+}
+.grip .force span {
   position: absolute;
-  left: -8%;
-  top: 44%;
-  width: 116%;
-  height: 4px;
-  background: var(--red);
-  transform: rotate(38deg);
-}
-.grip .boxes i.on::after {
-  transform: rotate(-41deg);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 1.5rem/1 var(--f);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f3ead0;
+  text-shadow:
+    0 0 3px #1c1a15,
+    0 1px 0 #1c1a15,
+    1px 0 0 #1c1a15,
+    -1px 0 0 #1c1a15;
 }
 .grip .bar {
   position: static;
