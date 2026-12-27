@@ -15,15 +15,23 @@ export const night: NightDef = {
     en: 'The side openings always stay open. Remember which shutters are already down.',
     ru: 'Боковые проёмы открыты всегда. Запоминай, какие решётки уже опущены.',
   },
-  from: { x: 40, z: -18 },
+  from: { x: 48.2, z: -50.4 },
   routes: [
-    { name: { de: 'am Zaun, hell', en: 'Along the fence, bright', ru: 'Вдоль забора, светло' }, via: [[42, -4]] },
     {
-      name: { de: 'Säulengang, Deckung', en: 'Colonnade, cover', ru: 'Колоннада, укрытия' },
+      name: { de: 'Helles Nordosttor', en: 'Bright northeast gate', ru: 'Светлые ворота' },
       via: [
+        [21.4, -38],
+        [45, -27],
+        [44, -4],
+      ],
+    },
+    {
+      name: { de: 'Umweg unter den Stoffbahnen', en: 'Detour under the awnings', ru: 'Обход под навесами' },
+      via: [
+        [21.4, -38],
+        [29.2, -26],
         [29, -4],
-        [31, 22],
-        [42, 14],
+        [31, 14],
       ],
     },
   ],
@@ -57,6 +65,21 @@ export const night: NightDef = {
       ],
       folk: ['quiet', 'warn'],
       phase: 7,
+    },
+    {
+      id: 'mahalla',
+      first: [
+        [-20, 24],
+        [-29, 4],
+      ],
+      beat: [
+        [-29, -12],
+        [0, -38],
+        [24, -38],
+        [-6, 8],
+      ],
+      folk: ['warn', 'report'],
+      phase: 12,
     },
   ],
   moments: ['steps', 'whisper', 'clank', 'windows', 'lamp', 'gramophone'],

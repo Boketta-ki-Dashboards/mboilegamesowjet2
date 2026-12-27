@@ -72,7 +72,10 @@ for (const n of nums) {
   for (let r = 0; r < runs; r++) {
     const s = new GameSession(L, { seed: 100 + r * 37, difficulty: diff }),
       bot = new Bot(s);
-    s.bus.on('state', (e) => ['control', 'passed', 'failed', 'grab', 'free', 'report', 'block', 'arrest'].includes(e.k) && add('staat_' + e.k));
+    s.bus.on(
+      'state',
+      (e) => ['control', 'passed', 'failed', 'grab', 'free', 'report', 'block', 'arrest'].includes(e.k) && add('staat_' + e.k),
+    );
     s.bus.on('enemy', (e) => void (e.e === 'chase' && add('jagden')));
     s.bus.on('talk', (e) => {
       if (e.open) add('gespraech_' + e.open.who);
@@ -106,7 +109,9 @@ for (const n of nums) {
     flaeche: Math.round(N.size * N.cell * N.cell),
     geraete: b.devices.length,
     spinde: b.lockers.length,
-    weg: M.length ? { mittel: Math.round(M.reduce((a, q) => a + q.m, 0) / M.length), stationen: M[0].steps.length, beispiel: M[0].steps } : null,
+    weg: M.length
+      ? { mittel: Math.round(M.reduce((a, q) => a + q.m, 0) / M.length), stationen: M[0].steps.length, beispiel: M[0].steps }
+      : null,
     schwierigkeit: diff,
     laeufe: runs,
     geschafft: ok,

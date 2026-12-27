@@ -50,7 +50,8 @@ export type PartKind =
   | 'board' /* Schichttafel mit drei Lagern */
   | 'wheel' /* Seilrad mit Marke, v = Vierteldrehungen */
   | 'gate' /* zweifluegeliges Gittertor, v = offen */
-  | 'cart'; /* Waeschewagen mit Zeichen */
+  | 'cart' /* Waeschewagen mit Zeichen */
+  | 'coach'; /* Reisezugwagen, w = Laenge */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */
 export interface Part {
   id: string;
@@ -135,7 +136,11 @@ export abstract class Mission extends CityRule implements Goal {
     return null;
   }
   /** Laufendes Geraeusch einer Maschine (Winde, Kran) mit ihrem Ort */
-  get motor(): { id: 'loop_winch' | 'loop_crane'; x: number; y: number; z: number } | null {
+  get motor(): { id: 'loop_winch' | 'loop_crane' | 'ride_train'; x: number; y: number; z: number } | null {
+    return null;
+  }
+  /** Zieltafel des Fahrzeugs, falls das Ziel aus dem Startwert folgt */
+  get plate(): string | null {
     return null;
   }
   /** Haltezeit in Sekunden */

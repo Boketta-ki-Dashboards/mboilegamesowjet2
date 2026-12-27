@@ -17,6 +17,10 @@ export class FilmView {
   private res: { dispose(): void }[] = [];
   readonly f: Film;
   /** Lichtstaerke im Wagen, fuer die eine Punktleuchte */ light = 1;
+  /** Zieltafel dieser Nacht */
+  attach(plate: string): void {
+    this.cars[0].relabel(plate);
+  }
   constructor(
     private L: BuiltLevel,
     lv: LevelView,

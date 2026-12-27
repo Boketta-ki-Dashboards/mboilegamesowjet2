@@ -252,6 +252,52 @@ export class MissionView {
         }
         return () => {};
       }
+      case 'coach': {
+        // Vorortzug: gestreckter Kasten, Fenster und Tueren auf einer gemeinsamen Leinwand
+        this.box(o, 'dark', 0, 0.72, 0, W - 0.3, 0.5, 2.3);
+        this.box(o, 'dark', 0, 2.3, 0, W - 0.2, 2.72, 2.78, [0.05, 0.12, 0.08]);
+        this.box(o, 'steel', 0, 3.72, 0, W - 0.3, 0.18, 2.5, [0.16, 0.17, 0.17]);
+        for (const x of [-W * 0.34, W * 0.34])
+          for (const k of [-0.9, 0.9]) this.cyl(o, 'dark', x + k, 0.46, 0, 0.44, 0.44, 1.7).rotation.x = Math.PI / 2;
+        for (const s of [0, Math.PI]) {
+          const q = new THREE.Group();
+          q.rotation.y = s;
+          o.add(q);
+          this.face(
+            q,
+            W - 0.2,
+            2.72,
+            1.395,
+            64,
+            (g, w, h) => {
+              g.fillStyle = '#1d3a28';
+              g.fillRect(0, 0, w, h);
+              g.fillStyle = '#b9a45a';
+              g.fillRect(0, h * 0.62, w, h * 0.035);
+              g.fillStyle = '#132a1c';
+              for (let i = 0; i < 24; i++) g.fillRect((i * w) / 24, h * 0.7, 2, h * 0.3);
+              const n = 9;
+              for (let i = 0; i < n; i++) {
+                const x = ((i + 0.5) * w) / n,
+                  door = i === 1 || i === n - 2;
+                g.fillStyle = '#0c1610';
+                g.fillRect(x - w * 0.036, h * 0.16, w * 0.072, h * (door ? 0.78 : 0.4));
+                const a = g.createLinearGradient(0, h * 0.18, 0, h * 0.54);
+                a.addColorStop(0, i % 4 === 3 ? '#4a3a1c' : '#ffd890');
+                a.addColorStop(1, i % 4 === 3 ? '#241c10' : '#b8803c');
+                g.fillStyle = a;
+                g.fillRect(x - w * 0.031, h * 0.19, w * 0.062, h * 0.34);
+              }
+              g.fillStyle = '#d8cfae';
+              g.font = `600 ${h * 0.1}px Oswald, sans-serif`;
+              g.textAlign = 'center';
+              g.fillText(p.text?.[0] ?? '', w / 2, h * 0.1);
+            },
+            0.55,
+          ).m.position.y = 2.3;
+        }
+        return () => {};
+      }
       case 'gate': {
         // Zwei Gitterfluegel, die sich vom Betrachter weg oeffnen
         const L: THREE.Group[] = [];

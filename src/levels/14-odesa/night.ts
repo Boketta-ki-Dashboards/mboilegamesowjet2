@@ -15,19 +15,21 @@ export const night: NightDef = {
     en: 'Blind the one who sees you. The line goes dead and the other waits at the wrong gate.',
     ru: 'Ослепи того, кто тебя видит. Рация замолчит, а второй будет ждать не у тех ворот.',
   },
-  from: { x: 9, z: -27 },
+  from: { x: 13, y: 4.6, z: -29.2 },
   routes: [
     {
-      name: { de: 'Kaikante, offen', en: 'Quayside, exposed', ru: 'По причалу, на виду' },
+      name: { de: 'Hofmauer und Kaikante', en: 'Yard wall and quayside', ru: 'Через двор и причал' },
       via: [
-        [8, -41.6],
+        [3, -31],
+        [6.5, -38.4],
         [30, -41.6],
       ],
     },
     {
-      name: { de: 'Hallengasse, eng', en: 'Shed lane, narrow', ru: 'Между складами' },
+      name: { de: 'Steg, Zollhof, Osttreppe', en: 'Gangway, customs yard, east stairs', ru: 'Мостки, таможня, лестница' },
       via: [
-        [10, -21],
+        [13, -11.4],
+        [27, -11],
         [30, -21],
       ],
     },
@@ -37,7 +39,8 @@ export const night: NightDef = {
     { x: -8, z: -8 },
     { x: 27, z: -8 },
     { x: 34, z: -26 },
-    { x: -40, z: -26 },
+    { x: -40, z: -22 },
+    { x: -56, z: 24 },
   ],
   variants: [
     {
@@ -65,10 +68,25 @@ export const night: NightDef = {
         [-8, 26],
         [24, 2],
         [-36, -22],
-        [4, -24],
+        [4, -23],
       ],
       folk: ['quiet', 'warn'],
       phase: 10,
+    },
+    {
+      id: 'werkstatt',
+      first: [
+        [6, -23],
+        [-30, 4],
+      ],
+      beat: [
+        [4, -34],
+        [-20, -42],
+        [-56, -22],
+        [20, 4],
+      ],
+      folk: ['warn', 'report'],
+      phase: 4,
     },
   ],
   moments: ['steps', 'whisper', 'clank', 'windows', 'sirenFar', 'radio'],

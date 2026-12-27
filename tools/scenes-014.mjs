@@ -78,5 +78,77 @@ export const SCENES = {
       },
     ]),
   ),
+  // Kiew
+  ...Object.fromEntries(
+    Object.entries({
+      'ki-start': [-42, 38, 0, 5, 16],
+      'ki-keller-aussen': [30, 38, 38, -0.4, 28],
+      'ki-keller': [38, 25.6, 36, -0.6, 17, -1.5],
+      'ki-gang': [-14, 9.6, -19, 1.5, 15.6],
+      'ki-bruecke': [30, 8, 18, 4, -8],
+      'ki-bruecke-oben': [18, 4, 17, 5.4, -40, 4.9],
+      'ki-insel': [-8, -14, 40, 1.4, -12],
+      'ki-hang': [6, -14, -8, 7, -60],
+      'ki-hangweg': [-34, -45, -4, 4.4, -46, 3.3],
+      'ki-stellwerk': [-12, -47.6, -12, 4.7, -53, 3.4],
+      'ki-uebergang': [30, 5, 30, 1, -30],
+      'ki-halle': [6, 20, -8, 3, 12],
+    }).map(([k, [x, z, tx, ty, tz, y]], i) => [
+      k,
+      {
+        level: 13,
+        fresh: !i,
+        run: `put(${x}, ${z}, 0, 0${y ? ', ' + y : ''}); look(${tx}, ${ty}, ${tz}); draw(14); return [P.x, +P.y.toFixed(1), P.z, P.zone];`,
+      },
+    ]),
+  ),
+  // Odessa
+  ...Object.fromEntries(
+    Object.entries({
+      'od-start': [-40, 38, 20, 10, 30],
+      'od-pfoertner': [33, 28.4, 30, 10.4, 26.6, 9.2],
+      'od-blick': [-14, 24, 10, 4, -40],
+      'od-artel': [-56, 6, -62, 6, -4],
+      'od-artel-innen': [-60.6, -2, -65, 5.4, -4.4, 4.7],
+      'od-halle3': [-46, -20, -60, 2, -30],
+      'od-schuppen': [-31, -29, -34, 1.2, -36, 0.2],
+      'od-kai': [-16, -42, 14, 6, -34],
+      'od-hof': [0.6, -34.6, 10, 2.4, -29.6],
+      'od-stand': [13, -28.2, 13.4, 5.4, -40, 4.6],
+      'od-steg': [13, -10.6, 13, 5, -30],
+      'od-plomben': [-4, -5, -4.4, 6.2, -9, 4.7],
+    }).map(([k, [x, z, tx, ty, tz, y]], i) => [
+      k,
+      {
+        level: 14,
+        fresh: !i,
+        run: `put(${x}, ${z}, 0, 0${y ? ', ' + y : ''}); look(${tx}, ${ty}, ${tz}); draw(14); return [P.x, +P.y.toFixed(1), P.z, P.zone];`,
+      },
+    ]),
+  ),
+  // Taschkent
+  ...Object.fromEntries(
+    Object.entries({
+      'ta-start': [-42, 39.4, 0, 3, 24],
+      'ta-kontor': [40, 34.6, 42.4, 1.4, 30, 0.2],
+      'ta-basar': [6, 13, 0, 1.4, -12],
+      'ta-rinne': [-26, -27, 10, 1, -40],
+      'ta-faerber': [-32, -42, -39, 1.4, -61],
+      'ta-borte': [-36, -57.6, -37.6, 1.3, -62],
+      'ta-teehof': [-6, -42, -10, 1.8, -56],
+      'ta-teestube': [-8, -53.2, -11, 1.5, -60, 0.2],
+      'ta-brot': [21.4, -42.6, 30, 1.4, -56],
+      'ta-rad': [44.6, -49, 50, 1.2, -50.6],
+      'ta-osttor': [40, -31, 45, 1.6, -23],
+      'ta-stoff': [29.2, -27, 29.2, 1.6, 4],
+    }).map(([k, [x, z, tx, ty, tz, y]], i) => [
+      k,
+      {
+        level: 15,
+        fresh: !i,
+        run: `put(${x}, ${z}, 0, 0${y ? ', ' + y : ''}); look(${tx}, ${ty}, ${tz}); draw(14); return [P.x, +P.y.toFixed(1), P.z, P.zone];`,
+      },
+    ]),
+  ),
   'raum-ostseite': { level: 12, run: `put(24.6, 0.6, Math.PI - 0.7, -0.2, 6); draw(16);` },
 };

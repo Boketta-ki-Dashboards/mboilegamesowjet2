@@ -30,7 +30,7 @@ describe('Fuenf Naechte ausser Plan', () => {
       const s = await make(i);
       expect(s.goal).not.toBeNull();
       expect(s.level.b.posters).toHaveLength(0);
-      expect(s.goal!.count[1]).toBeLessThanOrEqual(3);
+      expect(s.goal!.count[1]).toBeLessThanOrEqual(4);
       expect(s.goal!.unit.de.length).toBeGreaterThan(2);
       expect(s.foes).toHaveLength(i === 3 ? 2 : 1);
     }
@@ -116,9 +116,9 @@ describe('Fuenf Naechte ausser Plan', () => {
 });
 import { glimpse, type Mirror, Sochi } from '../../src/levels/11-sochi/mission';
 import { DEPOTS, LINES, P as T, setup, Tbilisi, TRIP } from '../../src/levels/12-tbilisi/mission';
-import { GATES, Kyiv } from '../../src/levels/13-kyiv/mission';
-import { Odesa } from '../../src/levels/14-odesa/mission';
-import { Tashkent } from '../../src/levels/15-tashkent/mission';
+import { GATES, Kyiv, setup as kyivSetup } from '../../src/levels/13-kyiv/mission';
+import { Odesa, setup as odesaSetup } from '../../src/levels/14-odesa/mission';
+import { Tashkent, setup as tashkentSetup } from '../../src/levels/15-tashkent/mission';
 
 describe('Sotschi: Spiegel und Vorhang', () => {
   const M: Mirror = { x: 0, y: 1.7, z: 0, nx: 0, nz: 1, w: 0.6, h: 0.6 };
@@ -364,30 +364,68 @@ describe('Tbilissi 0.14: acht Stationen', () => {
 
 describe('Kiew: Fahrkarte und Sperren', () => {
   it('Tafel, Durchsage und Dienstplan: nur der handgeschriebene Plan stimmt immer', async () => {
-    for (const seed of [8, 16, 24, 32, 40]) {
-      const s = await make(2, { seed }),
-        g = s.goal as Kyiv;
-      expect([2, 3]).toContain(g.c.real);
-      expect(g.c.board).not.toBe(g.c.real);
-      expect(g.c.voice).not.toBe(g.c.real);
-      expect(g.c.board).not.toBe(g.c.voice);
+    const real = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const c = kyivSetup(seed);
+      real.add(c.real);
+      expect(c.board).not.toBe(c.real);
+      expect(c.voice).not.toBe(c.real);
+      expect(c.board).not.toBe(c.voice);
+      // Zwei Kandidaten auf der Tafel, genau ein Koffer, genau eine Wagenreihung
+      expect(c.no[0]).not.toBe(c.no[1]);
+      expect(c.dest[0]).not.toBe(c.dest[1]);
+      expect(c.cases.filter((q) => q === c.mark)).toHaveLength(1);
+      expect(c.tags.filter((q) => q === c.dest[0])).toHaveLength(1);
+      expect(c.tags[c.cases.indexOf(c.mark)]).toBe(c.dest[0]);
+      expect(new Set(c.rows.map((q) => q.join())).size).toBe(3);
+      expect(kyivSetup(seed)).toEqual(c);
     }
+    expect([...real].sort()).toEqual([2, 3, 4]);
   });
   it('falsches Gleis kostet Zeit und Aufmerksamkeit, beendet den Lauf aber nicht', async () => {
-    const s = await make(2, { mission: { step: 3, v: {} } }),
+    const s = await make(2, { mission: { step: 4, v: { ver: 2 } } }),
       g = s.goal as Kyiv;
     idle(s, 0.1);
     Object.assign(s.enemy, { state: 'PATROL', x: 0, y: 0, z: 5 });
-    const w = s.level.b.devices.find((q) => q.name === 'stamp' + (g.c.real === 2 ? 3 : 2))!;
+    const w = s.level.b.devices.find((q) => q.name === 'stamp' + (g.cfg.real === 2 ? 3 : 2))!;
     expect(g.use(w)).toBe(true);
-    expect(g.phase).toBe(3);
+    expect(g.phase).toBe(4);
     expect(s.enemy.hint?.src).toBe('alarm');
     expect(g.use(w)).toBe(false);
-    expect(g.use(s.level.b.devices.find((q) => q.name === 'stamp' + g.c.real)!)).toBe(true);
-    expect(s.goal!.stage).toBe(9);
+    expect(g.use(s.level.b.devices.find((q) => q.name === 'stamp' + g.cfg.real)!)).toBe(true);
+    expect(s.goal!.stage).toBe(7);
+  });
+  it('Vorortzug: Einfahrt schliesst die Sicht zur Insel, das Signal oeffnet Sicht und Uebergang', async () => {
+    const s = await make(2, { mission: { step: 2, v: { ver: 2 } } }),
+      g = s.goal as Kyiv,
+      c = s.level.b.col,
+      dev = (n: string) => s.level.b.devices.find((q) => q.name === n)!,
+      free = (): boolean => c.los(0, 1.6, 3, 0, 1.6, -12);
+    idle(s, 0.1);
+    expect(free()).toBe(true);
+    expect(g.use(dev('koffer' + g.cfg.cases.indexOf(g.cfg.mark)))).toBe(true);
+    const run = (t: number): void => {
+      for (let i = 0; i < 60 * t; i++) {
+        s.time += DT;
+        g.update(DT);
+      }
+    };
+    run(14);
+    expect(free()).toBe(false);
+    const bars = s.level.b.doors.filter((q) => q.locked === 'gate');
+    expect(bars.every((q) => g.shut(q.id))).toBe(true);
+    g.phase = 6;
+    const wrong = dev('hebel' + ((g.cfg.lever + 1) % 3));
+    expect(g.use(wrong)).toBe(true);
+    expect(g.phase).toBe(6);
+    expect(g.use(dev('hebel' + g.cfg.lever))).toBe(true);
+    expect(g.stage).toBe(9);
+    run(10);
+    expect(free()).toBe(true);
+    expect(bars.some((q) => g.shut(q.id))).toBe(false);
   });
   it('dieselbe Sperre zweimal: er stellt sich an den Rueckweg; mit Stempel darf man einmal vorbei', async () => {
-    const s = await make(2, { mission: { step: 2, v: {} } }),
+    const s = await make(2, { mission: { step: 4, v: { ver: 2 } } }),
       g = s.goal as Kyiv,
       G = GATES[0],
       p = s.player;
@@ -402,7 +440,7 @@ describe('Kiew: Fahrkarte und Sperren', () => {
     expect(s.enemy.hint?.src).toBe('radio');
     expect(Math.hypot(s.enemy.hint!.x, s.enemy.hint!.z - G.az)).toBeLessThan(3);
     // Gestempelt: er laesst einen genau einmal ziehen
-    const q = await make(2, { mission: { step: 4, v: { pass: 1 } } }),
+    const q = await make(2, { mission: { step: 5, v: { ver: 2, pass: 1 } } }),
       k = q.goal as Kyiv;
     idle(q, 0.1);
     q.player.place(10, 0.1, -14, 0);
@@ -415,6 +453,54 @@ describe('Kiew: Fahrkarte und Sperren', () => {
   });
 });
 
+describe('Odessa: Papiere und Ladeflaechen', () => {
+  it('genau eine Kiste je Schicht, genau eine Plombe; beide Ladeflaechen kommen vor', () => {
+    const lots = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const c = odesaSetup(seed),
+        hit = (q: { shape: string; no: string }): boolean => q.shape === c.want.shape && q.no === c.want.no;
+      lots.add(c.lot);
+      expect(c.crates).toHaveLength(6);
+      expect(c.crates.slice(0, 3).filter(hit)).toHaveLength(1);
+      expect(c.crates.slice(3).filter(hit)).toHaveLength(1);
+      expect(Math.floor(c.right / 3)).toBe(c.lot);
+      expect(hit(c.crates[c.right])).toBe(true);
+      expect([...c.seals].sort()).toEqual([1, 2, 3, 4]);
+      expect(odesaSetup(seed)).toEqual(c);
+    }
+    expect(lots.size).toBe(2);
+  });
+  it('Zwilling auf der falschen Flaeche zaehlt nicht; Handsirene lockt genau einen', async () => {
+    const s = await make(3, { mission: { step: 3, v: { ver: 2, seen: 3 } } }),
+      g = s.goal as Odesa,
+      dev = (n: string) => s.level.b.devices.find((q) => q.name === n)!;
+    idle(s, 0.1);
+    const C = g.cfg,
+      twin = C.crates.findIndex((q, i) => i !== C.right && q.shape === C.want.shape && q.no === C.want.no);
+    expect(g.use(dev('crate' + twin))).toBe(true);
+    expect(g.phase).toBe(3);
+    expect(g.use(dev('crate' + C.right))).toBe(true);
+    expect(g.stage).toBe(7);
+    for (const E of s.foes) Object.assign(E, { state: 'PATROL', hint: null, grace: 0 });
+    Object.assign(s.foes[0], { x: 0, y: 0, z: -22 });
+    Object.assign(s.foes[1], { x: -56, y: 0, z: -22 });
+    s.player.place(13, 4.6, -29, 0);
+    expect(g.use(dev('horn'))).toBe(true);
+    for (let i = 0; i < 60 * 6.2; i++) g.update(DT);
+    expect(s.foes.filter((e) => e.hint?.src === 'alarm')).toHaveLength(1);
+    expect(s.foes[0].hint?.src).toBe('alarm');
+  });
+  it('alte Zwischenstaende landen auf dem passenden Schritt', async () => {
+    for (const [step, v, stage] of [
+      [0, {}, 0],
+      [0, { seen: 1 }, 3],
+      [1, { seen: 3 }, 4],
+      [2, { seen: 3 }, 7],
+      [4, { seen: 3, to: 1 }, 9],
+    ] as const)
+      expect((await make(3, { mission: { step, v } })).goal!.stage, `Schritt ${step}`).toBe(stage);
+  });
+});
 describe('Odessa: zwei Beamte', () => {
   const pair = async (): Promise<[GameSession, Odesa]> => {
     const s = await make(3, { mission: { step: 1, v: { seen: 3 } } });
@@ -508,11 +594,11 @@ describe('Odessa: zwei Beamte', () => {
       };
       expect(way(), 'die Kiste versperrt das Tor').toBe(false);
       expect(g.use(s.level.b.devices.find((q) => q.name === side)!)).toBe(true);
-      for (let t = 0; t < 14 && g.phase < 4; t += DT) {
+      for (let t = 0; t < 14 && g.phase < 6; t += DT) {
         for (const e of s.foes) e.grace = 2;
         s.tick(DT, NO_INPUT);
       }
-      expect(g.phase).toBe(4);
+      expect(g.phase).toBe(6);
       expect(way(), side).toBe(true);
     }
   });
@@ -521,9 +607,9 @@ describe('Odessa: zwei Beamte', () => {
 describe('Taschkent: Rollgitter', () => {
   it('schliesst nach Warnung und Pruefung, nie auf Personen, und sperrt nie ein', async () => {
     for (const seed of [100, 137, 174]) {
-      const s = await make(4, { seed }),
+      const s = await make(4, { seed, mission: { step: 1, v: { ver: 2 } } }),
         g = s.goal as Tashkent;
-      s.player.place(0, 0.1, 6, 0);
+      s.player.place(3, 0.1, 6, 0);
       let shut = 0;
       for (let t = 0; t < 260; t += DT) {
         for (const e of s.foes) e.grace = 3;
@@ -548,7 +634,9 @@ describe('Taschkent: Rollgitter', () => {
             must = [
               s.friend,
               e,
-              ...['row0', 'row1', 'row2', 'row3', 'booth', 'trader'].map((d) => s.level.b.devices.find((v) => v.name === d)!),
+              ...['row0', 'row1', 'row2', 'row3', 'modell', 'siegel', 'bote0', 'radA', 'trader'].map((d) =>
+                s.level.b.devices.find((v) => v.name === d)!,
+              ),
             ];
           for (const m of must) {
             const k = N.nearest(
@@ -574,10 +662,64 @@ describe('Taschkent: Rollgitter', () => {
     expect(g.safe(G)).toBe(true);
   });
   it('Muster sind an der Form erkennbar und je Startwert anders verteilt', async () => {
-    const all = await Promise.all([8, 24, 56, 88, 120].map(async (seed) => (await make(4, { seed })).goal as Tashkent));
-    for (const g of all) expect(new Set(g.rows).size).toBe(4);
-    expect(new Set(all.map((g) => g.row)).size).toBeGreaterThan(1);
+    const windows = new Set<number>(),
+      rows = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const c = tashkentSetup(seed);
+      windows.add(c.window);
+      rows.add(c.row);
+      expect(new Set(c.cloths).size).toBe(4);
+      expect([...c.rows].sort()).toEqual([1, 2, 3, 4]);
+      // Muster fuehrt zu genau einer Borte, die Borte zu genau einer Zeile, das Siegel zu genau einer Ausgabe
+      expect(c.rows[c.row]).toBe(c.notch[c.cloths.indexOf(c.want)]);
+      expect(c.board[c.window]).toBe(c.seal);
+      expect(new Set(c.board).size).toBe(3);
+      // Das erste Gitter faellt nie vor der eigenen Zeile
+      expect(c.first % 4).not.toBe(c.row);
+      expect(tashkentSetup(seed)).toEqual(c);
+    }
+    expect(windows.size).toBe(3);
+    expect(rows.size).toBe(4);
   });
+  it('Griff nach dem Paket loest das Gitter vom Modell aus; das Handrad laesst genau ein Osttor offen', async () => {
+    for (const [seed, wheel] of [
+      [4, 'radA'],
+      [5, 'radB'],
+    ] as const) {
+      const s = await make(4, { seed, mission: { step: 3, v: { ver: 2 } } }),
+        g = s.goal as Tashkent,
+        dev = (n: string) => s.level.b.devices.find((q) => q.name === n)!,
+        E = dev(wheel),
+        run = (t: number): void => {
+          for (let i = 0; i < 60 * t; i++) {
+            for (const e of s.foes) e.grace = 3;
+            s.tick(DT, NO_INPUT);
+          }
+        };
+      const R = dev('row' + g.cfg.row);
+      s.player.place(R.x, 0.1, R.z + 1.2, 0);
+      run(0.1);
+      expect(g.use(R)).toBe(true);
+      run(6);
+      expect(g.grids[g.cfg.first].shut).toBe(true);
+      expect(g.use(dev('siegel'))).toBe(true);
+      const wrong = dev('bote' + ((g.cfg.window + 1) % 3));
+      expect(g.use(wrong)).toBe(true);
+      expect(g.stage).toBe(7);
+      expect(g.use(dev('bote' + g.cfg.window))).toBe(true);
+      s.player.place(E.x - 1, 0.1, E.z, 0);
+      expect(g.use(E)).toBe(true);
+      expect(g.stage).toBe(9);
+      const gates = s.level.b.doors.filter((q) => q.locked === 'gate').slice(8);
+      expect(gates.map((q) => g.shut(q.id))).toEqual(wheel === 'radA' ? [false, true] : [true, false]);
+      const e = s.level.b.exit;
+      expect(
+        s.level.nav.path(E.x - 1, 0.1, E.z, e.x, e.y, e.z, 400000, (n) =>
+          s.level.nav.door[n] >= 0 && g.shut(s.level.nav.door[n]) ? Infinity : 0,
+        ),
+      ).not.toBeNull();
+    }
+  }, 30_000);
   it('Mischa sucht nicht in jedem Schritt neu, auch wenn alle Tore gerade zu sind', async () => {
     const s = await make(3, { quiet: true }),
       N = s.level.nav,

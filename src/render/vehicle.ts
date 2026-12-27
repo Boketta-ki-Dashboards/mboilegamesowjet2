@@ -69,6 +69,7 @@ export class Vehicle {
   private pitch = 0;
   private roll = 0;
   readonly seat: THREE.Vector3;
+  /** Ziel auf der Tafel neu schreiben, wenn es erst aus dem Startwert folgt */ readonly relabel: (text: string) => void;
   constructor(
     readonly kind: RideKind,
     tint: number,
@@ -136,16 +137,20 @@ export class Vehicle {
     this.seatM = this.mats.get('seat')!;
     // Zieltafel
     const pc = canvas(512, 96),
-      p = pc.getContext('2d')!;
-    p.fillStyle = '#0c0d10';
-    p.fillRect(0, 0, 512, 96);
-    p.fillStyle = '#ffd98c';
-    p.font = '600 64px Oswald, sans-serif';
-    p.textAlign = 'center';
-    p.textBaseline = 'middle';
-    p.fillText(plate, 256, 51, 480);
-    const pt = own(new THREE.CanvasTexture(pc));
+      p = pc.getContext('2d')!,
+      pt = own(new THREE.CanvasTexture(pc));
     pt.colorSpace = THREE.SRGBColorSpace;
+    this.relabel = (text) => {
+      p.fillStyle = '#0c0d10';
+      p.fillRect(0, 0, 512, 96);
+      p.fillStyle = '#ffd98c';
+      p.font = '600 64px Oswald, sans-serif';
+      p.textAlign = 'center';
+      p.textBaseline = 'middle';
+      p.fillText(text, 256, 51, 480);
+      pt.needsUpdate = true;
+    };
+    this.relabel(plate);
     this.board = own(new THREE.MeshBasicMaterial({ map: pt, toneMapped: false }));
     if (kind === 'bus' || kind === 'tram' || kind === 'train') this.coach(R.L, R.w, own);
     if (poles)

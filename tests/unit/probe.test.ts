@@ -1,3 +1,4 @@
+import type { Kyiv } from '../../src/levels/13-kyiv/mission';
 import { Crowd } from '../../src/gameplay/rules';
 import { describe, expect, it, vi } from 'vitest';
 import { beginProbe, probeOpts, PROBES } from '../../src/gameplay/probe';
@@ -124,7 +125,9 @@ describe('Spieltest-Szenen', () => {
       expect(s.goal!.use(s.level.b.devices.find((d) => d.name === n)!)).toBe(true);
     };
     expect(await cues('kabine', 45, use('call0low'))).toContain('cabinBell');
-    expect(await cues('tafel', 4, use('flap'))).toContain('flap');
+    expect(await cues('tafel', 4, (s) => use('koffer' + (s.goal as Kyiv).cfg.cases.indexOf((s.goal as Kyiv).cfg.mark))(s))).toContain(
+      'flap',
+    );
     // Doppelstreife: rueckwaerts gehen, bis der Funkspruch kommt
     const d = await make('doppel'),
       said: string[] = [];

@@ -652,6 +652,8 @@ export const STR = {
   'done.misha.dead': ['ist tot', 'is dead', 'погиб'],
   'done.misha.alone': ['blieb zurück', 'stayed behind', 'остался'],
   'cue.fate': ['Ein dumpfer Aufprall. Sein Ruf bricht ab', 'A dull impact. His call breaks off', 'Глухой удар. Его крик оборвался'],
+  'cue.gateOpen': ['Ein Tor rastet offen ein', 'A gate locks open', 'Ворота закреплены открытыми'],
+  'cue.gateShut': ['Das andere Tor fällt zu', 'The other gate falls shut', 'Другие ворота закрылись'],
   'cue.cart': ['Ein Wagen stößt an', 'A cart bumps', 'Стукнула тележка'],
   'cue.book': ['Ein Buch schlägt auf', 'A book hits the floor', 'Упала книга'],
   'cue.gang': ['Im Spiegelgang geht das Licht an', 'The light goes on in the mirror passage', 'В зеркальном переходе зажёгся свет'],

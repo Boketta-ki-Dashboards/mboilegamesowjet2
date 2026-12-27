@@ -430,7 +430,12 @@ export function terrace(
   x1: number,
   y0: number,
   y1: number,
-  stairs: { x: number; w: number; run?: number }[],
+  /** `flat` = nur eine Luecke im Gelaender, zum Beispiel fuer einen Steg */ stairs: {
+    x: number;
+    w: number;
+    run?: number;
+    flat?: boolean;
+  }[],
   mat: 'graniteW' | 'concrete' | 'stone' | 'brickR' | 'brickW' = 'graniteW',
   tint: RGB = [0.62, 0.62, 0.62],
   flip = false,
@@ -454,6 +459,12 @@ export function terrace(
         tint,
       );
     x = s.x + s.w / 2 + 0.12;
+    if (s.flat) {
+      const g = new Frame(s.x, 0, edge, 0);
+      b.box(g, mat, 0, (y0 + y1) / 2 - 0.1, 0, s.w + 0.3, y1 - y0, 0.6, { tint });
+      b.solid(g, 0, 0, s.w + 0.3, 0.5, y0 - 1, y1 - 0.05);
+      continue;
+    }
     const run = s.run ?? (y1 - y0) * 1.95;
     out.push(outdoorStairs(b, s.x, edge - (sg * run) / 2, flip ? 0 : Math.PI, s.w, run, y0, y1));
     const f = new Frame(s.x, 0, edge, flip ? Math.PI : 0);

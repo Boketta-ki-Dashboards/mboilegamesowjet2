@@ -219,6 +219,24 @@ export function farChurch(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: n
     );
 }
 /** Schiffsrumpf mit Aufbau, liegt quer zum Blick. */
+/** Kuppelbau mit Portal: Medresen und Baeder der alten Staedte Mittelasiens. */
+export function farDome(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number): void {
+  const f = face(a, r, y);
+  farBox(b, f, 0, -10, h * 1.5, h * 0.52 + 10, h * 0.9, haze);
+  farBox(b, f, 0, -10, h * 0.62, h * 0.86 + 10, h * 0.94, haze);
+  b.lathe(
+    f,
+    'far',
+    h * 0.02,
+    -h * 0.1,
+    Array.from({ length: 9 }, (_, i) => {
+      const t = i / 8;
+      return [h * 0.3 * Math.cos((t * Math.PI) / 2) ** 0.8, h * 0.6 + h * 0.42 * Math.sin((t * Math.PI) / 2)] as [number, number];
+    }),
+    12,
+    [haze, 0, 0],
+  );
+}
 export function farShip(b: WorldBuilder, [a, r, y = 0]: At, len: number, haze: number): void {
   const f = face(a, r, y);
   tri(

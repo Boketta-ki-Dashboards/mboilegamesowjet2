@@ -388,15 +388,15 @@ export const PROBES: Probe[] = [
     id: 'tafel',
     level: 13,
     posters: 0,
-    at: { x: -6, y: 0.4, z: 13.4, yaw: Math.PI / 2 },
+    at: { x: 38, y: -1.5, z: 19.4, yaw: 0 },
     seed: 100,
-    name: L('Kiew: Tafel gegen Dienstplan', 'Kyiv: board versus duty sheet', 'Киев: табло против графика'),
+    name: L('Kiew: Koffer, Zug und Dienstplan', 'Kyiv: suitcase, train and duty sheet', 'Киев: чемодан, поезд и график'),
     todo: L(
-      'Vergleich die Tafel vor dir. Danach lügen Tafel und Durchsage: Lies den Dienstplan links im Schalterraum.',
-      'Compare the board in front of you. Then board and speaker lie: read the duty sheet in the ticket office on the left.',
-      'Сверь табло перед собой. Потом табло и диктор солгут: прочти график в кассе слева.',
+      'Dreh den Anhänger mit dem Zeichen deiner Fahrkarte um (Taschen: I). Danach lügt die Tafel, und ein Zug versperrt die Sicht.',
+      'Turn over the tag bearing your ticket’s mark (pockets: I). Then the board lies and a train blocks the view.',
+      'Переверни бирку со знаком твоего билета (карманы: I). Потом табло солжёт, а поезд закроет обзор.',
     ),
-    opts: { mission: { step: 1, v: {} } },
+    opts: { mission: { step: 2, v: { ver: 2 } } },
     setup: (s) => away(s, 25),
   },
   {
@@ -425,7 +425,7 @@ export const PROBES: Probe[] = [
     id: 'kran',
     level: 14,
     posters: 0,
-    at: { x: 11.6, z: -25.4, yaw: 0 },
+    at: { x: 13.4, y: 4.6, z: -28.8, yaw: 0 },
     seed: 137,
     name: L('Odessa: die Last am Kran', 'Odesa: the crane load', 'Одесса: груз на кране'),
     todo: L(
@@ -444,11 +444,11 @@ export const PROBES: Probe[] = [
     seed: 100,
     name: L('Taschkent: das Gitter fällt', 'Tashkent: the shutter falls', 'Ташкент: падает решётка'),
     todo: L(
-      'Hör auf zwei Stockschläge. Dann schließt ein Gitter. Such dein Muster über der richtigen Zeile.',
-      'Listen for two raps of the stick. Then a shutter closes. Look for your pattern above the right aisle.',
-      'Слушай два удара палкой. Потом опустится решётка. Найди свой узор над нужным рядом.',
+      'Nimm das Paket in der markierten Zeile (Karte: M). Zwei Stockschläge, dann fällt das Gitter, das am Modell markiert war.',
+      'Take the parcel in the marked aisle (map: M). Two raps, then the shutter marked on the model falls.',
+      'Возьми свёрток в отмеченном ряду (карта: M). Два удара, и падает решётка, отмеченная на макете.',
     ),
-    opts: { mission: { step: 1, v: {} } },
+    opts: { mission: { step: 3, v: { ver: 2 } } },
     setup: (s) => {
       away(s, 10);
       s.time = 28;

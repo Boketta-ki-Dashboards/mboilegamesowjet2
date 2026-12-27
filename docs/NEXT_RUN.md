@@ -18,7 +18,7 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 - [x] **C4** Aktive Gespräche, Fehlerstufen, Griffbalken
 - [x] **C5** Geist: Timing, Schock, Umdrehplan
 - [x] **C6** Mischa: Befehle, Schicksal
-- [ ] **D** Sotschi, Kiew, Odessa, Taschkent
+- [x] **D** Sotschi, Kiew, Odessa, Taschkent
 - [ ] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
 - [ ] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
 

@@ -235,6 +235,8 @@ export class GameView {
     this.of = s;
     this.body.charm(charmOf(this.set.charm) ?? null);
     this.mission?.attach(s);
+    const to = s.goal?.plate;
+    if (to) this.film.attach(to);
     this.snap(s);
     this.haunt.attach(s);
     this.level.clearPrints();
