@@ -5,8 +5,9 @@ import type { VaultDef } from '../world/builder';
 export const VAULT = {
   /** Dauer in Sekunden */ quiet: 1.25,
   fast: 0.55,
-  /** Miliz und Mischa sind etwas langsamer als ein rennender Spieler */ foe: 0.8,
-  walker: 1.45,
+  /** Die Miliz ist auf der Jagd fast so schnell wie ein rennender Spieler: ihm bleibt nur ein kleiner Vorteil */ foe: 0.6,
+  /** Mischa im Laufschritt; bewusst ein eigener Wert */ pal: 0.8,
+  /** Wer es nicht eilig hat: Streife und Mischa im Gehen */ walker: 1.45,
   /** So viele Landungen des Spielers in Folge ... */ series: 3,
   /** ... innerhalb dieser Zeit sperren den Ueberstieg ... */ within: 20,
   /** ... fuer genau diese Dauer. */ lock: 30,

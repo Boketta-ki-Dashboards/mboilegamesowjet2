@@ -452,19 +452,25 @@ export class MilitiaView {
       r.rot('head', -0.12, m.headYaw * 0.55, -0.22 * smooth(0, 0.3, m.t));
     }
     if (S === 'STUNNED') {
+      // Erst wirft ihn das Licht zurueck, dann steht er gekruemmt da, beide Haende vor den Augen; zum Schluss sinken sie
       const a = Math.max(0, 1 - m.t / Math.max(1.2, m.stunTime * 0.92)),
-        w = Math.sin(m.t * 19) * 0.06 * a;
-      r.rot('spine_01', -0.24 * a + 0.1, w);
-      r.rot('spine_03', -0.18 * a, 0.2 * a);
-      r.rot('head', 0.3 * a, 0.5 * a, 0);
-      r.aim('upperarm_r', -0.35, 0.15, 0.85);
-      r.aim('lowerarm_r', 0.75, 0.72, -0.1 + w);
-      r.aim('hand_r', 0.8, 0.4, 0.1);
-      r.fingers('r', 0.3, 1);
-      r.aim('upperarm_l', 0.4, 0.05, 0.85);
-      r.aim('lowerarm_l', -0.7, 0.75, 0.05);
-      r.aim('hand_l', -0.8, 0.3, 0.1);
-      r.fingers('l', 0.3, 1);
+        back = 1 - smooth(0.35, 1.1, m.t),
+        up = 1 - smooth(m.stunTime - 0.55, m.stunTime, m.t),
+        w = Math.sin(m.t * 19) * 0.05 * a;
+      r.rot('spine_01', -0.3 * back + 0.2 * (1 - back) * up, w + Math.sin(m.t * 2.3) * 0.05 * up, Math.sin(m.t * 7) * 0.1 * back);
+      r.rot('spine_03', -0.2 * back + 0.1 * (1 - back) * up, 0.2 * a);
+      r.rot('neck_01', 0.16 * up, 0);
+      r.rot('head', 0.26 * up, 0.42 * a, 0);
+      for (const [s, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        // Ellbogen vorn, Unterarme steil hoch, die Handflaechen quer vor den Augen
+        r.aim('upperarm_' + e, s * 0.3, -0.3 - 0.7 * (1 - up), 0.8 * up + 0.05);
+        r.aim('lowerarm_' + e, -s * (0.34 + w), 0.92 * up - 0.4 * (1 - up), 0.02 + 0.2 * (1 - up));
+        r.aim('hand_' + e, -s * 0.9, 0.42 * up - 0.4 * (1 - up), -0.12);
+        r.fingers(e, 0.22, 0.6);
+      }
       c.morph('scream', a * 0.55);
       c.morph('grin', 0);
       this.knife.visible = false;
@@ -529,34 +535,6 @@ export class MilitiaView {
         r.rot('head', 0.1, 0.1, -0.2);
         k = 9;
       }
-    }
-    if (S === 'WITHDRAW') {
-      // Arm vor den Augen, gebeugt hinaus; draussen stuetzt er sich auf die Knie und atmet durch
-      const rest = m.resting ? 1 : 0,
-        br = Math.sin(t * 3.4) * 0.05;
-      r.rot('spine_01', 0.14 + rest * (0.42 + br), Math.sin(t * 7) * 0.05 * (1 - rest));
-      r.rot('spine_03', 0.08 + rest * 0.12, 0.12);
-      r.rot('neck_01', 0.1, 0);
-      r.rot('head', 0.12, 0.34 * (1 - rest), 0.1);
-      // Der Unterarm liegt quer vor den Augen
-      r.aim('upperarm_r', -0.22, 0.42, 0.86);
-      r.aim('lowerarm_r', 0.95, 0.3, 0.02);
-      r.aim('hand_r', 0.95, -0.05, -0.1);
-      r.fingers('r', 0.5, 0.4);
-      if (rest) {
-        for (const [s, e] of [
-          [1, 'l'],
-          [-1, 'r'],
-        ] as const) {
-          r.aim('upperarm_' + e, s * 0.2, -0.86, 0.5);
-          r.aim('lowerarm_' + e, -s * 0.06, -0.9, 0.36);
-          r.aim('hand_' + e, 0, -0.6, 0.6);
-          r.fingers(e, 0.5);
-        }
-      }
-      c.morph('grin', 0);
-      c.morph('scream', rest ? 0.12 : 0.25);
-      k = 12;
     }
     if ((S === 'LURK' || S === 'CLOSET') && m.lurk !== 'go') {
       if (m.lurk === 'wait') {

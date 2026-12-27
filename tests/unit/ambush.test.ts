@@ -6,6 +6,8 @@ import { levelIds } from '../../src/gameplay/progress';
 import { choose, closets, portals, rooms, type Plan } from '../../src/enemies/plan';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { LEVELS } from '../../src/levels';
+import { DIFF } from '../../src/gameplay/difficulty';
+import { ROOM_STUN } from '../../src/enemies/militia';
 
 const L: BuiltLevel[] = [];
 const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await LEVELS[i].load()));
@@ -80,7 +82,7 @@ describe('Hinterhalte: Auswahl', () => {
 });
 
 describe.each(cities)('Zimmerhinterhalt in Stadt %i', (i) => {
-  it('kuendigt sich an, laesst 1,1 s Zeit und fuehrt nach dem Blenden bis ins Freie', async () => {
+  it('kuendigt sich an, laesst 1,1 s Zeit; geblendet bleibt er im Gebaeude, und der Weg hinaus ist zu schaffen', async () => {
     const B = await get(i);
     for (const P of rooms(B)) {
       const s = lurk(B, P),
@@ -109,64 +111,83 @@ describe.each(cities)('Zimmerhinterhalt in Stadt %i', (i) => {
       expect(q.enemy.state, P.key).toBe('STUNNED');
       expect(e0 - q.light.energy).toBeCloseTo(15, 0);
       expect(q.tally.stuns).toBe(1);
-      // Der Spieler tritt zur Seite; wie er selbst im Weg steht, prueft ein eigener Fall
       const N = B.nav,
-        w = N.path(P.x, P.y, P.z, P.door.x, P.door.y, P.door.z, 90000)!;
-      let side = -1,
-        sd = 0;
+        E2 = q.enemy,
+        at = { x: E2.x, z: E2.z };
+      expect(E2.stunTime, 'eine Sekunde laenger als draussen').toBeCloseTo(DIFF.normal.stun + ROOM_STUN, 5);
+      // Der ungluecklichste Fall: der Spieler steht tief im Zimmer und muss an ihm vorbei zur Tuer
+      let deep = -1,
+        far = -1;
       for (let k = 0; k < N.size; k++) {
-        if (N.zone[k] !== P.zone || Math.abs(N.y[k] - P.y) > 0.6 || Math.hypot(N.x[k] - P.x, N.z[k] - P.z) > 7) continue;
-        const o = Math.min(...w.map((a) => Math.hypot(a.x - N.x[k], a.z - N.z[k])));
-        if (o > sd) {
-          sd = o;
-          side = k;
+        if (N.zone[k] !== P.zone || Math.abs(N.y[k] - P.y) > 0.6 || Math.hypot(N.x[k] - P.x, N.z[k] - P.z) > 4) continue;
+        const o = Math.hypot(N.x[k] - P.door.x, N.z[k] - P.door.z);
+        if (o > far && B.b.col.los(N.x[k], N.y[k] + 1.6, N.z[k], E2.x, E2.y + 1.6, E2.z)) {
+          far = o;
+          deep = k;
         }
       }
-      q.player.place(N.x[side], N.y[side], N.z[side], 0);
-      const t = tick(
-        q,
-        40,
-        () => q.enemy.state !== 'STUNNED' && q.enemy.state !== 'WITHDRAW',
-        () => expect(q.state).toBe('playing'),
-      );
-      // Neue Mauern und Hoefe machen den Weg ins Freie in einem Fall ein paar Schritte laenger
-      expect(t, `${P.key}: Rueckzug`).toBeLessThan(38);
-      const k = N.nearest(q.enemy.x, q.enemy.y, q.enemy.z, 1.5);
-      expect(N.zone[k], `${P.key}: im Freien`).toBe(0);
+      q.player.place(N.x[deep], N.y[deep], N.z[deep], 0);
+      const D = portals(B, P.zone).sort((c, d) => Math.hypot(c.x - P.x, c.z - P.z) - Math.hypot(d.x - P.x, d.z - P.z))[0],
+        out = N.path(N.x[deep], N.y[deep], N.z[deep], D.ox, D.oy, D.oz, 200000)!,
+        rest: number[] = [];
+      let i = 1;
+      for (let t = 0; t < 15 && i < out.length; t += DT) {
+        const p = q.player,
+          w = out[i];
+        if (w.door >= 0 && !q.doorOn[w.door]) (q as unknown as { gate(d: number, o: boolean): void }).gate(w.door, true);
+        if (Math.hypot(w.x - p.x, w.z - p.z) < 0.35) {
+          i++;
+          continue;
+        }
+        p.yaw = Math.atan2(-(w.x - p.x), -(w.z - p.z));
+        q.tick(DT, { ...NO_INPUT, mz: -1, sprint: true });
+        if (E2.state === 'STUNNED') rest.push(N.zone[N.nearest(E2.x, E2.y, E2.z, 1.5)]);
+        expect(q.state, `${P.key}: Weg an ihm vorbei`).toBe('playing');
+      }
+      expect(i, `${P.key}: draussen angekommen`).toBe(out.length);
+      expect(new Set(rest), `${P.key}: er hat das Gebaeude nicht verlassen`).toEqual(new Set([P.zone]));
+      expect(Math.hypot(E2.x - at.x, E2.z - at.z) > 0.2 || E2.state !== 'STUNNED', `${P.key}: getaumelt`).toBe(true);
       expect(q.tally.stuns).toBe(1);
     }
   }, 60_000);
 });
 
-describe('Rueckzug und Spindschreck', () => {
-  it('der Spieler im einzigen Weg wird weder geschoben noch gegriffen; danach geht er hinaus', async () => {
+describe('Nach der Blendung und Spindschreck', () => {
+  it('solange er geblendet ist, wird der Spieler im einzigen Weg weder geschoben noch gegriffen; danach geht die Jagd weiter', async () => {
     const B = await get(0),
       P = rooms(B)[0],
       s = lurk(B, P);
     enter(s, P);
     // Der Spieler stellt sich in die Tuer und bleibt dort
     s.player.place(P.door.x, P.door.y, P.door.z, 0);
-    s.enemy.stun();
+    s.enemy.stun(s.view());
     s.light.energy = 40;
     const x = s.player.x,
-      z = s.player.z;
-    tick(s, 9);
+      z = s.player.z,
+      zone = B.nav.zone[B.nav.nearest(s.enemy.x, s.enemy.y, s.enemy.z, 1.5)];
+    tick(s, s.enemy.stunTime - 0.1);
+    expect(s.enemy.state).toBe('STUNNED');
     expect(s.state).toBe('playing');
     expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeLessThan(0.05);
+    expect(B.nav.zone[B.nav.nearest(s.enemy.x, s.enemy.y, s.enemy.z, 1.5)]).toBe(zone);
+    // Er steht frei vor ihm: keine Ruhephase, kein Weg ins Freie
+    tick(s, 0.3);
+    expect(s.enemy.state).toBe('CHASE');
   });
-  it('draussen bleibt mindestens vier Sekunden Luft', async () => {
+  it('ohne freie Sicht sucht er im Gebaeude weiter, statt hinauszugehen', async () => {
     const B = await get(0),
       P = rooms(B)[0],
       s = lurk(B, P);
     enter(s, P);
-    s.enemy.stun();
-    let t0 = 0;
-    s.bus.on('enemy', (e) => {
-      if (e.e === 'outside') t0 = s.time;
-    });
-    tick(s, 40, () => t0 > 0 && s.enemy.state !== 'WITHDRAW');
-    expect(t0).toBeGreaterThan(0);
-    expect(s.time - t0).toBeGreaterThan(4);
+    s.enemy.stun(s.view());
+    const known = { x: s.enemy.lx, z: s.enemy.lz };
+    // Lautlos weit weg, hinter vielen Waenden
+    s.player.place(B.b.spawn.x, B.b.spawn.y, B.b.spawn.z, 0);
+    s.player.crouch = 1;
+    tick(s, s.enemy.stunTime + 0.1);
+    expect(s.enemy.state).toBe('SEARCH');
+    tick(s, 5, () => s.enemy.state !== 'SEARCH');
+    expect(Math.hypot(s.enemy.x - known.x, s.enemy.z - known.z)).toBeLessThan(14);
   });
   it('ohne Energie bleibt ein laengerer Moment, um zu laufen', async () => {
     const B = await get(0),

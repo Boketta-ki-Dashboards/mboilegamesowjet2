@@ -8,12 +8,38 @@ export interface DiffMods {
   drain: number;
   stamina: number;
   hint: boolean;
+  /** Nur Erkundung: ausser Atem laesst er von einer fruehen Jagd ab, statt weiterzusuchen */ gentle: boolean;
+  /** Wie oft er nach dem Verlust der Spur den anderen Ausgang nimmt; bei einem schon bekannten Fluchtweg immer */ cut: number;
   /** Ladung einer gefundenen Batterie. Seit ein Treffer 15 statt 10 kostet, reicht sie wieder fuer drei. */ cell: number;
 }
 export const DIFF: Record<Difficulty, DiffMods> = {
-  easy: { sight: 0.75, speed: 0.92, react: 1.6, search: 0.7, stun: 3.2, drain: 0.6, stamina: 1.4, hint: true, cell: 50 },
-  normal: { sight: 1, speed: 1, react: 1, search: 1, stun: 2.6, drain: 1, stamina: 1, hint: false, cell: 45 },
-  hard: { sight: 1.2, speed: 1.05, react: 0.68, search: 1.35, stun: 2, drain: 1.35, stamina: 0.85, hint: false, cell: 38 },
+  easy: {
+    sight: 0.75,
+    speed: 0.92,
+    react: 1.6,
+    search: 0.75,
+    stun: 3.2,
+    drain: 0.6,
+    stamina: 1.4,
+    hint: true,
+    gentle: true,
+    cut: 0.25,
+    cell: 50,
+  },
+  normal: { sight: 1, speed: 1, react: 1, search: 1.25, stun: 2.6, drain: 1, stamina: 1, hint: false, gentle: false, cut: 0.5, cell: 45 },
+  hard: {
+    sight: 1.2,
+    speed: 1.05,
+    react: 0.68,
+    search: 1.75,
+    stun: 2,
+    drain: 1.35,
+    stamina: 0.85,
+    hint: false,
+    gentle: false,
+    cut: 0.75,
+    cell: 38,
+  },
 };
 /** Stufenwerte 0..9 nach gesammelten Plakaten. */
 export interface StageParams {

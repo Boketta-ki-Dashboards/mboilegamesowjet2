@@ -351,7 +351,6 @@ export class GameSession {
           veil: (ax, ay, az, bx, by, bz) => this.rule.veil(ax, ay, az, bx, by, bz),
           beat: () => this.beat(),
           portals: (z) => portals(level, z),
-          base: (x, z) => b.baseH(x, z),
           open: (P) => P.kind === 'locker' || this.active.includes(posterId(def.num, P.ref)),
           flash: () => this.light.stunReady,
           first: this.variant.first.map(([x, z]) => ({ x, z })),
@@ -1797,7 +1796,7 @@ export class GameSession {
       // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich
       const half = this.stage >= 9 && !E.blind;
       if (half) E.shield(this.view(E));
-      else E.stun();
+      else E.stun(this.view(E));
       this.bus.emit('stun', { energy: this.light.energy, half });
       if (half) this.bus.emit('hint', { key: 'hint.twice', dur: 3 });
       else this.speak('JAG_03', 'miliz', E);
@@ -1922,8 +1921,8 @@ export class GameSession {
     const nx = d > 1e-3 ? dx / d : Math.sin(E.yaw),
       nz = d > 1e-3 ? dz / d : Math.cos(E.yaw),
       c = this.level.b.col;
-    if (E.state === 'WITHDRAW') {
-      // Beim Rueckzug hat der Spieler Vorrang: der Beamte weicht, nicht er
+    if (E.state === 'STUNNED') {
+      // Geblendet hat der Spieler Vorrang: wer sich an ihm vorbeidraengt, schiebt ihn beiseite
       const q = c.resolve(p.x - nx * R, p.z - nz * R, 0.27, E.y, 1.8);
       if (Math.abs(c.ground(q.x, q.z, E.y).y - E.y) < 0.4) {
         E.x = q.x;

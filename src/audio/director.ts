@@ -230,10 +230,10 @@ export class AudioDirector {
         A.play('look_close', { gain: 0.95 * A.s.scareVol * (A.s.softHorror ? 0.6 : 1), limit: 1, id: 'look' });
         this.shaken = Math.max(this.shaken, 2);
         this.cue({ key: e.e === 'burst' ? 'cue.burst' : 'cue.startle', dir });
-      } else if (e.e === 'withdraw') {
+      } else if (e.e === 'reel') {
         A.play('mil_pant_' + r(3), { ...q, gain: 1.4 });
         this.pant = 9;
-        this.cue({ key: 'cue.withdraw', dir });
+        this.cue({ key: 'cue.reel', dir });
       } else if (e.e === 'climb' && near()) A.play('locker_open', { ...q, gain: 0.7 });
     });
     b.on('look', (e) => {

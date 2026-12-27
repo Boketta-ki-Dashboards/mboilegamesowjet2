@@ -31,8 +31,6 @@ export type MState =
   | 'LURK'
   /** geplanter Spindschreck: hineinsteigen, warten, herausschnellen */
   | 'CLOSET'
-  /** im Zimmer geblendet: er muss hinaus ins Freie */
-  | 'WITHDRAW'
   /** Vorfuehrung vor dem ersten Fund: sichtbar, aber noch ohne Wahrnehmung des Spielers */
   | 'SHOW'
   | 'CAPTURE';
@@ -78,7 +76,6 @@ export interface MWorld {
   /** Netzknoten liegt hinter dem noch gesperrten Ausgang. */ closed(node: number): boolean;
   /** Dampf oder Schneefahne zwischen zwei Punkten nimmt beiden Seiten die Sicht. */
   veil?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
-  /** Gelaendehoehe, auch ueber Unterfuehrungen */ base?(x: number, z: number): number;
   /** Ausgaenge einer Zone ins Freie */ portals?(zone: number): Portal[];
   /** Taugt das Plakat dieses Zimmers noch als Ziel, und hat der Spieler Licht zum Blenden? */ open?(p: Plan): boolean;
   flash?(): boolean;
@@ -118,8 +115,7 @@ export interface MWorld {
       | 'tell'
       | 'startle'
       | 'burst'
-      | 'withdraw'
-      | 'outside'
+      | 'reel'
       | 'climb'
       | 'kneel'
       | 'flinch'
@@ -137,7 +133,15 @@ export const ERR = { speed: 0.01, search: 0.04, rest: 0.01 };
 /** Dauer und Tempo nach dem ersten Treffer im Finale */
 export const FLINCH = 1.5;
 export const FLINCH_PACE = 0.8;
+/** In Gebaeuden wirkt eine volle Blendung so viele Sekunden laenger; dafuer bleibt er dort */
+export const ROOM_STUN = 1;
+/** Bei freier Sicht bis zu dieser Entfernung erkennt er den Spieler trotz Nachbild sofort wieder */
+export const KNOWN = 5.5;
+/** So lange taumelt er zurueck */
+export const REEL = 0.85;
 const VIEW_COS = Math.cos(1.08);
+/** Dauer der heissen Spur */
+const HOT = 24;
 
 export class Militia {
   x = 0;
@@ -177,10 +181,16 @@ export class Militia {
   /** Reaktionszeit, die der Spieler nach dem Erschrecken mindestens hat */ static readonly FAIR = 1.15;
   private tellT = 0;
   private plannedAt = 0;
-  /** Zone, aus der er nach dem Blenden hinausmuss */ private outOf = 0;
-  private outT = 0;
+  /** Er wurde in einem Gebaeude geblendet */ private indoors = false;
+  private staggers = false;
+  /** Heisse Spur in Sekunden: nach Jagd oder Blendung reagiert er auf erneuten Sichtkontakt ohne Bedenkzeit */ private hot = 0;
+  /** Gerade erst wieder zu sich gekommen: ein Augenblick, bevor er zugreift */ private woke = 0;
+  /** Seit wann er ihn nicht mehr gehoert hat */ private sinceHeard = 99;
+  /** Wohin der Spieler beim Verlust des Sichtkontakts unterwegs war, soweit man es sehen konnte */
+  private track: { x: number; y: number; z: number } | null = null;
+  /** Fluchtwege dieser Nacht: wo er ihn verlor und wo er ihn danach wiedersah */
+  private routes: { x: number; y: number; z: number; to: { x: number; y: number; z: number } | null }[] = [];
   private knelt = false;
-  private slip = 1;
   private legs: Node3[] = [];
   private pause = 0;
   private campT = 0;
@@ -226,7 +236,7 @@ export class Militia {
   }
   /** Dauer der Blendung auf dieser Schwierigkeit. */
   get stunTime(): number {
-    return this.d.stun * this.rest;
+    return this.d.stun * this.rest + (this.indoors ? ROOM_STUN : 0);
   }
   private get alarm(): number {
     return Math.min(5, this.w.alarm?.() ?? 0);
@@ -244,7 +254,6 @@ export class Militia {
       this.state !== 'CAPTURE' &&
       this.state !== 'STUNNED' &&
       this.state !== 'DISTANT_OBSERVE' &&
-      this.state !== 'WITHDRAW' &&
       this.state !== 'SHOW' &&
       !this.closed &&
       !this.over
@@ -253,10 +262,6 @@ export class Militia {
   /** Er sitzt im geschlossenen Spind und ist nicht zu sehen. */
   get closed(): boolean {
     return this.state === 'CLOSET' && this.lurk === 'wait';
-  }
-  /** Er steht nach dem Blenden draussen und atmet durch. */
-  get resting(): boolean {
-    return this.state === 'WITHDRAW' && this.outT > 0;
   }
   /** Er wartet still an seinem Platz; nur Vorzeichen verraten ihn. */
   get lurking(): boolean {
@@ -330,17 +335,46 @@ export class Militia {
     );
   }
   sightRange(p: PlayerView): number {
-    const k = this.dazzle > 0 ? 0.42 : 1;
-    return k * this.p.sight * this.d.sight * this.w.mods.sight * (p.lightOn ? 1.25 : 0.92) * (p.crouch > 0.4 ? 0.7 : 1) * p.lit;
+    const R = this.p.sight * this.d.sight * this.w.mods.sight * (p.lightOn ? 1.25 : 0.92) * (p.crouch > 0.4 ? 0.7 : 1) * p.lit;
+    // Das Nachbild nimmt ihm die Ferne, nicht die Naehe
+    return this.dazzle > 0 ? Math.max(R * 0.42, Math.min(R, KNOWN)) : R;
+  }
+  /** Freie Sicht auf kurze Distanz, gleich wohin er gerade blickt: er sieht sich um. Durch Waende geht das nie. */
+  private beside(p: PlayerView): boolean {
+    const e = this.y + 1.72;
+    if (p.hidden || this.dist(p) > KNOWN || Math.abs(p.y - this.y) > 2.4) return false;
+    if (this.dist(p) > 1.3 && this.w.veil?.(this.x, e, this.z, p.x, p.y + p.height * 0.8, p.z)) return false;
+    return (
+      this.w.col.los(this.x, e, this.z, p.x, p.y + p.height * 0.93, p.z) ||
+      this.w.col.los(this.x, e, this.z, p.x, p.y + p.height * 0.62, p.z)
+    );
   }
   /** Geraeusch an Position: er merkt sich den Ort und geht nachsehen. */
   hear(x: number, y: number, z: number, r: number, p: PlayerView): void {
     if (this.stage < 1 || p.hidden || this.grace > 0 || !this.visible) return;
-    const R = r * this.p.hearing * this.w.mods.hearing * (this.cool > 0 ? 0.7 : 1) * (this.ear > 0 ? 1.55 : 1),
+    const R =
+        r *
+        this.p.hearing *
+        this.w.mods.hearing *
+        (this.cool > 0 ? 0.7 : 1) *
+        (this.ear > 0 ? 1.55 : 1) *
+        (this.state === 'STUNNED' ? 0.6 : 1),
       d = Math.hypot(x - this.x, z - this.z);
     if (d > R) return;
     if (d > R * 0.55 && !this.w.col.los(this.x, this.y + 1.7, this.z, x, y + 1, z)) return;
     if (this.state === 'FOLLOW' && d >= 9 && this.lead !== 'sound') return;
+    if (this.state === 'CHASE') {
+      // Auf der Jagd bleibt er in Bewegung: Schritte hinter der Ecke fuehren ihn weiter, solange er sie hoert
+      if (this.sinceSeen < 0.3) return;
+      this.sinceHeard = 0;
+      this.lx = x;
+      this.ly = y;
+      this.lz = z;
+      this.track = null;
+      this.repath = Math.min(this.repath, 0.1);
+      this.hint = { x, y, z, age: 0, src: 'sound' };
+      return;
+    }
     this.tell('sound', x, y, z);
   }
   /**
@@ -357,16 +391,7 @@ export class Militia {
     this.lx = x;
     this.ly = y;
     this.lz = z;
-    if (
-      S === 'DORMANT' ||
-      S === 'STUNNED' ||
-      S === 'DISTANT_OBSERVE' ||
-      S === 'RETREAT' ||
-      S === 'WITHDRAW' ||
-      S === 'CLOSET' ||
-      S === 'LURK'
-    )
-      return true;
+    if (S === 'DORMANT' || S === 'STUNNED' || S === 'DISTANT_OBSERVE' || S === 'RETREAT' || S === 'CLOSET' || S === 'LURK') return true;
     if (S === 'WATCH' && src !== 'witness' && src !== 'alarm') return true;
     if (S === 'SEARCH' && src === 'sound') {
       this.points.unshift({ x, y, z, locker: -1 });
@@ -411,6 +436,10 @@ export class Militia {
     return true;
   }
   private haste = 1.5;
+  /** Volles Jagdtempo; ausser im Albtraum immer unter dem Sprint des Spielers. */
+  private get full(): number {
+    return Math.min(this.w.cap ?? 99, this.p.chase * this.d.speed * this.w.mods.speed * (1 + ERR.speed * this.alarm));
+  }
   /** Auf Funkspruch ein Tor sichern: er laeuft wirklich hin, wartet dort und sieht in die gemeldete Richtung. */
   hold(q: Node3, from: { x: number; y: number; z: number }): boolean {
     if (!['PATROL', 'SEARCH', 'WATCH', 'FOLLOW', 'RETREAT', 'DISTANT_OBSERVE'].includes(this.state)) return false;
@@ -444,38 +473,81 @@ export class Militia {
     if (this.state !== 'CHASE') this.startChase();
     this.w.emit('flinch');
   }
-  stun(): void {
+  /** Volle Blendung. `from`: woher das Licht kam; diesen Ort kennt er danach als letzten Aufenthalt. */
+  stun(from?: { x: number; y: number; z: number; vx: number; vz: number; zone: number }): void {
     if (this.state === 'CAPTURE') return;
+    if (from) {
+      Object.assign(this, { lx: from.x, ly: from.y, lz: from.z, lvx: from.vx, lvz: from.vz, sinceSeen: 0 });
+      this.lastZone = from.zone;
+    }
     this.prey = null;
     this.blind = false;
     this.flinch = 0;
     const k = this.w.nav.nearest(this.x, this.y, this.z, 1.5);
-    this.outOf = k >= 0 ? this.w.nav.zone[k] : 0;
-    this.set('STUNNED');
-    this.path = [];
-    this.speed = 0;
-    this.touchT = 0;
-    // Er taumelt aus dem Licht zurueck und gibt damit auch enge Gaenge frei
-    const r = this.w.col.resolve(this.x - Math.sin(this.yaw) * 0.55, this.z - Math.cos(this.yaw) * 0.55, 0.27, this.y, 1.8),
-      g = this.w.col.ground(r.x, r.z, this.y);
-    if (Math.abs(g.y - this.y) < 0.4) {
-      this.x = r.x;
-      this.z = r.z;
-      this.y = g.y;
+    this.indoors = k >= 0 && this.w.nav.zone[k] > 0;
+    // Ein Hinterhalt endet mit der Blendung; danach ist es eine gewoehnliche Verfolgung
+    if (this.state === 'LURK' || this.state === 'CLOSET') {
+      this.plan = null;
+      this.lockerId = -1;
     }
+    this.set('STUNNED');
+    this.staggers = true;
+    this.path = [];
+    this.track = null;
+    this.speed = 0;
+    this.touchT = this.doorT = 0;
+    this.hot = HOT;
+    if (this.indoors) this.w.emit('reel');
+  }
+  /** Er taumelt aus dem Licht zurueck, Schritt fuer Schritt und nie durch eine Wand; das gibt auch enge Gaenge frei. */
+  private reel(dt: number): void {
+    const u = this.t / REEL;
+    if (u >= 1 || !this.staggers) {
+      this.speed = damp(this.speed, 0, 12, dt);
+      return;
+    }
+    const v = 2.1 * (1 - u) * (0.55 + 0.45 * Math.abs(Math.cos(u * 5.2))),
+      a = this.yaw + Math.sin(u * 6) * 0.35,
+      r = this.w.col.resolve(this.x - Math.sin(a) * v * dt, this.z - Math.cos(a) * v * dt, 0.27, this.y, 1.8),
+      g = this.w.col.ground(r.x, r.z, this.y);
+    this.speed = v;
+    if (Math.abs(g.y - this.y) > 0.4) return;
+    const was = Math.floor(this.gait - 0.5);
+    // Rueckwaerts laeuft auch der Schrittzyklus rueckwaerts
+    this.gait -= Math.hypot(r.x - this.x, r.z - this.z) / 0.5;
+    if (Math.floor(this.gait - 0.5) < was) this.w.emit('step');
+    this.x = r.x;
+    this.z = r.z;
+    this.y = g.y;
+  }
+  /**
+   * Die Blendung laesst nach. Wer noch in seiner Naehe steht oder zu sehen ist, wird sofort weiter gejagt; sonst sucht er dort, wo
+   * er den Spieler zuletzt gesehen hat, zuerst in dessen Laufrichtung. Wo der Spieler inzwischen ist, weiss er nicht.
+   */
+  private recover(p: PlayerView): void {
+    this.aware = 0;
+    // Das Nachbild haelt so lange wie die Sperre der Lampe und schadet nur auf Entfernung
+    this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
+    this.indoors = false;
+    this.hot = HOT;
+    if (this.beside(p) || this.sees(p)) {
+      this.sinceSeen = 0;
+      this.lx = p.x;
+      this.ly = p.y;
+      this.lz = p.z;
+      this.startChase();
+      this.woke = 0.45;
+      return;
+    }
+    this.track = this.ahead();
+    this.beginSearch();
   }
   /**
    * Spieler steigt in einen Schrank. Nur wer den Einstieg sieht, kennt den Schrank. Ein lautes, sehr spaetes Einsteigen verraet
    * die Gegend, nicht die Tuer. Sonst verliert er die Spur und zieht weiter.
    */
   onLocker(id: number, p: PlayerView, inSight: boolean, loud = false): 'caught' | 'suspicious' | 'safe' {
-    if (
-      !this.visible ||
-      this.state === 'STUNNED' ||
-      this.state === 'DISTANT_OBSERVE' ||
-      this.state === 'RETREAT' ||
-      this.state === 'WITHDRAW'
-    ) {
+    if (!this.visible || this.state === 'STUNNED' || this.state === 'DISTANT_OBSERVE' || this.state === 'RETREAT') {
       if (this.state === 'STUNNED') this.lockerId = -1;
       return 'safe';
     }
@@ -516,7 +588,7 @@ export class Militia {
   /** Ein bestimmter Schrank ist verdaechtig: selbst gesehen oder von einem Zeugen gezeigt. */
   toLocker(id: number): boolean {
     const L = this.w.lockers[id];
-    if (!L || !this.visible || this.over || ['STUNNED', 'CAPTURE', 'WITHDRAW', 'SHOW', 'DORMANT'].includes(this.state)) return false;
+    if (!L || !this.visible || this.over || ['STUNNED', 'CAPTURE', 'SHOW', 'DORMANT'].includes(this.state)) return false;
     this.lockerId = id;
     this.set('LOCKER_INVESTIGATE');
     this.path = [];
@@ -600,7 +672,8 @@ export class Militia {
     this.x = q.x;
     this.z = q.z;
     this.y = q.y + q.lift * 0.92;
-    this.speed = 1.6;
+    // Im Schwung behaelt er sein Tempo und laeuft nach der Landung ohne Pause weiter
+    this.speed = L.fast ? Math.max(2.4, this.speed) : 1.6;
     this.face(Math.atan2(L.to.x - L.from.x, L.to.z - L.from.z), 14, dt);
     if (L.t < L.dur) return;
     const g = this.w.col.ground(L.to.x, L.to.z, L.to.y + 0.3, 0.5);
@@ -626,11 +699,15 @@ export class Militia {
   /** Entlang des Pfades gehen: Tueren werden geoeffnet, nie durchschritten. */
   private walk(sp: number, dt: number): void {
     const w = this.w;
+    const hunt = this.state === 'CHASE';
     if (this.doorT > 0) {
       this.doorT -= dt;
-      this.speed = damp(this.speed, 0, 14, dt);
       if (this.doorT <= 0) w.openDoor(this.blocked);
-      return;
+      // Auf der Jagd stoesst er sie im Laufen auf
+      if (!hunt) {
+        this.speed = damp(this.speed, 0, 14, dt);
+        return;
+      }
     }
     if (this.pi >= this.path.length) {
       this.speed = damp(this.speed, 0, 9, dt);
@@ -654,8 +731,8 @@ export class Militia {
         to: { x: n.x, y: n.y, z: n.z },
         h: V.h(n.vault),
         t: 0,
-        dur: this.state === 'CHASE' ? VAULT.foe : VAULT.walker,
-        fast: this.state === 'CHASE',
+        dur: hunt ? VAULT.foe : VAULT.walker,
+        fast: hunt,
       };
       this.pi++;
       w.emit('vault');
@@ -665,24 +742,26 @@ export class Militia {
       this.pi++;
       return;
     }
-    for (let k = this.pi; k < Math.min(this.path.length, this.pi + 3); k++) {
+    // Auch die Tuer, in deren Rahmen er gerade steht: faellt sie zu, stoesst er sie wieder auf
+    for (let k = Math.max(0, this.pi - 1); k < Math.min(this.path.length, this.pi + 3); k++) {
       const q = this.path[k];
-      if (q.door >= 0 && !w.doorOpen(q.door) && Math.hypot(q.x - this.x, q.z - this.z) < 1.35) {
+      if (q.door >= 0 && !w.doorOpen(q.door) && this.doorT <= 0 && Math.hypot(q.x - this.x, q.z - this.z) < (hunt ? 1.9 : 1.35)) {
         if (w.doorLocked(q.door)) {
           this.path = [];
           this.speed = 0;
           return;
         }
         this.blocked = q.door;
-        this.doorT = this.state === 'CHASE' ? 0.45 : 0.9;
+        this.doorT = hunt ? 0.24 : this.state === 'PATROL' || this.state === 'LURK' ? 0.9 : 0.55;
         w.emit('handle');
+        if (hunt) break;
         return;
       }
     }
     const a = Math.atan2(dx, dz),
       turn = Math.abs(angDiff(this.yaw, a));
-    this.face(a, this.state === 'CHASE' ? 11 : 6.5, dt);
-    this.speed = damp(this.speed, sp * (turn > 1.1 ? 0.35 : 1), this.state === 'CHASE' ? 4.5 : 6, dt);
+    this.face(a, hunt ? 14 : 6.5, dt);
+    this.speed = damp(this.speed, sp * (turn > 1.1 ? (hunt ? 0.6 : 0.35) : 1), hunt ? 5 : 6, dt);
     const s = Math.min(this.speed * dt, d),
       ox = this.x,
       oz = this.z;
@@ -697,7 +776,7 @@ export class Militia {
     this.walked += m;
     if (m < s * 0.25) {
       this.stuck += dt;
-      if (this.stuck > 0.9) {
+      if (this.stuck > (hunt ? 0.35 : 0.9)) {
         this.stuck = 0;
         const k = w.nav.nearest(this.x, this.y, this.z);
         if (k >= 0 && Math.hypot(w.nav.x[k] - this.x, w.nav.z[k] - this.z) < 0.9) {
@@ -919,8 +998,9 @@ export class Militia {
   }
   private lastBeat: { x: number; z: number } = { x: 1e9, z: 1e9 };
   private beginSearch(wide = true): void {
-    this.points = [{ x: this.lx, y: this.ly, z: this.lz, locker: -1 }];
-    const N = this.w.nav;
+    // Zuerst dorthin, wohin er zuletzt lief; ohne Laufrichtung an den letzten gesehenen Ort
+    const q = this.track ?? { x: this.lx, y: this.ly, z: this.lz };
+    this.points = [{ x: q.x, y: q.y, z: q.z, locker: -1, look: this.track ? 0.7 : undefined }];
     const near = this.w.lockers
       .map((l) => ({ l, d: Math.hypot(l.x - this.lx, l.z - this.lz) }))
       .filter((q) => q.d < 13)
@@ -929,22 +1009,46 @@ export class Militia {
       const l = near[0].l;
       this.points.push({ x: l.x + Math.sin(l.yaw) * 1.1, y: l.y, z: l.z + Math.cos(l.yaw) * 1.1, locker: l.id });
     }
-    for (let i = 0; i < 80 && this.points.length < 6; i++) {
-      const k = Math.floor(this.w.rng() * N.size),
-        d = Math.hypot(N.x[k] - this.lx, N.z[k] - this.lz);
-      if (d > 4 && d < 13 && Math.abs(N.y[k] - this.ly) < 4 && !this.w.closed(k))
-        this.points.push({ x: N.x[k], y: N.y[k], z: N.z[k], locker: -1 });
-    }
+    this.track = null;
+    this.spread(4, 13, 6 - this.points.length);
     this.set('SEARCH');
     this.path = [];
     this.wait = 0;
     this.w.emit('search');
   }
+  /** Weitere Suchpunkte um den letzten bekannten Ort: zuerst in Laufrichtung, dann der Reihe nach statt im Zickzack. */
+  private spread(lo: number, hi: number, n: number): boolean {
+    const N = this.w.nav,
+      v = this.sinceSeen < 14 ? Math.hypot(this.lvx, this.lvz) : 0,
+      c: { x: number; y: number; z: number; s: number }[] = [];
+    for (let i = 0; i < 80 && c.length < n * 2; i++) {
+      const k = Math.floor(this.w.rng() * N.size),
+        dx = N.x[k] - this.lx,
+        dz = N.z[k] - this.lz,
+        d = Math.hypot(dx, dz);
+      if (d > lo && d < hi && Math.abs(N.y[k] - this.ly) < 4 && !this.w.closed(k))
+        c.push({ x: N.x[k], y: N.y[k], z: N.z[k], s: v > 0.6 ? (dx * this.lvx + dz * this.lvz) / (d * v) : 0 });
+    }
+    c.sort((a, b) => b.s - a.s);
+    c.length = Math.min(c.length, n);
+    let at: { x: number; z: number } = this.points[this.points.length - 1] ?? this;
+    const had = c.length > 0;
+    while (c.length) {
+      let b = 0;
+      for (let i = 1; i < c.length; i++)
+        if (Math.hypot(c[i].x - at.x, c[i].z - at.z) - c[i].s * 5 < Math.hypot(c[b].x - at.x, c[b].z - at.z) - c[b].s * 5) b = i;
+      const [q] = c.splice(b, 1);
+      this.points.push({ x: q.x, y: q.y, z: q.z, locker: -1 });
+      at = q;
+    }
+    return had;
+  }
   /** Sein Griff rutscht ab: er stolpert zurueck und braucht `sec` Sekunden, bis er wieder zugreift. */
   recoil(away: number, sec: number): void {
     this.state = 'STUNNED';
-    this.t = Math.max(0, this.d.stun - sec);
-    this.outOf = 0;
+    this.indoors = false;
+    this.t = Math.max(0, this.stunTime - sec);
+    this.staggers = false;
     this.path = [];
     this.speed = 0;
     this.touchT = 0;
@@ -1030,16 +1134,31 @@ export class Militia {
       d = this.dist(p);
     if (sees)
       this.aware = clamp(
-        this.aware + (dt / (this.p.react * this.d.react * (this.cool > 0 ? 1.6 : 1))) * (1.7 - d / r + (d < 6 ? 1.2 : 0)),
+        this.aware +
+          (dt / (this.p.react * this.d.react * (this.cool > 0 && this.hot <= 0 ? 1.6 : 1))) *
+            (1.7 - d / r + (d < 6 ? 1.2 : 0)) *
+            (this.hot > 0 && !this.d.gentle ? 1.6 : 1),
         0,
         1,
       );
     else this.aware = clamp(this.aware - dt * 0.35, 0, 1);
     if (this.aware >= 1) {
-      this.startAlert(p);
+      this.spot(p);
       return true;
     }
     return false;
+  }
+  /** Bemerkt: beim ersten Mal stutzt er kurz, auf heisser Spur laeuft er sofort los. */
+  private spot(p: PlayerView): void {
+    if (this.hot <= 0 || this.d.gentle) {
+      this.startAlert(p);
+      return;
+    }
+    this.lx = p.x;
+    this.ly = p.y;
+    this.lz = p.z;
+    this.sinceSeen = 0;
+    this.startChase();
   }
   /**
    * Zentrale Gefahrenpruefung, laeuft vor jeder Patrouillen-, Beobachtungs- oder Rueckzugsentscheidung.
@@ -1054,7 +1173,6 @@ export class Militia {
       S === 'DORMANT' ||
       S === 'STUNNED' ||
       S === 'LOCKER_INVESTIGATE' ||
-      S === 'WITHDRAW' ||
       S === 'CLOSET' ||
       (S === 'LURK' && this.lurk !== 'go')
     ) {
@@ -1065,12 +1183,13 @@ export class Militia {
       hunting = S === 'CHASE' || S === 'ALERT';
     if (d < CONTACT && this.reachable(p)) {
       this.touchT += dt;
-      if (this.touchT > (S === 'CHASE' ? 0 : S === 'ALERT' ? 0.15 : 0.35) * (hunting && S === 'CHASE' ? 1 : this.d.react)) {
+      // Eben erst wieder zu sich gekommen, greift er nicht im selben Augenblick zu
+      if (this.touchT > (S === 'CHASE' ? this.woke : S === 'ALERT' ? 0.15 : 0.35) * (hunting && S === 'CHASE' ? 1 : this.d.react)) {
         this.capture('touch');
         return true;
       }
       this.faceP(p, 14, dt);
-      if (!hunting) this.startAlert(p);
+      if (!hunting) this.spot(p);
       return true;
     }
     this.touchT = Math.max(0, this.touchT - dt * 2);
@@ -1078,9 +1197,15 @@ export class Militia {
     const felt =
       !sees && d < 3.4 && p.speed > 0.7 && p.crouch < 0.4 && this.w.col.los(this.x, this.y + 1.5, this.z, p.x, p.y + p.height * 0.7, p.z);
     if (!sees && !felt) return false;
+    // Auf heisser Spur genuegt ein Blick aus der Naehe
+    if (sees && this.hot > 0 && d <= (this.d.gentle ? 4 : KNOWN) && S !== 'SHOW') {
+      this.sinceSeen = 0;
+      this.startChase();
+      return true;
+    }
     this.aware = clamp(this.aware + dt / (0.34 * this.d.react), 0, 1);
     if (this.aware >= 1) {
-      this.startAlert(p);
+      this.spot(p);
       return true;
     }
     this.faceP(p, felt ? 7 : 5, dt);
@@ -1229,6 +1354,9 @@ export class Militia {
     this.cool = Math.max(0, this.cool - dt);
     this.grace = Math.max(0, this.grace - dt);
     this.flinch = Math.max(0, this.flinch - dt);
+    this.hot = this.state === 'CHASE' ? HOT : Math.max(0, this.hot - dt);
+    this.woke = Math.max(0, this.woke - dt);
+    this.sinceHeard += dt;
     this.scan = this.state === 'SEARCH' ? Math.max(0, this.scan - dt) : 0;
     this.ear = Math.max(0, this.ear - dt);
     if (this.hint) this.hint.age += dt;
@@ -1242,8 +1370,10 @@ export class Militia {
       return;
     }
     if (this.stage < 1) return;
-    const sees = this.visible && this.state !== 'STUNNED' && this.state !== 'WITHDRAW' && !this.lurking && this.grace <= 0 && this.sees(p);
+    const sees = this.visible && this.state !== 'STUNNED' && !this.lurking && this.grace <= 0 && this.sees(p);
     if (sees) {
+      this.learn(p);
+      this.track = null;
       this.sinceSeen = 0;
       this.lx = p.x;
       this.ly = p.y;
@@ -1285,7 +1415,7 @@ export class Militia {
     if (this.state === 'PATROL' || this.state === 'SEARCH' || this.state === 'AMBUSH') {
       const near = Math.hypot(this.w.exit.x - this.x, this.w.exit.z - this.z) < 15;
       this.campT = near ? this.campT + dt : Math.max(0, this.campT - dt * 0.5);
-      if (this.campT > 7 && !sees) {
+      if (this.campT > (this.state === 'SEARCH' ? 14 : 7) && !sees) {
         this.campT = 0;
         this.hint = null;
         this.set('PATROL');
@@ -1304,9 +1434,6 @@ export class Militia {
         break;
       case 'CLOSET':
         this.closet(dt, p);
-        break;
-      case 'WITHDRAW':
-        this.withdraw(dt, p);
         break;
       case 'DORMANT': {
         this.dormantT -= dt;
@@ -1396,7 +1523,7 @@ export class Militia {
       case 'AMBUSH': {
         if (this.notice(p, dt * 1.3, sees)) break;
         if (!this.arrived(0.6) && this.t < 26) {
-          this.walk(this.p.walk * this.haste, dt);
+          this.walk(Math.min(this.full, this.p.walk * this.haste), dt);
           break;
         }
         this.face(this.guard, 5, dt);
@@ -1492,28 +1619,10 @@ export class Militia {
         this.search(dt, p, sees);
         break;
       case 'STUNNED':
-        this.speed = damp(this.speed, 0, 12, dt);
-        // Im Zimmer geblendet: nach dem Taumeln muss er hinaus
-        if (this.outOf > 0 && this.t >= 1.1 && this.beginWithdraw(p)) break;
-        if (this.t >= this.stunTime) {
-          // Nachbild auf der Netzhaut: wer die Zeit zur Flucht nutzt, entkommt; wer stehen bleibt, wird weiter gejagt
-          this.aware = 0;
-          // Es haelt so lange wie die Sperre der Lampe: ohne Blitz soll niemand sofort wieder gestellt werden
-          this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
-          if (!p.hidden && this.sees(p)) {
-            this.sinceSeen = 0;
-            this.startChase();
-          } else if (this.stage >= 3) {
-            // Er prueft zuerst die Richtung, in die er ihn zuletzt laufen sah
-            const k = this.w.nav.nearest(this.lx + this.lvx * 1.6, this.ly, this.lz + this.lvz * 1.6, 2);
-            if (k >= 0 && !this.w.closed(k)) {
-              this.lx = this.w.nav.x[k];
-              this.ly = this.w.nav.y[k];
-              this.lz = this.w.nav.z[k];
-            }
-            this.beginSearch();
-          } else this.retreat(p);
-        }
+        this.reel(dt);
+        // Zum Schluss sucht sein Blick die Stelle, von der das Licht kam
+        if (this.t > this.stunTime - 0.7 && this.sinceSeen < 9) this.faceP({ x: this.lx, z: this.lz }, 9, dt);
+        if (this.t >= this.stunTime) this.recover(p);
         break;
       case 'LOCKER_INVESTIGATE': {
         const L = this.w.lockers[this.lockerId];
@@ -1723,138 +1832,70 @@ export class Militia {
     this.lz = p.z;
     this.w.emit('burst', { id: this.lockerId });
   }
-  // ---------------------------------------------------------------- Rueckzug nach dem Blenden im Zimmer
-  private out: Node3 = { x: 0, y: 0, z: 0 };
-  /** Weg ins Freie, um den Spieler herum. Gibt es keinen, bleibt es beim gewoehnlichen Verhalten. */
-  private planOut(p: PlayerView): boolean {
-    const N = this.w.nav;
-    let best: NavPoint[] | null = null,
-      bl = 1e9;
-    for (const q of this.w.portals?.(this.outOf) ?? []) {
-      // Ziel: ein paar Meter vor der Tuer, damit er nicht im Rahmen stehen bleibt
-      let to = N.nearest(q.ox, q.oy, q.oz, 1),
-        bd = -1e9;
-      // Unterfuehrung: ins Freie heisst dort die Treppe hinauf
-      const top = (x: number, z: number): number => this.w.base?.(x, z) ?? q.oy,
-        deep = top(q.ox, q.oz) - q.oy > 1.5;
-      for (let i = 0; i < 36; i++) {
-        const a = (i / 12) * 6.283,
-          r = (deep ? 9 : 6) + Math.floor(i / 12) * (deep ? 3 : 1.5),
-          x = q.ox + Math.sin(a) * r,
-          z = q.oz + Math.cos(a) * r,
-          k = N.nearest(x, deep ? top(x, z) + 0.1 : q.oy, z, 1);
-        if (k < 0 || N.zone[k] !== 0 || this.w.closed(k) || (!deep && Math.abs(N.y[k] - q.oy) > 2)) continue;
-        const s = Math.hypot(N.x[k] - q.x, N.z[k] - q.z) * (deep ? -0.3 : 1) + Math.min(6, Math.hypot(N.x[k] - p.x, N.z[k] - p.z)) * 0.5;
-        if (s > bd) {
-          bd = s;
-          to = k;
-        }
+  // ---------------------------------------------------------------- Spur
+  /**
+   * Letzte Laufrichtung: vom letzten gesehenen Ort geradeaus, so weit man von dort sehen und gehen kann. Mehr weiss er nicht; er
+   * laeuft bis dorthin und sieht sich um.
+   */
+  private ahead(): { x: number; y: number; z: number } | null {
+    const v = Math.hypot(this.lvx, this.lvz),
+      N = this.w.nav;
+    if (v < 0.6) return null;
+    const ux = this.lvx / v,
+      uz = this.lvz / v,
+      far = Math.min(10, 3 + v * 1.6);
+    let best: { x: number; y: number; z: number } | null = null,
+      y = this.ly;
+    for (let r = 1; r <= far; r += 0.75) {
+      const x = this.lx + ux * r,
+        z = this.lz + uz * r,
+        k = N.nearest(x, y, z, 0.9);
+      if (k < 0 || this.w.closed(k) || Math.abs(N.y[k] - y) > 0.7) break;
+      if (!this.w.col.los(this.lx, this.ly + 1.4, this.lz, N.x[k], N.y[k] + 1.2, N.z[k], '', false)) {
+        // Eine Tuer in Laufrichtung: dahinter sieht er nach
+        const near = N.door[k] >= 0 || (best && N.door[N.nearest(best.x, best.y, best.z, 0.9)] >= 0);
+        if (!near) break;
       }
-      if (to < 0) continue;
-      const w = N.path(this.x, this.y, this.z, N.x[to], N.y[to], N.z[to], 90000, (n) => {
-        if (N.door[n] >= 0 && this.w.doorLocked(N.door[n])) return 500;
-        const e = Math.hypot(N.x[n] - p.x, N.z[n] - p.z);
-        return Math.abs(N.y[n] - p.y) > 1.5 ? 1 : e < 1.15 ? 60 : e < 1.7 ? 6 : 1;
-      });
-      if (!w || w.length < 2) continue;
-      let l = 0;
-      for (let i = 1; i < w.length; i++) l += Math.hypot(w[i].x - w[i - 1].x, w[i].z - w[i - 1].z);
-      if (l < bl && l < 70) {
-        bl = l;
-        best = w;
-      }
+      y = N.y[k];
+      best = { x: N.x[k], y, z: N.z[k] };
     }
-    if (!best) return false;
-    this.path = best;
-    this.pi = 1;
-    this.goal = best[best.length - 1];
-    this.out = this.goal;
-    return true;
+    return best;
   }
-  private beginWithdraw(p: PlayerView): boolean {
-    if (!this.planOut(p)) {
-      this.outOf = 0;
-      return false;
-    }
-    this.plan = null;
-    this.set('WITHDRAW');
-    this.outT = 0;
-    this.repath = 1;
-    this.w.emit('withdraw');
-    return true;
+  /** Er sieht ihn wieder: hat er ihn vorhin verloren, kennt er jetzt beide Enden dieses Fluchtwegs. */
+  private learn(p: PlayerView): void {
+    const R = this.routes[this.routes.length - 1];
+    if (!R || R.to || this.sinceSeen < 1.5) return;
+    if (Math.hypot(R.x - p.x, R.z - p.z) < 5 && Math.abs(R.y - p.y) < 2) this.routes.pop();
+    else R.to = { x: p.x, y: p.y, z: p.z };
   }
-  /** Arm vor den Augen, hinaus. Der Spieler hat Vorrang: steht er im Weg, wartet er oder sucht einen anderen. */
-  private withdraw(dt: number, p: PlayerView): void {
-    this.sinceSeen = Math.max(this.sinceSeen, 5);
-    this.aware = 0;
-    if (this.outT > 0) {
-      // Draussen: vorgebeugt durchatmen, mit dem Ruecken zur Tuer
-      this.speed = damp(this.speed, 0, 9, dt);
-      this.outT += dt;
-      if (this.outT < 4.4 * this.rest) return;
-      this.outT = 0;
-      this.dazzle = 2.5;
-      this.cool = Math.max(this.cool, 5);
-      if (this.stage >= 3) {
-        const q = this.w.portals?.(this.outOf)?.[0];
-        this.lx = q ? q.ox : this.x;
-        this.ly = q ? q.oy : this.y;
-        this.lz = q ? q.oz : this.z;
-        this.beginSearch(false);
-      } else {
-        this.set('PATROL');
-        this.path = [];
-        this.wait = 1;
-      }
-      this.outOf = 0;
-      return;
+  /**
+   * Spur verloren. War der Spieler hier schon einmal verschwunden, laeuft er gleich an das andere Ende des Weges; aus einem Gebaeude
+   * nimmt er oefter den zweiten Ausgang. Sonst sucht er weiter.
+   */
+  private lost(): void {
+    this.w.emit('lost');
+    const at = { x: this.lx, y: this.ly, z: this.lz },
+      old = this.routes.find((r) => r.to && Math.hypot(r.x - at.x, r.z - at.z) < 6 && Math.abs(r.y - at.y) < 2.5);
+    if (!old) {
+      const last = this.routes[this.routes.length - 1];
+      if (last && !last.to) this.routes.pop();
+      this.routes.push({ ...at, to: null });
+      if (this.routes.length > 12) this.routes.shift();
     }
-    const n = this.path[this.pi],
-      d = this.dist(p),
-      level = Math.abs(p.y - this.y) < 1.3,
-      ahead = n
-        ? ((p.x - this.x) * (n.x - this.x) + (p.z - this.z) * (n.z - this.z)) /
-          (Math.max(d, 0.01) * (Math.hypot(n.x - this.x, n.z - this.z) || 1))
-        : 0,
-      block = level && d < 1.05 && ahead > 0.5;
-    this.repath -= dt;
-    if (this.repath <= 0) {
-      this.repath = block ? 0.4 : 1.4;
-      this.planOut(p);
-    }
-    if (block) {
-      // Seitlich vorbei, wenn dort Platz ist; sonst drueckt er sich mit erhobenem Arm an die Wand und wartet
-      const c = this.w.col,
-        ux = (p.x - this.x) / Math.max(d, 0.01),
-        uz = (p.z - this.z) / Math.max(d, 0.01),
-        m = 1.9 * dt;
-      let moved = false;
-      for (const s of [this.slip, -this.slip]) {
-        const qx = this.x - uz * s * m - ux * m * 0.25,
-          qz = this.z + ux * s * m - uz * m * 0.25;
-        if (!c.clear(qx - uz * s * 0.1, qz + ux * s * 0.1, 0.27, this.y, 1.8).ok) continue;
-        this.slip = s;
-        const g = c.ground(qx, qz, this.y);
-        if (Math.abs(g.y - this.y) > 0.4) continue;
-        this.x = qx;
-        this.z = qz;
-        this.y = g.y;
-        moved = true;
-        break;
-      }
-      this.speed = damp(this.speed, moved ? 1.4 : 0, 9, dt);
-      this.faceP({ x: this.x - ux, z: this.z - uz }, 6, dt);
-    } else this.walk(2.75, dt);
-    if (Math.hypot(this.out.x - this.x, this.out.z - this.z) < 0.8 && Math.abs(this.out.y - this.y) < 1) {
-      this.outT = 0.001;
-      this.w.emit('outside');
-    } else if (this.t > 34) {
-      // Der Spieler haelt ihm dauerhaft den einzigen Ausgang zu: er faengt sich, mit derselben fairen Frist
-      this.outOf = 0;
-      this.lurk = 'turn';
-      this.set('LURK');
-      this.w.emit('startle');
-    }
+    if (this.stage >= 3 && old?.to && !this.d.gentle && this.intercept(old.to, at)) return;
+    if (this.stage >= 4 && this.w.rng() < this.d.cut && this.ambush(true)) return;
+    this.beginSearch();
+  }
+  private intercept(to: { x: number; y: number; z: number }, from: { x: number; z: number }): boolean {
+    if (Math.hypot(to.x - this.x, to.z - this.z) < 3) return false;
+    this.go(to.x, to.y, to.z);
+    if (this.path.length < 2) return false;
+    this.set('AMBUSH');
+    this.guard = Math.atan2(from.x - to.x, from.z - to.z);
+    this.wait = 0;
+    this.haste = 2.1;
+    this.w.emit('cut');
+    return true;
   }
   /** Jagd: bricht bei bestehendem Sichtkontakt nie ab. Nach langem Sprint geht ihm kurz die Luft aus. */
   private hunt(dt: number, p: PlayerView, d: number, sees: boolean): void {
@@ -1873,51 +1914,56 @@ export class Militia {
         this.w.emit('winded');
       }
     }
-    const know = this.sinceSeen < 1.1;
-    if (know) {
-      this.lx = p.x;
-      this.ly = p.y;
-      this.lz = p.z;
+    // Gleich nach dem Verlust rechnet er nur mit dem, was er zuletzt sah; der wirkliche Ort geht hier nicht ein
+    if (!sees && !this.track && this.sinceSeen < 1 && this.sinceHeard > this.sinceSeen) {
+      this.track = this.ahead() ?? { x: this.lx, y: this.ly, z: this.lz };
+      this.repath = 0;
     }
+    const quiet = Math.min(this.sinceSeen, this.sinceHeard);
     this.repath -= dt;
     if (this.repath <= 0 || this.pi >= this.path.length) {
-      // Vorhalten, solange er ihn sieht; danach laeuft er dorthin, wohin der Spieler zuletzt unterwegs war
-      const k = know ? (d > 8 ? Math.min(1.1, d / 12) : 0) : this.sinceSeen < 2.4 ? 1.4 : 0,
-        ax = this.lx + this.lvx * k,
-        az = this.lz + this.lvz * k;
-      this.go(ax, this.ly, az);
-      if (!this.path.length && k) this.go(this.lx, this.ly, this.lz);
+      if (sees) {
+        // Vorhalten, solange er ihn sieht
+        const k = d > 8 ? Math.min(1.1, d / 12) : 0;
+        this.go(this.lx + this.lvx * k, this.ly, this.lz + this.lvz * k);
+        if (!this.path.length && k) this.go(this.lx, this.ly, this.lz);
+      } else {
+        const q = this.track ?? { x: this.lx, y: this.ly, z: this.lz };
+        this.go(q.x, q.y, q.z);
+        if (!this.path.length && this.track) this.go(this.lx, this.ly, this.lz);
+      }
       this.repath = d < 5 ? 0.18 : 0.45;
     }
-    if (know && d < 2.4 && Math.abs(p.y - this.y) < 0.6 && this.reachable(p)) {
+    if (sees && d < 2.4 && Math.abs(p.y - this.y) < 0.6 && this.reachable(p)) {
       this.path = [
         { x: this.x, y: this.y, z: this.z, door: -1 },
         { x: p.x, y: p.y, z: p.z, door: -1 },
       ];
       this.pi = 1;
     }
-    const full = Math.min(this.w.cap ?? 99, this.p.chase * this.d.speed * this.w.mods.speed * (1 + ERR.speed * this.alarm));
-    this.walk(full * (this.winded ? 0.7 : 1) * (this.flinch > 0 ? FLINCH_PACE : 1), dt);
-    // Stufe 2: die erste Jagd ist kurz. Ausser Atem laesst er ab und verschwindet.
-    if (this.stage < 3 && this.winded && d > 4) {
+    this.walk(this.full * (this.winded ? 0.7 : 1) * (this.flinch > 0 ? FLINCH_PACE : 1), dt);
+    // Nur in der Erkundung: die erste Jagd ist kurz, ausser Atem laesst er ab und verschwindet
+    if (this.stage < 3 && this.d.gentle && this.winded && d > 4) {
       this.cool = 6;
       this.w.emit('lost');
       this.retreat(p);
       return;
     }
-    if (!sees && this.sinceSeen > this.p.lose * (this.winded ? 0.6 : 1) && (this.arrived(1) || this.sinceSeen > this.p.lose + 5)) {
-      this.w.emit('lost');
-      if (this.stage < 3) {
+    const lose = this.p.lose * this.d.search;
+    if (!sees && quiet > 0.6 && (this.arrived(1) ? quiet > Math.min(lose, 1.6) : quiet > lose + 5)) {
+      if (this.stage < 3 && this.d.gentle) {
+        this.w.emit('lost');
         this.cool = 5;
         this.retreat(p);
-      } else if (!(this.stage >= 4 && this.w.rng() < 0.4 && this.ambush(true))) this.beginSearch();
+      } else this.lost();
     }
   }
   private search(dt: number, p: PlayerView, sees: boolean): void {
     if (this.notice(p, dt * 1.6, sees)) return;
-    if (this.t > this.p.search * this.d.search * (1 + ERR.search * this.alarm)) {
+    const T = this.p.search * this.d.search * (1 + ERR.search * this.alarm);
+    if (this.t > T) {
       // Atempause: er streift weiter weg, reagiert aber auf jede Begegnung
-      this.cool = this.stage >= 8 ? 9 : this.stage >= 6 ? 12 : 15;
+      this.cool = (this.stage >= 8 ? 9 : this.stage >= 6 ? 12 : 15) / Math.max(1, this.d.search);
       this.set('PATROL');
       this.roam();
       return;
@@ -1944,6 +1990,8 @@ export class Militia {
       }
       const n = this.points[0];
       if (!n) {
+        // Alles abgelaufen, aber die Zeit ist noch nicht um: er weitet den Kreis
+        if (this.t < T - 3 && this.spread(6, 17, 3)) return;
         this.t = 999;
         return;
       }
@@ -1951,7 +1999,7 @@ export class Militia {
       if (!this.path.length) this.points.shift();
       return;
     }
-    this.walk(this.p.walk * 1.35, dt);
+    this.walk(Math.min(this.full, this.p.walk * (this.hot > 0 ? 1.7 : 1.35)), dt);
   }
   private retreat(p: PlayerView): void {
     const N = this.w.nav;

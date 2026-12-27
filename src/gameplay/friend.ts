@@ -506,7 +506,7 @@ export class Friend {
         to: this.path[0],
         h: this.W.vault.h(V),
         t: 0,
-        dur: sp > 3 ? VAULT.foe : VAULT.walker,
+        dur: sp > 3 ? VAULT.pal : VAULT.walker,
         fast: sp > 3,
       };
       this.path.shift();

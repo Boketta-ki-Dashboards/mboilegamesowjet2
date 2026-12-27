@@ -612,7 +612,7 @@ export class Sochi extends Mission {
       E.closed ||
       E.grace > 0 ||
       this.m.hidden >= 0 ||
-      ['CHASE', 'STUNNED', 'WITHDRAW', 'CAPTURE', 'ALERT'].includes(E.state)
+      ['CHASE', 'STUNNED', 'CAPTURE', 'ALERT'].includes(E.state)
     )
       return null;
     const p = this.m.player,

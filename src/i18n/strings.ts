@@ -735,7 +735,7 @@ export const STR = {
   'cue.tremble': ['Eine Schranktür bebt', 'A locker door trembles', 'Дверца шкафа дрожит'],
   'cue.startle': ['Er fährt herum', 'He spins around', 'Он резко оборачивается'],
   'cue.burst': ['Der Schrank springt auf', 'The locker bursts open', 'Шкаф распахивается'],
-  'cue.withdraw': ['Er taumelt geblendet hinaus', 'He staggers out, blinded', 'Ослеплённый, он выбирается наружу'],
+  'cue.reel': ['Er taumelt geblendet zurück', 'He staggers back, blinded', 'Ослеплённый, он отшатывается'],
   'cue.whisper': ['Flüstern', 'Whispering', 'Шёпот'],
   'dir.front': ['vor dir', 'ahead', 'впереди'],
   'dir.back': ['hinter dir', 'behind you', 'позади'],
