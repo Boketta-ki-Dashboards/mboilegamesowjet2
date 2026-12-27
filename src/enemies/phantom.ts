@@ -13,6 +13,7 @@ import type { NavGrid } from '../world/navgrid';
  */
 export type PState =
   | /** kurzer Schreck ohne Folgen: huscht vorbei oder steht einen Augenblick da */ 'GLIMPSE'
+  | /** steht im Schrank, gleich dahinter */ 'LOOM'
   | 'NONE'
   | 'STAND'
   | 'NOTICE'
@@ -89,6 +90,8 @@ export class Phantom {
   get active(): boolean {
     return this.state !== 'NONE';
   }
+  /** Wo er steht: bestimmt, als welche Erscheinung er zaehlt */ place: 'street' | 'stairs' | 'closet' = 'street';
+  /** Fruehe Erscheinung: Er hebt den Kopf und loest sich auf, statt zu kommen. */ private tame = false;
   /** 0..1: er verdichtet sich aus dem Nebel und loest sich wieder auf. */
   get body(): number {
     return this.state === 'STAND' ? clamp(this.t / 1.8, 0, 1) : this.state === 'FADE' ? clamp(1 - this.t / 0.9, 0, 1) : 1;
@@ -227,10 +230,45 @@ export class Phantom {
     this.yaw = Math.atan2(p.x - this.x, p.z - this.z);
     this.lamp = lamp;
     this.lift = this.perceived = this.gaze = this.lost = this.edge = this.hidT = this.direct = 0;
+    this.place = 'street';
+    this.tame = false;
     this.life = 15 + rng() * 8;
     this.set('STAND');
     this.w.emit('appear');
     return true;
+  }
+  /** Regungslos auf einem Treppenabsatz. */
+  stand(p: Eye, q: { x: number; y: number; z: number }, serious: boolean): boolean {
+    if (this.state !== 'NONE') return false;
+    this.at(q.x, q.y, q.z, p);
+    this.place = 'stairs';
+    this.tame = !serious;
+    this.life = 13;
+    this.set('STAND');
+    this.w.emit('appear');
+    return true;
+  }
+  /** Eine Gestalt, die eben noch ein Mensch schien, stuerzt sich auf ihn. */
+  burst(p: Eye, q: { x: number; y: number; z: number }): boolean {
+    if (this.state !== 'NONE') return false;
+    this.at(q.x, q.y, q.z, p);
+    this.place = 'street';
+    this.tame = false;
+    this.decide();
+    return true;
+  }
+  /** Wartet im Schrank, einen Schritt vor dem Gesicht. */
+  wait(q: { x: number; y: number; z: number; yaw: number }): void {
+    Object.assign(this, { x: q.x, y: q.y, z: q.z, yaw: q.yaw, lamp: -1, place: 'closet', lift: 0.2 });
+    this.set('LOOM');
+  }
+  /** Sofort im Gesicht: aus dem Schrank heraus bleibt kein Weg, den man versperren koennte. */
+  slam(): void {
+    this.seenEver = true;
+    this.misses = 0;
+    this.lift = 1;
+    this.set('HIT');
+    this.w.emit('hit');
   }
   /** Steht beim Umdrehen schon da: `d` Meter voraus, ohne Wartezeit. Er kommt sofort. */
   strike(p: Eye, d: number): boolean {
@@ -251,6 +289,8 @@ export class Phantom {
     return true;
   }
   private at(x: number, y: number, z: number, p: Eye): void {
+    this.place = 'street';
+    this.tame = false;
     Object.assign(this, { x, y, z, yaw: Math.atan2(p.x - x, p.z - z), lamp: -1 });
     this.lift = this.perceived = this.gaze = this.lost = this.edge = this.hidT = this.direct = 0;
   }
@@ -369,6 +409,9 @@ export class Phantom {
           this.w.emit('gone');
         }
         break;
+      case 'LOOM':
+        this.lift = Math.min(1, this.lift + dt * 2.4);
+        break;
       case 'GLIMPSE': {
         const S = this.sweep!,
           u = clamp(this.t / S.T, 0, 1);
@@ -398,6 +441,12 @@ export class Phantom {
     return true;
   }
   private decide(): void {
+    if (this.tame) {
+      this.lift = 1;
+      this.note('abgebrochen', { x: this.x, z: this.z });
+      this.fade();
+      return;
+    }
     this.gaze = 1;
     this.lost = 0;
     this.set('SNAP');

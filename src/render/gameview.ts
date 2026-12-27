@@ -8,6 +8,7 @@ import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import { CLASH } from '../gameplay/folk';
+import { SHOCK } from '../gameplay/spirits';
 import { CAPTURE_TIME, type GameSession } from '../gameplay/session';
 import { angDiff, clamp, damp, lerp, smooth } from '../engine/math';
 import type { Assets } from './assets';
@@ -60,6 +61,9 @@ export class GameView {
   private hitV = 0;
   private hitT = 99;
   private sharp = 0;
+  /** Nachwirkung eines Geisterschocks 0..1 */ private shock = 0;
+  private lid = 0;
+  private lidT = 0.16;
   private aimless = 0;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
   private fill = new THREE.PointLight(0xffe2b8, 0, 3.4, 1.6);
@@ -283,6 +287,9 @@ export class GameView {
     s.bus.on('collect', () => {
       this.reach = 1;
     });
+    s.bus.on('blink', (e) => {
+      this.lid = this.lidT = Math.max(0.12, e.dur);
+    });
     s.bus.on('clash', (e) => {
       if (e.e === 'counter') {
         this.thrust = 1;
@@ -378,6 +385,12 @@ export class GameView {
       if (this.shoveK > 0.01) {
         roll -= 0.035 * this.shoveK * st.shake;
         pitch -= 0.03 * this.shoveK * st.shake;
+      }
+      if (this.shock > 0.02) {
+        const k = this.shock * (st.calm || st.shake < 0.05 ? 0.25 : st.shake);
+        roll += Math.sin(this.t * 1.9) * 0.05 * k;
+        yaw += Math.sin(this.t * 1.3 + 1) * 0.03 * k;
+        pitch += Math.sin(this.t * 2.3) * 0.02 * k;
       }
       // Sturz: nach vorn kippen, aufschlagen, einen Augenblick am Boden, dann aufstehen
       const fl = s.folk.fall;
@@ -486,8 +499,19 @@ export class GameView {
     const ed = G.state === 'NOTICE' ? stare * st.glitch * (st.calm ? 0.4 : 1) : 0;
     this.edge = damp(this.edge, ed, 5, dt);
     T.edge = this.edge * (angDiff(p.yaw, Math.atan2(-(G.x - p.x), -(G.z - p.z))) > 0 ? -1 : 1);
-    const dz = s.daze > 0 && s.state === 'playing' ? s.daze : 0;
-    T.blur = dz ? 0.8 * smooth(0, 3.4, dz) : 0;
+    // Schock: Raender sehr dunkel und unscharf, Farben fast fort. Die Mitte bleibt frei, damit man noch laufen kann
+    const dz = s.daze > 0 && s.state === 'playing' ? smooth(0, SHOCK.view * 0.75, s.daze) : 0;
+    this.shock = damp(this.shock, dz, dz > this.shock ? 20 : 3, dt);
+    T.blur = 0.95 * this.shock;
+    T.vignette += (st.calm ? 1.1 : 1.7) * this.shock;
+    T.sat *= 1 - 0.55 * this.shock;
+    T.danger = Math.max(T.danger, 0.8 * this.shock);
+    T.gain *= 1 - 0.14 * this.shock;
+    // Lidschlag
+    this.lid = Math.max(0, this.lid - dt);
+    T.fade = Math.max(T.fade, this.lid > 0 ? (st.calm ? 0.7 : 0.96) * Math.sin(Math.min(1, this.lid / this.lidT) * Math.PI) : 0);
+    // Vor dem besetzten Schrank ist es dunkler, als es sein duerfte
+    if (s.spirits.closet) T.gain *= 1 - 0.45 * smooth(0.1, 0.5, s.spirits.closet.t);
     // Aufprall: erst das Gesicht mit versetzten Bildspuren, dann reisst der Film und gibt den Weg von den Raendern her frei
     const ht = this.hitT;
     T.trace = ht < 1.2 ? (st.calm ? 0.35 : 1) * (ht < HIT_TIME ? 1 : 1 - smooth(HIT_TIME, 1.1, ht)) : 0;

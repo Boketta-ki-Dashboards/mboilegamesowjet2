@@ -93,13 +93,21 @@ vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 
     this.obj.frustumCulled = false;
     this.obj.renderOrder = 5;
   }
+  /** So viele Sekunden haengt jede Flocke in der Luft */ hold = 0;
+  private own = 0;
+  private last = 0;
   update(
     t: number,
     h: number,
     flash: { p: THREE.Vector3; d: THREE.Vector3; i: number },
     lights: readonly { x: number; y: number; z: number; v: number; c: THREE.Color }[],
   ): void {
-    this.u.t.value = t;
+    // Steht der Schnee, laeuft seine Uhr nicht weiter; danach faellt er von derselben Stelle an weiter
+    const dt = Math.min(0.1, Math.max(0, t - this.last));
+    this.last = t;
+    if (this.hold > 0) this.hold -= dt;
+    else this.own += dt;
+    this.u.t.value = this.own;
     this.u.ps.value = h;
     this.u.fp.value.copy(flash.p);
     this.u.fd.value.copy(flash.d);

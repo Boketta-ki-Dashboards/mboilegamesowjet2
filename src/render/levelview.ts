@@ -7,7 +7,7 @@ import type { GameSession } from '../gameplay/session';
 import type { DoorDef, LampDef, LockerDef, SearchPart, SignDef } from '../world/builder';
 import type { Quality } from './quality';
 import { MATS, type Mat } from '../world/materials';
-import { bannerTexture, buildSigns, georgian, flagTexture, photoTexture, radial, windowAtlas } from './atlas';
+import { bannerTexture, buildSigns, georgian, flagTexture, maskTexture, photoTexture, radial, windowAtlas } from './atlas';
 import { SAFE } from './glsl';
 import { makeShared, Materials, patch, type Shared } from './material';
 import { LIVE } from './characters';
@@ -1040,7 +1040,40 @@ export class LevelView {
       this.lockers.push({ d, door, g, a: 0 });
     }
   }
+  /** Schnee und Regen bleiben fuer einige Sekunden in der Luft stehen. */
+  freezeSnow(sec: number): void {
+    this.rain.hold = sec;
+  }
+  /** Fuer Sekunden sieht einen vom Plakat ein Gesicht an; das Motiv darunter bleibt unveraendert. */
+  private mask!: THREE.Mesh;
+  private maskT = 0;
+  maskPoster(n: number, sec: number): void {
+    const p = this.L.b.posters.find((q) => q.n === n);
+    if (!p) return;
+    this.mask.position.set(p.x + p.nx * 0.03, p.y, p.z + p.nz * 0.03);
+    this.mask.rotation.y = Math.atan2(p.nx, p.nz);
+    this.mask.scale.set(p.w * 0.98, p.h * 0.98, 1);
+    this.mask.visible = true;
+    this.maskT = sec;
+  }
+  private buildMask(): void {
+    this.mask = new THREE.Mesh(
+      this.own(new THREE.PlaneGeometry(1, 1)),
+      this.own(
+        new THREE.MeshStandardMaterial({
+          map: this.own(maskTexture()),
+          roughness: 0.95,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3,
+        }),
+      ),
+    );
+    this.mask.visible = false;
+    this.root.add(this.mask);
+  }
   private buildPosters(): void {
+    this.buildMask();
     const n = this.L.def.num,
       W = this.q.tex < 0.7 ? 340 : 512;
     for (const p of this.L.b.posters) {
@@ -1486,6 +1519,7 @@ export class LevelView {
       if (l && !l.zone) this.lightInfo.push({ x: l.x, y: l.y, z: l.z, v: p.l.intensity, c: p.l.color });
     });
     this.rain.update(t, h, flash, this.lightInfo);
+    if (this.mask.visible && (this.maskT -= dt) <= 0) this.mask.visible = false;
     this.waves.forEach((w) => (w.value = t));
     // Eine angestossene Schaukel schwingt ohne Wind weiter aus
     this.swings.forEach((g) => {

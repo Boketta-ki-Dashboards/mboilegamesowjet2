@@ -14,6 +14,7 @@ import { CONTACT } from '../../src/enemies/militia';
 import { QuoteDeck, QUOTES } from '../../src/story/quotes';
 import { rng } from '../../src/engine/math';
 import { STUN_COST } from '../../src/gameplay/flashlight';
+import { SHOCK } from '../../src/gameplay/spirits';
 
 /** Prueffaelle des Auftrags „Polar Night“; die Nummern entsprechen der Liste im Produktionsauftrag 0.9.1. */
 const quiet = (n: number, o = {}): GameSession => arena({ collected: have(n), quiet: true, ...o });
@@ -189,15 +190,15 @@ describe('Geist', () => {
     lookAt(s, 0, 2, -9);
     run(s, 6, () => s.ghost.state === 'HIT');
     expect(s.ghost.state).toBe('HIT');
-    // Nur ein kurzer Aussetzer, keine lange Dunkelheit
-    expect(s.lampOut).toBeGreaterThan(0.5);
-    expect(s.lampOut).toBeLessThan(2);
+    // Seit 0.16: Lampe genau zwei Sekunden tot, Sprint so lange gesperrt (spirits.test.ts)
+    expect(s.lampOut).toBeGreaterThan(1.9);
+    expect(s.lampOut).toBeLessThanOrEqual(2);
     run(s, HIT_TIME + 0.4);
     expect(q).toHaveLength(1);
     expect(QUOTES[q[0]].ru).toMatch(/[а-яё]/i);
-    // 19: in der Benommenheit greift auch die Miliz nicht zu, obwohl sie in der Naehe ist
+    // 19: waehrend des Schocks greift auch die Miliz nicht zu, obwohl sie in der Naehe ist
     let near = 9;
-    for (let t = 0; t < 6; t += DT) {
+    for (let t = 0; t < SHOCK.grace - HIT_TIME - 0.5; t += DT) {
       s.tick(DT, NO_INPUT);
       near = Math.min(near, s.enemy.dist(s.player));
       expect(s.state).toBe('playing');
@@ -219,15 +220,24 @@ describe('Geist', () => {
     for (let i = 1; i < l.length; i++) expect(l.slice(Math.max(0, i - 10), i)).not.toContain(l[i]);
     expect(new Set(l).size).toBe(QUOTES.length);
   });
-  it('Abstaende: anfangs 40 bis 75 s, spaeter 25 bis 50 s; erste Erscheinung 8 bis 15 s nach dem dritten Plakat', () => {
+  it('Abstaende seit 0.16: anfangs 35 bis 58 s, spaeter 28 bis 48 s, Zusatznacht 27 bis 46 s, auf der Flucht dichter', () => {
     const d = new HorrorDirector(arena().level, 9);
     for (let i = 0; i < 200; i++) {
       const a = d.ghostGap(3),
         b = d.ghostGap(8);
-      expect(a).toBeGreaterThanOrEqual(40);
-      expect(a).toBeLessThanOrEqual(75);
-      expect(b).toBeGreaterThanOrEqual(25);
-      expect(b).toBeLessThanOrEqual(50);
+      expect(a).toBeGreaterThanOrEqual(35);
+      expect(a).toBeLessThanOrEqual(58);
+      expect(b).toBeGreaterThanOrEqual(28);
+      expect(b).toBeLessThanOrEqual(48);
+      d.extra = true;
+      const c = d.ghostGap(3);
+      expect(c).toBeGreaterThanOrEqual(27);
+      expect(c).toBeLessThanOrEqual(46);
+      // Nach Mischas Tod und auf der Flucht: haeufiger, aber nie ohne Grenze
+      d.rate = 1.25;
+      d.finale = true;
+      expect(d.ghostGap(9)).toBeGreaterThanOrEqual(12.96);
+      Object.assign(d, { extra: false, rate: 1, finale: false });
     }
   });
 });

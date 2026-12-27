@@ -165,6 +165,11 @@ class GhostView {
       W.set(V.x, 0, V.z).normalize();
       c.root.position.set(cam.position.x + W.x, cam.position.y - 2, cam.position.z + W.z);
       c.root.rotation.y = Math.atan2(-W.x, -W.z);
+    } else if (G.state === 'LOOM') {
+      // Im Schrank: gebueckt unter dem Blech, das Gesicht schiebt sich ins Licht
+      const k = smooth(0, 0.5, G.t);
+      c.root.position.set(G.x + Math.sin(G.yaw) * 0.16 * k, G.y - 0.34 + 0.04 * k, G.z + Math.cos(G.yaw) * 0.16 * k);
+      c.root.rotation.y = G.yaw;
     } else {
       const sway = Math.sin(t * 0.6) * 0.02;
       c.root.position.set(G.x + sway, G.y - (1 - G.body) * 0.15, G.z);
@@ -410,7 +415,7 @@ export class HauntView {
   private slots: Slot[] = [];
   private puffs: Puffs;
   readonly watch: WatchView;
-  private sil: { m: THREE.Mesh; t: number; dur: number; gaze: number }[] = [];
+  private sil: { m: THREE.Mesh; t: number; dur: number; gaze: number; ref?: number; stay?: boolean }[] = [];
   private blobs: THREE.InstancedMesh;
   private res: { dispose(): void }[] = [];
   private steamT: number[] = [];
@@ -481,6 +486,12 @@ export class HauntView {
       this.omen.rotation.order = 'YXZ';
       this.res.push(m);
       this.root.add(this.omen);
+      const n = m.clone();
+      this.flat = new THREE.Mesh(pg, n);
+      this.flat.visible = false;
+      this.flat.rotation.order = 'YXZ';
+      this.res.push(n);
+      this.root.add(this.flat);
     }
     // Weiche Kontaktschatten; der Mondschatten der Welt wird nur beim Gehen erneuert und passt nicht zu Laufenden
     const bt = canvas(64, 64),
@@ -518,6 +529,8 @@ export class HauntView {
           ? (['man', 'woman', 'worker', 'miner_npc', 'man', 'woman', 'worker', 'woman', 'man'] as const)
           : (['man', 'woman', 'worker', 'man', 'woman'] as const)),
         ...crowd,
+        // Der Doppelgaenger; verdeckt kostet er nichts
+        'misha',
       ],
       // Ermittler: hoechstens drei zugleich (bureau.ts)
       staff: CharName[] = ['agent', 'agent', 'agent'],
@@ -578,6 +591,19 @@ export class HauntView {
       q.m.visible = false;
     });
     s.bus.on('horror', (e) => this.event(e, s));
+    s.bus.on('spirit', (e) => {
+      if (e.k !== 'resident') return;
+      if (e.e === 'show') {
+        this.show(e.ref, 30);
+        const q = this.sil.find((k) => k.ref === e.ref && k.dur > 0);
+        if (q) q.stay = true;
+      } else if (e.e === 'gone')
+        for (const q of this.sil)
+          if (q.ref === e.ref && q.dur > 0) {
+            q.stay = false;
+            q.dur = q.t;
+          }
+    });
     s.bus.on('step', (e) => {
       if (this.prints <= 0 || e.surface !== 'snow') return;
       // Neben der eigenen Spur entsteht eine zweite
@@ -592,19 +618,39 @@ export class HauntView {
       );
     });
   }
+  private now = 0;
+  /** Schatten am Boden, der gegen das Licht laeuft */ private wrong: {
+    t: number;
+    dur: number;
+    x: number;
+    y: number;
+    z: number;
+    a: number;
+  } | null = null;
+  /** Gestalt unter der flackernden Laterne: nur sichtbar, solange das Licht aus ist */ private blinkAt: {
+    x: number;
+    y: number;
+    z: number;
+    t: number;
+    dur: number;
+  } | null = null;
+  private flat!: THREE.Mesh;
+  private show(ref: number, dur: number): void {
+    const w = this.L.b.windows[ref],
+      q = this.sil.find((k) => k.dur <= 0) ?? this.sil[0];
+    if (!w) return;
+    const h = Math.min(1.15, w.h * 0.9);
+    q.m.scale.set(Math.min(w.w * 0.86, h * 0.8), h, 1);
+    q.m.position.set(w.x + w.nx * 0.03, w.y - (w.h - h) / 2, w.z + w.nz * 0.03);
+    q.m.rotation.y = Math.atan2(w.nx, w.nz);
+    q.t = q.gaze = 0;
+    q.dur = dur;
+    q.ref = ref;
+    q.m.visible = true;
+  }
   private event(e: HorrorEvent, s: GameSession): void {
-    if (e.id === 'silhouette') {
-      const w = this.L.b.windows[e.ref],
-        q = this.sil.find((k) => k.dur <= 0) ?? this.sil[0];
-      if (!w) return;
-      const h = Math.min(1.15, w.h * 0.9);
-      q.m.scale.set(Math.min(w.w * 0.86, h * 0.8), h, 1);
-      q.m.position.set(w.x + w.nx * 0.03, w.y - (w.h - h) / 2, w.z + w.nz * 0.03);
-      q.m.rotation.y = Math.atan2(w.nx, w.nz);
-      q.t = q.gaze = 0;
-      q.dur = e.dur;
-      q.m.visible = true;
-    } else if (e.id === 'shadowRun') {
+    if (e.id === 'silhouette') this.show(e.ref, e.dur);
+    else if (e.id === 'shadowRun') {
       const p = s.player,
         c = this.L.b.col,
         d = Math.hypot(e.x - p.x, e.z - p.z) || 1,
@@ -617,6 +663,48 @@ export class HauntView {
         if (!c.los(e.x, e.y + 0.9, e.z, e.x + dx * 6, e.y + 0.9, e.z + dz * 6, '', false)) return;
       }
       Object.assign(this.shadow, { t: 0, dur: 1.5, x: e.x, y: e.y, z: e.z, dx, dz, ph: 0 });
+    } else if (e.id === 'curtainFace') this.show(e.ref, e.dur);
+    else if (e.id === 'snowStop') this.lv.freezeSnow(e.dur);
+    else if (e.id === 'posterFace') this.lv.maskPoster(e.ref, e.dur);
+    else if (e.id === 'breathEar') {
+      // Atem, der nicht der eigene ist, zieht von der Seite ins Bild
+      const p = s.player;
+      for (let i = 0; i < 6; i++)
+        this.puffs.emit(
+          this.now + i * 0.09,
+          e.x,
+          p.eye - 0.04,
+          e.z,
+          -Math.sin(p.yaw) * (0.4 + i * 0.05),
+          0.02,
+          -Math.cos(p.yaw) * (0.4 + i * 0.05),
+          0.2 + i * 0.04,
+        );
+    } else if (e.id === 'printsLead') {
+      const p = s.player,
+        a = Math.atan2(-(p.x - e.x), -(p.z - e.z));
+      for (let i = 0; i < 11; i++) {
+        const k = i / 12;
+        this.lv.footprint(e.x + (p.x - e.x) * k, p.y, e.z + (p.z - e.z) * k, a, i % 2 === 0);
+      }
+    } else if (e.id === 'doubleMilitia') {
+      // Neben dem Beamten steht derselbe Umriss noch einmal
+      const E = s.enemy;
+      Object.assign(this.shadow, {
+        t: 0,
+        dur: e.dur,
+        x: E.x + Math.cos(E.yaw) * 1.7,
+        y: E.y,
+        z: E.z - Math.sin(E.yaw) * 1.7,
+        dx: Math.sin(E.yaw) * 0.001,
+        dz: Math.cos(E.yaw) * 0.001,
+        ph: 0,
+      });
+    } else if (e.id === 'shadowWrong') {
+      const p = s.player;
+      this.wrong = { t: 0, dur: e.dur, x: e.x, y: e.y, z: e.z, a: Math.atan2(e.x - p.x, e.z - p.z) + 1.4 };
+    } else if (e.id === 'lampFigure') {
+      this.blinkAt = { x: e.x + 0.8, y: e.y, z: e.z + 0.4, t: 0, dur: e.dur };
     } else if (e.id === 'prints') this.prints = e.dur;
     else if (e.id === 'swing') this.lv.swell(e.x, e.z);
   }
@@ -624,6 +712,7 @@ export class HauntView {
     const p = cam.position,
       E = s.enemy;
     this.frame++;
+    this.now = t;
     this.fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     this.ghost.update(dt, s, t, cam, scare);
     this.prints = Math.max(0, this.prints - dt);
@@ -631,7 +720,7 @@ export class HauntView {
     const h = this.shadow;
     if (h.t < h.dur) {
       h.t += dt;
-      const v = 5.4;
+      const v = Math.hypot(h.dx, h.dz) > 0.5 ? 5.4 : 0;
       h.x += h.dx * v * dt;
       h.z += h.dz * v * dt;
       h.ph += ((v * dt) / 1.5) * Math.PI;
@@ -639,16 +728,44 @@ export class HauntView {
       h.c.root.visible = true;
       h.c.root.position.set(h.x, this.L.b.col.ground(h.x, h.z, h.y).y, h.z);
       h.c.root.rotation.y = Math.atan2(h.dx, h.dz);
-      locomotion(h.c.rig, h.ph, 5.4, { lean: 0.2, step: 1.5 });
+      locomotion(h.c.rig, h.ph, v, v ? { lean: 0.2, step: 1.5 } : {});
       h.c.rig.apply(dt, 20);
     } else h.c.root.visible = false;
+    // Unter der Laterne: im Dunkel zwischen zwei Lichtstoessen steht jemand da
+    const bl = this.blinkAt;
+    if (bl) {
+      bl.t += dt;
+      if (bl.t > bl.dur) this.blinkAt = null;
+      else if (Math.sin(bl.t * 41) > 0.1 && h.t >= h.dur) {
+        h.body.value = 0.95;
+        h.c.root.visible = true;
+        h.c.root.position.set(bl.x, bl.y, bl.z);
+        h.c.root.rotation.y = Math.atan2(p.x - bl.x, p.z - bl.z);
+        locomotion(h.c.rig, 0, 0, {});
+        h.c.rig.apply(dt, 60);
+      }
+    }
+    // Ein Schatten ohne Koerper, der auf das Licht zulaeuft statt von ihm weg
+    const wr = this.wrong;
+    this.flat.visible = !!wr;
+    if (wr) {
+      wr.t += dt;
+      const k = Math.sin(clamp(wr.t / wr.dur, 0, 1) * Math.PI);
+      wr.x += Math.sin(wr.a) * 2.1 * dt;
+      wr.z += Math.cos(wr.a) * 2.1 * dt;
+      this.flat.position.set(wr.x, this.L.b.col.ground(wr.x, wr.z, wr.y + 0.3).y + 0.03, wr.z);
+      this.flat.rotation.set(-Math.PI / 2, wr.a, 0);
+      this.flat.scale.set(0.95, 2.4 + Math.sin(wr.t * 7) * 0.15, 1);
+      (this.flat.material as THREE.MeshBasicMaterial).opacity = 0.55 * k;
+      if (wr.t >= wr.dur) this.wrong = null;
+    }
     // Silhouetten verschwinden, sobald man genau hinsieht
     for (const q of this.sil) {
       if (q.dur <= 0) continue;
       q.t += dt;
       V.copy(q.m.position).sub(p).normalize();
       const a = V.dot(W.set(0, 0, -1).applyQuaternion(cam.quaternion));
-      if (a > 0.993 && q.t > 0.8) q.gaze += dt;
+      if (a > 0.993 && q.t > 0.8 && !q.stay) q.gaze += dt;
       if (q.gaze > 0.55 || q.t > q.dur) q.dur = Math.min(q.dur, q.t);
       const m = q.m.material as THREE.MeshBasicMaterial;
       m.opacity = damp(m.opacity, q.t < q.dur ? 0.9 : 0, q.t < q.dur ? 2.2 : 16, dt);

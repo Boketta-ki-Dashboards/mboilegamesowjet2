@@ -9,7 +9,8 @@ import { isState, type Cast, type Persona } from './cast';
  * Zivile Bewohner. Keine Gegner und nie ein Hindernis: sie weichen aus, blockieren keine Tueren und verschwinden nur ungesehen.
  * Eigener Zufallsgenerator, damit sie den Ablauf der Miliz nicht veraendern.
  */
-export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk';
+/** 'misha' gibt es nur als Doppelgaenger (spirits.ts), nie als Bewohner */
+export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk' | 'misha';
 export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait' | 'read' | 'sit';
 /** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
 /** agent: Ermittler, gefuehrt von bureau.ts */

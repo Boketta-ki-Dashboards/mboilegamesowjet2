@@ -7,6 +7,7 @@ import type { Surface } from '../world/collision';
 import type { AudioEngine } from './audio';
 import { clamp } from '../engine/math';
 import type { HorrorEvent } from '../gameplay/horror';
+import { SHOCK, type SpiritEvent } from '../gameplay/spirits';
 import type { RuleEvent } from '../gameplay/rules';
 const STEP: Record<Surface, [string, number]> = {
   snow: ['step_snow_', 12],
@@ -205,6 +206,24 @@ export class AudioDirector {
         limit: 3,
         echo: 0.8,
       });
+      // Etwas laeuft im selben Takt mit: dicht hinter ihm oder aus dem Telefonhoerer
+      const X = this.echo;
+      if (X && s.time < X.until && s.time >= X.from)
+        this.later.push({
+          t: X.delay,
+          f: () => {
+            const at = X.at ?? { x: P.x + Math.sin(P.yaw) * 2.6, y: P.y, z: P.z + Math.cos(P.yaw) * 2.6 };
+            A.play(p + r(n), {
+              ...this.src(at.x, at.y + 0.2, at.z),
+              gain: X.at ? 0.9 : 0.55,
+              rate: X.at ? 1.15 : 0.8,
+              muffle: X.at ? 0.45 : 0.2,
+              ref: 2,
+              id: 'echo',
+              limit: 2,
+            });
+          },
+        });
     });
     b.on('enemyStep', (e) => {
       const m = e.surface === 'metal',
@@ -572,8 +591,9 @@ export class AudioDirector {
         A.play('scare_behind', { bus: 'enemy', gain: 0.5 * v, rate: 1.35, limit: 1, dry: true });
         this.later.push({ t: 0.16, f: () => A.play('gh_inhale', { bus: 'enemy', gain: 1.15 * v, rate: 0.78, limit: 1, dry: true }) });
         this.later.push({ t: 0.5, f: () => A.play('gh_thud', { gain: 0.95 * v, rate: 0.7, limit: 1, echo: 1.2 }) });
-        A.hush(0.04, 1.9, 1.7);
-        this.shaken = 4.4;
+        A.hush(0.04, SHOCK.view - 0.6, 1.2);
+        this.dull = SHOCK.view;
+        this.shaken = SHOCK.breath;
         this.heartT = 0.9;
         this.breathT = 1.3;
       } else if (e.e === 'escaped') {
@@ -602,6 +622,8 @@ export class AudioDirector {
     // Ein einzelner dumpfer Schlag unter dem Zitat
     b.on('quote', () => A.play('gh_thud', { gain: 0.9 * A.s.scareVol, limit: 1, dry: true }));
     b.on('horror', (e) => this.horror(e));
+    b.on('spirit', (e) => this.spirit(e));
+    b.on('blink', () => A.play('lamp_off', { gain: 0.25, rate: 0.5, dry: true, limit: 1 }));
     // Ein Bewohner ist im Haus verschwunden: man hoert nur noch die Tuer
     b.on('civLeft', (e) => {
       if (Math.hypot(e.x - P.x, e.z - P.z) < 34)
@@ -893,6 +915,124 @@ export class AudioDirector {
         A.play('knock', { ...q, gain: 0.9, ref: 3 });
         this.cue({ key: 'cue.knock', dir });
         break;
+      // ---- Horrorereignisse aus dread.ts
+      case 'crowdHush':
+        A.hush(0.02, e.dur - 0.5, 1.6);
+        this.cue({ key: 'cue.crowdHush' });
+        break;
+      case 'streetSilent':
+        A.hush(0, e.dur, 2.2);
+        this.later.push({ t: 2.2, f: () => A.play('heart', { gain: 0.5, dry: true }) });
+        this.cue({ key: 'cue.silent' });
+        break;
+      case 'blockDark':
+        seq(5, 0.16, (i) => A.play('lamp_off', { ...q, gain: 0.9 - i * 0.08, rate: 0.7 + i * 0.05, ref: 9 }));
+        A.hush(0.3, 1.2, 1.4);
+        this.cue({ key: 'cue.blockDark', dir });
+        break;
+      case 'oneLight':
+        A.play('lamp_on', { ...q, gain: 0.7, rate: 0.7, ref: 8 });
+        break;
+      case 'curtainFace':
+        A.play('mantle_2', { ...q, gain: 0.7, ref: 4 });
+        A.play('look_1', { gain: 0.3 * A.s.scareVol, limit: 1, id: 'look' });
+        break;
+      case 'phoneSteps':
+        // Es klingelt; hebt niemand ab, hoert man aus der Muschel die eigenen Schritte
+        seq(2, 2.6, () => A.play('phone', { ...q, gain: 1.1, ref: 4 }));
+        this.later.push({ t: 5.6, f: () => A.play('receiver', { ...q, gain: 1.1, ref: 3 }) });
+        this.echo = { until: s.time + 13, delay: 0.5, at: { x: e.x, y: e.y, z: e.z }, from: s.time + 5.9 };
+        this.cue({ key: 'cue.phone', dir });
+        break;
+      case 'echoStep':
+        this.echo = { until: s.time + e.dur, delay: 0.31, at: null, from: s.time };
+        this.cue({ key: 'cue.echo', dir: Math.PI });
+        break;
+      case 'queueGone':
+      case 'platformFull':
+        A.play('murmur', { ...q, gain: 0.7, ref: 5 });
+        break;
+      case 'posterFace':
+        A.play('rustle_1', { ...q, gain: 0.7, rate: 0.7, ref: 3 });
+        break;
+      case 'shadowWrong':
+        A.play('mantle_1', { ...q, gain: 0.5, rate: 0.7, ref: 4 });
+        break;
+      case 'doubleMilitia':
+        A.play('rad_static_2', { ...q, gain: 1, ref: 6 });
+        A.play('look_0', { gain: 0.3 * A.s.scareVol, limit: 1, id: 'look' });
+        break;
+      case 'radioWhere':
+        A.play('radio_hiss', { ...q, gain: 1.1, ref: 4 });
+        this.cue({ key: 'cue.radio', dir });
+        break;
+      case 'nameCall':
+        A.play('speaker', { ...q, gain: 0.8, ref: 14, echo: 1.6 });
+        this.cue({ key: 'cue.speaker', dir });
+        break;
+      case 'lampsRun':
+        seq(6, 0.55, (i) => A.play('lamp_die', { gain: 0.35 + i * 0.1, rate: 0.9 + i * 0.04, limit: 3, id: 'run' }));
+        this.cue({ key: 'cue.lampsRun' });
+        break;
+      case 'doorOpens':
+        A.play('hinge', { ...q, gain: 1.1, rate: 0.75, ref: 4 });
+        this.cue({ key: 'cue.creak', dir });
+        break;
+      case 'printsLead':
+        seq(9, 0.3, (i) =>
+          A.play('step_snow_' + (i % 12), {
+            at: { x: e.x + (s.player.x - e.x) * (i / 10), y: e.y, z: e.z + (s.player.z - e.z) * (i / 10) },
+            gain: 0.75,
+            ref: 3,
+            id: 'false',
+            limit: 3,
+          }),
+        );
+        this.cue({ key: 'cue.steps', dir });
+        break;
+      case 'windowKnock':
+        A.play('knock', { ...q, gain: 1, ref: 3 });
+        this.cue({ key: 'cue.windowKnock', dir });
+        break;
+      case 'waltz':
+        void A.clip('gramophone', { at: q.at, gain: 0.8, ref: 4, roll: 1.2, muffle: 0.65, bus: 'music' });
+        this.cue({ key: 'cue.waltz', dir });
+        break;
+      case 'breathEar':
+        A.play('gh_inhale', { ...q, gain: 0.8 * A.s.scareVol, rate: 0.85, ref: 1, limit: 1 });
+        this.cue({ key: 'cue.breathing', dir });
+        break;
+      case 'ghostTram':
+        void A.clip('ride_tram', {
+          at: { x: e.x, y: 1, z: e.z },
+          move: {
+            via: { x: s.player.x + 9, z: s.player.z + 9 },
+            to: { x: 2 * s.player.x - e.x, z: 2 * s.player.z - e.z },
+            dur: e.dur,
+            ear: { x: s.player.x, z: s.player.z },
+          },
+          gain: 0.8,
+          ref: 9,
+          muffle: 0.3,
+        });
+        this.cue({ key: 'cue.tram', dir });
+        break;
+      case 'snowStop':
+        A.hush(0, e.dur, 1.2);
+        break;
+      case 'tickStop':
+        seq(8, 1, (i) => A.play('ui_focus', { ...q, gain: 0.8, rate: i % 2 ? 0.55 : 0.6, ref: 2, id: 'tick', limit: 1 }));
+        this.later.push({ t: 8.3, f: () => A.hush(0, 1.4, 1) });
+        this.cue({ key: 'cue.tick', dir });
+        break;
+      case 'lampFigure':
+        A.play('lampbuzz', { ...q, gain: 0.6, ref: 5, limit: 1 });
+        A.play('look_2', { gain: 0.35 * A.s.scareVol, limit: 1, id: 'look' });
+        break;
+      case 'lockerBang':
+        A.play('door_slam', { ...q, gain: 0.8, rate: 1.5, ref: 3 });
+        this.cue({ key: 'cue.lockerBang', dir });
+        break;
       case 'shadowRun':
         seq(4, 0.28, (i) => A.play('step_snow_' + i * 2, { ...q, gain: 0.8, ref: 8, id: 'false', limit: 3 }));
         break;
@@ -900,8 +1040,62 @@ export class AudioDirector {
         break;
     }
   }
+  /** Schritte, die den eigenen nachlaufen: hinter dem Spieler oder aus einem Telefonhoerer */
+  private echo: { until: number; from: number; delay: number; at: { x: number; y: number; z: number } | null } | null = null;
+  private spirit(e: SpiritEvent): void {
+    const A = this.A,
+      s = this.s,
+      q = this.src(e.x, e.y + (e.k === 'closet' ? 0 : 1.2), e.z),
+      dir = this.dir(e.x, e.z),
+      v = A.s.scareVol * (A.s.softHorror ? 0.55 : 1);
+    if (e.k === 'pursuer') {
+      if (e.e === 'step') {
+        const snow = s.player.zone === 0 && this.L.b.surfaceAt(s.player.x, s.player.z) === 'snow';
+        A.play((snow ? 'step_enemy_snow_' : 'step_enemy_') + Math.floor(Math.random() * 5), {
+          ...q,
+          bus: 'enemy',
+          gain: 1,
+          rate: 0.82,
+          ref: 2.4,
+          id: 'spirit',
+          limit: 2,
+        });
+        this.cue({ key: 'cue.stepsNear', dir: Math.PI });
+      } else if (e.e === 'ear') {
+        A.hush(0.1, 0.8, 1);
+        A.play('gh_inhale', { ...q, bus: 'enemy', gain: 1.1 * v, rate: 0.8, ref: 1, limit: 1 });
+        this.shaken = Math.max(this.shaken, 2);
+        this.cue({ key: 'cue.breathing', dir });
+      }
+      return;
+    }
+    if (e.k === 'closet') {
+      if (e.e === 'omen') {
+        // Leise genug, um es fuer Einbildung zu halten
+        const k = Math.floor(Math.random() * 3);
+        if (k === 0) A.play('locker_creak', { ...q, gain: 0.45, rate: 0.7, ref: 1.6 });
+        else if (k === 1)
+          for (let i = 0; i < 3; i++)
+            this.later.push({ t: i * 0.33, f: () => A.play('rustle_' + (i % 3), { ...q, gain: 0.7, rate: 0.6, ref: 1.4 }) });
+        else A.play('gh_inhale', { ...q, bus: 'enemy', gain: 0.4, rate: 0.7, ref: 1.4, limit: 1 });
+        if (k === 1) A.hush(0.35, 0.9, 1);
+        this.cue({ key: k === 1 ? 'cue.scratch' : k === 0 ? 'cue.tremble' : 'cue.whisper', dir });
+      } else if (e.e === 'open') {
+        A.play('locker_open', { ...q, gain: 1, rate: 0.85, ref: 2 });
+        A.hush(0, 1.2, 1.4);
+      } else if (e.e === 'loom') A.play('gh_notice', { ...q, bus: 'enemy', gain: 0.9 * v, ref: 1.5, limit: 1 });
+      return;
+    }
+    if (e.e === 'stop') {
+      A.hush(0.15, 1.6, 1.4);
+      A.play('gh_notice', { ...q, bus: 'enemy', gain: 0.55 * v, ref: 5, limit: 1 });
+    } else if (e.e === 'show' && e.k === 'dweller') A.play('look_1', { gain: 0.35 * v, limit: 1, id: 'look' });
+    else if (e.e === 'wave') A.play('look_0', { gain: 0.3 * v, limit: 1, id: 'look' });
+    else if (e.e === 'gone' && e.k !== 'resident') A.play('gh_gone', { ...q, bus: 'enemy', gain: 0.35, ref: 5, limit: 1 });
+  }
   private talkAt: { x: number; y: number; z: number } | null = null;
   private talkT = 0;
+  /** Sekunden, in denen nach einem Schock alles wie durch Watte klingt */ private dull = 0;
   private carDoor = 0;
   /** Dienstwagen und Gemurmel: beide haben einen Ort und bewegen sich mit ihm. */
   private car(dt: number): void {
@@ -967,7 +1161,9 @@ export class AudioDirector {
     for (const q of this.later) q.t -= dt;
     for (const q of this.later) if (q.t <= 0) q.f();
     this.later = this.later.filter((q) => q.t > 0);
-    A.muffle(hid ? 0.42 : 0);
+    // Nach einem Schock klingt alles wie durch Watte und wird langsam wieder klar
+    this.dull = Math.max(0, this.dull - dt);
+    A.muffle(Math.max(hid ? 0.42 : 0, Math.min(0.55, this.dull * 0.3)));
     this.walkers();
     // Winde und Kran: ein laufender Motor, leiser mit der Entfernung und hinter Mauern
     const M = s.goal?.motor;

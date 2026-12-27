@@ -12,9 +12,6 @@ export const WALK = 2.95,
   CROUCH = 1.45,
   RADIUS = 0.3,
   /** Verzoegerung der Erholung nach dem Sprint in Sekunden */ REST = 0.6;
-/** Tempo und Dauer nach einem vollen Geisttreffer */
-export const SHOCK_PACE = 0.8;
-export const SHOCK_TIME = 3;
 export class Player {
   x = 0;
   y = 0;
@@ -35,7 +32,7 @@ export class Player {
   zone = 0;
   /** weich nachgefuehrte Fusshoehe fuer die Kamera */ vy = 0;
   /** Gangwerte dieses Laufs (Ausruestung); 1 bzw. 0 = Grundwert */ gait = { walk: 1, sprint: 1, regen: 0 };
-  /** Schock: so viele Sekunden laeuft er noch SHOCK_PACE langsamer */ shock = 0;
+  /** Schock nach einem Geist: so viele Sekunden kann er nicht rennen; Gehen bleibt moeglich (spirits.ts) */ shock = 0;
   /** Sekunden, bis die Erholung nach einem Sprint einsetzt */ private rest = 0;
   constructor(public staminaMul = 1) {}
   get eye(): number {
@@ -77,7 +74,7 @@ export class Player {
     if (this.crouch < 0.005) this.crouch = 0;
     if (this.stamina <= 0) this.exhausted = true;
     else if (this.stamina > 0.28) this.exhausted = false;
-    this.sprinting = i.sprint && moving && mz < -0.2 && !this.exhausted && this.crouch < 0.3;
+    this.sprinting = i.sprint && moving && mz < -0.2 && !this.exhausted && this.crouch < 0.3 && this.shock <= 0;
     // Nach dem letzten Sprintschritt braucht der Atem einen Moment, bevor er zurueckkommt
     this.rest = this.sprinting ? Math.max(0, REST - this.gait.regen) : Math.max(0, this.rest - dt);
     this.stamina = clamp(
@@ -87,9 +84,7 @@ export class Player {
       1,
     );
     this.shock = Math.max(0, this.shock - dt);
-    const sp =
-        (this.shock > 0 ? SHOCK_PACE : 1) *
-        (this.crouch > 0.4 ? CROUCH : this.sprinting ? SPRINT * this.gait.sprint : WALK * this.gait.walk),
+    const sp = this.crouch > 0.4 ? CROUCH : this.sprinting ? SPRINT * this.gait.sprint : WALK * this.gait.walk,
       s = Math.sin(this.yaw),
       c = Math.cos(this.yaw),
       back = mz > 0.3 ? 0.8 : 1,

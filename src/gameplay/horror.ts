@@ -1,5 +1,7 @@
 import { clamp, rng, type Rng } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
+import { GHOST } from './spirits';
+import { DREAD, DREAD_RULES, type DreadId } from './dread';
 
 /**
  * Zentrale Regie. Entscheidet, wann etwas Unheimliches geschieht, und verhindert, dass alles gleichzeitig passiert.
@@ -27,7 +29,8 @@ export type HorrorId =
   | 'car'
   | 'doorSlam'
   | 'whistle'
-  | 'knock';
+  | 'knock'
+  | DreadId;
 export interface HorrorEvent {
   id: HorrorId;
   cat: Cat;
@@ -51,6 +54,13 @@ export interface HorrorHost {
   windowOn(k: number): boolean;
   sees(x: number, y: number, z: number): boolean;
   stare(): { x: number; y: number; z: number } | null;
+  /** Wirklich im Bild (Ausschnitt und freie Sicht) */ view(x: number, y: number, z: number): boolean;
+  /** Leute in diesem Umkreis */ people(r: number): number;
+  /** Haengt Plakat Nummer n noch? */ hangs(n: number): boolean;
+  shut(door: number): boolean;
+  lampsNear(r: number): number;
+  friendFar: boolean;
+  foe: { x: number; y: number; z: number } | null;
   /** Gibt es einen freien Platz fuer den Geist? Bringt ihn dann selbst hervor. */ summon(): boolean;
   emit(e: HorrorEvent): void;
 }
@@ -63,6 +73,7 @@ interface Rule {
   cd: number;
   where: 'in' | 'out' | 'any';
   dur: number;
+  big?: true;
   /** Liefert Ort und Bezug oder null, wenn es gerade nicht passt. */ pick(h: HorrorHost, d: HorrorDirector): Partial<HorrorEvent> | null;
 }
 const behind = (h: HorrorHost, r: number, off = 0): Partial<HorrorEvent> => ({
@@ -184,7 +195,10 @@ export class HorrorDirector {
   /** Haeufigkeit des Geistes; nach Mischas Tod 1,25 */ rate = 1;
   private nextT = 14;
   private ghostT = Infinity;
-  private ghostArmed = false;
+  /** Zusatznacht: eigene, kuerzere Abstaende */ extra = false;
+  /** Die Flucht laeuft */ finale = false;
+  /** Sekunden, seit denen eine Erscheinung faellig ist */ private late = 0;
+  private probe = 0;
   private calm = 0;
   ghosts = 0;
   constructor(
@@ -193,20 +207,29 @@ export class HorrorDirector {
   ) {
     this.r = rng(seed ^ 0x77a1);
   }
-  /** Nach dem dritten Plakat: die erste Erscheinung wird in 8 bis 15 Sekunden vorbereitet. */
+  /** Ab jetzt duerfen sie kommen; ohne Angabe in 25 bis 48 Sekunden. */
+  open(): void {
+    this.ghostT = GHOST.first[0] + this.r() * (GHOST.first[1] - GHOST.first[0]);
+  }
+  /** Nach dem dritten Plakat: die naechste Erscheinung wird in 8 bis 15 Sekunden vorbereitet. */
   arm(delay = 8 + this.r() * 7): void {
-    this.ghostArmed = true;
     this.ghostT = Math.min(this.ghostT, delay);
   }
-  /** Abstand bis zum naechsten Geist: anfangs 40 bis 75 s, spaeter 25 bis 50 s. */
+  /** Pause bis zur naechsten Erscheinung, vom Fortschritt abhaengig; Mischas Tod und die Flucht verkuerzen sie, aber nie unter 14 s. */
   ghostGap(stage: number): number {
-    const k = clamp((stage - 3) / 5, 0, 1);
-    return (40 - 15 * k + this.r() * (35 - 10 * k)) / this.rate;
+    const k = clamp((stage - 3) / 5, 0, 1),
+      G = GHOST.gap,
+      a = this.extra ? G.extra[0] : G.early[0] + (G.late[0] - G.early[0]) * k,
+      b = this.extra ? G.extra[1] : G.early[1] + (G.late[1] - G.early[1]) * k;
+    return Math.max(14, ((a + this.r() * (b - a)) / this.rate) * (this.finale ? GHOST.finale : 1));
   }
   /** Der Geist ist vorueber (getroffen, entkommen, verpasst). */
   ghostDone(kind: 'hit' | 'escaped' | 'missed', stage: number): void {
-    this.ghostT = kind === 'missed' ? 3 + this.r() * 5 : this.ghostGap(stage) * (kind === 'hit' ? 1.1 : 0.9);
-    this.calm = Math.max(this.calm, kind === 'missed' ? 0 : 9);
+    this.ghostT =
+      kind === 'missed'
+        ? GHOST.retry[0] + this.r() * (GHOST.retry[1] - GHOST.retry[0])
+        : this.ghostGap(stage) * (kind === 'hit' ? 1.05 : 0.95);
+    this.calm = Math.max(this.calm, kind === 'missed' ? 0 : 6);
   }
   note(cat: Cat, id: string, t: number): void {
     this.last.set(cat, t);
@@ -242,31 +265,34 @@ export class HorrorDirector {
       return;
     }
     this.calm = Math.max(0, this.calm - dt);
-    if (this.ghostArmed && h.stage >= 3 && !h.ghost) {
-      this.ghostT -= dt;
-      if (this.ghostT <= 0) {
-        // Die allererste Erscheinung wartet nur auf ernste Gruende, spaetere auch auf Ruhe
-        const wait = h.hidden || h.dazed || (this.ghosts > 0 && (this.calm > 0 || h.searching || this.since('C', h.time) < 5));
-        if (wait || !h.summon()) this.ghostT = 0.8;
-        else {
-          this.ghosts++;
-          this.note('D', 'ghost', h.time);
-          this.nextT = Math.max(this.nextT, 12);
-        }
+    // Die Zeit laeuft auch waehrend eines Gespraechs weiter; begonnen wird erst, wenn nichts anderes geschieht
+    this.ghostT -= dt;
+    this.late = this.ghostT <= 0 ? this.late + dt : 0;
+    if (this.ghostT <= 0 && !h.ghost && !h.hidden && !h.dazed && (this.probe -= dt) <= 0) {
+      this.probe = 0.7;
+      // Kommt lange keine zustande, wartet sie nicht mehr auf den schoensten Augenblick
+      const wait = this.late < 14 && this.ghosts > 0 && (this.calm > 0 || h.searching || this.since('C', h.time) < 5);
+      if (!wait && h.summon()) {
+        this.ghosts++;
+        this.late = 0;
+        this.ghostT = Infinity;
+        this.note('D', 'ghost', h.time);
+        this.nextT = Math.max(this.nextT, 9);
       }
     }
     if (h.ghost || h.dazed || h.hidden) return;
     this.nextT -= dt;
     if (this.nextT > 0 || this.calm > 0) return;
     const inside = h.p.zone > 0,
-      ok = RULES.filter(
+      ok = [...RULES, ...(DREAD_RULES as Rule[])].filter(
         (q) =>
           h.stage >= q.min &&
           h.stage <= q.max &&
           (q.where === 'any' || (q.where === 'in') === inside) &&
           this.since(q.id, h.time) > q.cd &&
           (q.cat !== 'C' || this.since('C', h.time) > 24) &&
-          !(h.searching && q.cat !== 'A'),
+          !(h.searching && q.cat !== 'A') &&
+          (!q.big || this.since('big', h.time) > DREAD.big),
       );
     for (let i = 0; i < 4 && ok.length; i++) {
       let w = this.r() * ok.reduce((a, q) => a + q.w, 0),
@@ -276,7 +302,8 @@ export class HorrorDirector {
         e = q.pick(h, this);
       if (!e) continue;
       this.note(q.cat, q.id, h.time);
-      this.nextT = (21 - h.stage * 1.1) * (0.65 + this.r() * 0.8);
+      if (q.big) this.last.set('big', h.time);
+      this.nextT = DREAD.gap[0] + this.r() * (DREAD.gap[1] - DREAD.gap[0]) - h.stage;
       h.emit({ id: q.id, cat: q.cat, x: e.x ?? 0, y: e.y ?? 0, z: e.z ?? 0, ref: e.ref ?? -1, dur: q.dur });
       return;
     }

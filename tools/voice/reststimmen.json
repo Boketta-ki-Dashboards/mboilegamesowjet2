@@ -1452,6 +1452,105 @@
       "regie": "schrill",
       "prio": 1,
       "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_01",
+      "rolle": "miliz",
+      "ru": "Он стоит. Он слушает.",
+      "de": "Er steht still. Er hört zu.",
+      "en": "He is standing still. He is listening.",
+      "wann": "Radio beschreibt den Spieler, während er steht",
+      "regie": "sachlich, verrauscht, wie ein Funkprotokoll",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_02",
+      "rolle": "miliz",
+      "ru": "Он идёт на север.",
+      "de": "Er geht nach Norden.",
+      "en": "He is walking north.",
+      "wann": "Radio beschreibt die wirkliche Laufrichtung",
+      "regie": "sachlich, verrauscht",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_03",
+      "rolle": "miliz",
+      "ru": "Он идёт на юг.",
+      "de": "Er geht nach Süden.",
+      "en": "He is walking south.",
+      "wann": "Radio beschreibt die wirkliche Laufrichtung",
+      "regie": "sachlich, verrauscht",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_04",
+      "rolle": "miliz",
+      "ru": "Он идёт на запад.",
+      "de": "Er geht nach Westen.",
+      "en": "He is walking west.",
+      "wann": "Radio beschreibt die wirkliche Laufrichtung",
+      "regie": "sachlich, verrauscht",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_05",
+      "rolle": "miliz",
+      "ru": "Он идёт на восток.",
+      "de": "Er geht nach Osten.",
+      "en": "He is walking east.",
+      "wann": "Radio beschreibt die wirkliche Laufrichtung",
+      "regie": "sachlich, verrauscht",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_06",
+      "rolle": "miliz",
+      "ru": "Он в доме. Он не один.",
+      "de": "Er ist im Haus. Er ist nicht allein.",
+      "en": "He is in the building. He is not alone.",
+      "wann": "Radio, wenn der Spieler in einem Gebäude ist",
+      "regie": "sachlich, verrauscht, kurze Pause vor dem zweiten Satz",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_07",
+      "rolle": "frau",
+      "ru": "Гражданин. Вы опаздываете.",
+      "de": "Bürger. Sie kommen zu spät.",
+      "en": "Citizen. You are late.",
+      "wann": "Lautsprecher spricht den Spieler an",
+      "regie": "freundliche Durchsage, zu nah am Mikrofon",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_08",
+      "rolle": "frau",
+      "ru": "Раз… два… три…",
+      "de": "Eins … zwei … drei …",
+      "en": "One … two … three …",
+      "wann": "Flüstern hinter dem Spieler",
+      "regie": "geflüstert, langsam, kindlich gezählt",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HOR_09",
+      "rolle": "mischa",
+      "ru": "Ты где? Я здесь.",
+      "de": "Wo bist du? Ich bin hier.",
+      "en": "Where are you? I am here.",
+      "wann": "Mischas Stimme aus der falschen Richtung",
+      "regie": "gerufen, etwas zu ruhig, ohne Atem",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
     }
   ],
   "ohne_text": [

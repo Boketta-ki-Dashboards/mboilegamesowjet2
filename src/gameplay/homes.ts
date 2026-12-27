@@ -652,6 +652,16 @@ export class Homes {
     const z = this.s.player.zone;
     return z > 0 ? (this.list.find((h) => h.zone === z) ?? null) : null;
   }
+  /** Beruhigungsmittel: Der naechste Schock geht fast spurlos vorbei; nur die Lampe bleibt gleich lang dunkel. Liefert den Faktor. */
+  soothe(): number {
+    if (!this.bag.get('calm')) return 1;
+    this.spend('calm');
+    return 0.25;
+  }
+  /** Wohnt hier heute jemand? */
+  tenant(zone: number): boolean {
+    return this.folk.some((T) => T.home.zone === zone);
+  }
   /** In fremden Zimmern und beim Durchsuchen spricht ihn niemand von der Strasse an. */
   get busy(): boolean {
     return !!this.job || !!this.inside;

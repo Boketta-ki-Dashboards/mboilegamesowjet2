@@ -338,6 +338,7 @@ export class WorldBuilder {
   /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
   /** Alltagsmotive aus 0.14, siehe life.ts */ life: { id: string; x: number; y: number; z: number; zone: number }[] = [];
   /** Ueberstiege: niedrige Mauern und offene Fenster */ vaults: VaultDef[] = [];
+  /** Sitzplaetze in leeren Zugabteilen: dort sitzt manchmal jemand (spirits.ts) */ riders: { x: number; y: number; z: number; yaw: number }[] = [];
   portals: PortalDef[] = [];
   /** Stellen, die frei bleiben muessen: Mischas Plaetze, Treffpunkte, Engstellen (x, z, Radius) */ keep: [number, number, number][] = [];
   zone = 0;

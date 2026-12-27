@@ -16,11 +16,13 @@ const KIND: Record<CivKind, CharName> = {
   worker: 'worker',
   janitor: 'worker',
   clerk: 'woman',
+  misha: 'misha',
 };
 /** Passende Modelle in der Reihenfolge ihrer Eignung */
 export function models(c: Pick<Civilian, 'kind' | 'role' | 'persona'>): CharName[] {
   if (c.persona && (c.persona.voice === 'kgb' || c.role === 'agent') && c.persona.duty !== 'covert') return ['agent'];
   const k = KIND[c.kind];
+  if (k === 'misha') return ['misha'];
   return k === 'woman' ? ['woman'] : [...new Set<CharName>([k, 'man', 'worker', 'miner_npc'])];
 }
 /** Ordnet jeder Person in Reichweite einen Platz zu; gibt die Zuordnung Platznummer -> Person zurueck. */

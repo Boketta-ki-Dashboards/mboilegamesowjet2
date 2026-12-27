@@ -80,6 +80,7 @@ const TYPES: Record<CivKind, FolkType[]> = {
   woman: ['babushka', 'kind', 'nervous', 'babushka'],
   worker: ['suspicious', 'railman', 'factory', 'conductor'],
   janitor: ['janitor'],
+  misha: ['kind'],
   clerk: ['shopgirl', 'kind', 'shopgirl', 'babushka'],
 };
 const VOICE: Partial<Record<FolkType, [VoiceId, VoiceId]>> = {

@@ -308,6 +308,47 @@ function photo(g: C2, id: string, W: number, H: number, r: () => number): void {
   wear(g, W, H, r, 0.2);
 }
 /** Einzelnes Foto oder die Gestalt im Spiegel als eigene Textur (Schreckmomente in Wohnungen) */
+/** Das veraenderte Plakat: dasselbe Rot, aber niemand arbeitet, niemand laechelt. Alle sehen her. */
+export function maskTexture(w = 256, h = 384): THREE.Texture {
+  const [c, g] = cv(w, h),
+    r = rng(977);
+  g.fillStyle = '#7d1c15';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#cbb68f';
+  g.fillRect(w * 0.07, h * 0.05, w * 0.86, h * 0.72);
+  // Reihen gleicher Gestalten
+  for (let y = 0; y < 3; y++)
+    for (let x = 0; x < 3 + y; x++) {
+      const n = 3 + y,
+        cx = w * (0.5 + (x - (n - 1) / 2) * (0.24 - y * 0.012)),
+        cy = h * (0.24 + y * 0.18),
+        q = w * (0.075 + y * 0.012);
+      g.fillStyle = '#161210';
+      g.beginPath();
+      g.moveTo(cx - q * 1.7, cy + q * 3.6);
+      g.quadraticCurveTo(cx - q * 1.6, cy + q * 1.2, cx, cy + q);
+      g.quadraticCurveTo(cx + q * 1.6, cy + q * 1.2, cx + q * 1.7, cy + q * 3.6);
+      g.fill();
+      g.beginPath();
+      g.ellipse(cx, cy, q, q * 1.3, 0, 0, 7);
+      g.fill();
+      g.fillStyle = '#f2ead2';
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(cx + s * q * 0.38, cy - q * 0.1, q * 0.2, q * 0.12, 0, 0, 7);
+        g.fill();
+      }
+    }
+  g.fillStyle = '#efe0b4';
+  g.textAlign = 'center';
+  g.font = `700 ${h * 0.085}px Oswald, sans-serif`;
+  g.fillText('МЫ ТЕБЯ ВИДИМ', w / 2, h * 0.885, w * 0.88);
+  for (let i = 0; i < 700; i++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,240,210'},${0.05 + r() * 0.08})`;
+    g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+  }
+  return tex(c);
+}
 export function photoTexture(id: string, w = 128, h = 168): THREE.Texture {
   const [c, g] = cv(w, h);
   if (id === 'shade') {

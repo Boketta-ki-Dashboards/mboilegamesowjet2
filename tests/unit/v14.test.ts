@@ -9,7 +9,7 @@ import { GRIP, Grip } from '../../src/gameplay/grip';
 import { GAZE } from '../../src/enemies/phantom';
 import { TURNS, turnPlan, TurnWatch, type TurnKind } from '../../src/gameplay/turnplan';
 import { cleanMore, freshMore } from '../../src/gameplay/more';
-import { SHOCK_PACE, SPRINT } from '../../src/player/player';
+import { SPRINT } from '../../src/player/player';
 import { posterId } from '../../src/gameplay/progress';
 import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../src/gameplay/session';
 import { VAULT, Vaults } from '../../src/gameplay/vault';
@@ -688,17 +688,20 @@ describe('Geist und Umdrehen', () => {
       expect(Number.isFinite(hits)).toBe(true);
     },
   );
-  it('voller Treffer: rund 20 Prozent langsamer fuer drei Sekunden, Steuerung bleibt; kurzer Schreck ohne Folgen', async () => {
-    const walk = async (shock: number): Promise<number> => {
+  it('voller Treffer: kein Sprint, aber normales Gehen; kurzer Schreck ohne Folgen', async () => {
+    const walk = async (shock: number, sprint = false): Promise<number> => {
       const s = await make(1);
       face(s, s.enemy, 14);
       s.enemy.state = 'DORMANT';
       s.player.shock = shock;
       const a = [s.player.x, s.player.z];
-      tick(s, 2, { mz: -1 });
+      tick(s, 1.8, { mz: -1, sprint });
       return Math.hypot(s.player.x - a[0], s.player.z - a[1]);
     };
-    expect((await walk(3)) / (await walk(0))).toBeCloseTo(SHOCK_PACE, 1);
+    // Seit 0.16: Gehen bleibt gleich schnell, Rennen ist fuer zwei Sekunden nicht moeglich
+    expect((await walk(2)) / (await walk(0))).toBeCloseTo(1, 1);
+    expect((await walk(2, true)) / (await walk(0))).toBeCloseTo(1, 1);
+    expect((await walk(0, true)) / (await walk(0))).toBeGreaterThan(1.3);
     const s = await make(1, { quiet: false });
     s.bus.emit('scare', { k: 'ear', x: 0, y: 0, z: 0 });
     expect([s.daze, s.player.shock, s.enemy.grace]).toEqual([0, 0, 0]);

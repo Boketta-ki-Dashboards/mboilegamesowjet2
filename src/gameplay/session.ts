@@ -4,9 +4,11 @@ import type { BuiltLevel, L10n } from '../levels/types';
 import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
-import { Player, SHOCK_TIME, SPRINT, stepNoise } from '../player/player';
+import { Player, SPRINT, stepNoise } from '../player/player';
 import { Rounds } from './beat';
+import { Dread } from './dread';
 import { Folk } from './folk';
+import { GHOST, SHOCK, Spirits, type SpiritEvent } from './spirits';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { BEAM } from './pursuit';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
@@ -38,7 +40,7 @@ import { DemoPlay, type DemoFx } from './demo';
 import { doorAt, RIDE, SHOT } from './film';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
-import { HorrorDirector, type HorrorEvent } from './horror';
+import { HorrorDirector, type HorrorEvent, type HorrorHost } from './horror';
 import { type Eye, HIT_TIME, Phantom } from '../enemies/phantom';
 import { QuoteDeck } from '../story/quotes';
 
@@ -125,6 +127,8 @@ export interface SessionEvents {
     y: number;
     z: number;
   };
+  /** Erscheinungen jenseits des stehenden Geistes */ spirit: SpiritEvent;
+  /** Das Bild setzt fuer einen Lidschlag aus */ blink: { dur: number };
   /** Kleine Beobachtung ohne Spielwirkung */ mood: { k: string; x: number; y: number; z: number };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
   enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
@@ -224,6 +228,8 @@ export class GameSession {
     return this.o.difficulty ?? 'normal';
   }
   /** Strategische Streife */ readonly rounds: Rounds;
+  /** Horrorereignisse mit Ablauf */ readonly dread: Dread;
+  /** Geister: Varianten, Schrankgeister, Haeufigkeit */ readonly spirits: Spirits;
   /** Bevoelkerung: Begegnungen, Verfolgung, Beobachtungen */ readonly folk: Folk;
   state: SessionState = 'playing';
   time = 0;
@@ -277,7 +283,7 @@ export class GameSession {
   readonly ghost: Phantom;
   private readonly deck: QuoteDeck;
   /** Sekunden Benommenheit nach einem Geist; die ersten drei bremsen den Spieler. */ daze = 0;
-  /** Erloschene Fenster: Nummer -> Zeitpunkt, an dem wieder Licht brennt. */ private winOff = new Map<number, number>();
+  /** Erloschene Fenster: Nummer -> Zeitpunkt, an dem wieder Licht brennt. */ readonly winOff = new Map<number, number>();
   private sayT = 6;
   /** Schrank, den die Miliz gerade durchsucht (leer). */ peek = { id: -1, t: 0 };
   private queue: { t: number; fx: Fx }[] = [];
@@ -411,6 +417,8 @@ export class GameSession {
     this.homes = new Homes(this, seed, o.more?.homes, o.quiet);
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
     this.folk = new Folk(this, this.bureau, seed);
+    this.spirits = new Spirits(this, seed);
+    this.dread = new Dread(this);
     this.civ.stance = (c) => {
       if (c.ctl) return 'busy';
       return this.folk.stance(c) === 'afraid' ? 'afraid' : 'watch';
@@ -565,7 +573,11 @@ export class GameSession {
       });
     }
     if (this.stage > 0) for (const E of this.foes) E.setStage(this.stage, STAGES[this.stage]);
-    if (this.stage >= 3) this.dir.arm(12);
+    this.dir.extra = def.num > 10;
+    if (!o.quiet) {
+      this.dir.open();
+      if (this.stage >= 3) this.dir.arm(12);
+    }
     this.places();
   }
   /** Erfolgreiche Blendungen dieses Versuchs. */
@@ -675,6 +687,10 @@ export class GameSession {
     this.arbiter.tick();
     this.vaults.tick(dt);
     i = this.climb(i);
+    // Im Bann des Schranks: Fuer einen Atemzug gehorcht der Koerper nicht
+    if (this.spirits.closet)
+      i = { ...i, mx: 0, mz: 0, sprint: false, lookX: i.lookX * 0.15, lookY: i.lookY * 0.15, interact: false, light: false, stun: false };
+    this.recoiling(dt);
     // Festgehalten, im Verhoer oder beim Schieben: die Ueberwachung entscheidet, was von der Eingabe uebrig bleibt
     i = this.bureau.filter(dt, i);
     if ((this.state as SessionState) !== 'playing') return;
@@ -733,7 +749,7 @@ export class GameSession {
     this.relevant();
     this.canSee = this.enemyVisible(this.enemy);
     for (const E of [...this.foes]) {
-      if (this.daze > 0 || this.ghosting) E.grace = Math.max(E.grace, 1);
+      if (this.daze > 0 || this.ghosting || this.spirits.closet) E.grace = Math.max(E.grace, 0.6);
       // Waehrend eines erzwungenen Verhoers oder Griffs kann ihn die Miliz nicht toeten
       if (this.bureau.pinned) E.grace = Math.max(E.grace, 1.2);
       E.update(dt, this.view(E), E === this.enemy ? this.canSee : this.enemyVisible(E));
@@ -1818,6 +1834,7 @@ export class GameSession {
   private enterLocker(l: LockerDef): void {
     // Besetzt: er schnellt heraus. Danach bleibt Zeit zu blenden oder zu laufen
     // Mischa sitzt schon darin: er wird nicht verdraengt
+    if (this.spirits.occupied(l.id)) return;
     if (this.friend.locker === l.id) {
       this.bus.emit('notice', { key: 'order.taken', dur: 2.5 });
       return;
@@ -2284,7 +2301,10 @@ export class GameSession {
       this.dir.ghostDone('missed', this.stage);
     }
     this.dir.rate = this.friend.dead ? 1.25 : 1;
+    this.dir.finale = this.exitOpen;
     G.update(dt, eye);
+    this.spirits.update(dt, eye);
+    this.dread.update(dt);
     this.turning(dt, eye);
     if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
     if (this.time >= this.winNext) {
@@ -2295,7 +2315,7 @@ export class GameSession {
       for (const q of this.winBack) if (q.t <= this.time) this.winOff.set(q.k, 1e9);
       this.winBack = this.winBack.filter((q) => q.t > this.time);
     }
-    this.dir.update(dt, {
+    this.hauntHost = {
       stage: this.stage,
       time: this.time,
       p: { x: p.x, y: p.y, z: p.z, eye: p.eye, yaw: p.yaw, zone: p.zone, speed: p.speed },
@@ -2303,15 +2323,56 @@ export class GameSession {
       hunted,
       searching: E.state === 'SEARCH' || (E.visible && E.dist(p) < 14),
       threat: this.threat,
-      ghost: G.active || !!this.talk || !!this.runner || this.bureau.pinned || this.bureau.agents.some((a) => a.called),
+      ghost:
+        G.active || this.spirits.active || !!this.talk || !!this.runner || this.bureau.pinned || this.bureau.agents.some((a) => a.called),
       dazed: this.daze > 0,
       lampLevel: (k) => this.lampLevel(k),
       windowOn: (k) => this.windowOn(k),
       sees: (x, y, z) => b.col.los(p.x, p.eye, p.z, x, y, z),
       stare: () => this.civ.stare(p),
-      summon: () => this.arbiter.can('ghost') && G.appear(eye),
+      view: (x, y, z) => this.inView(x, y, z),
+      people: (r) => this.civ.list.filter((c) => c.persona && !c.ctl && Math.hypot(c.x - p.x, c.z - p.z) < r).length,
+      hangs: (n) => !this.goal && this.active.includes(posterId(this.num, n)),
+      shut: (i) => !this.doorOn[i] && !this.homes.shut(i) && !this.homes.hiddenShelf(i),
+      lampsNear: (r) =>
+        b.lamps.filter((l, k) => l.kind === 'street' && Math.hypot(l.x - p.x, l.z - p.z) < r && this.lampLevel(k) > 0.6).length,
+      friendFar: !this.friend.dead && this.friend.dist(p) > 24 && !this.friend.following,
+      foe: E.visible && E.state === 'PATROL' && E.dist(p) > 10 && E.dist(p) < 42 ? { x: E.x, y: E.y, z: E.z } : null,
+      summon: () => this.arbiter.can('ghost') && this.spirits.summon(eye),
       emit: (e) => this.horror(e),
-    });
+    };
+    this.dir.update(dt, this.hauntHost);
+  }
+  /** Lage fuer die Regie, je Schritt neu */ hauntHost!: HorrorHost;
+  /** Darf jetzt ein voller Angriff kommen? */
+  get fullAllowed(): boolean {
+    return (
+      this.time - this.lastFull > GHOST.full &&
+      this.daze <= 0 &&
+      !this.talk &&
+      !this.leap &&
+      !this.bureau.pinned &&
+      !this.folk.fall &&
+      !this.folk.clash &&
+      !this.goal?.riding &&
+      !this.foes.some((E) => E.dangerous || (E.visible && E.dist(this.player) < 9))
+    );
+  }
+  /** Ein Lidschlag: Was eben noch da stand, ist fort. */
+  blink(dur = 0.16): void {
+    this.bus.emit('blink', { dur });
+  }
+  /** Zurueckweichen vor dem Schrank, mit echter Kollision */
+  private recoiling(dt: number): void {
+    const R = this.spirits.recoil;
+    if (!R) return;
+    const T = 0.28,
+      p = this.player,
+      k = Math.min(dt, T - R.t) / T,
+      q = this.level.b.col.resolve(p.x + R.x * k, p.z + R.z * k, 0.3, p.y);
+    p.x = q.x;
+    p.z = q.z;
+    if ((R.t += dt) >= T) this.spirits.recoil = null;
   }
   private holdable = false;
   private winNext = 0;
@@ -2350,12 +2411,16 @@ export class GameSession {
           c.los(p.x, p.eye, p.z, q.x + (p.x - q.x) * (0.7 / d), q.y + 1.5, q.z + (p.z - q.z) * (0.7 / d))
         );
       }),
-      full = !hunted && this.time - this.lastFull > 45 && this.daze <= 0 && this.arbiter.can('ghost'),
+      full = !hunted && this.time - this.lastFull > GHOST.full && this.daze <= 0 && this.arbiter.can('ghost'),
       k = this.turn.choose(A.n, { room, door: !!door, full }),
       rx = Math.cos(p.yaw),
       rz = -Math.sin(p.yaw),
       s = this.turn.fired.length % 2 ? 1 : -1;
-    if (k === 'full' && G.strike(eye, clamp(room, 2.4, 6))) return;
+    if (k === 'full' && G.strike(eye, clamp(room, 2.4, 6))) {
+      this.spirits.pending = 'poster';
+      return;
+    }
+    this.spirits.done('poster', true);
     let q = { x: p.x + rx * s * 0.75 + fx * 0.55, z: p.z + rz * s * 0.75 + fz * 0.55 };
     if (k === 'crack' && door) {
       const d = Math.hypot(door.x - p.x, door.z - p.z);
@@ -2388,24 +2453,48 @@ export class GameSession {
       this.winOff.delete(e.ref);
       this.winBack.push({ k: e.ref, t: this.time + e.dur });
     } else if (e.id === 'lockerCreak' && e.ref !== this.hidden) this.peek = { id: e.ref, t: 1.1 };
+    this.dread.begin(e);
     this.bus.emit('horror', e);
+  }
+  /** Kurz Licht in einem Fenster, das dunkel war */
+  lightUp(k: number, dur: number): void {
+    this.winOff.delete(k);
+    this.winBack.push({ k, t: this.time + dur });
+  }
+  flickerLamp(k: number, dur: number): void {
+    this.lampFx.push({ t0: this.time, t1: this.time + dur, kind: 'flicker', set: new Set([k]) });
+  }
+  /** Die Laternen gehen eine nach der anderen aus, auf den Spieler zu, und kommen wieder. */
+  lampsRun(dur: number): void {
+    const p = this.player;
+    this.level.b.lamps
+      .map((l, k) => ({ l, k, d: Math.hypot(l.x - p.x, l.z - p.z) }))
+      .filter((q) => q.l.kind === 'street' && q.d < 40)
+      .sort((a, b) => b.d - a.d)
+      .forEach((q, i) => this.lampFx.push({ t0: this.time + i * 0.55, t1: this.time + dur + i * 0.12, kind: 'out', set: new Set([q.k]) }));
   }
   private ghostEvent(e: SessionEvents['ghost']['e']): void {
     const G = this.ghost;
     this.bus.emit('ghost', { e, x: G.x, y: G.y, z: G.z });
     if (e === 'notice' || e === 'snap') this.enemy.grace = Math.max(this.enemy.grace, 4);
     else if (e === 'hit') {
-      // Nicht toedlich: kurzer Lampenaussetzer, der Koerper bleibt sofort beweglich. `daze` steuert nur noch Bild und Atem;
-      // der Schutz vor einer Festnahme laeuft getrennt davon
-      this.daze = 4.6;
-      this.player.shock = SHOCK_TIME;
+      // Nicht toedlich, aber teuer: Die Lampe erlischt und bleibt genau zwei Sekunden tot, so lange gibt es keinen Sprint, und die
+      // Sicht kehrt erst nach und nach zurueck. Alles laeuft in Spielzeit; Karte, Taschen und Pause aendern nichts daran
+      const calm = this.homes.soothe();
+      this.daze = SHOCK.view * calm;
+      this.light.on = false;
+      this.beam = null;
+      this.lampOut = Math.max(this.lampOut, SHOCK.torch);
+      this.player.shock = SHOCK.sprint * calm;
       this.lastFull = this.time;
-      this.lampOut = Math.max(this.lampOut, 1.1);
-      this.enemy.grace = Math.max(this.enemy.grace, 8.5);
-      this.queueQuote = this.time + HIT_TIME;
+      for (const E of this.foes) E.grace = Math.max(E.grace, SHOCK.grace);
+      this.queueQuote = this.time + HIT_TIME * 0.6;
+      this.spirits.phantom('hit');
       this.dir.ghostDone('hit', this.stage);
-    } else if (e === 'escaped') this.dir.ghostDone('escaped', this.stage);
-    else if (e === 'missed') this.dir.ghostDone('missed', this.stage);
+    } else if (e === 'escaped' || e === 'missed') {
+      this.spirits.phantom(e);
+      this.dir.ghostDone(e, this.stage);
+    }
   }
   private queueQuote = Infinity;
   /** Nach dem Treffer folgt das Zitat. Blick, Lauf und Sprint gehoeren die ganze Zeit dem Spieler. */
