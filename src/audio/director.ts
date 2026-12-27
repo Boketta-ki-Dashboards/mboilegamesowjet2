@@ -394,11 +394,16 @@ export class AudioDirector {
         A.hush(0.2, 0.9, 0.8);
         A.play('gh_inhale', { bus: 'enemy', gain: 0.95 * v, limit: 1, dry: true });
         this.cue({ key: 'cue.hush', dir: this.dir(e.x, e.z) });
-      } else if (e.e === 'snap') A.hush(0, 0.5, 1.2);
+      } else if (e.e === 'snap') A.hush(0, 0.7, 1.4);
       else if (e.e === 'rush') A.play('gh_rush', { bus: 'enemy', at, gain: 1.3 * v, ref: 7, limit: 1 });
       else if (e.e === 'hit') {
-        A.play('gh_hit', { bus: 'enemy', gain: 1.1 * v, limit: 1, id: 'jumpscare', dry: true });
-        A.hush(0.12, 2.2, 1.6);
+        // Gestaffelt statt nur lauter: trockener Nahimpuls (rund +2,5 dB gegenueber 0.13), raues Einatmen, dumpfer Nachhall.
+        // Gesamtpegel und Limiter der Ausgabe bleiben unveraendert, uebersteuern kann dabei nichts
+        A.play('gh_hit', { bus: 'enemy', gain: 1.46 * v, limit: 1, id: 'jumpscare', dry: true });
+        A.play('scare_behind', { bus: 'enemy', gain: 0.5 * v, rate: 1.35, limit: 1, dry: true });
+        this.later.push({ t: 0.16, f: () => A.play('gh_inhale', { bus: 'enemy', gain: 1.15 * v, rate: 0.78, limit: 1, dry: true }) });
+        this.later.push({ t: 0.5, f: () => A.play('gh_thud', { gain: 0.95 * v, rate: 0.7, limit: 1, echo: 1.2 }) });
+        A.hush(0.04, 1.9, 1.7);
         this.shaken = 4.4;
         this.heartT = 0.9;
         this.breathT = 1.3;
@@ -406,6 +411,24 @@ export class AudioDirector {
         A.play('gh_gone', { bus: 'enemy', at, gain: 1, ref: 6, limit: 1 });
         A.hush(1, 0, 0.5);
       }
+    });
+    // Schreck beim Umdrehen: nah und trocken, danach sofort wieder die Stadt
+    b.on('scare', (e) => {
+      const v = A.s.scareVol * (A.s.softHorror ? 0.5 : 1),
+        at = { x: e.x, y: e.y + 1.7, z: e.z };
+      A.hush(0.12, 0.6, 0.9);
+      if (e.k === 'dash') {
+        A.play('gh_rush', { bus: 'enemy', at, gain: 1.15 * v, rate: 1.3, ref: 6, limit: 1 });
+        A.play('scare_behind', { bus: 'enemy', at, gain: 0.6 * v, ref: 5, limit: 1 });
+      } else if (e.k === 'crack') {
+        A.play('locker_creak', { at, gain: 1.2, ref: 5 });
+        A.play('gh_inhale', { bus: 'enemy', at, gain: 1.4 * v, ref: 5, limit: 1 });
+      } else {
+        A.play('gh_inhale', { bus: 'enemy', at, gain: 1.3 * v, rate: 1.25, ref: 2, limit: 1 });
+        A.play('scare_behind', { bus: 'enemy', gain: 0.62 * v, limit: 1, dry: true });
+      }
+      this.shaken = Math.max(this.shaken, 1.6);
+      this.heartT = Math.min(this.heartT, 0.5);
     });
     // Ein einzelner dumpfer Schlag unter dem Zitat
     b.on('quote', () => A.play('gh_thud', { gain: 0.9 * A.s.scareVol, limit: 1, dry: true }));

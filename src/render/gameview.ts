@@ -252,6 +252,10 @@ export class GameView {
         }
       }
     s.bus.on('track', (e) => this.level.footprint(e.x, e.y, e.z, e.yaw, e.left, 90));
+    s.bus.on('scare', () => {
+      this.kick = Math.max(this.kick, 0.55);
+      this.glitch = Math.max(this.glitch, 0.35);
+    });
     s.bus.on('ghost', (e) => {
       if (e.e === 'snap') this.glitch = Math.max(this.glitch, 0.5);
       else if (e.e === 'hit') {
@@ -385,6 +389,14 @@ export class GameView {
           y = iy + Math.sin(this.t * 1.5) * 0.004;
           z = iz;
         }
+      }
+      // Nach dem vollen Treffer zwei abklingende Schwankungen; die Mitte des Bildes und die Steuerung bleiben klar
+      if (this.hitT > HIT_TIME && this.hitT < 3.6 && !st.calm) {
+        const u = this.hitT - HIT_TIME,
+          w = Math.exp(-u / 0.95) * Math.min(1, st.shake + 0.2);
+        roll += Math.sin((u * Math.PI * 2) / 1.5) * 0.1 * w;
+        yaw += Math.sin((u * Math.PI * 2) / 1.9 + 0.6) * 0.045 * w;
+        y -= Math.abs(Math.sin((u * Math.PI) / 1.5)) * 0.05 * w;
       }
       const sh = st.shake * s.threat * (s.enemy.state === 'CHASE' ? 0.0035 : 0.001) + (this.kick * 0.02 + this.hitV * 0.012) * st.shake;
       cam.position.set(x, y, z);

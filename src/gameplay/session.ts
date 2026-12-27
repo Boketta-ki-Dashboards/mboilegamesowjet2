@@ -4,7 +4,7 @@ import type { BuiltLevel, L10n } from '../levels/types';
 import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
-import { SPRINT, Player, stepNoise } from '../player/player';
+import { Player, SHOCK_TIME, SPRINT, stepNoise } from '../player/player';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
@@ -23,6 +23,7 @@ import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
 import { freshMore, type MoreSave } from './more';
 import { HideWatch } from './hide';
+import { TurnWatch, type Scare, type TurnKind } from './turnplan';
 import { aim as aimVault, hop, landing, VAULT, Vaults, type Leap, type VaultAim } from './vault';
 import { Surveil, type WatchEvent } from './surveil';
 import type { Volga } from './volga';
@@ -32,7 +33,7 @@ import { doorAt, RIDE, SHOT } from './film';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent } from './horror';
-import { HIT_TIME, Phantom } from '../enemies/phantom';
+import { type Eye, HIT_TIME, Phantom } from '../enemies/phantom';
 import { QuoteDeck } from '../story/quotes';
 
 export interface InputFrame {
@@ -99,6 +100,12 @@ export interface SessionEvents {
     y: number;
     z: number;
   };
+  /** Kurzer Schreck beim Umdrehen, ohne Kontrollverlust und ohne Schutzzeit */ scare: {
+    k: Exclude<Scare, 'full'>;
+    x: number;
+    y: number;
+    z: number;
+  };
   lightDenied: { why: 'cooldown' | 'empty' | 'low' };
   stun: { energy: number; half: boolean };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
@@ -151,6 +158,7 @@ export interface SessionOpts {
   energy?: number;
   misha?: Partial<FriendSave>;
   /** Zustaende seit 0.14 aus einem Zwischenstand */ more?: MoreSave;
+  /** Umdrehplan erzwingen (nur Tests und Testszenen) */ turns?: TurnKind;
   tally?: Partial<Tally>;
   gear?: Loadout;
   spent?: { spare: boolean; vest: boolean };
@@ -216,6 +224,7 @@ export class GameSession {
   readonly friend: Friend;
   readonly clock: TalkClock;
   talk: Talk | null = null;
+  /** Umdrehplan dieser Nacht */ readonly turn: TurnWatch;
   /** Wer hat den Einstieg in den Schrank gesehen? */ readonly hide: HideWatch;
   /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
   /** Laufender Ueberstieg des Spielers */ leap: Leap | null = null;
@@ -352,6 +361,7 @@ export class GameSession {
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
     this.hide = new HideWatch(this);
+    this.turn = new TurnWatch(seed, o.turns);
     this.surveil = new Surveil(this, this.bureau, seed, o.state?.found);
     for (const q of o.papers ?? []) if (!this.bureau.papers.includes(q)) this.bureau.papers.push(q);
     if (!o.quiet) this.civ.cast = this.bureau.cast;
@@ -571,6 +581,8 @@ export class GameSession {
       const first = this.goalSeen === '';
       this.goalSeen = key;
       if (!first || !this.o.mission) this.bus.emit('goal', { phase: g.phase, stage: n });
+      // Zusatznacht: hoechstens an einem der spaeteren Auftragspunkte, nie an erfundenen Plakaten
+      if (!first && n >= 3 && n < 9 && this.turn.plan.kind !== 'none' && [...this.turn.plan.at][0] === n) this.turn.arm(n, this.player.yaw);
       this.bus.emit('mapUpdated', { active: g.marks.map((q) => q.id) });
     }
   }
@@ -1115,6 +1127,8 @@ export class GameSession {
   }
   private onCollected(id: string): void {
     this.stage = this.collected.size;
+    const at = this.spot(id);
+    this.turn.arm(this.stage, Math.atan2(at.nx, at.nz));
     this.demo?.end();
     this.bureau.note('poster');
     this.bus.emit('collect', { id, n: Number(id.slice(-2)), total: this.stage });
@@ -1984,6 +1998,7 @@ export class GameSession {
       this.dir.ghostDone('missed', this.stage);
     }
     G.update(dt, eye);
+    this.turning(dt, eye);
     if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
     for (const [k, t] of this.winOff) if (t <= this.time) this.winOff.delete(k);
     for (const q of this.winBack) if (q.t <= this.time) this.winOff.set(q.k, 1e9);
@@ -2005,6 +2020,65 @@ export class GameSession {
       summon: () => this.arbiter.can('ghost') && G.appear(eye),
       emit: (e) => this.horror(e),
     });
+  }
+  private lastFull = -1e9;
+  /**
+   * Umdrehen nach dem Abreissen. Ausgeloest wird nur durch eine wirkliche Drehung weg von der Wand; sitzt ihm die Miliz im
+   * Nacken oder war gerade erst ein voller Treffer, bleibt es bei einem kurzen Schreck ohne Folgen.
+   */
+  private turning(dt: number, eye: Eye): void {
+    const p = this.player,
+      G = this.ghost,
+      c = this.level.b.col,
+      hunted = this.foes.some((E) => E.dangerous && E.dist(p) < 14),
+      free = !this.leap && !this.talk && !this.bureau.pinned && this.hidden < 0 && !this.goal?.riding && !this.covered,
+      A = this.turn.update(dt, p.yaw, free);
+    if (!A) return;
+    if (G.state !== 'NONE') {
+      // Steht sie schon irgendwo, verschwindet sie zuerst; nie zwei zugleich
+      if (G.state !== 'STAND') return;
+      G.clear();
+    }
+    const fx = -Math.sin(p.yaw),
+      fz = -Math.cos(p.yaw),
+      clear = (x: number, z: number): boolean => c.clear(x, z, 0.2, p.y, 1.7).ok && c.los(p.x, p.eye, p.z, x, p.y + 1.6, z, '', false);
+    let room = 0;
+    while (room < 9 && clear(p.x + fx * (room + 0.5), p.z + fz * (room + 0.5))) room += 0.5;
+    const door = this.level.b.doors.find((q) => {
+        const d = Math.hypot(q.x - p.x, q.z - p.z);
+        return (
+          !this.doorOn[q.id] &&
+          q.locked !== 'gate' &&
+          d > 2.5 &&
+          d < 12 &&
+          Math.abs(q.y - p.y) < 1.5 &&
+          Math.abs(angDiff(p.yaw, Math.atan2(-(q.x - p.x), -(q.z - p.z)))) < 0.6 &&
+          c.los(p.x, p.eye, p.z, q.x + (p.x - q.x) * (0.7 / d), q.y + 1.5, q.z + (p.z - q.z) * (0.7 / d))
+        );
+      }),
+      full = !hunted && this.time - this.lastFull > 45 && this.daze <= 0 && this.arbiter.can('ghost'),
+      k = this.turn.choose(A.n, { room, door: !!door, full }),
+      rx = Math.cos(p.yaw),
+      rz = -Math.sin(p.yaw),
+      s = this.turn.fired.length % 2 ? 1 : -1;
+    if (k === 'full' && G.strike(eye, clamp(room, 2.4, 6))) return;
+    let q = { x: p.x + rx * s * 0.75 + fx * 0.55, z: p.z + rz * s * 0.75 + fz * 0.55 };
+    if (k === 'crack' && door) {
+      const d = Math.hypot(door.x - p.x, door.z - p.z);
+      q = { x: door.x + ((p.x - door.x) / d) * 0.45, z: door.z + ((p.z - door.z) / d) * 0.45 };
+      G.glimpse(eye, q, q, door.y, 0.7);
+      this.surveil.cracks.set(door.id, 1.4);
+    } else if (k === 'dash') {
+      // Quer durch den Fluchtweg, nur so weit, wie dort wirklich Platz ist
+      const d = Math.min(room - 0.6, 6.5),
+        at = (w: number): { x: number; z: number } => ({ x: p.x + fx * d + rx * w, z: p.z + fz * d + rz * w });
+      let w = 0;
+      while (w < 4 && clear(at(w + 0.4).x, at(w + 0.4).z) && clear(at(-w - 0.4).x, at(-w - 0.4).z)) w += 0.4;
+      w = Math.max(1, w);
+      q = at(0);
+      G.glimpse(eye, at(-s * w), at(s * w), p.y, 0.24 + w * 0.09);
+    } else G.glimpse(eye, q, q, p.y, 0.34);
+    this.bus.emit('scare', { k: k === 'full' ? 'ear' : k, x: q.x, y: p.y, z: q.z });
   }
   private winBack: { k: number; t: number }[] = [];
   windowOn(k: number): boolean {
@@ -2030,6 +2104,8 @@ export class GameSession {
       // Nicht toedlich: kurzer Lampenaussetzer, der Koerper bleibt sofort beweglich. `daze` steuert nur noch Bild und Atem;
       // der Schutz vor einer Festnahme laeuft getrennt davon
       this.daze = 4.6;
+      this.player.shock = SHOCK_TIME;
+      this.lastFull = this.time;
       this.lampOut = Math.max(this.lampOut, 1.1);
       this.enemy.grace = Math.max(this.enemy.grace, 8.5);
       this.queueQuote = this.time + HIT_TIME;

@@ -426,16 +426,17 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
     return s;
   };
   const until = (s: GameSession, st: string, max = 4): number => run(s, max, () => s.ghost.state === st);
-  it('direkter Blick: nach 0,10 bis 0,16 s entschieden, nach 0,4 bis 0,65 s im Gesicht', () => {
+  it('direkter Blick: nach 0,10 bis 0,16 s entschieden, hoechstens 0,2 s spaeter im Gesicht', () => {
     for (const z of [-3, -6, -9, -14, -18])
       for (const a of [0, 6, 11]) {
         const s = face(a, 0, z),
           t = until(s, 'SNAP');
         expect(t).toBeGreaterThan(0.1);
         expect(t).toBeLessThan(0.165);
-        const u = t + until(s, 'HIT');
-        expect(u, `${z} m, ${a} Grad`).toBeGreaterThanOrEqual(0.4);
-        expect(u, `${z} m, ${a} Grad`).toBeLessThanOrEqual(0.65);
+        const u = until(s, 'HIT');
+        expect(u, `${z} m, ${a} Grad`).toBeGreaterThanOrEqual(0.12);
+        // Ziel 0,20 s, dazu hoechstens zwei Simulationsschritte
+        expect(u, `${z} m, ${a} Grad`).toBeLessThanOrEqual(0.2 + 2 * DT + 1e-9);
       }
   });
   it('die Zeiten haengen nicht von der Bildrate ab: 30, 60 und 120 Bilder je Sekunde', () => {
@@ -452,8 +453,8 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
         }
         frames++;
       }
-      expect(frames / fps).toBeGreaterThan(0.38);
-      expect(frames / fps).toBeLessThan(0.67);
+      expect(frames / fps).toBeGreaterThan(0.24);
+      expect(frames / fps).toBeLessThan(0.42);
     }
   });
   it('nach der Entscheidung hilft Wegsehen nicht mehr, eine Wand oder geschlossene Tuer schon', () => {
@@ -554,7 +555,8 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
     run(s, HIT_TIME);
     expect(s.ghost.active).toBe(false);
     run(s, 0.5, () => false, { mz: -1, sprint: true });
-    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(2);
+    // Der Schock bremst um ein Fuenftel, haelt ihn aber nicht auf
+    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(1.5);
     // Bild und Atem klingen in wenigen Sekunden ab, die Lampe kommt gleich wieder
     run(s, 5);
     expect([s.daze, s.lampOut <= 0]).toEqual([0, true]);

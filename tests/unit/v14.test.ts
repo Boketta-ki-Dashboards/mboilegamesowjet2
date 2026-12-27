@@ -3,8 +3,10 @@ import { FLINCH, FLINCH_PACE, type Militia } from '../../src/enemies/militia';
 import { Flashlight, STUN_COST, STUN_LOCK } from '../../src/gameplay/flashlight';
 import { STAGES } from '../../src/gameplay/difficulty';
 import { GRIP, Grip } from '../../src/gameplay/grip';
+import { GAZE } from '../../src/enemies/phantom';
+import { TURNS, turnPlan, TurnWatch, type TurnKind } from '../../src/gameplay/turnplan';
 import { cleanMore, freshMore } from '../../src/gameplay/more';
-import { SPRINT } from '../../src/player/player';
+import { SHOCK_PACE, SPRINT } from '../../src/player/player';
 import { posterId } from '../../src/gameplay/progress';
 import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../src/gameplay/session';
 import { VAULT, Vaults } from '../../src/gameplay/vault';
@@ -601,5 +603,96 @@ describe('Fehlerstufen', () => {
   it('auf Standard bleibt der Sprint auch bei fuenf Fehlern schneller als die Jagd', () => {
     expect(STAGES[9].chase * 1.05).toBeLessThan(SPRINT * 1.0);
     expect(SPRINT * 0.975).toBeLessThan(SPRINT);
+  });
+});
+
+describe('Geist und Umdrehen', () => {
+  it('Blick in die Mitte: Entscheidung nach 0,10 bis 0,15 s, danach hoechstens 0,20 s bis ins Gesicht', () => {
+    expect(GAZE.decide).toBeGreaterThanOrEqual(0.1);
+    expect(GAZE.decide).toBeLessThanOrEqual(0.15);
+    expect(GAZE.snap + GAZE.reach[1]).toBeLessThanOrEqual(0.2 + 1e-9);
+    expect(GAZE.hit).toBeGreaterThanOrEqual(0.35);
+    expect(GAZE.hit).toBeLessThanOrEqual(0.55);
+  });
+  it('Verteilung der Plaene stimmt, derselbe Startwert ergibt denselben Plan', () => {
+    const n: Record<string, number> = {};
+    for (let i = 0; i < 4000; i++) {
+      const p = turnPlan(i * 7919);
+      n[p.kind] = (n[p.kind] ?? 0) + 1;
+      const k = p.at.size;
+      expect(
+        p.kind === 'none'
+          ? k === 0
+          : p.kind === 'one'
+            ? k === 1
+            : p.kind === 'few'
+              ? k >= 2 && k <= 4
+              : p.kind === 'alternate'
+                ? k === 4 || k === 5
+                : k === 9,
+      ).toBe(true);
+    }
+    for (const [k, w] of TURNS) expect(Math.abs(n[k] / 40 - w), k).toBeLessThan(3);
+    expect([...turnPlan(4711).at]).toEqual([...turnPlan(4711).at]);
+  });
+  it('erst echtes Abwenden loest aus, Zeit allein nie, und ein altes Ereignis wird nicht nachgeholt', () => {
+    const W = new TurnWatch(1, 'all');
+    W.arm(1, 0);
+    for (let i = 0; i < 600; i++) expect(W.update(DT, 0.4, true)).toBeNull();
+    expect(W.update(DT, (64 * Math.PI) / 180, true)).toBeNull();
+    // Schnelle Mausbewegung: in einem einzigen Schritt herum
+    expect(W.update(DT, Math.PI, true)?.n).toBe(1);
+    expect(W.update(DT, Math.PI, true)).toBeNull();
+    W.arm(2, 0);
+    W.arm(3, 0);
+    expect(W.update(DT, Math.PI, false)).toBeNull();
+    expect(W.update(DT, Math.PI, true)?.n).toBe(3);
+    W.arm(4, 0);
+    for (let i = 0; i < 60 * 26; i++) W.update(DT, 0, true);
+    expect(W.update(DT, Math.PI, true)).toBeNull();
+  });
+  it.each<TurnKind>(['none', 'one', 'few', 'alternate', 'all'])(
+    'Plan „%s“: im Spiel hoechstens ein Schreck je Plakat, volle Treffer mit Abstand',
+    async (kind) => {
+      const s = await make(1, { quiet: false, turns: kind }),
+        scares: number[] = [];
+      let hits = 0;
+      s.bus.on('scare', () => scares.push(s.time));
+      s.bus.on('ghost', (e) => (hits += e.e === 'hit' ? 1 : 0));
+      for (const E of s.foes) E.setStage = () => undefined;
+      for (let n = 1; n <= 9; n++) {
+        const id = posterId(1, n),
+          q = s.spot(id);
+        s.player.place(q.x + q.nx * 0.9, q.y - 1.55, q.z + q.nz * 0.9, Math.atan2(q.nx, q.nz));
+        s.collected.add(id);
+        (s as unknown as { onCollected(i: string): void }).onCollected(id);
+        tick(s, 0.4);
+        expect(s.turn.fired.filter((f) => f.n === n)).toHaveLength(0);
+        s.player.yaw += Math.PI;
+        tick(s, 2.5);
+        expect(s.turn.fired.filter((f) => f.n === n).length).toBe(s.turn.plan.at.has(n) ? 1 : 0);
+        expect(s.state).toBe('playing');
+      }
+      expect(scares.length + s.turn.fired.filter((f) => f.k === 'full').length).toBe(s.turn.plan.at.size);
+      // Neun Plakate in einer halben Minute: hoechstens ein voller Treffer aus dem Plan
+      expect(s.turn.fired.filter((f) => f.k === 'full').length).toBeLessThanOrEqual(1);
+      if (kind === 'none') expect(scares).toHaveLength(0);
+      expect(Number.isFinite(hits)).toBe(true);
+    },
+  );
+  it('voller Treffer: rund 20 Prozent langsamer fuer drei Sekunden, Steuerung bleibt; kurzer Schreck ohne Folgen', async () => {
+    const walk = async (shock: number): Promise<number> => {
+      const s = await make(1);
+      face(s, s.enemy, 14);
+      s.enemy.state = 'DORMANT';
+      s.player.shock = shock;
+      const a = [s.player.x, s.player.z];
+      tick(s, 2, { mz: -1 });
+      return Math.hypot(s.player.x - a[0], s.player.z - a[1]);
+    };
+    expect((await walk(3)) / (await walk(0))).toBeCloseTo(SHOCK_PACE, 1);
+    const s = await make(1, { quiet: false });
+    s.bus.emit('scare', { k: 'ear', x: 0, y: 0, z: 0 });
+    expect([s.daze, s.player.shock, s.enemy.grace]).toEqual([0, 0, 0]);
   });
 });

@@ -11,19 +11,27 @@ import type { NavGrid } from '../world/navgrid';
  *
  * Was nicht im Bild ist, loest nie aus. Nach der Entscheidung hilft kein Wegsehen mehr, nur eine geschlossene Tuer oder Wand.
  */
-export type PState = 'NONE' | 'STAND' | 'NOTICE' | 'SNAP' | 'RUSH' | 'HIT' | 'FADE';
+export type PState =
+  | /** kurzer Schreck ohne Folgen: huscht vorbei oder steht einen Augenblick da */ 'GLIMPSE'
+  | 'NONE'
+  | 'STAND'
+  | 'NOTICE'
+  | 'SNAP'
+  | 'RUSH'
+  | 'HIT'
+  | 'FADE';
 /** Alle Zeiten (Sekunden) und Winkel (Bogenmass) des Blickkontakts an einer Stelle. */
 export const GAZE = {
   /** bis hier gilt ein Blick als direkt (12 Grad) */ centre: 0.2094,
   /** bis hier wirkt er vom Rand (45 Grad) */ far: 0.785,
   /** direkter Blick bis zur Entscheidung */ decide: 0.13,
-  /** Kopf schnellt hoch, der Raumton reisst ab */ snap: 0.08,
-  /** Weg bis ins Gesicht: ganz nah und an der Sichtgrenze */ reach: [0.2, 0.4],
+  /** Kopf schnellt hoch, der Raumton reisst ab */ snap: 0.05,
+  /** Weg bis ins Gesicht: ganz nah und an der Sichtgrenze */ reach: [0.11, 0.15],
   /** Blick vom Rand: nah der Mitte und ganz aussen */ edge: [0.65, 1.1],
   /** Abwenden: ab diesem Winkel zaehlt es, darunter haelt der Zaehler */ turn: 1.222,
   back: 1.047,
   hold: 0.28,
-  /** Aufprall */ hit: 0.35,
+  /** Aufprall: so lange fuellt das Gesicht das Bild */ hit: 0.45,
 } as const;
 export const HIT_TIME = GAZE.hit;
 export interface Eye {
@@ -224,6 +232,28 @@ export class Phantom {
     this.w.emit('appear');
     return true;
   }
+  /** Steht beim Umdrehen schon da: `d` Meter voraus, ohne Wartezeit. Er kommt sofort. */
+  strike(p: Eye, d: number): boolean {
+    if (this.state !== 'NONE') return false;
+    this.at(p.x - Math.sin(p.yaw) * d, p.y, p.z - Math.cos(p.yaw) * d, p);
+    this.lamp = -1;
+    this.decide();
+    return true;
+  }
+  private sweep: { x0: number; z0: number; x1: number; z1: number; T: number } | null = null;
+  /** Kurzer Schreck ohne Folgen: von a nach b in T Sekunden, danach ist nichts mehr da. */
+  glimpse(p: Eye, a: { x: number; z: number }, b: { x: number; z: number }, y: number, T: number): boolean {
+    if (this.state !== 'NONE') return false;
+    this.at(a.x, y, a.z, p);
+    this.lift = 1;
+    this.sweep = { x0: a.x, z0: a.z, x1: b.x, z1: b.z, T };
+    this.set('GLIMPSE');
+    return true;
+  }
+  private at(x: number, y: number, z: number, p: Eye): void {
+    Object.assign(this, { x, y, z, yaw: Math.atan2(p.x - x, p.z - z), lamp: -1 });
+    this.lift = this.perceived = this.gaze = this.lost = this.edge = this.hidT = this.direct = 0;
+  }
   /** Sofort und lautlos entfernen (Miliz greift ein, Schrank, Neustart). */
   clear(): void {
     if (this.state === 'NONE') return;
@@ -339,6 +369,18 @@ export class Phantom {
           this.w.emit('gone');
         }
         break;
+      case 'GLIMPSE': {
+        const S = this.sweep!,
+          u = clamp(this.t / S.T, 0, 1);
+        this.x = S.x0 + (S.x1 - S.x0) * u;
+        this.z = S.z0 + (S.z1 - S.z0) * u;
+        this.yaw = to;
+        if (u >= 1) {
+          this.sweep = null;
+          this.set('NONE');
+        }
+        break;
+      }
       case 'FADE':
         this.lift = Math.max(0, this.lift - dt);
         if (this.t > 0.9) {

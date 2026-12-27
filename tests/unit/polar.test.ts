@@ -75,7 +75,9 @@ describe('Miliz', () => {
       for (let t = 0; t < 2; t += DT) {
         s.player.place(x, 0, 11.55, Math.PI);
         setEnemy(s, x, 12.45, 'CHASE');
+        // Er oeffnet Tueren inzwischen selbst; geprueft wird der geschlossene Zustand
         s.doorOn[0] = false;
+        s.level.b.col.boxes[s.level.b.doors[0].box].on = true;
         s.enemy.grace = 0;
         s.tick(DT, NO_INPUT);
         expect(s.enemy.dist(s.player)).toBeLessThan(CONTACT + 0.4);
@@ -103,15 +105,15 @@ describe('Miliz', () => {
     expect(s.enemy.state).toBe('STUNNED');
     expect(s.state).toBe('playing');
   });
-  it('11 und 12: Blenden kostet genau zehn Einheiten und sperrt genau fuenf Sekunden', () => {
+  it('11 und 12: Blenden kostet genau 15 Einheiten und sperrt genau 7,5 Sekunden', () => {
     const s = quiet(4);
     setEnemy(s, 0, -4, 'CHASE');
     lookAt(s, 0, 1.4, -4);
     s.light.on = true;
     const e = s.light.energy;
     s.tick(DT, { ...NO_INPUT, stun: true });
-    expect(STUN_COST).toBe(10);
-    expect(e - s.light.energy).toBeCloseTo(10, 1);
+    expect(STUN_COST).toBe(15);
+    expect(e - s.light.energy).toBeCloseTo(15, 1);
     expect(s.enemy.state).toBe('STUNNED');
     let n = 0;
     while (s.light.locked && n < 1000) {
@@ -119,9 +121,9 @@ describe('Miliz', () => {
       s.tick(DT, NO_INPUT);
       n++;
     }
-    expect(n * DT).toBeGreaterThan(4.95);
-    expect(n * DT).toBeLessThan(5.05);
-    expect(e - s.light.energy).toBeCloseTo(10, 1);
+    expect(n * DT).toBeGreaterThan(7.45);
+    expect(n * DT).toBeLessThan(7.55);
+    expect(e - s.light.energy).toBeCloseTo(15, 1);
   });
   it('Zugriffsvariante passt zur Lage: vorn, hinten, Schrank', () => {
     const go = (z: number): string => {

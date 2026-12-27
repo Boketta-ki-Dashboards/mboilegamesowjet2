@@ -625,7 +625,7 @@ export class Hud {
     this.cueT = 2.2;
   }
   /** Literaturzitat nach einem Geist: rund vier Sekunden im oberen Bilddrittel; Weg, Karte und Untertitel bleiben frei. */
-  quote(i: number, dur = 4): void {
+  quote(i: number, dur = 3.2): void {
     const q = QUOTES[i];
     if (!q) return;
     this.quoteEl.replaceChildren(
