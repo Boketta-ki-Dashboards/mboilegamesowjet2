@@ -1,3 +1,4 @@
+import { isSecret } from '../story/archive';
 import { cleanMore, type MoreSave } from './more';
 import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
@@ -70,6 +71,7 @@ export interface SaveData {
   /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
   /** Zusatzkampagne (seit 0.12) */ extra: ExtraSave;
   /** Ueberwachungsakte (seit 0.13) */ dossier: Dossier;
+  /** Gefundene Dokumente und Zettel aus Wohnungen (seit 0.16) */ secrets: string[];
   settings: Settings;
 }
 export interface StorageLike {
@@ -93,6 +95,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   gear: { ...NONE },
   extra: { completed: [], stats: {}, checkpoint: null, charm: 0 },
   dossier: { awards: {}, tough: 0, papers: [], carry: null },
+  secrets: [],
   settings,
 });
 const num = (v: unknown, a: number, b: number, d: number): number =>
@@ -218,6 +221,7 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
     d.dossier.papers = Array.isArray(q.papers) ? [...new Set(q.papers.filter(isPaper))] : [];
     d.dossier.carry = isPaper(q.carry) && d.dossier.papers.includes(q.carry) ? q.carry : null;
   }
+  if (Array.isArray(o.secrets)) d.secrets = [...new Set(o.secrets.filter(isSecret))];
   const x = o.extra && typeof o.extra === 'object' ? (o.extra as Record<string, unknown>) : null;
   if (x) {
     const done = Array.isArray(x.completed) ? x.completed.filter((q): q is number => Number.isInteger(q) && extra(q as number)) : [];
@@ -332,6 +336,12 @@ export class SaveStore {
   ambushed(level: number, key: string): void {
     if (!key || this.data.ambush[level] === key) return;
     this.data.ambush[level] = key;
+    this.write();
+  }
+  /** Zettel oder Geheimnis aus einer Wohnung: bleibt dauerhaft im Archiv. */
+  filed(id: string): void {
+    if (this.data.secrets.includes(id)) return;
+    this.data.secrets.push(id);
     this.write();
   }
   /** Papier zum ersten Mal gefunden: Es laesst sich kuenftig vor dem Start einstecken. */

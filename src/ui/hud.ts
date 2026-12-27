@@ -1,3 +1,5 @@
+import { Homes } from '../gameplay/homes';
+import { doc, LOOT, type LootId } from '../story/homes';
 import type { Route } from '../gameplay/night';
 import type { GameSession } from '../gameplay/session';
 import type { BuiltLevel } from '../levels/types';
@@ -617,6 +619,56 @@ export class Hud {
     this.el.append(e);
     setTimeout(() => e.remove(), sec * 1000);
   }
+  private findEl: HTMLElement | null = null;
+  private findT = 0;
+  /** Fund in einer Wohnung: Name, Wirkung, Seltenheit. Ein Dokument liegt zusaetzlich lesbar am Rand. */
+  found(id: LootId, docId?: string): void {
+    const L = LOOT[id],
+      l = lang(),
+      story = docId ? Homes.noteOf(docId) : undefined,
+      D = docId ? doc(docId) : undefined;
+    this.findEl?.remove();
+    this.findEl = h(
+      'div',
+      { class: 'find ' + L.rarity, role: 'status' },
+      h('small', {}, t('find.' + L.rarity)),
+      h('b', {}, D ? D.title[l] : story ? story.name[l] : L.name[l]),
+      h('span', {}, D || story ? t('find.archive') : L.effect[l]),
+    );
+    this.el.append(this.findEl);
+    this.findT = 4.2;
+    const text = D?.text ?? story?.note;
+    if (!text) return;
+    this.paperEl?.remove();
+    this.paperEl = h(
+      'div',
+      { class: 'peek', 'aria-live': 'polite' },
+      h('div', { class: 'sheet' + (D ? ' file' : '') }, h('b', {}, D ? D.title[l] : story!.name[l]), h('p', {}, text[l])),
+    );
+    this.el.append(this.paperEl);
+    this.paperT = 5 + text[l].length * 0.055;
+  }
+  private trackEl: HTMLElement | null = null;
+  /** Funkgeraet: Richtung und Entfernung des Beamten, solange es rauscht */
+  private track(): void {
+    const s = this.s,
+      T = s.homes.radio;
+    if (T <= 0 || s.state !== 'playing') {
+      this.trackEl?.remove();
+      this.trackEl = null;
+      return;
+    }
+    if (!this.trackEl) {
+      this.trackEl = h('div', { class: 'compass radio' }, h('i', {}, '▲'), h('span', {}));
+      this.el.append(this.trackEl);
+    }
+    const p = s.player,
+      E = s.enemy,
+      a = Math.atan2(-(E.x - p.x), -(E.z - p.z)) - p.yaw;
+    (this.trackEl.firstChild as HTMLElement).style.transform = `rotate(${-a}rad)`;
+    const up = E.y - p.y > 1.8 ? ' ↑' : E.y - p.y < -1.8 ? ' ↓' : '';
+    this.trackEl.lastChild!.textContent = `${t('find.radio')} · ${Math.round(E.dist(p))} m${up} · ${Math.ceil(T)} s`;
+  }
   /** Kleiner Hinweis oben rechts; ein neuer ersetzt den alten, nie zwei zugleich. */
   private noticeEl: HTMLElement | null = null;
   private noticeT = 0;
@@ -747,6 +799,11 @@ export class Hud {
       this.signB.style.width = `${Math.max(0, Math.min(1, sg.v)) * 100}%`;
     }
     this.compass(dt, dev);
+    this.track();
+    if (this.findT > 0 && (this.findT -= dt) <= 0) {
+      this.findEl?.remove();
+      this.findEl = null;
+    }
     if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
     if (this.inv) this.refreshInv();
@@ -776,7 +833,7 @@ export class Hud {
     }
   }
   private prompt(k: string, x: string, ok: boolean, px: number, py: number): void {
-    const H = this.s.hold;
+    const H = this.s.hold ?? this.s.homes.job;
     this.prm.style.setProperty('--hold', H ? `${Math.min(1, H.t / H.need) * 100}%` : '0%');
     this.prmK.textContent = k;
     this.prmT.textContent = x;
@@ -1013,7 +1070,8 @@ export class Hud {
       );
   }
   private floorLabel(): string {
-    const z = this.L.b.zones[this.s.player.zone],
+    // Wohnungen zaehlen die Stockwerke ihres Treppenhauses
+    const z = this.L.b.zones[this.L.b.house(this.s.player.zone)],
       f = Math.max(0, Math.round((this.s.player.y - z.y0 - 1.1) / 2.8));
     return `${f + 1}. эт.`;
   }
@@ -1189,7 +1247,14 @@ export class Hud {
                   : '';
           return g.name[l] + x;
         });
-    return `${t('gear.title')}: ${P.join(' · ') || t('gear.none')}`;
+    const B = [...s.homes.bag]
+        .filter(([, n]) => n > 0)
+        .map(
+          ([k, n]) => LOOT[k].name[l] + (n > 1 ? ` ×${n}` : k === 'spare' ? ` (${keyLabel('spare', this.set, this.input.device)})` : ''),
+        ),
+      S = s.homes.secrets,
+      own = B.length || S ? ` — ${t('bag.title')}: ${B.join(' · ') || '–'} · ${t('bag.secrets')} ${s.homes.secretsFound}/${S}` : '';
+    return `${t('gear.title')}: ${P.join(' · ') || t('gear.none')}${own}`;
   }
   private refreshInv(): void {
     const v = this.iv,

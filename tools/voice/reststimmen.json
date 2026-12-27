@@ -396,7 +396,331 @@
       "regie": "gefluestert, sehr nah am Mikrofon",
       "prio": 3,
       "ersetzt": "computererzeugt"
+    },
+    {
+      "id": "HEIM_01",
+      "rolle": "frau",
+      "ru": "Молодой человек, что вы здесь делаете?",
+      "de": "Junger Mann, was machen Sie hier?",
+      "en": "Young man, what are you doing here?",
+      "wann": "Wohnung: Bewohner stellt den Fremden zur Rede",
+      "regie": "ruhig, misstrauisch, aus dem Sessel",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_02",
+      "rolle": "pendler",
+      "ru": "Эй! Это моя квартира.",
+      "de": "He! Das ist meine Wohnung.",
+      "en": "Hey! This is my flat.",
+      "wann": "Wohnung: Bewohner stellt den Fremden zur Rede",
+      "regie": "erschrocken, laut",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_03",
+      "rolle": "zeuge",
+      "ru": "Кто вас впустил?",
+      "de": "Wer hat Sie hereingelassen?",
+      "en": "Who let you in?",
+      "wann": "Wohnung: Bewohner stellt den Fremden zur Rede",
+      "regie": "scharf",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_04",
+      "rolle": "informant",
+      "ru": "Мы знакомы?",
+      "de": "Kennen wir uns?",
+      "en": "Have we met?",
+      "wann": "Wohnung: Bewohner stellt den Fremden zur Rede",
+      "regie": "zu freundlich, leise",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_05",
+      "rolle": "zeuge",
+      "ru": "Стоять. Вы к кому?",
+      "de": "Halt. Zu wem wollen Sie?",
+      "en": "Stop. Who are you here to see?",
+      "wann": "Wohnung: Milizionär außer Dienst",
+      "regie": "dienstlich, kurz",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_06",
+      "rolle": "frau",
+      "ru": "Витя? Это ты?",
+      "de": "Witja? Bist du das?",
+      "en": "Vitya? Is that you?",
+      "wann": "Wohnung: Bewohner stellt den Fremden zur Rede",
+      "regie": "hoffnungsvoll, fast geflüstert",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_10",
+      "rolle": "frau",
+      "ru": "Идите, милый. Дверь за собой закройте.",
+      "de": "Gehen Sie, mein Lieber. Und machen Sie die Tür zu.",
+      "en": "Go on, dear. And close the door behind you.",
+      "wann": "Wohnung: lässt ihn gehen",
+      "regie": "müde, mild",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_11",
+      "rolle": "pendler",
+      "ru": "Бывает. Дверь там.",
+      "de": "Kommt vor. Die Tür ist da.",
+      "en": "It happens. The door is there.",
+      "wann": "Wohnung: lässt ihn gehen",
+      "regie": "trocken",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_12",
+      "rolle": "frau",
+      "ru": "В шкаф. Быстро. Я ничего не видела.",
+      "de": "In den Schrank. Schnell. Ich habe nichts gesehen.",
+      "en": "Into the wardrobe. Quick. I saw nothing.",
+      "wann": "Wohnung: versteckt ihn",
+      "regie": "flüsternd, entschlossen",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_13",
+      "rolle": "pendler",
+      "ru": "Прячьтесь в шкаф. Скажу, что я один.",
+      "de": "Verstecken Sie sich im Schrank. Ich sage, ich bin allein.",
+      "en": "Hide in the wardrobe. I will say I am alone.",
+      "wann": "Wohnung: versteckt ihn",
+      "regie": "hastig, leise",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_14",
+      "rolle": "frau",
+      "ru": "Возьмите батарейку. Мне она уже ни к чему.",
+      "de": "Nehmen Sie die Batterie. Ich brauche sie nicht mehr.",
+      "en": "Take the battery. I have no use for it any more.",
+      "wann": "Wohnung: schenkt eine Batterie",
+      "regie": "freundlich",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_15",
+      "rolle": "pendler",
+      "ru": "Держите. На улице темно.",
+      "de": "Hier, nehmen Sie. Draußen ist es dunkel.",
+      "en": "Here, take it. It is dark outside.",
+      "wann": "Wohnung: schenkt eine Batterie",
+      "regie": "knapp, hilfsbereit",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_16",
+      "rolle": "frau",
+      "ru": "Вы замёрзли. Выпейте чаю.",
+      "de": "Sie sind ja durchgefroren. Trinken Sie einen Tee.",
+      "en": "You are frozen. Have some tea.",
+      "wann": "Wohnung: bietet Tee an",
+      "regie": "warm",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_17",
+      "rolle": "pendler",
+      "ru": "Чай горячий. Пейте и уходите.",
+      "de": "Der Tee ist heiß. Trinken Sie und gehen Sie.",
+      "en": "The tea is hot. Drink it and go.",
+      "wann": "Wohnung: bietet Tee an",
+      "regie": "nüchtern",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_18",
+      "rolle": "frau",
+      "ru": "Уходите. Сейчас же.",
+      "de": "Gehen Sie. Sofort.",
+      "en": "Leave. Right now.",
+      "wann": "Wohnung: verlangt, dass er geht",
+      "regie": "ängstlich, bestimmt",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_19",
+      "rolle": "zeuge",
+      "ru": "Вон отсюда!",
+      "de": "Raus hier!",
+      "en": "Get out of here!",
+      "wann": "Wohnung: verlangt, dass er geht",
+      "regie": "laut",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_20",
+      "rolle": "frau",
+      "ru": "Алло? Милиция? У меня чужой в квартире.",
+      "de": "Hallo? Miliz? Bei mir ist ein Fremder in der Wohnung.",
+      "en": "Hello? Militia? There is a stranger in my flat.",
+      "wann": "Wohnung: ruft die Miliz",
+      "regie": "zitternd ins Telefon",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_21",
+      "rolle": "informant",
+      "ru": "Алло. Он здесь. Да, тот самый.",
+      "de": "Hallo. Er ist hier. Ja, genau der.",
+      "en": "Hello. He is here. Yes, that one.",
+      "wann": "Wohnung: ruft die Miliz",
+      "regie": "sachlich, leise ins Telefon",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_22",
+      "rolle": "pendler",
+      "ru": "За книжным шкафом есть проход. Вы его не видели.",
+      "de": "Hinter dem Bücherregal ist ein Durchgang. Sie haben ihn nie gesehen.",
+      "en": "There is a passage behind the bookcase. You never saw it.",
+      "wann": "Wohnung: verrät den Durchgang",
+      "regie": "verschwörerisch",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_23",
+      "rolle": "frau",
+      "ru": "Под замком кое-что лежит. Не спрашивайте чьё.",
+      "de": "Da ist etwas versteckt. Fragen Sie nicht, wem es gehört.",
+      "en": "Something is hidden here. Do not ask whose it is.",
+      "wann": "Wohnung: Hinweis auf ein Geheimnis",
+      "regie": "flüsternd",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_24",
+      "rolle": "frau",
+      "ru": "Положите на место!",
+      "de": "Legen Sie das zurück!",
+      "en": "Put that back!",
+      "wann": "Wohnung: ertappt ihn beim Durchsuchen",
+      "regie": "empört",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_25",
+      "rolle": "zeuge",
+      "ru": "Вы что, воруете?!",
+      "de": "Was, Sie stehlen?!",
+      "en": "What, are you stealing?!",
+      "wann": "Wohnung: ertappt ihn beim Durchsuchen",
+      "regie": "wütend",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_26",
+      "rolle": "miliz",
+      "ru": "Кого-нибудь видели?",
+      "de": "Haben Sie jemanden gesehen?",
+      "en": "Have you seen anyone?",
+      "wann": "Wohnung: Milizionär befragt den Bewohner",
+      "regie": "knapp, drohend",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_27",
+      "rolle": "frau",
+      "ru": "Нет, сынок. Я одна.",
+      "de": "Nein, mein Junge. Ich bin allein.",
+      "en": "No, son. I am alone.",
+      "wann": "Wohnung: deckt den Spieler",
+      "regie": "unschuldig",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_28",
+      "rolle": "pendler",
+      "ru": "Никого не было.",
+      "de": "Hier war niemand.",
+      "en": "Nobody was here.",
+      "wann": "Wohnung: deckt den Spieler",
+      "regie": "zu schnell",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_29",
+      "rolle": "informant",
+      "ru": "Он в шкафу.",
+      "de": "Er ist im Schrank.",
+      "en": "He is in the wardrobe.",
+      "wann": "Wohnung: verrät das Versteck",
+      "regie": "ruhig",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_30",
+      "rolle": "frau",
+      "ru": "Там! В комнате!",
+      "de": "Da! Im Zimmer!",
+      "en": "There! In the room!",
+      "wann": "Wohnung: verrät den Spieler",
+      "regie": "panisch",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_31",
+      "rolle": "frau",
+      "ru": "За книжным шкафом есть проход. Идите.",
+      "de": "Hinter dem Bücherregal ist ein Durchgang. Gehen Sie.",
+      "en": "There is a passage behind the bookcase. Go.",
+      "wann": "Wohnung: verrät den Durchgang",
+      "regie": "leise, drängend",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "HEIM_32",
+      "rolle": "pendler",
+      "ru": "Прежний жилец что-то спрятал. Я не искал.",
+      "de": "Der Vormieter hat hier etwas versteckt. Ich habe nicht gesucht.",
+      "en": "The last tenant hid something here. I never looked.",
+      "wann": "Wohnung: Hinweis auf ein Geheimnis",
+      "regie": "leise",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
     }
   ],
-  "ohne_text": ["mil_pant (Keuchen)", "rad_static (Rauschen)", "gh_* (Geist, Atem und Schrei)", "murmur (unverstaendliches Gemurmel)"]
+  "ohne_text": [
+    "mil_pant (Keuchen)",
+    "rad_static (Rauschen)",
+    "gh_* (Geist, Atem und Schrei)",
+    "murmur (unverstaendliches Gemurmel)"
+  ]
 }

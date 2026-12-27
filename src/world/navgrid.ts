@@ -118,9 +118,27 @@ export class NavGrid {
     seeds: { x: number; y: number; z: number }[],
     readonly cell = 0.5,
     readonly radius = 0.3,
+    gates: readonly { x: number; y: number; z: number; yaw: number; door: number }[] = [],
   ) {
     for (const s of seeds) this.seed(s.x, s.y, s.z);
-    for (let i = 0; i < this.x.length; i++) this.expand(i);
+    this.grow();
+    // Ein Durchgang kann ein Zimmer erst erschliessen, wenn das Netz seine Schwelle erreicht hat: wiederholen, bis nichts mehr folgt
+    const left = [...gates];
+    for (let more = true; more;) {
+      more = false;
+      for (let i = left.length - 1; i >= 0; i--)
+        if (this.gate(left[i])) {
+          left.splice(i, 1);
+          this.grow();
+          more = true;
+        }
+    }
+    // Eine Schwelle kann in einem Fach stehen, das expand() danach gebraucht hat: dann in ein freies ausweichen
+    for (const [n, f, id] of this.back)
+      if (this.link[n * 8 + f] !== id) {
+        const q = [7, 6, 5, 4, 3, 2, 1, 0].find((k) => this.link[n * 8 + k] < 0);
+        if (q !== undefined) this.link[n * 8 + q] = id;
+      }
     const n = this.x.length;
     this.work = new Work(n);
     // Wandnaehe leicht verteuern, damit Wege mittig verlaufen
@@ -193,6 +211,81 @@ export class NavGrid {
       if (!this.w.clear(x, z, this.radius, y).ok) return false;
     }
     return Math.abs(y - this.y[n]) < 0.12;
+  }
+  /** Durchgaenge: Knoten ausserhalb des Rasters, mitten in der Oeffnung */ private readonly odd = new Set<number>();
+  private grown = 0;
+  private grow(): void {
+    for (; this.grown < this.x.length; this.grown++) if (!this.odd.has(this.grown)) this.expand(this.grown);
+  }
+  /**
+   * Schwelle: Steht ein Haus schraeg zum Raster, trifft oft kein Rasterpunkt genau in die Tuer. Dann verbindet ein eigener Knoten in
+   * der Oeffnung beide Seiten. Liefert false, solange keine Seite erreicht ist.
+   */
+  private gate(g: { x: number; y: number; z: number; yaw: number; door: number }): boolean {
+    const s = Math.sin(g.yaw),
+      c = Math.cos(g.yaw),
+      side = (k: number): number[] => {
+        const L: [number, number][] = [],
+          ix = Math.round((g.x + s * k * 0.7) / this.cell),
+          iz = Math.round((g.z + c * k * 0.7) / this.cell);
+        for (let a = -2; a <= 2; a++)
+          for (let b = -2; b <= 2; b++) {
+            const x = (ix + a) * this.cell,
+              z = (iz + b) * this.cell,
+              q = ((x - g.x) * s + (z - g.z) * c) * k,
+              d = Math.hypot(x - g.x, z - g.z);
+            if (q < 0.25 || d > 1.35) continue;
+            let ok = true;
+            for (let t = 0; t <= 1 && ok; t += 0.125) ok = this.w.clear(g.x + (x - g.x) * t, g.z + (z - g.z) * t, 0.26, g.y).ok;
+            if (!ok) continue;
+            const n = this.node(ix + a, iz + b, g.y + 0.05);
+            if (n >= 0 && !this.odd.has(n)) L.push([n, d]);
+          }
+        return L.sort((p, q) => p[1] - q[1])
+          .slice(0, 4)
+          .map((q) => q[0]);
+      },
+      had = this.x.length,
+      A = side(1),
+      B = side(-1);
+    if (![...A, ...B].some((n) => n < had)) {
+      // Noch von keiner Seite erreicht: Probeknoten wieder entfernen
+      for (let n = this.x.length - 1; n >= had; n--) this.drop(n);
+      return false;
+    }
+    if (!A.length || !B.length) return true;
+    const id = this.x.length;
+    this.x.push(g.x);
+    this.y.push(g.y);
+    this.z.push(g.z);
+    this.door.push(g.door);
+    this.zone.push(this.w.ground(g.x, g.z, g.y + 0.05).zone);
+    for (let k = 0; k < 8; k++) this.link.push(-1);
+    this.odd.add(id);
+    [...A, ...B].forEach((n, k) => {
+      const f = [7, 6, 5, 4, 3, 2, 1, 0].find((q) => this.link[n * 8 + q] < 0);
+      if (f === undefined) return;
+      this.link[id * 8 + k] = n;
+      this.link[n * 8 + f] = id;
+      this.back.push([n, f, id]);
+    });
+    return true;
+  }
+  /** Rueckwege zu Schwellenknoten; expand() darf sie nicht ueberschreiben */ private back: [number, number, number][] = [];
+  private drop(n: number): void {
+    const k = K(Math.round(this.x[n] / this.cell), Math.round(this.z[n] / this.cell)),
+      a = this.cells.get(k);
+    if (a) {
+      const i = a.indexOf(n);
+      if (i >= 0) a.splice(i, 1);
+      if (!a.length) this.cells.delete(k);
+    }
+    this.x.pop();
+    this.y.pop();
+    this.z.pop();
+    this.door.pop();
+    this.zone.pop();
+    this.link.length -= 8;
   }
   private expand(i: number): void {
     const ix = Math.round(this.x[i] / this.cell),

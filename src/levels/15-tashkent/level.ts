@@ -906,7 +906,7 @@ export const level: LevelDef = {
     for (const [x0, x1] of [
       [-56.2, -48.6],
       [-19.4, -14.6],
-      [18.6, 23.4],
+      [19.5, 23.4],
       [48.6, 50.2],
     ] as const)
       perimeter(

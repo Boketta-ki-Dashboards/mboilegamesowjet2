@@ -9,12 +9,13 @@ export class Flashlight {
   energy = 100;
   on = false;
   cooldown = 0;
+  /** Spezialkondensator: so viele Blendungen kosten keine Energie */ free = 0;
   constructor(public drain = 0.17) {}
   get locked(): boolean {
     return this.cooldown > 0;
   }
   get stunReady(): boolean {
-    return this.energy >= STUN_COST - 1e-6 && this.cooldown <= 0;
+    return (this.free > 0 || this.energy >= STUN_COST - 1e-6) && this.cooldown <= 0;
   }
   update(dt: number): void {
     if (this.cooldown > 0) {
@@ -35,7 +36,8 @@ export class Flashlight {
   /** Genau -STUN_COST Prozentpunkte, Lampe aus, STUN_LOCK Sekunden gesperrt. */
   stun(): boolean {
     if (!this.stunReady) return false;
-    this.energy = clamp(this.energy - STUN_COST, 0, 100);
+    if (this.free > 0) this.free--;
+    else this.energy = clamp(this.energy - STUN_COST, 0, 100);
     this.on = false;
     this.cooldown = STUN_LOCK;
     return true;

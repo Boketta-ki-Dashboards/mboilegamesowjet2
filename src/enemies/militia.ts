@@ -597,6 +597,14 @@ export class Militia {
     this.go(L.x + Math.sin(L.yaw) * 0.85, L.y, L.z + Math.cos(L.yaw) * 0.85);
     return true;
   }
+  /** Jemand hat ihm glaubhaft gesagt, dass hier niemand ist: er bricht die Suche ab und sieht eine Weile woanders nach. */
+  calmed(sec: number): void {
+    if (!['SEARCH', 'PATROL', 'ROOM', 'WATCH'].includes(this.state)) return;
+    this.hint = null;
+    this.cool = Math.max(this.cool, sec);
+    this.set('PATROL');
+    this.roam();
+  }
   /** Sekunden, die er noch steht und nach links und rechts schaut */ scan = 0;
   /**
    * Spur verloren: langsam zum letzten gesehenen Ort, umsehen, einen falschen Durchgang pruefen und dann wirklich weggehen. Den

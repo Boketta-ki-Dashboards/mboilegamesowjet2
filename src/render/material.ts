@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from './assets';
 import { MATS, type Mat, type MatDef } from '../world/materials';
 import type { EnvDef } from '../levels/types';
+import { patternTexture } from './patterns';
 
 /** Gemeinsame Uniforms aller Weltmaterialien. */
 export interface Shared {
@@ -64,10 +65,21 @@ const LIGHTS = ((): string => {
   );
 })();
 /** Weltmaterial: Dachschnee auf Flaechen, Naesse, Hoehennebel. `k` daempft Nebel fuer Leuchtendes. */
-export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: number; indoor?: boolean; wet?: boolean } = {}): void {
+export function patch(
+  m: THREE.Material,
+  S: Shared,
+  o: {
+    snow?: number;
+    fogK?: number;
+    indoor?: boolean;
+    wet?: boolean;
+    /** Figuren gehen ein und aus: 0 = draussen, 1 = im Raum. Danach richtet sich, welche Lampen sie treffen */ room?: { value: number };
+  } = {},
+): void {
   const snow = o.indoor ? 0 : (o.snow ?? 1);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, S);
+    if (o.room) sh.uniforms.uIn = o.room;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace(
@@ -106,7 +118,7 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
         )
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1.0 - snowK;');
     // Lichttrennung: Innenleuchten erhellen kein Aussen und umgekehrt (kein Durchscheinen durch Waende/Daecher)
-    const zone = o.indoor ? 'uLZ[ i ]' : '(1.0 - uLZ[ i ])';
+    const zone = o.room ? 'mix( 1.0 - uLZ[ i ], uLZ[ i ], uIn )' : o.indoor ? 'uLZ[ i ]' : '(1.0 - uLZ[ i ])';
     let L = LIGHTS.replace('ZONE', zone);
     if (o.indoor)
       L = L.replace(
@@ -116,15 +128,27 @@ export function patch(m: THREE.Material, S: Shared, o: { snow?: number; fogK?: n
         /getHemisphereLightIrradiance\( hemisphereLights\[ i \], (\w+) \)/g,
         '0.34 * getHemisphereLightIrradiance( hemisphereLights[ i ], $1 )',
       );
+    if (o.room)
+      L = L.replace(
+        'getDirectionalLightInfo( directionalLight, directLight );',
+        'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1.0 - uIn;',
+      ).replace(
+        /getHemisphereLightIrradiance\( hemisphereLights\[ i \], (\w+) \)/g,
+        'mix( 1.0, 0.45, uIn ) * getHemisphereLightIrradiance( hemisphereLights[ i ], $1 )',
+      );
     if (sh.fragmentShader.includes('#include <lights_fragment_begin>'))
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n#if NUM_POINT_LIGHTS > 0\nuniform float uLZ[ 16 ];\n#endif')
+        .replace(
+          '#include <common>',
+          `#include <common>\n${o.room ? 'uniform float uIn;\n' : ''}#if NUM_POINT_LIGHTS > 0\nuniform float uLZ[ 16 ];\n#endif`,
+        )
         .replace('#include <lights_fragment_begin>', L);
   };
-  m.customProgramCacheKey = () => `w${snow.toFixed(2)}${o.indoor ? 'i' : ''}${(o.fogK ?? 1).toFixed(2)}`;
+  m.customProgramCacheKey = () => `w${snow.toFixed(2)}${o.indoor ? 'i' : ''}${o.room ? 'r' : ''}${(o.fogK ?? 1).toFixed(2)}`;
 }
 export class Materials {
   private map = new Map<string, THREE.Material>();
+  private pats = new Map<string, THREE.Texture>();
   atlas!: { lit: THREE.Texture; dark: THREE.Texture };
   constructor(
     readonly S: Shared,
@@ -207,6 +231,14 @@ export class Materials {
       return m;
     }
     const s = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 0.92, metalness: d.metal ?? 0 });
+    if (d.pat) {
+      s.map = this.pats.get(d.pat) ?? patternTexture(d.pat);
+      this.pats.set(d.pat, s.map);
+      if (d.pat === 'lace') {
+        s.alphaTest = 0.4;
+        s.side = THREE.DoubleSide;
+      }
+    }
     if (d.tex) {
       const [a, n, r] = await Promise.all([
         this.A.texture(d.tex + '_diff', true),
@@ -232,6 +264,8 @@ export class Materials {
   dispose(): void {
     this.map.forEach((m) => m.dispose());
     this.map.clear();
+    this.pats.forEach((t) => t.dispose());
+    this.pats.clear();
     this.atlas?.lit.dispose();
     this.atlas?.dark.dispose();
   }

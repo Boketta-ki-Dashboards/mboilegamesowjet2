@@ -22,6 +22,7 @@ import { DAILY_ACT, Things } from './things';
 import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
 import { freshMore, type MoreSave } from './more';
+import { Homes, HOMES, type HomeEvent } from './homes';
 import { HideWatch } from './hide';
 import { Fate } from './fate';
 import { ORDER_LINE, ORDERS } from './orders';
@@ -72,7 +73,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search';
   id: number;
   key: string;
   /** Eigene Beschriftung statt eines Textschluessels */ text?: L10n;
@@ -140,6 +141,7 @@ export interface SessionEvents {
     z: number;
     /** Wer spricht: laeuft er, laeuft die Stimme mit */ q: Spot;
   };
+  /** Wohnungen: Suche, Funde, Bewohner, Schreckmomente (homes.ts) */ home: HomeEvent;
   /** Reservebatterie eingelegt */ spare: { gain: number };
   /** Die Schutzweste hat einen Griff abgefangen */ vest: { x: number; y: number; z: number };
   /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
@@ -249,6 +251,7 @@ export class GameSession {
   /** Informanten, Ermittler, Kontrollen */ readonly bureau: Bureau;
   /** Verhindert, dass zwei erzwungene Ereignisse zusammenfallen */ readonly arbiter: Arbiter;
   /** Ueberwachungsereignisse, Dienstwagen, auffindbare Papiere */ readonly surveil: Surveil;
+  /** Wohnungen mit Funden, Bewohnern und Geheimnissen */ readonly homes: Homes;
   get volga(): Volga {
     return this.surveil.car;
   }
@@ -298,7 +301,10 @@ export class GameSession {
     this.variant = def.night.variants[Math.floor(rng(seed ^ 0x1f35)() * def.night.variants.length)];
     this.script = compose(def.night, rng(seed ^ 0x52a7), !!def.mission);
     const shut = (n: number): boolean =>
-      (!this.exitOpen && level.sealed[n] === 1) || (!!this.goal && level.nav.door[n] >= 0 && this.goal.shut(level.nav.door[n]));
+      (!this.exitOpen && level.sealed[n] === 1) ||
+      (!!this.goal && level.nav.door[n] >= 0 && this.goal.shut(level.nav.door[n])) ||
+      // Was wie ein Buecherregal aussieht, ist fuer niemanden ein Weg, bis es jemand verschoben hat
+      (level.nav.door[n] >= 0 && !!self.homes?.hiddenShelf(level.nav.door[n]));
     const V = (this.vaults = new Vaults(b.vaults, o.more?.vaults, (e, id) => {
         const q = b.vaults[id];
         this.bus.emit('vault', { e, id, fast: false, x: q.x, y: q.y + q.h, z: q.z });
@@ -313,7 +319,11 @@ export class GameSession {
       vault: over,
       closed: shut,
       doorOpen: (i) => this.doorOn[i],
-      doorLocked: (i) => (b.doors[i].locked === 'exit' && !this.exitOpen) || (b.doors[i].locked === 'gate' && !this.doorOn[i]),
+      doorLocked: (i) =>
+        (b.doors[i].locked === 'exit' && !this.exitOpen) ||
+        (b.doors[i].locked === 'gate' && !this.doorOn[i]) ||
+        this.homes.shut(i) ||
+        this.homes.hiddenShelf(i),
       openDoor: (i) => this.setDoor(i, true, 'friend'),
     });
     this.friend.restore(o.misha, this.collected.size);
@@ -346,7 +356,11 @@ export class GameSession {
           doors: b.doors.filter((q) => !q.locked),
           mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
           doorOpen: (i) => this.doorOn[i],
-          doorLocked: (i) => (b.doors[i].locked === 'exit' && !this.exitOpen) || (b.doors[i].locked === 'gate' && !this.doorOn[i]),
+          // Die Miliz hat Schluessel zu jeder Wohnung; nur von den Regalen weiss sie nichts
+          doorLocked: (i) =>
+            (b.doors[i].locked === 'exit' && !this.exitOpen) ||
+            (b.doors[i].locked === 'gate' && !this.doorOn[i]) ||
+            this.homes.hiddenShelf(i),
           closed: shut,
           veil: (ax, ay, az, bx, by, bz) => this.rule.veil(ax, ay, az, bx, by, bz),
           beat: () => this.beat(),
@@ -370,6 +384,7 @@ export class GameSession {
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
+    this.homes = new Homes(this, seed, o.more?.homes, o.quiet);
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
     this.hide = new HideWatch(this);
     this.turn = new TurnWatch(seed, o.turns);
@@ -660,10 +675,13 @@ export class GameSession {
     this.style.light += this.light.on && this.lampOut <= 0 && p.zone === 0 ? dt : 0;
     if (this.light.on && p.zone === 0) this.shone = { x: p.x, y: p.y, z: p.z, t: this.time };
     this.focus = this.hidden >= 0 || this.bureau.pinned || this.leap ? null : this.findFocus();
+    this.homes.update(dt, i);
+    this.pending();
     this.holding(dt, i);
     this.calling(dt, i);
     if (this.talk && i.answer) this.reply(i.answer);
-    else if (i.interact && !this.bureau.pinned) this.interact();
+    else if (i.interact && !this.bureau.pinned && !this.homes.job && !this.searched) this.interact();
+    this.searched = !!this.homes.job;
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
     if (i.spare) this.useSpare();
     this.litT -= dt;
@@ -768,6 +786,23 @@ export class GameSession {
     if (this.talk && !this.talk.opts) this.endTalk('left');
     this.bus.emit('vault', { e: 'go', id: a.id, fast, x: v.x, y: v.y + v.h, z: v.z });
     return { ...i, mx: 0, mz: 0, sprint: false, mash: false, interact: false };
+  }
+  /** Lief im letzten Schritt noch eine Suche? Der Druck, der sie abbricht, loest nichts Neues aus */ private searched = false;
+  private waits: { t: number; f: () => void }[] = [];
+  /** Etwas in `sec` Spielsekunden tun */
+  later(sec: number, f: () => void): void {
+    this.waits.push({ t: this.time + sec, f });
+  }
+  private pending(): void {
+    if (!this.waits.length) return;
+    const due = this.waits.filter((w) => w.t <= this.time);
+    if (!due.length) return;
+    this.waits = this.waits.filter((w) => w.t > this.time);
+    for (const w of due) w.f();
+  }
+  /** Geraeusch an einem Ort, das alle Gegner hoeren koennen */
+  clatter(x: number, y: number, z: number, r: number): void {
+    this.heard(x, y, z, r);
   }
   /** Eigene Ueberstiege in diesem Lauf */ climbed = 0;
   private leaping(dt: number): void {
@@ -911,7 +946,7 @@ export class GameSession {
     this.bus.emit('complete', {});
   }
   // ---------------------------------------------------------------- Interaktion
-  private aim(x: number, y: number, z: number, max: number, lateral: number, ignore = ''): number {
+  private aim(x: number, y: number, z: number, max: number, lateral: number, ignore = '', thin = false): number {
     const p = this.player,
       dx = x - p.x,
       dy = y - p.eye,
@@ -923,7 +958,7 @@ export class GameSession {
     if (t <= 0) return -1;
     const off = Math.sqrt(Math.max(0, d * d - t * t));
     if (off > lateral) return -1;
-    if (!this.level.b.col.los(p.x, p.eye, p.z, x, y, z, ignore, false)) return -1;
+    if (!this.level.b.col.los(p.x, p.eye, p.z, x, y, z, ignore, thin)) return -1;
     return off + d * 0.12;
   }
   private findFocus(): Focus | null {
@@ -982,11 +1017,47 @@ export class GameSession {
         best = {
           kind: 'door',
           id: q.id,
-          key: locked ? 'prompt.doorLocked' : this.doorOn[q.id] ? 'prompt.doorClose' : 'prompt.doorOpen',
+          key: locked
+            ? 'prompt.doorLocked'
+            : this.doorOn[q.id]
+              ? 'prompt.doorClose'
+              : this.homes.shut(q.id)
+                ? this.homes.bag.get('key')
+                  ? 'prompt.homeUnlock'
+                  : 'prompt.homeLocked'
+                : this.homes.hiddenShelf(q.id)
+                  ? 'prompt.shelf'
+                  : 'prompt.doorOpen',
           ok: !locked,
           x: q.x,
           y: q.y + 1.1,
           z: q.z,
+        };
+    }
+    // Moebel, in denen man wuehlen kann
+    for (const q of b.searches) {
+      if (Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3 || Math.abs(p.y - q.y) > 1.8 || this.homes.done.has(q.id)) continue;
+      const at = this.homes.front(q);
+      if ((p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < q.front * 0.6) continue;
+      // Man greift ueber die Vorderkante: das eigene Moebel steht dem Blick nicht im Weg
+      const v = this.aim(
+        at.x + Math.sin(q.yaw) * 0.06,
+        Math.max(at.y, p.eye - 0.55),
+        at.z + Math.cos(q.yaw) * 0.06,
+        HOMES.reach + 0.25,
+        0.6,
+        '',
+        true,
+      );
+      if (near(v < 0 ? v : v + 0.1))
+        best = {
+          kind: 'search',
+          id: q.id,
+          key: this.homes.told2.has(q.id) ? 'prompt.secret' : 'prompt.search.' + q.kind,
+          ok: true,
+          x: at.x,
+          y: at.y,
+          z: at.z,
         };
     }
     const F = this.friend;
@@ -1007,7 +1078,15 @@ export class GameSession {
     // Bewohner: jeder, der nicht gerade flieht, laesst sich ansprechen; Dinge in der Naehe gehen vor
     if (!this.talk && !this.danger)
       for (const c of this.civ.list) {
-        if (c.flee || c.role === 'actor' || c.role === 'commuter' || c.role === 'agent' || c.delay > 0 || Math.abs(p.y - c.y) > 1.5)
+        if (
+          c.flee ||
+          c.role === 'actor' ||
+          c.role === 'commuter' ||
+          c.role === 'agent' ||
+          c.role === 'shade' ||
+          c.delay > 0 ||
+          Math.abs(p.y - c.y) > 1.5
+        )
           continue;
         // Wer im Weg steht oder gerade telefoniert, laesst sich ansprechen
         if (c.act !== 'none' && c.act !== 'block' && c.act !== 'phone') continue;
@@ -1166,6 +1245,10 @@ export class GameSession {
       else this.meet();
       return;
     }
+    if (f.kind === 'search') {
+      this.homes.start(f.id);
+      return;
+    }
     if (f.kind === 'civ') {
       this.chat(f.id);
       return;
@@ -1200,7 +1283,7 @@ export class GameSession {
       if (!f.ok) {
         this.bus.emit('doorLocked', {});
         this.bus.emit('hint', { key: 'hint.exitLocked' });
-      } else this.setDoor(f.id, !this.doorOn[f.id], 'player');
+      } else if (this.doorOn[f.id] || !this.homes.door(f.id)) this.setDoor(f.id, !this.doorOn[f.id], 'player');
     } else if (f.kind === 'paper') this.surveil.take(f.id);
     else if (f.kind === 'seat') {
       this.bureau.reading = 26;
@@ -1366,7 +1449,7 @@ export class GameSession {
         this.speak(T.line, 'friend', F);
       }
       const c = T.id >= 0 ? this.civ.list.find((q) => q.id === T.id) : null,
-        d = T.who === 'friend' ? F.dist(p) : c ? Math.hypot(c.x - p.x, c.z - p.z) : 99;
+        d = T.who === 'friend' ? F.dist(p) : c ? Math.hypot(c.x - p.x, c.z - p.z) : T.id === -2 ? this.homes.riddleDist : 99;
       if (T.who === 'kgb') {
         // Eine Kontrolle beendet nur der Ermittler oder die Zeit
         if (T.t > T.dur) this.endTalk('time');
@@ -1482,6 +1565,10 @@ export class GameSession {
   private chat(id: number): void {
     const c = this.civ.list.find((q) => q.id === id);
     if (!c || this.talk) return;
+    if (c.role === 'tenant') {
+      this.homes.greet(c);
+      return;
+    }
     // Wer im Weg steht, will ueberredet werden; andere fragen manchmal zurueck
     if (this.bureau.plead(c)) return;
     this.bureau.tally.free++;
@@ -1530,10 +1617,11 @@ export class GameSession {
       read = t.opts
         ? t.opts.map((o) => o.t)
         : [t.a, t.b].filter((q): q is 'A' => typeof q === 'string' && /^[A-Z]$/.test(q)).map(shortText);
-    this.talk = { gain: 0, dur: answerTime(t.line, read, D), t: 0, ...t };
-    this.bureau.offered(t.opts ?? []);
+    this.talk = { gain: 0, dur: t.dur ?? answerTime(t.line, read, D), t: 0, ...t };
+    if (t.who === 'home') this.homes.note(t.opts ?? []);
+    else this.bureau.offered(t.opts ?? []);
     const c = t.id >= 0 ? this.civ.list.find((q) => q.id === t.id) : null;
-    this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
+    if (t.line) this.speak(t.line, t.who === 'friend' ? 'friend' : 'civ', c ?? this.friend);
     this.bus.emit('talk', { open: this.talk, how: 'open' });
   }
   private reply(i: 1 | 2 | 3 | 4): void {
@@ -1546,6 +1634,10 @@ export class GameSession {
       this.bus.emit('talk', { open: null, how: 'a' });
       if (T.opts === ORDERS) {
         this.order(i - 1);
+        return;
+      }
+      if (T.who === 'home') {
+        this.homes.answer(i - 1);
         return;
       }
       this.bureau.answer(i - 1);
@@ -1594,6 +1686,10 @@ export class GameSession {
     const c = this.civ.list.find((q) => q.id === T.id);
     if (T.opts) {
       this.bus.emit('talk', { open: null, how });
+      if (T.who === 'home') {
+        this.homes.answer(-1);
+        return;
+      }
       // Im Verhoer wertet die Kontrolle das Schweigen selbst
       if (T.who === 'ask') this.bureau.answer(-1, how === 'left' || how === 'danger' ? how : undefined);
       if (c?.act === 'chat' && !this.words.some((w) => w.c === c)) this.letGo(c);
@@ -1791,6 +1887,7 @@ export class GameSession {
     const aim = this.lit(),
       E = this.light.stunReady ? aim : null;
     if (E) {
+      if (this.light.free > 0) this.homes.spend('capacitor');
       this.light.stun();
       this.tally.stuns++;
       // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich
@@ -1819,20 +1916,24 @@ export class GameSession {
   /** Reservebatterie: einmal je Lauf, von Hand, bis zu 25 Punkte. Bei voller Lampe bleibt sie liegen. */
   useSpare(): boolean {
     const g = gain(this.light.energy);
-    if (!this.mods.spare || this.spent.spare || this.state !== 'playing') return false;
+    const own = this.mods.spare && !this.spent.spare;
+    if ((!own && !this.homes.bag.get('spare')) || this.state !== 'playing') return false;
     if (g <= 0) {
       this.bus.emit('hint', { key: 'hint.spareFull', dur: 2.5 });
       return false;
     }
-    this.spent.spare = true;
+    if (own) this.spent.spare = true;
+    else this.homes.spend('spare');
     this.light.energy = Math.min(100, this.light.energy + g);
     this.bus.emit('spare', { gain: g });
     return true;
   }
   /** Schutzweste: ein gewoehnlicher Griff geht ins Leere. Er taumelt zurueck, drei Sekunden lang greift er nicht noch einmal zu. */
   private vestHolds(kind: 'touch' | 'locker'): boolean {
-    if (!this.mods.vest || this.spent.vest || kind !== 'touch') return false;
-    this.spent.vest = true;
+    const own = this.mods.vest && !this.spent.vest;
+    if ((!own && !this.homes.bag.get('vest')) || kind !== 'touch') return false;
+    if (own) this.spent.vest = true;
+    else this.homes.spend('vest');
     const E = this.enemy,
       p = this.player,
       c = this.level.b.col,
@@ -1856,6 +1957,8 @@ export class GameSession {
   /** Helligkeit einer Leuchte 0..1 zur Spielzeit; Quelle fuer Bild UND Wahrnehmung. */
   lampLevel(k: number): number {
     if (this.dimmed.has(k) || (this.ghost.active && this.ghost.lamp === k)) return 0;
+    const home = this.homes.lamp.get(k);
+    if (home !== undefined) return home;
     const l = this.level.b.lamps[k],
       t = this.time;
     let v = 1;
@@ -2302,6 +2405,7 @@ export class GameSession {
       // Eine laufende Bedraengnis gilt nach dem Laden als ueberstanden
       fate: this.fate.danger ? 1 : this.fate.done,
       active: Math.round(this.fate.active),
+      homes: this.homes.pack(),
       errors: this.bureau.errors,
       vaults: this.vaults.save(),
       blind: this.foes.map((E) => (E.blind ? 1 : 0)),

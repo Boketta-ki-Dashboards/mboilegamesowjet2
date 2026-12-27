@@ -4,12 +4,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Assets } from './assets';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import type { DoorDef, LampDef, LockerDef, SignDef } from '../world/builder';
+import type { DoorDef, LampDef, LockerDef, SearchPart, SignDef } from '../world/builder';
 import type { Quality } from './quality';
 import { MATS, type Mat } from '../world/materials';
-import { bannerTexture, buildSigns, georgian, flagTexture, radial, windowAtlas } from './atlas';
+import { bannerTexture, buildSigns, georgian, flagTexture, photoTexture, radial, windowAtlas } from './atlas';
 import { SAFE } from './glsl';
 import { makeShared, Materials, patch, type Shared } from './material';
+import { LIVE } from './characters';
 import { makeSky } from './sky';
 import { Precipitation, roofMask } from './weather';
 import { drawPoster } from '../posters/art';
@@ -24,6 +25,11 @@ import { Sight } from './visibility';
  * Viertel zusammengefasste Koerper ohne Farben. Das sind eine Handvoll Zeichenaufrufe statt mehrerer Hundert.
  */
 export const LAYER = { moon: 1, lamp: 2 } as const;
+const WARDROBE = [
+  [0.62, 0.42, 0.28],
+  [0.5, 0.33, 0.22],
+  [0.72, 0.52, 0.34],
+];
 const MOON = 1 << LAYER.moon,
   LAMP = 1 << LAYER.lamp;
 /** Meldet Schattenwerfer, die nicht in den Sammelkoerpern stecken, bei den Schattenkameras an. `moon`: trifft ihn Mondlicht? */
@@ -141,6 +147,7 @@ export class LevelView {
       'chrome@',
       'gold@',
       'glow@',
+      ...(b.homes.length ? ['woodD@', 'cloth@', 'leather@', 'winDark@', 'tileW@'] : []),
     ]);
     b.batches.forEach((q) => need.add(q.mat + (q.zone ? '@' : '')));
     const props = new Map<string, typeof b.props>();
@@ -193,6 +200,7 @@ export class LevelView {
     this.buildDoors();
     this.buildLockers();
     this.buildVaults();
+    this.buildSearches();
     this.buildPosters();
     this.buildBatteries();
     this.buildAnimated();
@@ -661,6 +669,81 @@ export class LevelView {
             hinge.add(this.bx(bw, bh, 0.05, G('wood'), [0.55, 0.4, 0.28], x, y, 0));
           hinge.add(this.bx(w - 0.18, d.h - 0.24, 0.012, G('glass'), [0.7, 0.8, 0.85], cx, d.h / 2, 0));
           hinge.add(this.bx(0.03, 0.42, 0.06, G('chrome'), [0.6, 0.6, 0.55], s * (w - 0.14), 1.1, 0.05));
+        } else if (d.style === 'flat') {
+          // Wohnungstuer: Kunstleder, Ziernaegel, Spion, zwei Schloesser; innen gestrichenes Holz
+          const T: [number, number, number] = (
+            [
+              [0.32, 0.17, 0.1],
+              [0.14, 0.18, 0.14],
+              [0.2, 0.2, 0.22],
+              [0.3, 0.1, 0.09],
+            ] as [number, number, number][]
+          )[d.id % 4];
+          hinge.add(this.bx(w - 0.015, d.h - 0.01, 0.045, G('woodD'), [0.5, 0.42, 0.34], cx, d.h / 2, 0));
+          for (const z of [-1, 1]) {
+            hinge.add(this.bx(w - 0.1, d.h - 0.12, 0.03, G('leather'), T, cx, d.h / 2, z * 0.034));
+            for (let i = 0; i < 3; i++)
+              for (let k = 0; k < 6; k++)
+                hinge.add(this.bx(0.02, 0.02, 0.01, G('gold'), [0.6, 0.5, 0.3], cx + (i - 1) * 0.3, 0.26 + k * 0.32, z * 0.052));
+            hinge.add(
+              this.bx(0.05, 0.19, 0.014, G('chrome'), [0.5, 0.48, 0.42], s * (w - 0.09), 1.02, z * 0.054),
+              this.bx(0.12, 0.024, 0.024, G('chrome'), [0.6, 0.58, 0.5], s * (w - 0.13), 1.06, z * 0.085),
+              this.bx(0.055, 0.055, 0.02, G('chrome'), [0.55, 0.5, 0.36], s * (w - 0.09), 1.3, z * 0.054),
+              this.bx(0.03, 0.03, 0.012, G('chrome'), [0.1, 0.1, 0.1], cx, 1.52, z * 0.054),
+            );
+          }
+        } else if (d.style === 'home') {
+          // Zimmertuer: weiss gestrichen, oben Riffelglas
+          const C: [number, number, number] = [0.72, 0.71, 0.66];
+          for (const [bw, bh, x, y] of [
+            [w - 0.015, 0.82, cx, 0.41],
+            [w - 0.015, 0.14, cx, d.h - 0.07],
+            [0.13, d.h - 0.02, s * 0.065, d.h / 2],
+            [0.13, d.h - 0.02, s * (w - 0.075), d.h / 2],
+            [w - 0.2, 0.05, cx, 1.4],
+          ])
+            hinge.add(this.bx(bw, bh, 0.04, G('woodG'), C, x, y, 0));
+          hinge.add(this.bx(w - 0.24, d.h - 0.94, 0.012, G('tileW'), [0.52, 0.56, 0.54], cx, 0.82 + (d.h - 0.94) / 2, 0));
+          for (const z of [-1, 1])
+            hinge.add(
+              this.bx(w * 0.6, 0.5, 0.016, G('woodG'), [0.62, 0.61, 0.56], cx, 0.42, z * 0.022),
+              this.bx(0.1, 0.022, 0.022, G('chrome'), [0.55, 0.55, 0.5], s * (w - 0.12), 1.02, z * 0.05),
+            );
+        } else if (d.style === 'shelf') {
+          // Buecherregal auf Rollen: von vorn Buecher, von hinten rohe Bretter
+          const W: [number, number, number] = [0.5, 0.34, 0.22];
+          hinge.add(this.bx(w - 0.02, d.h, 0.03, G('woodD'), [0.36, 0.26, 0.18], cx, d.h / 2, 0));
+          for (const z of [-1, 1]) {
+            for (const x of [0.02, w - 0.03]) hinge.add(this.bx(0.03, d.h, 0.12, G('woodD'), W, s * x, d.h / 2, z * 0.07));
+            for (let k = 0; k <= 6; k++)
+              hinge.add(this.bx(w - 0.05, 0.025, 0.12, G('woodD'), W, cx, 0.02 + k * ((d.h - 0.04) / 6), z * 0.07));
+            for (let k = 0; k < 6; k++)
+              for (let i = 0; i < 6; i++) {
+                const q = (i * 7 + k * 5 + d.id * 3) % 11,
+                  h = 0.2 + (q % 4) * 0.022;
+                if (q === 10) continue;
+                hinge.add(
+                  this.bx(
+                    0.13 + (q % 3) * 0.012,
+                    h,
+                    0.08,
+                    G('cloth'),
+                    (
+                      [
+                        [0.7, 0.16, 0.12],
+                        [0.24, 0.44, 0.3],
+                        [0.22, 0.28, 0.48],
+                        [0.5, 0.36, 0.2],
+                      ] as [number, number, number][]
+                    )[q % 4],
+                    s * (0.13 + i * ((w - 0.22) / 5.6)),
+                    0.035 + k * ((d.h - 0.04) / 6) + h / 2,
+                    z * 0.07,
+                    0.5,
+                  ),
+                );
+              }
+          }
         } else {
           const m = d.style === 'steel' ? 'mgreen' : 'wood',
             c: [number, number, number] = d.style === 'steel' ? [0.7, 0.75, 0.72] : [0.62, 0.5, 0.4];
@@ -682,7 +765,185 @@ export class LevelView {
         leaves.push(hinge);
       }
       this.leaves.add(root);
-      this.doors.push({ d, leaves, root, a: 0, zones: this.L.b.portals.filter((p) => p.door === d.id).map((p) => p.zone) });
+      // Raeume, von denen aus man das Blatt sehen kann; 0 = draussen. Zimmertueren gehoeren nur zu ihrem Raum
+      const Z = this.L.b.portals.filter((p) => p.door === d.id).flatMap((p) => [p.zone, p.to]);
+      this.doors.push({ d, leaves, root, a: 0, zones: Z.length ? Z : [d.zone] });
+    }
+  }
+  /** Bewegliche Teile durchsuchbarer Moebel: Schubladen, Schranktueren, Deckel. Bleiben offen, wie man sie laesst. */
+  private pulls: { g: THREE.Group; parts: { o: THREE.Object3D; p: SearchPart; x: number; y: number; z: number }[]; a: number }[] = [];
+  private buildSearches(): void {
+    for (const q of this.L.b.searches) {
+      const g = new THREE.Group();
+      g.position.set(q.x, q.y, q.z);
+      g.rotation.y = q.yaw;
+      const parts = q.parts.map((p) => {
+        const o = new THREE.Group(),
+          m = this.mats.get(p.mat, true),
+          side = p.side ?? 1,
+          // Drehpunkt: Angel an der Seite, Deckel an der Hinterkante, sonst die Mitte
+          hx = p.how === 'door' ? (side * p.w) / 2 : 0,
+          hz = p.how === 'lid' ? -p.d / 2 : 0;
+        o.position.set(p.x + hx, p.y, p.z + hz);
+        if (p.how === 'drawer') {
+          // Front und offener Kasten dahinter
+          const dk: [number, number, number] = [p.tint[0] * 0.5, p.tint[1] * 0.5, p.tint[2] * 0.5],
+            w = p.w - 0.04,
+            h = p.h - 0.05;
+          o.add(this.bx(p.w, p.h, 0.022, m, p.tint, 0, 0, 0));
+          if (p.mat !== 'cloth')
+            o.add(
+              this.bx(w, 0.012, p.d, m, dk, 0, -h / 2, -p.d / 2),
+              this.bx(0.014, h, p.d, m, dk, -w / 2, 0, -p.d / 2),
+              this.bx(0.014, h, p.d, m, dk, w / 2, 0, -p.d / 2),
+              this.bx(w * 0.5, 0.03, p.d * 0.5, this.mats.get('cloth', true), [0.9, 0.86, 0.76], -w * 0.12, -h / 2 + 0.025, -p.d / 2),
+              this.bx(p.w > 0.5 ? 0.12 : 0.07, 0.018, 0.022, this.mats.get('chrome', true), [0.6, 0.52, 0.34], 0, 0.01, 0.022),
+            );
+        } else {
+          o.add(this.bx(p.w, p.h, p.d, m, p.tint, -hx, 0, -hz));
+          if (p.how === 'door' && p.mat !== 'cloth')
+            o.add(
+              this.bx(
+                0.022,
+                0.1,
+                0.03,
+                this.mats.get('chrome', true),
+                [0.6, 0.52, 0.34],
+                -hx - side * (p.w / 2 - 0.05),
+                0,
+                p.d / 2 + 0.014,
+              ),
+            );
+        }
+        this.fuse(o);
+        g.add(o);
+        return { o, p, x: o.position.x, y: o.position.y, z: o.position.z };
+      });
+      this.zone(q.zone).add(g);
+      this.pulls.push({ g, parts, a: -1 });
+    }
+    for (const h of this.L.b.homes)
+      for (const t of h.things) {
+        if (t.k !== 'rocker' && t.k !== 'cradle') continue;
+        const g = new THREE.Group(),
+          W = this.mats.get('woodD', true),
+          c: [number, number, number] = [0.42, 0.28, 0.18],
+          run = (x: number, l: number): void => {
+            // Kufen aus kurzen Stuecken
+            for (let i = -3; i <= 3; i++) {
+              const b = this.bx(0.035, 0.03, l / 6, W, c, x, 0.02 + i * i * 0.011, (i * l) / 7);
+              b.rotation.x = -i * 0.1;
+              g.add(b);
+            }
+          };
+        g.position.set(t.x, h.y, t.z);
+        g.rotation.y = t.yaw;
+        g.rotation.order = 'YXZ';
+        if (t.k === 'rocker') {
+          for (const x of [-0.24, 0.24]) {
+            run(x, 0.95);
+            for (const z of [-0.2, 0.2]) g.add(this.bx(0.035, 0.42, 0.035, W, c, x, 0.24, z));
+            g.add(this.bx(0.04, 0.03, 0.5, W, c, x, 0.66, 0.02), this.bx(0.035, 0.24, 0.035, W, c, x, 0.55, 0.2));
+          }
+          g.add(this.bx(0.5, 0.03, 0.46, W, c, 0, 0.44, 0));
+          for (let i = 0; i < 5; i++) g.add(this.bx(0.03, 0.62, 0.02, W, c, -0.2 + i * 0.1, 0.76, -0.24));
+          g.add(
+            this.bx(0.52, 0.08, 0.03, W, c, 0, 1.06, -0.25),
+            this.bx(0.42, 0.05, 0.36, this.mats.get('cloth', true), [0.7, 0.3, 0.26], 0, 0.48, 0.02),
+          );
+        } else {
+          for (const z of [-0.36, 0.36]) {
+            run(0, 0.01);
+            for (let i = -3; i <= 3; i++) {
+              const b = this.bx(0.1, 0.03, 0.035, W, c, i * 0.095, 0.02 + i * i * 0.011, z);
+              b.rotation.z = i * 0.1;
+              g.add(b);
+            }
+            g.add(this.bx(0.5, 0.42, 0.03, W, c, 0, 0.42, z));
+          }
+          for (const x of [-0.25, 0.25]) g.add(this.bx(0.025, 0.28, 0.72, W, c, x, 0.36, 0));
+          g.add(this.bx(0.46, 0.05, 0.7, this.mats.get('cloth', true), [1.2, 1.14, 1], 0, 0.32, 0));
+        }
+        this.fuse(g);
+        this.zone(h.zone).add(g);
+        this.rockers.push({ g, home: h.id, side: t.k === 'cradle', v: 0 });
+      }
+  }
+  /** Bilder, die ein Schreckmoment ueber Bildschirm, Spiegel oder Familienfoto legt */ private omen: Partial<
+    Record<'tv' | 'mirror' | 'photo', THREE.Mesh>
+  > = {};
+  private omens(t: number, s: GameSession | null): void {
+    const S = s?.homes.scare,
+      show = (
+        k: 'tv' | 'mirror' | 'photo',
+        at: { x: number; y: number; z: number; yaw: number } | undefined,
+        w: number,
+        h: number,
+        out: number,
+        side = 0,
+        up = 0,
+      ): void => {
+        let m = this.omen[k];
+        if (!at) {
+          if (m) m.visible = false;
+          return;
+        }
+        if (!m) {
+          const mt = this.own(
+            new THREE.MeshBasicMaterial({
+              map: k === 'tv' ? null : this.own(photoTexture(k === 'mirror' ? 'shade' : 's0')),
+              transparent: k !== 'photo',
+              color: k === 'photo' ? 0x6a6458 : 0xffffff,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -2,
+            }),
+          );
+          m = this.omen[k] = new THREE.Mesh(this.own(new THREE.PlaneGeometry(w, h)), mt);
+          this.root.add(m);
+        }
+        const sn = Math.sin(at.yaw),
+          c = Math.cos(at.yaw);
+        m.visible = true;
+        m.position.set(at.x + sn * out + c * side, at.y + up, at.z + c * out - sn * side);
+        m.rotation.y = at.yaw;
+      },
+      find = (k: string, h: number): { x: number; y: number; z: number; yaw: number } | undefined =>
+        this.L.b.homes[h]?.things.find((q) => q.k === k),
+      on = s ? [...s.homes.tv].find((h) => this.sight.zones.has(this.L.b.homes[h].zone)) : undefined;
+    show('tv', on === undefined ? undefined : find('tv', on), 0.44, 0.34, 0.195, -0.09, -0.01);
+    if (on !== undefined && this.omen.tv) {
+      // Rauschen: unruhiges, kaltes Licht
+      const v = 0.55 + 0.25 * Math.sin(t * 37) * Math.sin(t * 23.7) + 0.12 * Math.sin(t * 91);
+      (this.omen.tv.material as THREE.MeshBasicMaterial).color.setRGB(v * 0.8, v * 0.95, v * 1.1);
+    }
+    const u = S ? Math.min(1, S.t / 0.4) * Math.min(1, Math.max(0, S.dur - S.t) / 0.5) : 0;
+    show('mirror', S?.k === 'mirror' ? find('mirror', S.home) : undefined, 0.4, 0.86, 0.03, 0.03, -0.1);
+    if (this.omen.mirror) (this.omen.mirror.material as THREE.MeshBasicMaterial).opacity = 0.9 * u;
+    show('photo', S?.k === 'photo' ? find('photo', S.home) : undefined, 0.34, 0.44, 0.03, -0.42, 0.08);
+  }
+  private rockers: { g: THREE.Group; home: number; side: boolean; v: number }[] = [];
+  private moveHomes(dt: number, t: number, s: GameSession | null): void {
+    for (let i = 0; i < this.pulls.length; i++) {
+      const q = this.pulls[i],
+        a = s ? s.homes.open[i] : 0;
+      if (q.a === a) continue;
+      q.a = a;
+      q.parts.forEach((k, n) => {
+        // Mehrere Schubladen: die unteren stehen weniger weit offen
+        const u = Math.min(1, Math.max(0, a * (1 + 0.35 * (q.parts.length - 1)) - n * 0.35)) * (1 - n * 0.18),
+          p = k.p;
+        if (p.how === 'drawer') k.o.position.z = k.z + p.to * u;
+        else if (p.how === 'slide') k.o.position.x = k.x + p.to * u;
+        else if (p.how === 'lid') k.o.rotation.x = -p.to * u;
+        else k.o.rotation.y = (p.side ?? 1) * p.to * u;
+      });
+    }
+    for (const r of this.rockers) {
+      r.v = damp(r.v, s?.homes.rocking === r.home ? 1 : 0, s?.homes.rocking === r.home ? 2 : 0.35, dt);
+      const a = Math.sin(t * 2.3) * 0.15 * r.v;
+      if (r.side) r.g.rotation.z = a;
+      else r.g.rotation.x = a;
     }
   }
   /** Je Ueberstieg ein abgewetztes Brett auf der Kante und ein Blech, das nach dem dritten Mal quer darueberrutscht. */
@@ -726,12 +987,17 @@ export class LevelView {
       g.position.set(d.x, d.y, d.z);
       g.rotation.y = d.yaw;
       const inn = d.zone > 0,
-        m = this.mats.get('mgreen', inn),
-        c: [number, number, number] = [
-          [0.6, 0.72, 0.68],
-          [0.52, 0.62, 0.74],
-          [0.7, 0.66, 0.56],
-        ][d.id % 3] as [number, number, number],
+        ward = d.look === 'wardrobe',
+        m = this.mats.get(ward ? 'woodD' : 'mgreen', inn),
+        c: [number, number, number] = (
+          ward
+            ? WARDROBE
+            : [
+                [0.6, 0.72, 0.68],
+                [0.52, 0.62, 0.74],
+                [0.7, 0.66, 0.56],
+              ]
+        )[d.id % 3] as [number, number, number],
         dk: [number, number, number] = [c[0] * 0.5, c[1] * 0.5, c[2] * 0.5];
       g.add(
         this.bx(0.94, 2.0, 0.03, m, dk, 0, 1.0, -0.3),
@@ -1119,6 +1385,9 @@ export class LevelView {
     const zone = s ? s.player.zone : 0;
     // Massgeblich ist, wo die Kamera steht, nicht die Figur (Spind, Griff, Ueberstieg)
     this.cull(cam, s ? b.col.ground(cp.x, cp.z, cp.y - 0.45).zone : 0);
+    this.moveHomes(dt, t, s);
+    this.omens(t, s);
+    this.lightFigures(dt);
     // Klemmbleche: rutschen quer ueber die Kante und nach Ablauf wieder zur Seite
     this.jams.forEach((g, i) => {
       const on = !!s && s.vaults.st[i].lock > 0,
@@ -1173,7 +1442,8 @@ export class LevelView {
         sc: { k: number; s: number }[] = [];
       for (let k = 0; k < L.length; k++) {
         const l = L[k];
-        if (l.int <= 0) continue;
+        // Lampen hinter geschlossenen Tueren belegen keinen Platz im Lichtpool
+        if (l.int <= 0 || (l.zone && l.zone !== zone && !this.sight.zones.has(l.zone))) continue;
         const dx = l.x - cp.x,
           dz = l.z - cp.z,
           d = Math.hypot(dx, dz, (l.y - cp.y) * 0.6);
@@ -1289,8 +1559,8 @@ export class LevelView {
     if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
     for (const d of this.doors) {
       if (!d.root) continue;
-      let v = !d.zones.length || out;
-      for (let k = 0; k < d.zones.length && !v; k++) v = S.zones.has(d.zones[k]);
+      let v = false;
+      for (let k = 0; k < d.zones.length && !v; k++) v = d.zones[k] ? S.zones.has(d.zones[k]) : out;
       d.root.visible = v;
     }
   }
@@ -1306,6 +1576,15 @@ export class LevelView {
   shows(x: number, y: number, z: number): boolean {
     const k = this.L.b.col.ground(x, z, y + 0.3).zone;
     return k ? this.sight.zones.has(k) : this.sight.outside;
+  }
+  /** Figuren bekommen das Licht des Raums, in dem sie stehen: Zimmerlampen drinnen, Mond und Strassenlaternen draussen. */
+  lightFigures(dt: number): void {
+    for (const c of LIVE) {
+      if (!c.root.visible || !c.root.parent) continue;
+      const q = c.root.position,
+        to = this.L.b.col.ground(q.x, q.z, q.y + 0.6, 0.9).zone > 0 ? 1 : 0;
+      c.room.value = damp(c.room.value, to, 6, dt);
+    }
   }
   /** Entfernung einer Figur zur Kamera oder -1, wenn sie nicht im Bild sein kann. */
   reachOf(cam: THREE.Camera, x: number, y: number, z: number, r = 1.7): number {

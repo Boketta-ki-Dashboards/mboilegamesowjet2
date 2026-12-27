@@ -1396,7 +1396,7 @@ export class Bureau {
     }
     C.i++;
     C.wait = 1.1;
-    if (o?.show === 'letter') {
+    if (o?.show === 'letter' || o?.show === 'forged') {
       C.after = 'pass';
       return;
     }
@@ -1620,7 +1620,9 @@ export class Bureau {
   private usePaper(p: PaperId): void {
     this.emit('paper', this.s.player, 0, p);
     // Ausweis und Fahrkarte behaelt man, Schreiben und Mantel sind einmalig
-    if (p === 'letter' || p === 'coat') this.papers = this.papers.filter((q) => q !== p);
+    if (p === 'forged') this.s.homes.spend('forged');
+    if (p === 'letter' || p === 'coat' || (p === 'forged' && !this.s.homes.bag.get('forged')))
+      this.papers = this.papers.filter((q) => q !== p);
   }
   // ------------------------------------------------ Im Weg stehen
   /** Engstellen der Stadt: Hauseingaenge, Durchgaenge, Bruecken und die Wege zum Ausgang. */

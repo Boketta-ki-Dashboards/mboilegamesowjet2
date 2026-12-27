@@ -10,10 +10,11 @@ import { isState, type Cast, type Persona } from './cast';
  * Eigener Zufallsgenerator, damit sie den Ablauf der Miliz nicht veraendern.
  */
 export type CivKind = 'miner' | 'man' | 'woman' | 'worker' | 'janitor' | 'clerk';
-export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait' | 'read';
+export type CivPose = 'walk' | 'stand' | 'smoke' | 'watch' | 'wait' | 'read' | 'sit';
 /** resident: lebt hier · crowd: Pendler beim Buswechsel · commuter: laeuft auf den Spieler zu und fragt etwas */
 /** agent: Ermittler, gefuehrt von bureau.ts */
-export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor' | 'agent';
+/** tenant: zu Hause in seiner Wohnung, gefuehrt von homes.ts; shade: Erscheinung, kein Mensch */
+export type CivRole = 'resident' | 'crowd' | 'commuter' | 'actor' | 'agent' | 'tenant' | 'shade';
 /** Laufende Handlung mit Anfang und Ende: hinsehen, zeigen, abwenden, warnen, fragen. */
 export type CivAct =
   | 'none'
@@ -248,6 +249,36 @@ export class Civilians {
       walked: 0,
       trait: 'quiet' as const,
     });
+  }
+  /** Macht einem wartenden Fahrzeug Platz: quer zur Fahrtrichtung, auf die naehere Seite. */
+  aside(c: Civilian, v: { x: number; z: number; h: number }): void {
+    if (c.path.length > c.i) return;
+    const s = Math.sin(v.h),
+      k = Math.cos(v.h),
+      side = (c.x - v.x) * s + (c.z - v.z) * k >= 0 ? 1 : -1,
+      N = this.L.nav;
+    for (const d of [3.4, -3.4, 4.6, -4.6]) {
+      const n = N.nearest(c.x + s * side * d, c.y, c.z + k * side * d, 1.2);
+      if (n >= 0 && this.route(c, n, 3000)) return;
+    }
+  }
+  /** Jemand in seiner Wohnung. */
+  tenant(kind: CivKind, at: P3, key: number): Civilian {
+    const c = this.stranger(kind, at);
+    // Dieselbe Person sieht bei jedem Besuch gleich aus
+    return Object.assign(c, { role: 'tenant' as const, ctl: true, tint: ((key * 37) % 97) / 97, size: kind === 'woman' ? 0.93 : 0.99 });
+  }
+  /** Eine Gestalt, die verschwindet, sobald man sie nicht mehr ansieht. */
+  shade(kind: CivKind, at: P3): Civilian {
+    return Object.assign(this.stranger(kind, at), { role: 'shade' as const, ctl: true, tint: 0.02 });
+  }
+  /** Jemand, der nicht zur Besetzung der Nacht gehoert */
+  private stranger(kind: CivKind, at: P3): Civilian {
+    const keep = this.cast;
+    this.cast = null;
+    const c = this.actor(kind, at);
+    this.cast = keep;
+    return c;
   }
   remove(c: Civilian): void {
     this.list = this.list.filter((q) => q !== c);

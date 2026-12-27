@@ -31,6 +31,14 @@ export interface PlanOpt {
   light?: RGB;
   int?: number;
   /** Hoehenbereich der Mauern (mehrere Geschosse uebereinander) */ solid?: [number, number];
+  /** Flaeche, die einem anderen Raum gehoert (Treppenhaus): weder Mauer noch Zimmer */ hollow?: {
+    x0: number;
+    x1: number;
+    z0: number;
+    z1: number;
+  };
+  /** Oeffnungen am Rand legt der Aufrufer selbst an */ own?: boolean;
+  /** Mauer der Durchbrueche */ gapLike?: Room;
 }
 export const DADO = {
   green: [0.33, 0.52, 0.42] as RGB,
@@ -51,6 +59,7 @@ export function floorPlan(
   o: PlanOpt = {},
 ): void {
   const y = o.y ?? 0.12,
+    V = o.hollow,
     all = [
       ...rooms.map((r) => ({ ...r, g: false })),
       ...gaps.map((g) => ({
@@ -68,8 +77,8 @@ export function floorPlan(
   const cut = (v: number[]): number[] => [...new Set(v.map((q) => Math.round(q * 1000) / 1000))].sort((a, c) => a - c),
     W = fp.w / 2,
     D = fp.d / 2;
-  const xs = cut([-W, W, ...all.flatMap((r) => [r.x0, r.x1])]).filter((v) => v >= -W - 0.001 && v <= W + 0.001),
-    zs = cut([-D, D, ...all.flatMap((r) => [r.z0, r.z1])]).filter((v) => v >= -D - 0.001 && v <= D + 0.001);
+  const xs = cut([-W, W, ...(V ? [V.x0, V.x1] : []), ...all.flatMap((r) => [r.x0, r.x1])]).filter((v) => v >= -W - 0.001 && v <= W + 0.001),
+    zs = cut([-D, D, ...(V ? [V.z0, V.z1] : []), ...all.flatMap((r) => [r.z0, r.z1])]).filter((v) => v >= -D - 0.001 && v <= D + 0.001);
   const at = (x: number, z: number) => {
     let q: (typeof all)[number] | null = null;
     for (const r of all) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (!q || (q.g && !r.g))) q = r;
@@ -78,8 +87,20 @@ export function floorPlan(
   const nx = xs.length - 1,
     nz = zs.length - 1,
     cell = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= nz ? null : at((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2));
+  /** Zelle im fremden Raum */
+  const away = (i: number, j: number): boolean =>
+    !!V &&
+    i >= 0 &&
+    j >= 0 &&
+    i < nx &&
+    j < nz &&
+    (xs[i] + xs[i + 1]) / 2 > V.x0 &&
+    (xs[i] + xs[i + 1]) / 2 < V.x1 &&
+    (zs[j] + zs[j + 1]) / 2 > V.z0 &&
+    (zs[j] + zs[j + 1]) / 2 < V.z1;
   // Kollision: feste Zellen spaltenweise zusammenfassen
   const done = new Set<number>();
+  if (V) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (away(i, j)) done.add(j * nx + i);
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
       if (cell(i, j) || done.has(j * nx + i)) continue;
@@ -105,7 +126,7 @@ export function floorPlan(
     }
   b.within(zone, () => {
     const wall = (r: (typeof all)[number], x0: number, z0: number, x1: number, z1: number, y0: number, y1: number): void => {
-      const own = r.g ? rooms[0] : r,
+      const own = r.g ? (o.gapLike ?? rooms[0]) : r,
         m = own.wall ?? 'wallP',
         t = own.tint ?? [0.86, 0.85, 0.8],
         dd = own.dado ?? o.dado ?? DADO.green,
@@ -143,16 +164,16 @@ export function floorPlan(
           z0 = zs[j],
           z1 = zs[j + 1],
           top = y + r.h,
-          own = r.g ? rooms[0] : r;
+          own = r.g ? (o.gapLike ?? rooms[0]) : r;
         const side = (n: ReturnType<typeof cell>, ax: number, az: number, bx: number, bz: number, edge: boolean): void => {
           if (edge) return;
           if (!n) wall(r, ax, az, bx, bz, y, top);
           else if (n.h < r.h - 0.01) wall(r, ax, az, bx, bz, y + n.h, top);
         };
-        side(cell(i - 1, j), x0, z1, x0, z0, i === 0 && r.g);
-        side(cell(i + 1, j), x1, z0, x1, z1, i === nx - 1 && r.g);
-        side(cell(i, j - 1), x0, z0, x1, z0, j === 0 && r.g);
-        side(cell(i, j + 1), x1, z1, x0, z1, j === nz - 1 && r.g);
+        side(cell(i - 1, j), x0, z1, x0, z0, r.g && (i === 0 || away(i - 1, j)));
+        side(cell(i + 1, j), x1, z0, x1, z1, r.g && (i === nx - 1 || away(i + 1, j)));
+        side(cell(i, j - 1), x0, z0, x1, z0, r.g && (j === 0 || away(i, j - 1)));
+        side(cell(i, j + 1), x1, z1, x0, z1, r.g && (j === nz - 1 || away(i, j + 1)));
         if (!r.noFloor) {
           const m = own.floor ?? 'lino';
           b.quad(f, m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tint: [0.9, 0.9, 0.9] });
@@ -161,7 +182,7 @@ export function floorPlan(
       }
     for (const r of all) {
       if (r.noFloor) continue;
-      const own = r.g ? rooms[0] : r;
+      const own = r.g ? (o.gapLike ?? rooms[0]) : r;
       b.walk(
         f,
         (r.x0 + r.x1) / 2,
@@ -189,6 +210,7 @@ export function floorPlan(
   });
   /** Fuehrt der Durchbruch durch die Aussenwand, ist er eine Oeffnung nach draussen. */
   const out = (g: Gap, door: number): void => {
+    if (o.own) return;
     const e = 0.02,
       h = (g.h ?? 2.15) + (g.sill ?? 0),
       cx = (g.x0 + g.x1) / 2,
@@ -463,10 +485,46 @@ export function innerWindow(b: WorldBuilder, f: Frame, x: number, y: number, z: 
  * Rahmenursprung = Mitte der Tueroeffnung in der Fassadenebene, +z zeigt nach draussen.
  */
 export const STAIR = { w: 3.5, d: 7.5, inset: 0.32 };
+/** Podeste mit Wohnungen: Hochparterre und erster Stock */
+export const STOREY = [1.2, 4.0] as const;
+/** Wohnungstueren: rechts bei Tiefe s in der Seitenwand, links bei x in der Rueckwand; Breite und Hoehe im Licht */
+export const FLAT = { s: 6.1, x: -0.75, w: 1.14, h: 2.08 };
+/** Zerlegt eine Wandflaeche a..c mal ya..yb in Streifen rund um rechteckige Oeffnungen. */
+function pierce(
+  a: number,
+  c: number,
+  ya: number,
+  yb: number,
+  cuts: readonly { a: number; c: number; y0: number; y1: number }[],
+): [number, number, number, number][] {
+  const L = cuts.filter((q) => q.y0 < yb - 1e-6 && q.y1 > ya + 1e-6 && q.a < c && q.c > a);
+  if (!L.length) return [[a, c, ya, yb]];
+  // Alle Tueren einer Wand stehen uebereinander: gleiche Breite, verschiedene Hoehen
+  const [l, r] = [L[0].a, L[0].c],
+    out: [number, number, number, number][] = [
+      [a, l, ya, yb],
+      [r, c, ya, yb],
+    ];
+  let y = ya;
+  for (const q of [...L].sort((p, k) => p.y0 - k.y0)) {
+    if (q.y0 > y) out.push([l, r, y, q.y0]);
+    y = Math.max(y, q.y1);
+  }
+  if (y < yb) out.push([l, r, y, yb]);
+  return out;
+}
 export function stairwell(
   b: WorldBuilder,
   f: Frame,
-  o: { num: number; dado?: RGB; name?: string; locker?: boolean; blocked?: boolean; flats?: number },
+  o: {
+    num: number;
+    dado?: RGB;
+    name?: string;
+    locker?: boolean;
+    blocked?: boolean;
+    flats?: number;
+    /** Echte Wohnungstueren: rechts neben dem Podest, links in der Rueckwand */ homes?: { r: boolean; l: boolean };
+  },
 ): number {
   const zone = b.room(o.name ?? 'Подъезд ' + o.num, f, 0, -4, 6.5, 7),
     W = STAIR.w / 2,
@@ -481,10 +539,15 @@ export function stairwell(
     no = o.flats ?? o.num * 4 - 3;
   const z = (s: number): number => IN - s,
     tint: RGB = [0.84, 0.83, 0.77];
+  const H2 = o.homes ?? { r: false, l: false },
+    /** Oeffnungen der Wohnungstueren in der rechten Wand (z) und in der Rueckwand (x) */
+    cutR = H2.r ? [L1, L2].map((y) => ({ a: z(FLAT.s) - FLAT.w / 2, c: z(FLAT.s) + FLAT.w / 2, y0: y, y1: y + FLAT.h })) : [],
+    cutB = H2.l ? [L1, L2].map((y) => ({ a: FLAT.x - FLAT.w / 2, c: FLAT.x + FLAT.w / 2, y0: y, y1: y + FLAT.h })) : [];
   b.within(zone, () => {
     const wallX = (x: number, dir: number, za: number, zb: number, ya: number, yb: number, t: RGB): void => {
-      if (dir > 0) b.quad(f, 'wallP', [x, ya, za], [x, ya, zb], [x, yb, zb], [x, yb, za], { tint: t });
-      else b.quad(f, 'wallP', [x, ya, zb], [x, ya, za], [x, yb, za], [x, yb, zb], { tint: t });
+      for (const [a, c, e, g] of pierce(Math.min(za, zb), Math.max(za, zb), ya, yb, dir < 0 ? cutR : []))
+        if (dir > 0) b.quad(f, 'wallP', [x, e, c], [x, e, a], [x, g, a], [x, g, c], { tint: t });
+        else b.quad(f, 'wallP', [x, e, a], [x, e, c], [x, g, c], [x, g, a], { tint: t });
     };
     for (const [x, dir] of [
       [-W, 1],
@@ -497,8 +560,9 @@ export function stairwell(
       wallX(x, dir, IN, B, L2, L2 + 1.45, dado);
       wallX(x, dir, IN, B, L2 + 1.45, top, tint);
     }
-    const back = (ya: number, yb: number, t: RGB): void =>
-      b.quad(f, 'wallP', [-W, ya, B], [W, ya, B], [W, yb, B], [-W, yb, B], { tint: t });
+    const back = (ya: number, yb: number, t: RGB): void => {
+      for (const [a, c, e, g] of pierce(-W, W, ya, yb, cutB)) b.quad(f, 'wallP', [a, e, B], [c, e, B], [c, g, B], [a, g, B], { tint: t });
+    };
     back(L1, L1 + 1.45, dado);
     back(L1 + 1.45, L2, tint);
     back(L2, L2 + 1.45, dado);
@@ -600,9 +664,9 @@ export function stairwell(
       [L1, 0],
       [L2, 3],
     ] as const) {
-      flatDoor(b, f, -0.75, y, B, 0, String(no + k));
+      if (!H2.l) flatDoor(b, f, -0.75, y, B, 0, String(no + k));
       flatDoor(b, f, 0.75, y, B, 0, String(no + k + 1), [0.14, 0.18, 0.14]);
-      flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]);
+      if (!H2.r) flatDoor(b, f, W, y, z(6.1), -Math.PI / 2, String(no + k + 2), [0.2, 0.2, 0.22]);
       // Zaehlerkasten: in die Wand eingelassen, nur Rahmen und Tuerblatt stehen einen Fingerbreit vor
       b.box(f, 'enamel', -W + 0.012, y + 1.5, z(5.1), 0.024, 0.66, 0.52, { tint: [0.24, 0.26, 0.25] });
       b.box(f, 'enamel', -W + 0.028, y + 1.5, z(5.1), 0.018, 0.56, 0.42, { tint: [0.36, 0.38, 0.36] });
@@ -621,8 +685,9 @@ export function stairwell(
     ceilingLamp(b, f, 0, top, z(5.8), [1, 0.8, 0.55], 6, 0.2);
   });
   // Wandkollision
-  for (const s of [-1, 1]) b.solid(f, s * (W + 0.15), IN - STAIR.d / 2, 0.3, STAIR.d, -1, 8);
-  b.solid(f, 0, B - 0.15, W * 2, 0.3, -1, 8);
+  b.solid(f, -(W + 0.15), IN - STAIR.d / 2, 0.3, STAIR.d, -1, 8);
+  for (const [a, c, e, g] of pierce(B, IN, -1, 8, cutR)) b.solid(f, W + 0.15, (a + c) / 2, 0.3, c - a, e, g);
+  for (const [a, c, e, g] of pierce(-W, W, -1, 8, cutB)) b.solid(f, (a + c) / 2, B - 0.15, c - a, 0.3, e, g);
   for (const s of [-1, 1]) b.solid(f, s * (0.68 + (W - 0.68) / 2), IN / 2, W - 0.68, STAIR.inset, -1, 8);
   b.solid(f, 0, IN / 2, 1.36, STAIR.inset, 2.3, 8);
   b.within(zone, () => {

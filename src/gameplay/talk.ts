@@ -8,7 +8,8 @@ import { rng, type Rng } from '../engine/math';
 /** Hoechstens eine Ansprache gleichzeitig; der Spieler behaelt dabei Blick und Bewegung. */
 export interface Talk {
   /** ask = neue Gespraechssituation mit bis zu vier Antworten, kgb = Personenkontrolle */
-  who: 'commuter' | 'woman' | 'friend' | 'civ' | 'ask' | 'kgb';
+  /** home = Bewohner in seiner Wohnung oder das Zahlenschloss einer Schatulle (id -2) */
+  who: 'commuter' | 'woman' | 'friend' | 'civ' | 'ask' | 'kgb' | 'home';
   /** Bewohner-Nummer, bei Mischa -1 */ id: number;
   line: string;
   /** Folgezeile nach dieser vielen Sekunden (Begruessung, dann Angebot) */ then?: { line: string; at: number };

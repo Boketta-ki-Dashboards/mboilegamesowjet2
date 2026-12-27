@@ -946,7 +946,7 @@ export const level: LevelDef = {
       floors: 3,
       tint: [0.92, 0.84, 0.72],
       lit: 0.12,
-      entries: [{ bay: 2, num: 1, stair: false }],
+      entries: [{ bay: 2, num: 1, since16: true, locker: false, dado: DADO.blue, name: 'Дом персонала, подъезд 1' }],
     });
     b.locker(b.frame(-22, -12.7, Math.PI), 0, 0, 0);
     b.locker(b.frame(-27.6, 29.2, 0), 0, 0, 0);

@@ -1,3 +1,5 @@
+import { DOCS } from '../story/homes';
+import { STORIES } from '../world/home-stories';
 import { PROBES } from '../gameplay/probe';
 import { ruleGlyph } from './glyph';
 import { listenRoom } from './listen';
@@ -680,6 +682,44 @@ export class Screens {
         }),
       ),
     );
+    // Geheimnisse aus den Wohnungen: Akte NEUN, lose Blaetter, Zettel
+    const own = new Set(a.save.data.secrets),
+      read = (title: string, text: string | null): void => {
+        det.replaceChildren(
+          h('div', { class: 'sheet file' }, h('b', {}, text ? title : t('archive.open')), h('p', {}, text ?? t('archive.none'))),
+        );
+      },
+      shelf = (key: string, L: { id: string; name: string; text: string; tag: string }[]): Node[] => [
+        h('h3', {}, `${t(key)} · ${L.filter((q) => own.has(q.id)).length}/${L.length}`),
+        h(
+          'div',
+          { class: 'docs' },
+          ...L.map((q) => {
+            const ok = own.has(q.id),
+              open = (): void => read(q.name, ok ? q.text : null);
+            return h(
+              'button',
+              { class: 'doc' + (ok ? '' : ' no'), 'data-d': q.id, onclick: open, onfocus: open },
+              h('small', {}, q.tag),
+              h('span', {}, ok ? q.name : '· · ·'),
+            );
+          }),
+        ),
+      ];
+    G.append(
+      ...shelf(
+        'archive.file',
+        DOCS.filter((d) => d.city).map((d) => ({ id: d.id, name: d.title[l], text: d.text[l], tag: entry(d.city)!.city[l] })),
+      ),
+      ...shelf(
+        'archive.small',
+        DOCS.filter((d) => !d.city).map((d) => ({ id: d.id, name: d.title[l], text: d.text[l], tag: '№ ' + d.id.slice(1) })),
+      ),
+      ...shelf(
+        'archive.notes',
+        STORIES.map((s, i) => ({ id: 'Z' + s.id, name: s.name[l], text: s.note[l], tag: '№ ' + String(i + 1).padStart(2, '0') })),
+      ),
+    );
     show(a.save.data.archive[a.save.data.archive.length - 1] ?? 'l01-p01');
     return this.file(`${t('arc.title')} · ${got.size}/90`, h('div', { class: 'arc' }, G, det));
   }
@@ -981,6 +1021,7 @@ export class Screens {
     misha: 'with' | 'behind' | 'away' | 'alone' | 'dead';
     /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number]; note?: L10n | null };
     charm?: number;
+    /** Geheimnisse aus Wohnungen: gefunden und vorhanden */ secrets?: [number, number];
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;
     awards: AwardId[];
     /** Fehlerstufe des Laufs */ errors?: number;
@@ -1024,6 +1065,9 @@ export class Screens {
             ...(o.rule === 'sweep' || isExtra(o.level)
               ? []
               : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
+            ...(o.secrets && o.secrets[1]
+              ? row(t('done.secrets'), `${o.secrets[0]} / ${o.secrets[1]}`, o.secrets[0] === o.secrets[1] ? '★' : '')
+              : []),
             ...row(t('done.misha'), t('done.misha.' + o.misha)),
             ...(o.gear
               ? row(

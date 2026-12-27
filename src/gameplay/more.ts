@@ -10,8 +10,26 @@ export interface MoreSave {
   spot: [number, number, number] | null;
   /** 0 = nichts geschehen, 1 = einmal gerettet, 2 = tot */ fate: number;
   /** aktive Spielzeit in Sekunden (ohne Stillstand und Menues) */ active: number;
+  /** Wohnungen (0.16): durchsuchte Moebel, Taschen, Funde, Haltung der Bewohner */ homes: HomesSave;
 }
-export const freshMore = (): MoreSave => ({ blind: [], errors: 0, vaults: [], order: 0, spot: null, fate: 0, active: 0 });
+export interface HomesSave {
+  done: number[];
+  /** Geheimnisse und Zettel dieses Laufs */ docs: string[];
+  /** Gegenstaende mit Anzahl */ bag: [string, number][];
+  /** Bewohner: [Wohnung, Stimmung] */ folk: [number, number][];
+  /** aufgeschlossene Wohnungstueren (Nummer der Wohnung) */ keys: number[];
+}
+export const freshHomes = (): HomesSave => ({ done: [], docs: [], bag: [], folk: [], keys: [] });
+export const freshMore = (): MoreSave => ({
+  blind: [],
+  errors: 0,
+  vaults: [],
+  order: 0,
+  spot: null,
+  fate: 0,
+  active: 0,
+  homes: freshHomes(),
+});
 const num = (v: unknown, lo: number, hi: number, d = 0): number =>
   typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 export function cleanMore(v: unknown): MoreSave {
@@ -30,5 +48,25 @@ export function cleanMore(v: unknown): MoreSave {
     r.spot = [o.spot[0], o.spot[1], o.spot[2]] as [number, number, number];
   r.fate = Math.round(num(o.fate, 0, 2));
   r.active = num(o.active, 0, 1e5);
+  const H = o.homes && typeof o.homes === 'object' ? (o.homes as Record<string, unknown>) : {},
+    ints = (q: unknown, hi: number): number[] =>
+      Array.isArray(q) ? [...new Set(q.filter((k): k is number => Number.isInteger(k) && k >= 0 && k <= hi))].slice(0, 400) : [],
+    pairs = (q: unknown): [unknown, number][] =>
+      Array.isArray(q)
+        ? q.filter((k): k is [unknown, number] => Array.isArray(k) && k.length === 2 && Number.isInteger(k[1])).slice(0, 40)
+        : [];
+  r.homes = {
+    done: ints(H.done, 999),
+    docs: Array.isArray(H.docs)
+      ? H.docs.filter((k): k is string => typeof k === 'string' && /^[NKZ][\w-]{1,12}$/.test(k)).slice(0, 60)
+      : [],
+    bag: pairs(H.bag)
+      .filter((k): k is [string, number] => typeof k[0] === 'string' && /^[a-z0-9]{2,12}$/.test(k[0]))
+      .map(([k, n]) => [k, Math.min(9, Math.max(0, n))]),
+    folk: pairs(H.folk)
+      .filter((k): k is [number, number] => Number.isInteger(k[0]))
+      .map(([k, n]) => [k, Math.min(9, Math.max(0, n))]),
+    keys: ints(H.keys, 99),
+  };
   return r;
 }

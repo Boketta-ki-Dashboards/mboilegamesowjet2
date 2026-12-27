@@ -236,6 +236,8 @@ export function tilt(c: Civilian): { a: number; y: number } {
     const g = 1 - smooth(0, 0.62, c.actT / 2.4);
     return { a: -(Math.PI / 2 - 0.06) * g, y: 0.13 * g };
   }
+  // Sitzflaeche auf 45 cm: das Becken sinkt, die Beine winkeln sich an (haunt.ts)
+  if (c.pose === 'sit') return { a: 0, y: -0.45 * c.size };
   return { a: 0, y: 0 };
 }
 

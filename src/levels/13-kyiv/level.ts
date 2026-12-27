@@ -328,12 +328,21 @@ function hillside(b: WorldBuilder): void {
   );
   for (const x of [-44, 34]) outdoorStairs(b, x, -39.75, 0, 2.8, 5.2, 0, HILL, 'granite', 'stone');
   b.path('pave', 2.6, [-46, -44.4], [46, -44.4]);
-  for (const [x, l, t, n] of [
-    [-34, 26, [0.9, 0.82, 0.66], 4],
-    [8, 34, [0.82, 0.86, 0.78], 5],
-    [42, 18, [0.94, 0.8, 0.64], 4],
-  ] as [number, number, RGB, number][])
-    block(b, x, -62.5, 0, { len: l, d: 10, style: 'stalin', floors: n, tint: t, lit: 0.22, entries: [{ bay: 1, num: 1, stair: false }] });
+  for (const [x, l, t, n, no] of [
+    [-34, 26, [0.9, 0.82, 0.66], 4, 7],
+    [8, 34, [0.82, 0.86, 0.78], 5, 9],
+    [42, 18, [0.94, 0.8, 0.64], 4, 0],
+  ] as [number, number, RGB, number, number][])
+    block(b, x, -62.5, 0, {
+      len: l,
+      d: 10,
+      style: 'stalin',
+      floors: n,
+      tint: t,
+      lit: 0.22,
+      // Zwei der drei Haeuser oberhalb der Gleise sind begehbar
+      entries: [no ? { bay: 1, num: 1, since16: true, locker: false, name: `Будинок ${no}, під’їзд 1` } : { bay: 1, num: 1, stair: false }],
+    });
   const wall = (x: number, z0: number, z1: number): void => {
     const f = b.frame(x, (z0 + z1) / 2, 0, HILL);
     b.box(f, 'stone', 0, 0.4, 0, 0.42, 1.1, z1 - z0, { tint: [0.62, 0.58, 0.5] });
@@ -925,7 +934,13 @@ export const level: LevelDef = {
       2.6,
     );
     b.solid(b.frame(0, 55.2, 0), 0, 0, 100, 0.6, -1, 3, { see: true });
-    b.solid(b.frame(0, -57.6, 0, HILL), 0, 0, 100, 0.6, -1, 3, { see: true });
+    // Vor den Haustueren bleibt die Grenze offen
+    for (const [x0, x1] of [
+      [-50, -42.1],
+      [-40.3, -3.7],
+      [-1.9, 50],
+    ])
+      b.solid(b.frame((x0 + x1) / 2, -57.6, 0, HILL), 0, 0, x1 - x0, 0.6, -1, 3, { see: true });
     for (const [x, z, y, w, h] of [
       [92, 40, 1.57, 50, 24],
       [-92, 20, 1.57, 60, 22],

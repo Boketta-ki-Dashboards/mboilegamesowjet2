@@ -109,7 +109,9 @@ export class Shuttle {
       }
     }
     if (this.state === 'in' || this.state === 'out') {
-      if (this.blocked([p, ...folk])) want = 0;
+      const wait = this.blocked([p, ...folk]);
+      this.held = wait && this.v < 0.1 ? this.held + dt : 0;
+      if (wait) want = 0;
       const a = clamp((want - this.v) / Math.max(dt, 1e-4), want === 0 ? -4.5 : -BRAKE * 1.4, 1.5);
       this.a = a;
       this.v = Math.max(0, this.v + a * dt);
@@ -117,8 +119,9 @@ export class Shuttle {
     }
     return opened;
   }
+  /** Sekunden, die er schon hinter jemandem wartet */ held = 0;
   /** Steht jemand vor dem Bus? Vorausschau = Bremsweg plus Abstand. */
-  private blocked(W: readonly Who[]): boolean {
+  blocked(W: readonly Who[]): boolean {
     const q = this.at(this.d),
       c = Math.cos(q.h),
       s = Math.sin(q.h),

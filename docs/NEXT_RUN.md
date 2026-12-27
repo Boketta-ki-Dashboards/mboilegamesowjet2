@@ -1,4 +1,16 @@
-# Übergabe 0.14.1 „Performance & Pursuit“
+# Nächster Lauf
+
+## Laufend: 0.16.0 „Du bist nicht allein“
+
+Aufträge wortgetreu in `docs/auftraege/`, Stand je Anforderung in [AUFGABEN_0.16.md](AUFGABEN_0.16.md). Reihenfolge: Wohnungen (fertig, eigener Commit), Miliz, Bevölkerung, Geister, Animationen und Ton, Nachtrag 0.15, Statistik und Vorschau.
+
+- Erledigt: Wohnungen auf allen 15 Karten, siehe [WOHNUNGEN.md](WOHNUNGEN.md)
+- Prüfwerkzeug: `npx tsx tools/home-check.ts 1,2,3 --tabelle`
+- Nichts an ElevenLabs senden. Kein Merge nach main, Pages bleibt aus.
+
+---
+
+## Stand 0.14.1
 
 Auftrag: [auftraege/AUFTRAG_0.14.1.txt](auftraege/AUFTRAG_0.14.1.txt), verbindlich und vollständig dort nachzulesen. Ausgangspunkt 0.14.0, Commit `bcb5ec2`.
 

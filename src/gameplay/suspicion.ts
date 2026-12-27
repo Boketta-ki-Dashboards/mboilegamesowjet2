@@ -32,6 +32,7 @@ export class Suspicion {
   /** Allgemeiner Druck der Nacht: Darunter faellt der Verdacht nicht von allein */ floor = 0;
   readonly log: { t: number; deed: Deed; v: number }[] = [];
   /** Sekunden seit der letzten Beobachtung */ private unseen = 0;
+  /** Dienstmantel: Anteil, der vom Zuwachs bleibt */ ease = 1;
   constructor(private d: Difficulty) {}
   get level(): Level {
     let n = 1;
@@ -46,7 +47,7 @@ export class Suspicion {
   add(deed: Deed, t: number): number {
     const k = DEED[deed],
       was = this.v;
-    this.set(this.v + (k > 0 ? k * HARSH[this.d] : k));
+    this.set(this.v + (k > 0 ? k * HARSH[this.d] * this.ease : k));
     this.log.push({ t, deed, v: this.v });
     if (this.log.length > 40) this.log.shift();
     if (k > 0) this.unseen = 0;

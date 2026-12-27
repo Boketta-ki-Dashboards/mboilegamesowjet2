@@ -27,6 +27,7 @@ export class Player {
   crouch = 0;
   sprinting = false;
   stamina = 1;
+  /** Proviant: Laufen kostet eine Weile weniger */ fed = false;
   exhausted = false;
   bob = 0;
   moved = 0;
@@ -80,7 +81,8 @@ export class Player {
     // Nach dem letzten Sprintschritt braucht der Atem einen Moment, bevor er zurueckkommt
     this.rest = this.sprinting ? Math.max(0, REST - this.gait.regen) : Math.max(0, this.rest - dt);
     this.stamina = clamp(
-      this.stamina + (this.sprinting ? -dt / (8.5 * this.staminaMul) : this.rest > 0 ? 0 : dt / (moving ? 8.4 : 5.6)),
+      this.stamina +
+        (this.sprinting ? -dt / (8.5 * this.staminaMul * (this.fed ? 1.5 : 1)) : this.rest > 0 ? 0 : dt / (moving ? 8.4 : 5.6)),
       0,
       1,
     );

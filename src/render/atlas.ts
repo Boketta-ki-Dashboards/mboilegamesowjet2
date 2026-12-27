@@ -187,6 +187,149 @@ function fit(g: C2, t: string, w: number, h: number, f: [string, number], ls = 0
   }
   return s;
 }
+/** Kleine Fotografien im Rahmen: Menschen als Silhouetten mit angedeuteten Gesichtern, vergilbt */
+function photo(g: C2, id: string, W: number, H: number, r: () => number): void {
+  const k = id[0],
+    n = Number(id.slice(1)) || 0,
+    v = g.createLinearGradient(0, 0, 0, H);
+  v.addColorStop(0, ['#a79c84', '#8f8874', '#9c917a', '#b0a48a', '#888070', '#a0967e'][n % 6]);
+  v.addColorStop(1, '#4e483c');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+  const person = (x: number, y: number, s: number, o: { hat?: number; face?: string; coat?: string; blank?: boolean } = {}): void => {
+    g.fillStyle = o.coat ?? '#2a261f';
+    g.beginPath();
+    g.moveTo(x - s * 0.95, H);
+    g.quadraticCurveTo(x - s * 0.85, y + s * 0.9, x, y + s * 0.8);
+    g.quadraticCurveTo(x + s * 0.85, y + s * 0.9, x + s * 0.95, H);
+    g.fill();
+    g.fillStyle = o.face ?? '#c4b89c';
+    g.fillRect(x - s * 0.16, y + s * 0.4, s * 0.32, s * 0.5);
+    g.beginPath();
+    g.ellipse(x, y, s * 0.42, s * 0.54, 0, 0, 7);
+    g.fill();
+    g.fillStyle = 'rgba(40,34,24,.45)';
+    g.beginPath();
+    g.ellipse(x + s * 0.2, y, s * 0.24, s * 0.5, 0, 0, 7);
+    g.fill();
+    if (!o.blank) {
+      g.fillStyle = '#231f19';
+      g.fillRect(x - s * 0.24, y - s * 0.08, s * 0.15, s * 0.08);
+      g.fillRect(x + s * 0.09, y - s * 0.08, s * 0.15, s * 0.08);
+      g.fillRect(x - s * 0.12, y + s * 0.26, s * 0.24, s * 0.05);
+    }
+    g.fillStyle = o.hat === 2 ? '#6b6252' : '#1d1a15';
+    g.beginPath();
+    g.ellipse(x, y - s * 0.3, s * 0.46, s * 0.34, 0, Math.PI, 0);
+    g.fill();
+    if (o.hat === 1) {
+      // Schirmmuetze
+      g.fillRect(x - s * 0.56, y - s * 0.5, s * 1.12, s * 0.2);
+      g.fillRect(x - s * 0.4, y - s * 0.32, s * 0.8, s * 0.1);
+    } else if (o.hat === 2) g.fillRect(x - s * 0.5, y - s * 0.44, s, s * 0.62 * 0.4);
+  };
+  if (k === 'f') {
+    // Gruppen: Paar, Familie, Brigade, Hochzeit, Schulklasse, Grossmutter mit Kind
+    const L = [
+      [
+        [0.34, 0.42, 0.2],
+        [0.66, 0.46, 0.18],
+      ],
+      [
+        [0.26, 0.4, 0.17],
+        [0.56, 0.44, 0.16],
+        [0.8, 0.6, 0.11],
+      ],
+      [
+        [0.18, 0.42, 0.13],
+        [0.4, 0.38, 0.13],
+        [0.62, 0.4, 0.13],
+        [0.83, 0.43, 0.13],
+      ],
+      [
+        [0.36, 0.4, 0.19],
+        [0.64, 0.42, 0.19],
+      ],
+      [
+        [0.14, 0.4, 0.09],
+        [0.32, 0.38, 0.09],
+        [0.5, 0.39, 0.09],
+        [0.68, 0.38, 0.09],
+        [0.86, 0.4, 0.09],
+        [0.23, 0.6, 0.1],
+        [0.5, 0.6, 0.1],
+        [0.77, 0.6, 0.1],
+      ],
+      [
+        [0.4, 0.38, 0.2],
+        [0.7, 0.62, 0.13],
+      ],
+    ][n % 6];
+    L.forEach(([x, y, s], i) =>
+      person(W * x, H * y, Math.min(W, H) * s * 1.25, {
+        hat: n === 2 ? 1 : n === 5 && !i ? 2 : 0,
+        coat: n === 3 && i ? '#b8b0a0' : undefined,
+      }),
+    );
+  } else if (k === 'm') {
+    // Mischa: Schiebermuetze, Schal, das schiefe Laecheln
+    person(W * 0.5, H * 0.4, Math.min(W, H) * 0.36, { hat: 1 });
+    g.fillStyle = '#7a3028';
+    g.fillRect(W * 0.3, H * 0.62, W * 0.4, H * 0.08);
+  } else if (k === 's') {
+    // Der Spieler, von hinten auf einer leeren Strasse
+    g.fillStyle = '#6d6656';
+    g.fillRect(0, H * 0.55, W, H * 0.45);
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = '#3a362d';
+      g.fillRect(W * (0.02 + i * 0.27), H * 0.16, W * 0.17, H * 0.4);
+    }
+    person(W * 0.52, H * 0.46, Math.min(W, H) * 0.2, { blank: true, face: '#1d1a15', coat: '#171410' });
+    g.strokeStyle = '#a3201c';
+    g.lineWidth = Math.max(2, W * 0.02);
+    g.beginPath();
+    g.arc(W * 0.52, H * 0.46, Math.min(W, H) * 0.24, 0, 7);
+    g.stroke();
+  } else {
+    person(W * 0.5, H * 0.42, Math.min(W, H) * 0.42, { hat: n % 3 === 1 ? 1 : n % 3 === 2 ? 2 : 0, blank: k === 'x' });
+    if (k === 'x')
+      for (let i = 0; i < 26; i++) {
+        g.strokeStyle = `rgba(230,220,196,${0.4 + r() * 0.5})`;
+        g.lineWidth = 1 + r() * 1.6;
+        g.beginPath();
+        g.moveTo(W * (0.25 + r() * 0.5), H * (0.2 + r() * 0.4));
+        g.lineTo(W * (0.25 + r() * 0.5), H * (0.2 + r() * 0.4));
+        g.stroke();
+      }
+  }
+  g.strokeStyle = '#d9cfb4';
+  g.lineWidth = Math.max(3, W * 0.05);
+  g.strokeRect(0, 0, W, H);
+  wear(g, W, H, r, 0.2);
+}
+/** Einzelnes Foto oder die Gestalt im Spiegel als eigene Textur (Schreckmomente in Wohnungen) */
+export function photoTexture(id: string, w = 128, h = 168): THREE.Texture {
+  const [c, g] = cv(w, h);
+  if (id === 'shade') {
+    // Nur ein Umriss: Kopf, Schultern, ein Rest von Gesicht
+    g.fillStyle = 'rgba(4,5,7,.94)';
+    g.beginPath();
+    g.ellipse(w * 0.5, h * 0.24, w * 0.15, h * 0.13, 0, 0, 7);
+    g.fill();
+    g.beginPath();
+    g.moveTo(w * 0.16, h);
+    g.quadraticCurveTo(w * 0.16, h * 0.42, w * 0.5, h * 0.36);
+    g.quadraticCurveTo(w * 0.84, h * 0.42, w * 0.84, h);
+    g.fill();
+    g.fillStyle = 'rgba(190,196,204,.5)';
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(w * (0.5 + s * 0.055), h * 0.23, w * 0.02, h * 0.012, 0, 0, 7);
+      g.fill();
+    }
+  } else photo(g, id, w, h, rng(id.charCodeAt(0) * 31 + id.length));
+  return tex(c);
+}
 function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
   const r = rng(seed);
   g.textAlign = 'center';
@@ -649,6 +792,41 @@ function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
       wear(g, W, H, r, 0.25);
       break;
     }
+    case 'photo':
+      photo(g, d.text, W, H, r);
+      break;
+    case 'tv': {
+      // Bildroehre: laufend mit Testbild oder dunkel mit Spiegelung
+      const on = d.text === 'on',
+        v = g.createRadialGradient(W / 2, H / 2, W * 0.1, W / 2, H / 2, W * 0.7);
+      v.addColorStop(0, on ? '#9fb4c4' : '#1d2426');
+      v.addColorStop(1, on ? '#3c4c5c' : '#070909');
+      g.fillStyle = v;
+      g.fillRect(0, 0, W, H);
+      if (on) {
+        for (let i = 0; i < 7; i++) {
+          g.fillStyle = ['#c8d2d8', '#a8b4bc', '#8894a0', '#6c7884', '#505c68', '#38424c', '#20282e'][i];
+          g.fillRect(W * (0.12 + i * 0.11), H * 0.3, W * 0.11, H * 0.34);
+        }
+        g.strokeStyle = 'rgba(230,240,245,.7)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(W / 2, H * 0.48, H * 0.4, 0, 7);
+        g.stroke();
+        for (let y = 0; y < H; y += 3) {
+          g.fillStyle = 'rgba(0,0,0,.22)';
+          g.fillRect(0, y, W, 1);
+        }
+      } else {
+        g.fillStyle = 'rgba(180,200,210,.1)';
+        g.beginPath();
+        g.moveTo(W * 0.1, H * 0.1);
+        g.lineTo(W * 0.4, H * 0.08);
+        g.lineTo(W * 0.2, H * 0.6);
+        g.fill();
+      }
+      break;
+    }
     case 'paper':
       g.fillStyle = '#d5ccb0';
       g.fillRect(0, 0, W, H);
@@ -675,6 +853,8 @@ const PPM: Partial<Record<SignStyle, number>> = {
   calendar: 520,
   timetable: 420,
   paper: 330,
+  photo: 300,
+  tv: 260,
 };
 export interface SignPage {
   tex: THREE.Texture;
@@ -690,7 +870,13 @@ export function buildSigns(signs: SignDef[], maxSize: number, scale: number): Si
   for (const kind of ['solid', 'cut', 'glow', 'soft'] as const) {
     const L = signs.filter(
       (s) =>
-        (s.style === 'neon' || s.style === 'dark' ? 'glow' : s.style === 'grime' ? 'soft' : CUT.has(s.style) ? 'cut' : 'solid') === kind,
+        (s.style === 'neon' || s.style === 'dark' || (s.style === 'tv' && s.text === 'on')
+          ? 'glow'
+          : s.style === 'grime'
+            ? 'soft'
+            : CUT.has(s.style)
+              ? 'cut'
+              : 'solid') === kind,
     );
     if (!L.length) continue;
     const S = Math.min(2048, maxSize),

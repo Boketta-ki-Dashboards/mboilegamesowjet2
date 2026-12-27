@@ -57,6 +57,7 @@ export class AudioDirector {
     return { at: q.at, muffle: Math.min(1, q.muffle + (this.s.hidden >= 0 ? 0.3 : 0)) };
   }
   private voices(dt: number): void {
+    this.rustling(dt);
     this.desk.update(dt);
     const v = this.s.voiced,
       e = this.desk.now ? this.speaker : null;
@@ -67,6 +68,116 @@ export class AudioDirector {
     }
     v.k += ((e ? this.A.talkLevel() : 0) - v.k) * Math.min(1, dt * 22);
     if (!e && v.k < 0.02) v.who = null;
+  }
+  private rummage = 0;
+  private slide = 0;
+  /** Wuehlen, Funde, Schluessel, Telefon und die leisen Dinge, die in einer fremden Wohnung geschehen */
+  private home(e: SessionEvents['home']): void {
+    const A = this.A,
+      q = { ...this.src(e.x, e.y, e.z), ref: 1.8, roll: 1.4 },
+      v = A.s.scareVol * (A.s.softHorror ? 0.55 : 1),
+      r = (n: number): number => Math.floor(Math.random() * n);
+    if (e.k === 'start') {
+      const S: Record<string, [string, number, number]> = {
+        night: ['hinge', 0.4, 1.5],
+        dresser: ['mirror_creak', 0.35, 1.2],
+        desk: ['lever', 0.4, 1.3],
+        kitchen: ['bin_lid', 0.3, 1.4],
+        wardrobe: ['locker_creak', 0.6, 0.9],
+        case: ['switch', 0.7, 0.8],
+        medicine: ['curtain', 0.4, 1.5],
+        tools: ['gear_1', 0.8, 0.8],
+        books: ['page_0', 0.7, 0.9],
+        fridge: ['door_fold', 0.4, 1.2],
+        coats: ['coat_1', 0.8, 1],
+        bedbox: ['drape', 0.8, 0.8],
+        secret: ['hinge', 0.45, 0.8],
+        key: ['keys', 0.8, 1],
+        shelf: ['crate', 0.6, 0.7],
+      };
+      const [id, gain, rate] = S[e.id] ?? ['rustle_0', 0.6, 1];
+      A.play(id, { ...q, gain, rate });
+      this.rummage = 0.45;
+      return;
+    }
+    if (e.k === 'stop') A.play('rustle_2', { ...q, gain: 0.3 });
+    else if (e.k === 'empty') A.play('drape', { ...q, gain: 0.35, rate: 1.2 });
+    else if (e.k === 'loot') {
+      const S: Record<string, string> = {
+        cell: 'battery',
+        cell50: 'battery',
+        spare: 'battery',
+        food: 'paper_wrap',
+        note: 'page_1',
+        doc: 'folder',
+        key: 'keys',
+        forged: 'folder',
+        calm: 'coin',
+        radio: 'radio_tune',
+        shoes: 'rustle_1',
+        coat: 'coat_2',
+        capacitor: 'fuse_in',
+        vest: 'coat_0',
+        plan: 'folder',
+      };
+      A.play(S[e.id] ?? 'ui_ok', { gain: 0.7, dry: true });
+      if (e.id === 'doc' || ['shoes', 'coat', 'capacitor', 'vest', 'plan'].includes(e.id)) A.play('stage_0', { gain: 0.3, dry: true });
+    } else if (e.k === 'locked') A.play('handle', { ...q, gain: 0.9 });
+    else if (e.k === 'unlock') A.play('lock_turn', { ...q, gain: 0.9 });
+    else if (e.k === 'shelf') A.play('door_heavy', { ...q, gain: 0.55, rate: 0.8 });
+    else if (e.k === 'riddle') A.play('dial', { ...q, gain: 0.5 });
+    else if (e.k === 'wrong') A.play('lever', { ...q, gain: 0.9, rate: 0.8 });
+    else if (e.k === 'phone') A.play('dial', { ...q, gain: 0.9, ref: 3 });
+    else if (e.k === 'called') A.play('receiver', { ...q, gain: 0.8, ref: 3 });
+    else if (e.k === 'spent') A.play(e.id === 'radio' ? 'radio_tune' : 'rustle_0', { gain: 0.5, dry: true });
+    else if (e.k === 'scare') {
+      const S: Record<string, [string, number, number]> = {
+        tv: ['switch', 0.9, 0.8],
+        slam: ['door_slam', 1.1, 1],
+        rocker: ['mirror_creak', 0.6, 0.8],
+        ring: ['phone', 0.9, 1],
+        tap: ['water_fill', 0.7, 0.9],
+        whisper: ['murmur', 0.7, 0.7],
+        vanish: ['gh_gone', 0.3, 1.3],
+        doorway: ['strain_1', 0.5, 0.6],
+        photo: ['page_1', 0.6, 0.6],
+        mirror: ['mirror_creak', 0.7, 0.6],
+        sitting: ['strain_0', 0.5, 0.6],
+        scratch: ['handle_slow', 0.8, 1.3],
+        light: ['lamp_on', 0.9, 0.9],
+      };
+      const [id, gain, rate] = S[e.id] ?? ['strain_0', 0.5, 0.7];
+      A.play(id, { ...q, gain: gain * v, rate, ref: 3, id: 'homescare' });
+      if (e.id === 'tv') A.play('radio_hiss', { ...q, gain: 0.7 * v, ref: 3, id: 'tvhiss' });
+      if (e.id === 'whisper') void A.clip(['wh_behind', 'wh_home', 'wh_see'][r(3)], { bus: 'sfx', at: q.at, gain: 0.55 * v, ref: 1.6 });
+    }
+  }
+  /** Solange gesucht wird: Rascheln und Schieben im eigenen Takt */
+  private rustling(dt: number): void {
+    const J = this.s.homes.job,
+      S = this.s.homes.scare;
+    if (J && (this.rummage -= dt) <= 0) {
+      this.rummage = 0.38 + Math.random() * 0.3;
+      const at = J.kind === 'search' ? this.s.homes.front(this.s.homes.defs[J.id]) : this.L.b.doors[J.id];
+      this.A.play(J.kind === 'unlock' ? 'keys' : J.kind === 'shelf' ? 'crate' : 'rustle_' + Math.floor(Math.random() * 3), {
+        ...this.src(at.x, at.y, at.z),
+        gain: J.kind === 'shelf' ? 0.35 : 0.5,
+        rate: 0.85 + Math.random() * 0.35,
+        ref: 1.6,
+      });
+    }
+    // Wiederkehrende Laute eines laufenden Schreckmoments
+    if (S && (S.k === 'rocker' || S.k === 'scratch' || S.k === 'ring') && (this.slide -= dt) <= 0) {
+      this.slide = S.k === 'rocker' ? 1.36 : S.k === 'ring' ? 3.1 : 0.5 + Math.random() * 0.8;
+      if (S.t > 0.6)
+        this.A.play(S.k === 'rocker' ? 'mirror_creak' : S.k === 'ring' ? 'phone' : 'locker_creak', {
+          ...this.src(S.x, S.y, S.z),
+          gain: S.k === 'ring' ? 0.8 : 0.4,
+          rate: S.k === 'scratch' ? 1.7 : 0.85,
+          ref: 2.6,
+          id: 'homescare',
+        });
+    }
   }
   private echoBase: number;
   constructor(
@@ -164,6 +275,7 @@ export class AudioDirector {
       } else A.play('handle', { ...q, gain: 0.5 });
     });
     b.on('battery', () => A.play('battery', { gain: 0.6 }));
+    b.on('home', (e) => this.home(e));
     b.on('doorLocked', () => A.play('handle', { gain: 0.7 }));
     b.on('door', (e) => {
       const d = L.b.doors[e.id];

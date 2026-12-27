@@ -670,7 +670,7 @@ export const level: LevelDef = {
       [
         [91, -80],
         [91, -91],
-        [-18, -91],
+        [-3.45, -91],
       ],
       'concrete',
       2.8,

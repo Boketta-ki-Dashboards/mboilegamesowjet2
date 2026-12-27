@@ -14,24 +14,26 @@ Status: **Offen**, **In Arbeit**, **Implementiert** (im Spiel, noch ohne eigenen
 
 | Nr. | Anforderung | Status |
 | --- | --- | --- |
-| W1.1 | Je Wohngeschoss mindestens eine betretbare Wohnung, bei Platz zwei, in allen Städten mit Treppenhaus | Offen |
-| W1.2 | Echte Aussparungen im Hauskörper, Wände, Decken, Fenster, Türen, Gegnernavigation, keine Überschneidung | Offen |
-| W2.1 | Mindestens acht Grundrisse, mehrere Einrichtungen | Offen |
-| W2.2 | Mindestens 60 verschiedene Einrichtungsgegenstände | Offen |
-| W3 | Zehn Wohnungstypen, jede mit eigener kleiner Geschichte, keine Kopien im Haus | Offen |
-| W4 | Durchsuchen: 13 Möbelarten, 1–3 s, abbrechbar, bleibt offen, wird gespeichert, kann auffallen | Offen |
-| W5 | Belohnungen in drei Seltenheiten, mindestens ein sinnvoller Fund je Wohnung | Offen |
-| W6 | Bewohner: acht Arten, Reaktion auf Betreten und Durchsuchen, neun Folgen | Offen |
-| W7.1 | Ein großes Geheimnis je Stadt mit Wohnhaus, dazu kleine | Offen |
-| W7.2 | Dokumente im Archiv, Anzahl in der Auswertung, Hauptmission ohne sie lösbar | Offen |
-| W8.1 | Miliz betritt, durchsucht, verfolgt und wartet in Wohnungen | Offen |
-| W8.2 | Spieler: Türen, Schränke, Erdgeschossfenster, zweiter Ausgang, Hilfe eines Bewohners | Offen |
-| W8.3 | Mischa betritt und verlässt Wohnungen | Offen |
-| W9 | Horrorereignisse in Wohnungen | Offen |
-| W10 | Innenräume nur bei Sicht, Zustand bleibt, keine Ladepausen | Offen |
-| W11.1 | Abnahmesituationen spielbar | Offen |
-| W11.2 | Sieben Spieltest-Szenen | Offen |
-| W11.3 | Übersicht je Karte, Bildschirmfotos, eigener Commit | Offen |
+| W1.1 | Je Wohngeschoss mindestens eine betretbare Wohnung, bei Platz zwei, in allen Städten mit Treppenhaus | Getestet |
+| W1.2 | Echte Aussparungen im Hauskörper, Wände, Decken, Fenster, Türen, Gegnernavigation, keine Überschneidung | Getestet |
+| W2.1 | Mindestens acht Grundrisse, mehrere Einrichtungen | Getestet |
+| W2.2 | Mindestens 60 verschiedene Einrichtungsgegenstände | Getestet |
+| W3 | Zehn Wohnungstypen, jede mit eigener kleiner Geschichte, keine Kopien im Haus | Getestet |
+| W4 | Durchsuchen: 13 Möbelarten, 1–3 s, abbrechbar, bleibt offen, wird gespeichert, kann auffallen | Getestet |
+| W5 | Belohnungen in drei Seltenheiten, mindestens ein sinnvoller Fund je Wohnung | Getestet |
+| W6 | Bewohner: acht Arten, Reaktion auf Betreten und Durchsuchen, neun Folgen | Getestet |
+| W7.1 | Ein großes Geheimnis je Stadt mit Wohnhaus, dazu kleine | Getestet |
+| W7.2 | Dokumente im Archiv, Anzahl in der Auswertung, Hauptmission ohne sie lösbar | Getestet |
+| W8.1 | Miliz betritt, durchsucht, verfolgt und wartet in Wohnungen | Getestet |
+| W8.2 | Spieler: Türen, Schränke, Erdgeschossfenster, zweiter Ausgang, Hilfe eines Bewohners | Getestet |
+| W8.3 | Mischa betritt und verlässt Wohnungen | Getestet |
+| W9 | Horrorereignisse in Wohnungen | Implementiert |
+| W10 | Innenräume nur bei Sicht, Zustand bleibt, keine Ladepausen | Getestet |
+| W11.1 | Abnahmesituationen spielbar | Getestet |
+| W11.2 | Sieben Spieltest-Szenen | Getestet |
+| W11.3 | Übersicht je Karte, Bildschirmfotos, eigener Commit | Getestet |
+
+Einzelheiten und Übersicht je Karte: [WOHNUNGEN.md](WOHNUNGEN.md)
 
 ## N – Nachtrag 0.15
 

@@ -8,7 +8,7 @@ import type { Rng } from '../engine/math';
  */
 export type Slot = 'job' | 'home' | 'reason' | 'goal' | 'person';
 export type Fact = 'torch' | 'ran' | 'poster';
-export type PaperId = 'pass' | 'ticket' | 'letter' | 'news' | 'coat';
+export type PaperId = 'pass' | 'ticket' | 'letter' | 'news' | 'coat' | 'forged';
 export interface Opt {
   t: L10n;
   say?: Partial<Record<Slot, string>>;
@@ -150,6 +150,7 @@ export const PAPERS: Record<PaperId, Opt> = {
   letter: { t: T('Empfehlungsschreiben vorlegen.', 'Hand over the letter.', 'Предъявить письмо.'), show: 'letter' },
   news: { t: T('Zeitung aufschlagen.', 'Open the newspaper.', 'Развернуть газету.'), show: 'news' },
   coat: { t: T('Mantel wechseln.', 'Change coats.', 'Сменить пальто.'), show: 'coat' },
+  forged: { t: T('Den falschen Ausweis zeigen.', 'Show the forged papers.', 'Показать поддельный паспорт.'), show: 'forged' },
 };
 /** Gespraeche auf der Strasse. Dieselben Fragen stellen gewoehnliche Leute und Informanten. */
 export const STREET: readonly Ask[] = [
@@ -496,7 +497,8 @@ export function options(a: Ask, C: Claims, ear: number, official: boolean, paper
     L = [good[0], ...bad.slice(0, tough ? 2 : 1), ...good.slice(1), ...bad.slice(1)].slice(0, 3);
   } else L = [...a.o!];
   shuffle(L, r);
-  const p = (a.paper ?? []).find((q) => papers.includes(q)) ?? (official && papers.includes('letter') ? 'letter' : null);
+  const p =
+    (a.paper ?? []).find((q) => papers.includes(q)) ?? (official ? (['letter', 'forged'] as const).find((q) => papers.includes(q)) : null);
   // Vier Plaetze: Ein Papier ersetzt die letzte der drei Antworten, wenn diese nicht die einzige gute ist
   if (p) {
     const spare = L.findIndex((o) => (o.tone ?? '') !== '' || !!o.deny || C.conflict(o, ear, official) !== null);

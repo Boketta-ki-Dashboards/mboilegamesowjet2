@@ -21,6 +21,7 @@ import { Adapt, RASTER_STEPS, STEPS } from './render/adapt';
 import { QUALITY, type Quality, type QualityName } from './render/quality';
 import { lang, setLang, STR, t } from './i18n/strings';
 import { Hud } from './ui/hud';
+import { LOOT, RIDDLES, type LootId } from './story/homes';
 import { Screens } from './ui/screens';
 import { h, moveFocus, set } from './ui/dom';
 
@@ -711,6 +712,20 @@ export class App {
       this.audio.play('grab', { gain: 0.9 });
       this.input.rumble(1, 320);
     });
+    b.on('home', (e) => {
+      if (e.k === 'loot') {
+        H.found(e.id as LootId, e.doc);
+        this.input.rumble(LOOT[e.id as LootId].rarity === 'common' ? 0.2 : 0.5, 120);
+        if (e.doc && !this.scene) this.save.filed(e.doc);
+      } else if (e.k === 'empty') H.caption(t('find.empty'), 1.8);
+      else if (e.k === 'locked') H.caption(t('find.locked'), 3);
+      else if (e.k === 'shelf') H.caption(t('find.shelf'), 3.5);
+      else if (e.k === 'riddle') H.caption(RIDDLES[this.level]?.clue[lang()] ?? '', 9);
+      else if (e.k === 'wrong') H.caption(t('find.wrong'), 3);
+      else if (e.k === 'phone') H.notice('find.phone', 4);
+      else if (e.k === 'called') H.notice('find.called', 4);
+      else if (e.k === 'gift') H.caption(t('find.tea'), 3);
+    });
     b.on('witness', () => H.sound('hint.witness'));
     b.on('routes', () => {
       H.routes();
@@ -1007,6 +1022,7 @@ export class App {
         goal: s.goal ? { unit: s.goal.unit, count: s.goal.count, note: s.goal.result() } : undefined,
         charm,
         state: { ...s.bureau.tally },
+        secrets: [s.homes.secretsFound, s.homes.secrets],
         errors: s.bureau.errors,
         awards,
       }),

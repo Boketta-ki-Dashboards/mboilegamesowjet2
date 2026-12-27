@@ -9,6 +9,7 @@ import type { PortalDef, WorldBuilder } from '../world/builder';
 const P = new THREE.Vector4(),
   M = new THREE.Matrix4(),
   C = new THREE.Matrix4();
+type Rect = [number, number, number, number];
 /** So nah an der Schwelle steht die Kamera schon halb in der Oeffnung */ const NEAR = 1.5;
 
 export class Sight {
@@ -22,17 +23,18 @@ export class Sight {
     private b: WorldBuilder,
     /** Tuer ganz geschlossen und undurchsichtig? */ private shut: (door: number) => boolean,
   ) {
-    for (const p of b.portals) {
-      const l = this.by.get(p.zone);
-      if (l) l.push(p);
-      else this.by.set(p.zone, [p]);
-    }
+    for (const p of b.portals)
+      for (const z of p.to ? [p.zone, p.to] : [p.zone]) {
+        const l = this.by.get(z);
+        if (l) l.push(p);
+        else this.by.set(z, [p]);
+      }
   }
   /** Rechteck der Oeffnung im Bild oder null, wenn sie nicht zu sehen ist. */
-  private rect(p: PortalDef, eye: THREE.Vector3, within: readonly number[]): [number, number, number, number] | null {
+  private rect(p: PortalDef, eye: THREE.Vector3, within: Rect): Rect | null {
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw);
-    if (Math.hypot(eye.x - p.x, eye.z - p.z) < NEAR + p.w / 2 && Math.abs(eye.y - p.y) < p.h / 2 + 1.2) return [-1, -1, 1, 1];
+    if (Math.hypot(eye.x - p.x, eye.z - p.z) < NEAR + p.w / 2 && Math.abs(eye.y - p.y) < p.h / 2 + 1.2) return within;
     let x0 = 9,
       y0 = 9,
       x1 = -9,
@@ -57,57 +59,75 @@ export class Sight {
     if (x1 < within[0] || x0 > within[2] || y1 < within[1] || y0 > within[3]) return null;
     return [Math.max(x0, within[0]), Math.max(y0, within[1]), Math.min(x1, within[2]), Math.min(y1, within[3])];
   }
+  /** Ausschnitt je Raum, durch den man ihn sieht; [2] < [0] = nicht zu sehen */ private seen = new Map<number, Rect>();
+  private queue: number[] = [];
+  /** Merkt, dass man den Raum z durch den Ausschnitt r sieht. */
+  private reach(z: number, r: Rect): void {
+    const h = this.seen.get(z);
+    if (!h) this.seen.set(z, [r[0], r[1], r[2], r[3]]);
+    else {
+      if (r[0] >= h[0] - 0.01 && r[1] >= h[1] - 0.01 && r[2] <= h[2] + 0.01 && r[3] <= h[3] + 0.01) return;
+      h[0] = Math.min(h[0], r[0]);
+      h[1] = Math.min(h[1], r[1]);
+      h[2] = Math.max(h[2], r[2]);
+      h[3] = Math.max(h[3], r[3]);
+    }
+    this.queue.push(z);
+  }
   /** `zone` ist der Raum, in dem die Kamera steht (0 = draussen). */
   update(cam: THREE.PerspectiveCamera, zone: number): void {
     const eye = cam.position,
       Z = this.zones,
-      B = this.box;
+      B = this.box,
+      Q = this.queue;
     M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     Z.clear();
-    B[0] = B[1] = -1;
-    B[2] = B[3] = 1;
-    this.outside = true;
-    const own = zone ? this.by.get(zone) : undefined;
+    this.seen.clear();
+    Q.length = 0;
+    // Raeume ohne eingetragene Oeffnung (der Bus aus Glas) gelten in beide Richtungen als offen
+    this.reach(zone && !this.by.has(zone) ? 0 : zone, FULL);
     if (zone) Z.add(zone);
-    if (own) {
-      let [x0, y0, x1, y1] = [9, 9, -9, -9];
-      for (const p of own) {
-        // Dicht vor einer geschlossenen Tuer sieht man durch den Spalt am Sturz
-        if (p.door >= 0 && this.shut(p.door) && Math.hypot(eye.x - p.x, eye.z - p.z) > 3) continue;
-        const r = this.rect(p, eye, [-1, -1, 1, 1]);
-        if (!r) continue;
-        x0 = Math.min(x0, r[0]);
-        y0 = Math.min(y0, r[1]);
-        x1 = Math.max(x1, r[2]);
-        y1 = Math.max(y1, r[3]);
-      }
-      this.outside = x1 > x0;
-      if (!this.outside) return;
-      [B[0], B[1], B[2], B[3]] = [x0, y0, x1, y1];
-    }
-    // Bildausschnitt auf die Oeffnung verengen: dieselbe Kamera, nur mit kleinerem Fenster
-    const sx = 2 / (B[2] - B[0]),
-      sy = 2 / (B[3] - B[1]);
-    C.set(sx, 0, 0, (-(B[2] + B[0]) * sx) / 2, 0, sy, 0, (-(B[3] + B[1]) * sy) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
-    this.frustum.setFromProjectionMatrix(C.multiply(M));
-    for (const d of this.b.zones) {
-      if (!d.id || d.id === zone) continue;
-      const l = this.by.get(d.id),
-        dist = Math.hypot(d.x - eye.x, d.z - eye.z);
-      if (!l) {
-        if (dist < d.r + 26) Z.add(d.id);
+    // Von Oeffnung zu Oeffnung: Treppenhaus, Wohnung, Balkon, Hof. Jeder Schritt verengt den Ausschnitt
+    for (let h = 0; h < Q.length && h < 60; h++) {
+      const z = Q[h],
+        r = this.seen.get(z)!;
+      if (z) Z.add(z);
+      if (z === 0) {
+        for (const d of this.b.zones) {
+          if (!d.id || d.id === zone) continue;
+          const l = this.by.get(d.id),
+            dist = Math.hypot(d.x - eye.x, d.z - eye.z);
+          if (!l) {
+            if (dist < d.r + 26) Z.add(d.id);
+            continue;
+          }
+          if (dist > d.r + 26) continue;
+          for (const p of l) if (!p.to) this.through(p, d.id, 1, eye, r);
+        }
         continue;
       }
-      if (dist > d.r + 26) continue;
-      for (const p of l) {
-        if (p.door >= 0 && this.shut(p.door)) continue;
-        // Von hinten sieht man nur die Hauswand
-        if ((eye.x - p.x) * Math.sin(p.yaw) + (eye.z - p.z) * Math.cos(p.yaw) < -0.6) continue;
-        if (this.rect(p, eye, B)) {
-          Z.add(d.id);
-          break;
-        }
-      }
+      for (const p of this.by.get(z) ?? []) this.through(p, p.zone === z ? p.to : p.zone, p.zone === z ? -1 : 1, eye, r);
     }
+    const o = this.seen.get(0);
+    this.outside = !!o;
+    if (!o) return;
+    [B[0], B[1], B[2], B[3]] = o;
+    // Bildausschnitt auf die Oeffnung verengen: dieselbe Kamera, nur mit kleinerem Fenster
+    const sx = 2 / Math.max(0.001, B[2] - B[0]),
+      sy = 2 / Math.max(0.001, B[3] - B[1]);
+    C.set(sx, 0, 0, (-(B[2] + B[0]) * sx) / 2, 0, sy, 0, (-(B[3] + B[1]) * sy) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    this.frustum.setFromProjectionMatrix(C.multiply(M));
+  }
+  /** Blick durch die Oeffnung p in den Raum `to`. side 1 = von der Seite, auf die yaw zeigt; -1 = aus dem Raum heraus. */
+  private through(p: PortalDef, to: number, side: 1 | -1, eye: THREE.Vector3, r: Rect): void {
+    const dx = eye.x - p.x,
+      dz = eye.z - p.z;
+    // Dicht vor einer geschlossenen Tuer sieht man durch den Spalt am Sturz; zwischen zwei Raeumen gibt es ihn nicht
+    if (p.door >= 0 && this.shut(p.door) && (side > 0 || p.to > 0 || Math.hypot(dx, dz) > 3)) return;
+    // Von der falschen Seite sieht man nur die Wand
+    if ((dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * side < -0.6) return;
+    const q = this.rect(p, eye, r);
+    if (q) this.reach(to, q);
   }
 }
+const FULL: Rect = [-1, -1, 1, 1];

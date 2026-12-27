@@ -461,6 +461,8 @@ export class Crowd extends CityRule {
       h.civ.board(x, z, 12);
       this.due = null;
     }
+    // Wer vertraeumt auf der Fahrbahn steht, merkt nach zwei Sekunden, dass hinter ihm ein Bus wartet
+    if (B.held > 2) for (const c of h.civ.list) if (c.role === 'resident' && !c.ctl && B.blocked([c])) h.civ.aside(c, B.pose());
     if (h.player.zone === 0) B.push(h.player);
     for (const c of h.civ.list) if (c.role !== 'crowd') B.push(c);
     if (B.state !== was) {

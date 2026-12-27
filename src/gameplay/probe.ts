@@ -6,6 +6,7 @@ import { Crowd } from './rules';
 import type { Agent, AgentState } from './bureau';
 import type { Duty } from './cast';
 import type { Civilian } from './civilians';
+import { HOME_PROBES } from './probe-homes';
 
 /**
  * Spieltest-Szenen: ein Knopf, ein reproduzierbarer Einstieg. Sie benutzen dieselben Systeme wie die Kampagne und lesen oder
@@ -891,6 +892,7 @@ export const PROBES: Probe[] = [
       });
     },
   },
+  ...HOME_PROBES,
 ];
 export const probeOpts = (p: Probe): SessionOpts => ({
   seed: p.seed,

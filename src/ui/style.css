@@ -1340,6 +1340,108 @@ input[type='range'].f::-moz-range-thumb {
   font: 400 0.95rem var(--m);
   color: #d9b36a;
 }
+.docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.4rem;
+}
+.doc {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  color: #2a251b;
+  background: #cfc4a2;
+  border: 0;
+  border-left: 0.3rem solid #7d2a20;
+  cursor: pointer;
+}
+.doc small {
+  font: 500 0.78rem/1.2 var(--s);
+  color: #5d543e;
+}
+.doc span {
+  font: 500 0.98rem/1.25 var(--s);
+}
+.doc.no {
+  background: rgba(207, 196, 162, 0.14);
+  color: #a79f86;
+  border-left-color: #5b5442;
+}
+.doc.no small {
+  color: #a79f86;
+}
+.doc:focus-visible {
+  outline: 2px solid #e9dcae;
+  outline-offset: 2px;
+}
+.find {
+  position: absolute;
+  left: 50%;
+  bottom: 21vh;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  max-width: min(30rem, 76vw);
+  padding: 0.5rem 1.2rem 0.6rem;
+  text-align: center;
+  color: #ece2c4;
+  background: rgba(14, 13, 11, 0.82);
+  border-top: 3px solid #8f8a74;
+  pointer-events: none;
+  animation: peek 0.25s ease-out;
+  animation-name: find;
+}
+@keyframes find {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 1.4rem);
+  }
+}
+.find small {
+  font: 500 0.78rem/1.2 var(--s);
+  letter-spacing: 0.08em;
+  color: #a9a288;
+}
+.find b {
+  font: 600 1.3rem/1.2 var(--s);
+}
+.find span {
+  font: 400 1rem/1.35 var(--f);
+}
+.find.rare {
+  border-top-color: #5f93b8;
+}
+.find.epic {
+  border-top-color: #d4a13c;
+}
+.sheet {
+  padding: 1.1rem 1.2rem 1.3rem;
+  color: #26221a;
+  background: #d8cfb2;
+  background-image: repeating-linear-gradient(transparent 0 1.55rem, rgba(60, 80, 120, 0.16) 1.55rem 1.6rem);
+}
+.sheet.file {
+  background: #d3c7a4;
+  border-top: 0.5rem solid #7d2a20;
+}
+.sheet b {
+  display: block;
+  font: 600 1.05rem/1.3 var(--s);
+  margin-bottom: 0.5rem;
+}
+.sheet p {
+  font: 400 1.02rem/1.6 var(--f);
+}
+.compass.radio {
+  top: 8.4vh;
+  color: #c9e2c4;
+}
+.compass.radio i {
+  color: #8fd07e;
+}
 .notice {
   position: absolute;
   right: max(2.4vw, env(safe-area-inset-right));

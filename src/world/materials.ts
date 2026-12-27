@@ -1,5 +1,22 @@
 import type { Surface } from './collision';
 export type RGB = [number, number, number];
+export type Pattern =
+  | 'tapA'
+  | 'tapB'
+  | 'tapC'
+  | 'tapD'
+  | 'tapE'
+  | 'tapF'
+  | 'rugRed'
+  | 'rugWine'
+  | 'rugBlue'
+  | 'rugGreen'
+  | 'rugRun'
+  | 'oil'
+  | 'quilt'
+  | 'lace'
+  | 'parq'
+  | 'check';
 /** Reine Materialdaten (auch ohne WebGL nutzbar). `tex` = Dateistamm in public/assets/textures. */
 export interface MatDef {
   tex?: string;
@@ -10,10 +27,28 @@ export interface MatDef {
   snow?: number;
   kind?: 'std' | 'glow' | 'glassLit' | 'glassDark' | 'water' | 'glass' | 'far';
   nor?: number;
+  /** Gezeichnetes Muster statt Fototextur, siehe render/patterns.ts */ pat?: Pattern;
   surf?: Surface;
 }
 const T = (tex: string, tile: number, o: Partial<MatDef> = {}): MatDef => ({ tex, tile, snow: 1, ...o });
+const P = (pat: Pattern, tile: number, o: Partial<MatDef> = {}): MatDef => ({ pat, tile, snow: 0, rough: 0.95, ...o });
 export const MATS = {
+  tapA: P('tapA', 1.1),
+  tapB: P('tapB', 1),
+  tapC: P('tapC', 1.2),
+  tapD: P('tapD', 0.9),
+  tapE: P('tapE', 1.3),
+  tapF: P('tapF', 1),
+  rugRed: P('rugRed', 1, { surf: 'wood' }),
+  rugWine: P('rugWine', 1, { surf: 'wood' }),
+  rugBlue: P('rugBlue', 1, { surf: 'wood' }),
+  rugGreen: P('rugGreen', 1, { surf: 'wood' }),
+  rugRun: P('rugRun', 0.7, { surf: 'wood' }),
+  oil: P('oil', 0.4, { rough: 0.5 }),
+  quilt: P('quilt', 0.6),
+  lace: P('lace', 0.45),
+  parq: P('parq', 1.2, { rough: 0.55, surf: 'wood' }),
+  check: P('check', 0.8, { rough: 0.5, surf: 'lino' }),
   plaster: T('worn_plaster_wall', 3.2),
   plaster2: T('plastered_wall_02', 3),
   plasterY: T('yellow_plaster_02', 3),

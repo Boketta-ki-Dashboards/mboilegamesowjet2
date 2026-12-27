@@ -511,8 +511,9 @@ describe('Schraenke: nur wer den Einstieg sah, kennt die Tuer', () => {
   });
   it('stumme Zeilen stehen gleichlautend in der Reststimmenliste', async () => {
     const { SILENT } = await import('../../src/story/silent'),
+      { SILENT16 } = await import('../../src/story/silent16'),
       R = (await import('../../tools/voice/reststimmen.json')).default.zeilen;
-    for (const q of SILENT) {
+    for (const q of [...SILENT, ...SILENT16]) {
       const r = R.find((z) => z.id === q.id)!;
       expect([r.ru, r.de, r.en, r.rolle]).toEqual([q.ru, q.de, q.en, q.voice]);
     }

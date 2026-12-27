@@ -1,4 +1,5 @@
 import type { Placed } from './daily';
+import type { Home } from './homes';
 import { CollisionWorld, type Surface } from './collision';
 import { type Mat, type RGB, def } from './materials';
 import { clamp, lerp, rng, segDist, smooth, vnoise, type Rng } from '../engine/math';
@@ -48,6 +49,10 @@ export type SignStyle =
   | 'calendar'
   | 'timetable'
   | 'news'
+  /** Schwarz-Weiss-Foto: f0-f5 Gruppen, p0-p5 Portraets, m0 Mischa, s0 der Spieler, x0 verkratzt */
+  | 'photo'
+  /** Bildschirm: on, off */
+  | 'tv'
   /** aufschabloniert: abgewetzte Farbe ohne Grund */
   | 'stencil'
   /** Schmutz- und Laufspuren */
@@ -91,6 +96,7 @@ export interface LockerDef {
   z: number;
   yaw: number;
   zone: number;
+  /** Kleiderschrank statt Blechspind */ look?: 'wardrobe';
 }
 export interface DoorDef {
   id: number;
@@ -100,7 +106,8 @@ export interface DoorDef {
   yaw: number;
   w: number;
   h: number;
-  style: 'wood' | 'steel' | 'glass' | 'grate';
+  /** flat = gepolsterte Wohnungstuer, home = weisse Zimmertuer, shelf = Buecherregal vor einem Durchgang */ style:
+    'wood' | 'steel' | 'glass' | 'grate' | 'flat' | 'home' | 'shelf';
   double: boolean;
   box: number;
   /** exit: bis zur Flucht zu; gate: oeffnet und schliesst nur die Aufgabe */ locked: 'exit' | 'gate' | false;
@@ -136,6 +143,7 @@ export interface PortalDef {
   w: number;
   h: number;
   /** Tuernummer oder -1 = immer offen */ door: number;
+  /** Raum auf der anderen Seite; 0 = draussen */ to: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
 export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio' | 'hatch' | 'push';
@@ -183,6 +191,60 @@ export interface ZoneDef {
   r: number;
   y0: number;
   y1: number;
+  /** Hauptraum desselben Hauses: eine Wohnung gehoert zu ihrem Treppenhaus. Ohne Eintrag ist der Raum sein eigenes Haus */ house?: number;
+}
+/** Haus mit begehbarem Treppenhaus und Platz fuer Wohnungen; gefuellt in homes.ts. */
+export interface Lot {
+  /** Rahmen des Hauses: Mitte, +z = Strassenseite */ f: Frame;
+  /** Mitte des Treppenhauses */ bx: number;
+  w: number;
+  d: number;
+  /** Raum des Treppenhauses */ zone: number;
+  /** erste Wohnungsnummer */ no: number;
+  st: string;
+  /** Fensterachsen: Mitte der ersten und Abstand */ bay0: number;
+  bayW: number;
+  bays: number;
+  /** Breite rechts und links samt Aussenwand; 0 = keine Wohnung */ r: number;
+  l: number;
+  /** Offene Fenster im Hochparterre */ out: { side: 'r' | 'l'; face: 'front' | 'back'; bay: number }[];
+  cfg: LotCfg;
+}
+/** Je Haus fest vorgegeben, weil die Fassade die Oeffnungen kennen muss, bevor die Wohnungen entstehen. */
+export interface LotCfg {
+  /** Moegliche Achsen fuer ein offenes Fenster im Hochparterre, je Seite: f3 = Strassenseite, Achse 3; b = Hofseite */ r?: string[];
+  l?: string[];
+  /** Laubengang im ersten Stock hinten: verbindet beide Wohnungen */ link?: boolean;
+  /** Stahltreppe vom Laubengang in den Hof, auf der Seite der rechten oder linken Wohnung */ steps?: 'r' | 'l';
+  /** Geschosse mit geheimem Durchgang hinter dem Treppenhaus */ pass?: number[];
+  /** Keine Wohnung auf dieser Seite */ no?: 'r' | 'l';
+}
+/** Durchsuchbares Moebel. Das Gehaeuse steht im Raum, die beweglichen Teile zeichnet homeview.ts. */
+export interface SearchDef {
+  id: number;
+  /** Nummer der Wohnung in `homes` */ home: number;
+  kind: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  zone: number;
+  /** Hoehe, auf die man blickt und greift */ eye: number;
+  /** Abstand der Vorderkante von der Wand: x, y, z ist der Punkt an der Wand */ front: number;
+  parts: SearchPart[];
+}
+export interface SearchPart {
+  /** drawer = nach vorn, door = um die senkrechte Kante, lid = nach oben, slide = zur Seite */ how: 'drawer' | 'door' | 'lid' | 'slide';
+  /** Mitte in Moebelkoordinaten */ x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  mat: Mat;
+  tint: RGB;
+  /** Angel links (-1) oder rechts (1) */ side?: 1 | -1;
+  /** Weg in Metern bzw. Winkel */ to: number;
 }
 export interface BoxOpt {
   tint?: RGB;
@@ -264,6 +326,14 @@ export class WorldBuilder {
   spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
     [];
   devices: DeviceDef[] = [];
+  /** Haeuser mit Wohnungen und ihre festen Vorgaben (levels/types.ts setzt sie vor dem Bau) */ lots: Lot[] = [];
+  lotCfg: readonly LotCfg[] = [];
+  searches: SearchDef[] = [];
+  homes: Home[] = [];
+  /** Wohnungen ohne passenden Grundriss; muss leer bleiben (tests/unit/homes.test.ts) */ misfit: string[] = [];
+  /** Schmale Durchgaenge, die das Wegenetz sicher finden muss */ gates: { x: number; y: number; z: number; yaw: number; door: number }[] =
+    [];
+  /** Tuer-, Fenster- und Plakatwaende der Treppenhaeuser bleiben, wie sie waren */ private sink: Batch | null = null;
   /** Alle Fensterscheiben der Aussenwaende, auch dunkle */ panes: { x: number; y: number; z: number; w: number; h: number }[] = [];
   /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
   /** Alltagsmotive aus 0.14, siehe life.ts */ life: { id: string; x: number; y: number; z: number; zone: number }[] = [];
@@ -297,6 +367,20 @@ export class WorldBuilder {
     this.zones.push({ id, name, x: f.px(lx, lz), z: f.pz(lx, lz), r, y0: f.y - 1, y1: f.y + h });
     return id;
   }
+  /** Ruft fn auf, ohne dass etwas entsteht: haelt die Zufallsfolge gleich, wenn eine Oeffnung ersetzt wird. */
+  mute(fn: () => void): void {
+    const L = [this.windows, this.panes, this.lamps, this.signs, this.props] as unknown[][],
+      n = L.map((q) => q.length),
+      s = this.sink;
+    this.sink = { key: '', pos: [], nor: [], uv: [], col: [], idx: [], mat: 'flat', zone: 0, cx: 0, cz: 0 };
+    fn();
+    this.sink = s;
+    L.forEach((q, i) => (q.length = n[i]));
+  }
+  /** Nummer des Hauses, zu dem ein Raum gehoert. */
+  house(zone: number): number {
+    return this.zones[zone]?.house ?? zone;
+  }
   within(zone: number, fn: () => void): void {
     const z = this.zone;
     this.zone = zone;
@@ -305,6 +389,7 @@ export class WorldBuilder {
   }
   // ---------------------------------------------------------------- Geometrie
   private batch(mat: Mat, x: number, z: number): Batch {
+    if (this.sink) return this.sink;
     // Die Fernkulisse teilt sich nur in Viertel, sonst kostet jede Haeuserzeile viele Zeichenaufrufe
     const c = mat === 'far' ? 1000 : 40,
       cx = this.zone ? 0 : Math.floor(x / c),
@@ -737,10 +822,10 @@ export class WorldBuilder {
       place,
     });
   }
-  locker(f: Frame, x: number, y: number, z: number, ry = 0): void {
+  locker(f: Frame, x: number, y: number, z: number, ry = 0, look?: LockerDef['look']): void {
     const g = f.sub(x, y, z, ry),
       id = this.lockers.length;
-    this.lockers.push({ id, x: g.x, y: g.y, z: g.z, yaw: g.yaw, zone: this.zone });
+    this.lockers.push({ id, x: g.x, y: g.y, z: g.z, yaw: g.yaw, zone: this.zone, look });
     this.solid(g, 0, 0, 0.94, 0.62, 0, 2.02, { tag: 'locker' + id });
   }
   door(
@@ -774,9 +859,9 @@ export class WorldBuilder {
     return id;
   }
   /** Oeffnung nach draussen; x, y, z = Mitte, +z des Rahmens zeigt hinaus. */
-  portal(zone: number, f: Frame, x: number, y: number, z: number, ry: number, w: number, h: number, door = -1): void {
+  portal(zone: number, f: Frame, x: number, y: number, z: number, ry: number, w: number, h: number, door = -1, to = 0): void {
     const g = f.sub(x, y, z, ry);
-    this.portals.push({ zone, x: g.x, y: g.y, z: g.z, yaw: g.yaw, w, h, door });
+    this.portals.push({ zone, x: g.x, y: g.y, z: g.z, yaw: g.yaw, w, h, door, to });
   }
   /**
    * Bewegliche Sperre einer Aufgabe (Rollgitter, Kiste): fester Kasten, den nur die Aufgabe ein- und ausschaltet. Das
@@ -802,10 +887,20 @@ export class WorldBuilder {
     return id;
   }
   /** Ueberstieg an einer Kante der Hoehe h; Mauer oder Fensterrahmen baut der Aufrufer. */
-  vault(kind: VaultDef['kind'], f: Frame, x: number, z: number, ry: number, w: number, h: number, reach = 0.85): number {
+  vault(
+    kind: VaultDef['kind'],
+    f: Frame,
+    x: number,
+    z: number,
+    ry: number,
+    w: number,
+    h: number,
+    reach = 0.85,
+    /** Hoehe der Standpunkte ueber dem Rahmen, vorn und hinten */ rise: [number, number] = [0, 0],
+  ): number {
     const g = f.sub(x, 0, z, ry),
       id = this.vaults.length,
-      p = (s: number): VaultDef['a'] => ({ x: g.x + g.s * reach * s, y: f.y, z: g.z + g.c * reach * s });
+      p = (s: number): VaultDef['a'] => ({ x: g.x + g.s * reach * s, y: f.y + rise[s > 0 ? 0 : 1], z: g.z + g.c * reach * s });
     this.vaults.push({ id, kind, x: g.x, y: f.y, z: g.z, yaw: g.yaw, w, h, a: p(1), b: p(-1), zone: this.zone });
     return id;
   }

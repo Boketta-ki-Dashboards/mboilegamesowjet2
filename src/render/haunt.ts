@@ -812,7 +812,31 @@ export class HauntView {
     if (old) r.rot('spine_03', 0.14, 0);
     r.rot('neck_01', 0.05, c.head * 0.4, 0);
     r.rot('head', 0.04, c.head * 0.6, 0);
-    if (statePose(r, c, t, q.strain)) {
+    if (c.pose === 'sit') {
+      // Im Sessel: Oberschenkel waagerecht, Haende im Schoss oder am Hoerer
+      for (const [k, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const) {
+        r.aim('thigh_' + e, k * 0.12, -0.08, 1);
+        r.aim('calf_' + e, k * 0.05, -1, 0.06);
+        r.aim('foot_' + e, k * 0.1, -0.4, 0.9);
+        r.aim('upperarm_' + e, k * 0.2, -0.9, 0.34);
+        r.aim('lowerarm_' + e, -k * 0.34, -0.3, 0.86);
+        r.fingers(e, 0.6);
+      }
+      r.rot('spine_01', -0.1 + sw * 0.6, 0);
+      r.rot('spine_03', 0.12, 0);
+      if (c.act === 'phone') {
+        r.aim('upperarm_r', -0.32, -0.62, 0.5);
+        r.aim('lowerarm_r', 0.34, 0.92, 0.12);
+        r.fingers('r', 1);
+      } else if (c.gesture === 'point') {
+        r.aim('upperarm_r', -0.2, -0.1, 1);
+        r.aim('lowerarm_r', 0, 0.02, 1);
+        r.fingers('r', 0.3);
+      }
+    } else if (statePose(r, c, t, q.strain)) {
       // Haltung steht
     } else if (c.speed < 0.2) {
       for (const [k, e] of [
@@ -950,6 +974,7 @@ export class HauntView {
       q.broom.rotation.set(-0.5, 0, 0.1);
     }
     r.apply(dt, c.speed > 0.2 ? 14 : c.act !== 'none' || c.gesture ? 9 : 6);
+    if (c.pose === 'sit') q.bag.visible = false;
     if (q.bag.visible) {
       r.current('middle_01_l', H);
       q.bag.position.copy(H);

@@ -3,6 +3,8 @@ import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
 import { NavGrid } from '../world/navgrid';
 import { daily } from '../world/daily';
+import { homes } from '../world/homes';
+import { LOTS } from '../world/home-lots';
 import type { RGB } from '../world/materials';
 import type { NightDef, Variant } from '../gameplay/night';
 import type { Mission, MissionHost } from '../gameplay/mission';
@@ -70,6 +72,7 @@ export interface BuiltLevel {
 /** Baut Welt, Kollision und Navigationsnetz. Laeuft identisch in Node-Tests und im Browser. */
 export function buildLevel(def: LevelDef): BuiltLevel {
   const b = new WB(def.terrain, def.seed);
+  b.lotCfg = LOTS[def.num] ?? [];
   def.build(b);
   b.finish();
   if (def.dress) dress(b, def.seed, { snow: def.env.snowCover > 0.5, ...def.dress });
@@ -85,13 +88,14 @@ export function buildLevel(def: LevelDef): BuiltLevel {
     ...[...b.patrol, ...b.watch].map((q): [number, number, number] => [q.x, q.z, 1.4]),
   );
   daily(b, def.num, def.seed);
+  homes(b, def.num, def.seed);
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;
   for (const n of [b.exit, ...b.patrol, ...b.watch, ...b.batteries]) {
     const q = b.col.ground(n.x, n.z, n.y + 0.7, 0.9);
     n.y = q.y;
   }
-  const nav = new NavGrid(b.col, [b.spawn]);
+  const nav = new NavGrid(b.col, [b.spawn], undefined, undefined, b.gates);
   for (const v of b.vaults) nav.bridge(v.id, v.a, v.b);
   return { def, b, nav, sealed: behindExit(b, nav) };
 }

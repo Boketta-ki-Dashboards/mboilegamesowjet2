@@ -61,6 +61,7 @@ export class WatchView {
       pass: [bx(0.105, 0.012, 0.15), bx(0.05, 0.002, 0.05, 0, 0.012, 0.02)],
       ticket: [bx(0.06, 0.004, 0.13), bx(0.052, 0.002, 0.02, 0, 0.004, -0.04)],
       news: [bx(0.3, 0.026, 0.21), bx(0.29, 0.004, 0.05, 0, 0.026, -0.06)],
+      forged: [bx(0.105, 0.012, 0.15), bx(0.05, 0.002, 0.05, 0, 0.012, 0.02)],
       coat: [bx(0.42, 0.1, 0.3), bx(0.38, 0.05, 0.14, 0.01, 0.1, -0.05, 0.1)],
       letter: [bx(0.22, 0.006, 0.13), bx(0.026, 0.008, 0.026, 0, 0.006, 0)],
     };
@@ -101,6 +102,7 @@ export class WatchView {
         news: [M.paper, M.card],
         coat: [M.coat, M.coat],
         letter: [M.paper, M.red],
+        forged: [M.red, M.paper],
       };
     this.items = s.surveil.finds.map((f) => {
       const o = new THREE.Group();

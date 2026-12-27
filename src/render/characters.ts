@@ -16,7 +16,10 @@ export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'work
 const COATS = [0x9a9a9c, 0xa8917c, 0x8f957e, 0x7f8ca6, 0xa07a76, 0x86827a];
 /** Wattejacken der Arbeiter: Blaugrau, Schiefer, Rostbraun. Kein Oliv, sonst haelt man sie aus der Naehe fuer Miliz. */
 const QUILTED = [0x6a86c0, 0x8c93ac, 0xb08a6a];
+/** Alle geladenen Figuren, damit die Darstellung ihnen das Licht ihres Raums geben kann */
+export const LIVE = new Set<Character>();
 export class Character {
+  /** 0 = draussen, 1 = im Raum */ readonly room = { value: 0 };
   readonly root = new THREE.Group();
   readonly rig: Rig;
   readonly head: THREE.Object3D[] = [];
@@ -78,7 +81,7 @@ export class Character {
     c.mats = mats;
     for (const m of Object.values(mats)) {
       // Schnee liegt auf Schultern und Muetze, nicht auf Handschuhen, Haut und Stiefeln
-      patch(m, S, { snow: m === mats.cloth ? 0.24 : 0 });
+      patch(m, S, { snow: m === mats.cloth ? 0.24 : 0, room: c.room });
       c.own.push(m);
     }
     for (const o of [...c.head, ...c.body] as THREE.SkinnedMesh[]) {
@@ -86,6 +89,7 @@ export class Character {
       o.material = mats[k] ?? mats.cloth;
       c.forms.push([o, [o.geometry, thin(o.geometry, 0.45, 0.0015), thin(o.geometry, 0.2, 0.009)]]);
     }
+    LIVE.add(c);
     return c;
   }
   /** Zusaetzliches Teil dieser Figur; wird mit ihr freigegeben. */
@@ -136,6 +140,7 @@ export class Character {
     this.head.forEach((h) => (h.visible = v));
   }
   dispose(): void {
+    LIVE.delete(this);
     this.root.removeFromParent();
     this.own.forEach((o) => o.dispose());
   }

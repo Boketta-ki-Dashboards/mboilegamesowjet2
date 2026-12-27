@@ -1,7 +1,8 @@
-import { Frame, type WorldBuilder, type SignStyle } from './builder';
+import { Frame, type Lot, type WorldBuilder, type SignStyle } from './builder';
 import { type Mat, type RGB } from './materials';
-import { DADO, floorPlan, stairwell, type Gap, type PlanOpt, type Room } from './kit-interior';
+import { DADO, floorPlan, stairwell, STOREY, type Gap, type PlanOpt, type Room } from './kit-interior';
 import { pick } from '../engine/math';
+import { opensAt, plansFor, uOf } from './home-plans';
 
 export type OpKind =
   'win' | 'win3' | 'tall' | 'shop' | 'stair' | 'factory' | 'hole' | 'door' | 'gate' | 'balc' | 'vent' | 'arch' | 'ribbon' | 'old';
@@ -12,7 +13,11 @@ export interface Opening {
   h: number;
   k: OpKind;
   lit?: boolean;
+  /** Ersetzt diese Oeffnung; deren Zufallszahlen werden trotzdem gezogen, damit der Rest der Stadt gleich bleibt */ was?: Opening;
 }
+/** Offenes Fenster einer Wohnung: Mass im Licht; die Bruestung ist `sill` hoch. Balkontuer im ersten Stock. */
+export const PANE = { w: 1.3, h: 1.45, sill: 0.45 },
+  GLASSDOOR = { w: 1.14, h: 2.1 };
 export interface WallOpt {
   tint?: RGB;
   frame?: RGB;
@@ -57,11 +62,22 @@ export function wall(b: WorldBuilder, f: Frame, w: number, h: number, mat: Mat, 
   }
   if (o.seams) {
     const [sx, sy] = o.seams;
-    for (let y = sy; y < h - 0.5; y += sy) b.box(f, 'flat', 0, y, 0.004, w, 0.035, 0.012, { tint: mul(T, 0.28), skip: 'kltrb' });
+    for (let y = sy; y < h - 0.5; y += sy) {
+      // Plattenfugen enden an Fenstern und Tueren, statt quer ueber das Glas zu laufen
+      let a = -w / 2;
+      for (const q of [...ops.filter((k) => y > k.y - 0.02 && y < k.y + k.h + 0.02)].sort((p, k) => p.x - k.x)) {
+        const c = q.x - q.w / 2;
+        if (c - a > 0.05) b.box(f, 'flat', (a + c) / 2, y, 0.004, c - a, 0.035, 0.012, { tint: mul(T, 0.28), skip: 'kltrb' });
+        a = Math.max(a, q.x + q.w / 2);
+      }
+      if (w / 2 - a > 0.05) b.box(f, 'flat', (a + w / 2) / 2, y, 0.004, w / 2 - a, 0.035, 0.012, { tint: mul(T, 0.28), skip: 'kltrb' });
+    }
     for (let x = -w / 2 + sx; x < w / 2 - 0.5; x += sx)
       b.box(f, 'flat', x, h / 2 + 0.3, 0.004, 0.035, h - 0.6, 0.012, { tint: mul(T, 0.28), skip: 'klrtb' });
   }
   for (const q of ops) {
+    const old = q.was;
+    if (old) b.mute(() => wall(b, f, w, h, mat, [old], { ...o, seams: undefined }));
     const x0 = q.x - q.w / 2,
       x1 = q.x + q.w / 2,
       y0 = q.y,
@@ -395,6 +411,7 @@ export interface Entry {
   light?: boolean;
   locker?: boolean;
   name?: string;
+  /** Seit 0.16 begehbar, vorher nur gemalte Tuer */ since16?: boolean;
 }
 export interface BlockOpt {
   len: number;
@@ -422,6 +439,49 @@ export interface BlockInfo {
   front: (x: number, z?: number) => Frame;
   back: (x: number, z?: number) => Frame;
   side: (s: 1 | -1) => Frame;
+}
+
+/** Wie viel Haus links und rechts des Treppenhauses zu Wohnungen wird. Fest aus den Massen des Hauses, ohne Zufallszahl. */
+function lot(
+  b: WorldBuilder,
+  f: Frame,
+  o: { st: string; w: number; d: number; n: number; bayW: number; bx: number; no: number; k: number },
+): Lot {
+  const cfg = b.lotCfg[b.lots.length + o.k] ?? {},
+    want = [9.6, 8.7, 10.4, 9.2][Math.abs(Math.round(f.x * 3 + f.z * 7 + o.k)) % 4],
+    // Reste unter anderthalb Metern bis zur Hausecke nimmt die Wohnung mit
+    wide = (room: number, w: number): number => (room < 4.9 ? 0 : room < w + 1.5 ? Math.min(room, 11.4) : w),
+    right = wide(o.w / 2 - o.bx - 1.75, want),
+    left = wide(o.bx - 1.75 + o.w / 2, want + (o.k % 2 ? -0.6 : 0.7));
+  const q: Lot = {
+    f,
+    bx: o.bx,
+    w: o.w,
+    d: o.d,
+    zone: 0,
+    no: o.no,
+    st: o.st,
+    bay0: -o.w / 2 + o.bayW / 2,
+    bayW: o.bayW,
+    bays: o.n,
+    r: cfg.no === 'r' ? 0 : right,
+    // Hinter dem Treppenhaus muss ein Flur Platz haben
+    l: cfg.no === 'l' || o.d < 9.9 ? 0 : left,
+    out: [],
+    cfg,
+  };
+  // Offenes Fenster: die erste moegliche Achse, hinter der in einem der Grundrisse ein Zimmer liegt
+  for (const side of ['r', 'l'] as const) {
+    if (!q[side]) continue;
+    const P = plansFor(side, q);
+    for (const a of cfg[side] ?? []) {
+      const h = { u: uOf(q, side, Number(a.slice(1))), back: a[0] === 'b' };
+      if (!P.some((p) => p.rooms.some((k) => opensAt(k, h, q.d - 0.6)))) continue;
+      q.out.push({ side, face: h.back ? 'back' : 'front', bay: Number(a.slice(1)) });
+      break;
+    }
+  }
+  return q;
 }
 
 /** Mehrfamilienhaus. (x,z) = Mitte, Front zeigt nach lokal +z. */
@@ -465,6 +525,31 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     ped: st === 'stalin' || st === 'old',
     frame: st === 'old' ? [0.42, 0.34, 0.26] : undefined,
   };
+  const lots = ent
+      .filter((e) => e.stair !== false)
+      .map((e, k): Lot => lot(b, f, { st, w, d, n, bayW, bx: bx(e.bay), no: e.flats ?? e.num * 4 - 3, k })),
+    // Oeffnungen der Wohnungen in der Fassade: offenes Fenster unten, Balkontuer hinten im ersten Stock
+    holed = (back: boolean, i: number, k: number, was: Opening): Opening => {
+      const X = was.x;
+      for (const L of lots) {
+        const e = Math.round((L.bx - bx(0)) / bayW);
+        if (k === 0 && L.out.some((q) => (q.face === 'back') === back && q.bay === i))
+          return { x: X, y: STOREY[0] + PANE.sill, w: PANE.w, h: PANE.h, k: 'arch', was };
+        // Die Stahltreppe laeuft an der Wand entlang: dort haengen keine Balkone
+        if (back && k === 1 && L.cfg.link && L.cfg.steps && was.k === 'balc' && (i - e) * (L.cfg.steps === 'r' ? 1 : -1) > 1)
+          return { x: X, y: was.y + 0.75, w: 1.35, h: 1.45, k: 'win', lit: false, was };
+        if (back && k === 1 && L.cfg.link && Math.abs(i - e) <= 1)
+          return i === e
+            ? was.k === 'balc'
+              ? { x: X, y: was.y + 0.75, w: 1.35, h: 1.45, k: 'win', lit: false, was }
+              : was
+            : { x: X, y: STOREY[1], w: GLASSDOOR.w, h: GLASSDOOR.h, k: 'arch', was };
+        // Neben dem Laubengang bleibt kein Platz fuer einen eigenen Balkon
+        if (back && k === 1 && L.cfg.link && Math.abs(i - e) === 2 && was.k === 'balc')
+          return { x: X, y: was.y + 0.75, w: 1.35, h: 1.45, k: 'win', lit: false, was };
+      }
+      return was;
+    };
   const mk = (back: boolean): Opening[] => {
     const q: Opening[] = [];
     for (let i = 0; i < n; i++) {
@@ -474,10 +559,13 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
         const y = base + k * fh + 0.85,
           X = back ? -bx(i) : bx(i);
         if (e) {
-          if (k === 0) q.push({ x: X, y: 0.04, w: 1.36, h: 2.2, k: e.stair === false ? 'door' : 'hole' });
+          if (k === 0) {
+            const o0: Opening = { x: X, y: 0.04, w: 1.36, h: 2.2, k: e.stair === false ? 'door' : 'hole' };
+            q.push(e.since16 ? { ...o0, was: { ...o0, k: 'door' } } : o0);
+          }
           if (k > 0)
             q.push({
-              x: X + (e.stair === false ? 0 : 0.42),
+              x: X + (e.stair === false || e.since16 ? 0 : 0.42),
               y: base + k * fh - 0.55,
               w: 1.6,
               h: 1.5,
@@ -515,9 +603,18 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     }
     return q;
   };
-  const front = mk(false);
+  /** Achsen und Geschosse stehen in fester Reihenfolge; ersetzt wird nach Lage, gezogen wie bisher */
+  const swap = (back: boolean, q: Opening[]): Opening[] =>
+    lots.length
+      ? q.map((o1) => {
+          const i = Math.round(((back ? -o1.x : o1.x) - bx(0)) / bayW),
+            k = Math.max(0, Math.round((o1.y - base - (o1.k === 'balc' ? 0.12 : 0.85)) / fh));
+          return o1.k === 'hole' || o1.k === 'stair' || o1.k === 'door' || o1.k === 'shop' ? o1 : holed(back, i, k, o1);
+        })
+      : q;
+  const front = swap(false, mk(false));
   wall(b, F, w, h, mat, front, WO);
-  wall(b, K, w, h, mat, mk(true), WO);
+  wall(b, K, w, h, mat, swap(true, mk(true)), WO);
   for (const s of [1, -1] as const) {
     const S = f.sub((s * w) / 2, 0, 0, (s * Math.PI) / 2),
       ops: Opening[] = [];
@@ -618,19 +715,46 @@ export function block(b: WorldBuilder, x: number, z: number, yaw: number, o: Blo
     .filter((e) => e.stair !== false)
     .map((e) => ({ a: bx(e.bay) - 1.75, c: bx(e.bay) + 1.75 }))
     .sort((p, q) => p.a - q.a);
+  const lo = STOREY[0] - 0.2,
+    hi = 6.7,
+    mass = (a: number, c: number, y0: number, y1: number): void => {
+      if (c - a > 0.001) b.solid(f, (a + c) / 2, 0, c - a, d, y0, y1);
+    };
   let X = -w / 2;
   for (const c of cuts) {
-    if (c.a > X) b.solid(f, (X + c.a) / 2, 0, c.a - X, d, -1, h);
-    b.solid(f, (c.a + c.c) / 2, (-d / 2 + d / 2 - 7.82) / 2, 3.5, d - 7.82, -1, h);
-    b.solid(f, (c.a + c.c) / 2, 0, 3.5, d, 6.7, h);
-    X = c.c;
+    const L = lots.find((q) => Math.abs(q.bx - (c.a + c.c) / 2) < 0.01)!,
+      a = c.a - L.l,
+      e = c.c + L.r;
+    mass(X, a, -1, h);
+    // Neben und hinter dem Treppenhaus liegen in den beiden begehbaren Geschossen die Wohnungen (homes.ts setzt ihre Mauern)
+    for (const [p, q] of [
+      [a, c.a],
+      [c.c, e],
+    ]) {
+      mass(p, q, -1, lo);
+      mass(p, q, hi, h);
+    }
+    b.solid(f, L.bx, -3.91, 3.5, d - 7.82, -1, L.l ? lo : h);
+    b.solid(f, L.bx, 0, 3.5, d, hi, h);
+    X = e;
   }
-  if (X < w / 2) b.solid(f, (X + w / 2) / 2, 0, w / 2 - X, d, -1, h);
+  mass(X, w / 2, -1, h);
+  b.lots.push(...lots);
   for (const e of ent) {
     const g = f.sub(bx(e.bay), 0, d / 2);
     doors.set(e.num, g);
     porch(b, g, e.num, e.porch ?? (st === 'stalin' || st === 'old' ? 2 : st === 'brickR' ? 1 : 0), e.light !== false);
-    if (e.stair !== false) zones.set(e.num, stairwell(b, g, { num: e.num, dado: e.dado, flats: e.flats, locker: e.locker, name: e.name }));
+    const L = lots.find((q) => Math.abs(q.bx - bx(e.bay)) < 0.01);
+    if (!L || e.stair === false) continue;
+    L.zone = stairwell(b, g, {
+      num: e.num,
+      dado: e.dado,
+      flats: e.flats,
+      locker: e.locker,
+      name: e.name,
+      homes: { r: L.r > 0, l: L.l > 0 },
+    });
+    zones.set(e.num, L.zone);
   }
   if (o.shop) {
     const a = bx(o.shop.bays[0]) - bayW / 2,
