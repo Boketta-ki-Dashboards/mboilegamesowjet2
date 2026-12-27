@@ -75,7 +75,7 @@ const GROUPS = {
     },
   ]),
   familie: G('familie', L3('Eine Familie wartet auf den Morgenzug', 'A family waits for the morning train', 'Семья ждёт утренний поезд'), [
-    { k: 'woman', p: [4.1, 18.1], do: [['sit', 34, { at: [4.05, 17.34], f: [4.05, 20], up: 0.17 }]] },
+    { k: 'woman', p: [4.1, 18.1], do: [['sit', 34, { at: [4.05, 17.34], f: [4.05, 20], up: 0.3 }]] },
     {
       k: 'man',
       p: [5.6, 20.4],

@@ -90,6 +90,16 @@ export function station(b: WorldBuilder, zone: number): void {
     b.solid(u, 0, 0, 3.0, 0.72, 0, 1.4, { see: true });
     b.sign(u, 'БУФЕТ', 'shop', 0, 2.5, -0.72, 1.8, 0.36);
     baseLight(b, u, 0, 2.4, 0.5, [1, 0.82, 0.55], 5, 5);
+    // Zwei Kronleuchter: Die Halle ist hoch, die Deckenlampen allein erreichen den Boden nicht
+    for (const x of [-4.4, 4.4]) {
+      b.rod(g, 'metal', x, 5.1, 0.2, 0.02, 0.02, 1.4, 6, [0.4, 0.34, 0.2]);
+      b.rod(g, 'gold', x, 4.36, 0.2, 0.5, 0.42, 0.08, 14, [0.6, 0.48, 0.26]);
+      for (let i = 0; i < 6; i++)
+        b.box(g, 'glow', x + Math.sin(i * 1.047) * 0.42, 4.24, 0.2 + Math.cos(i * 1.047) * 0.42, 0.13, 0.17, 0.13, {
+          tint: [1, 0.86, 0.6],
+        });
+      b.lamp(g, x, 3.95, 0.2, [1, 0.84, 0.58], 26, 15);
+    }
     // Schliessfaecher im Gepaecksaal, eine Reihe an der Ostwand
     D[18](b, g.sub(21.28, 0.12, 0.5, -Math.PI / 2), b.r);
     b.solid(g, 21.28, 0.5, 0.56, 2.0, 0, 1.9);
