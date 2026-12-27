@@ -343,7 +343,7 @@ export const level: LevelDef = {
     b.locker(b.frame(52.6, 26, -Math.PI / 2), 0, 0, 0);
     b.locker(b.frame(-50.9, 24, Math.PI / 2), 0, 0, 0);
     yard(-30, 22);
-    yard(28, 23);
+    yard(31.8, 23);
     yard(12, 14);
     function yard(x: number, z: number): void {
       lamps(b, [[x, z, b.r() * 6]], { kind: 2, h: 4.6, int: 18, color: AMBER });
@@ -579,7 +579,9 @@ export const level: LevelDef = {
     b.locker(b.frame(20.4, -54.4, -Math.PI / 2 + 0.0), 0, 0, 0);
     b.locker(b.frame(-50.4, -44, -Math.PI / 2 - 0.09), 0, 0, 0);
     lampRow(b, [-80, 0], [80, -14.4], 5, 3, { kind: 1, int: 24 });
-    lampRow(b, [-80, -20], [80, -34.6], 5, -3.4, { kind: 1, int: 24 });
+    // Die fuenfte staende im Archiv und rueckt deshalb davor
+    lampRow(b, [-80, -20], [80, -34.6], 5, -3.4, { kind: 1, int: 24 }, [4]);
+    lamps(b, [[53.4, -35.5, 0.09]], { kind: 1, int: 24 });
     lamps(
       b,
       [

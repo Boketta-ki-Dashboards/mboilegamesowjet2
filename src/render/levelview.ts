@@ -773,7 +773,11 @@ export class LevelView {
       this.leaves.add(root);
       // Raeume, von denen aus man das Blatt sehen kann; 0 = draussen. Zimmertueren gehoeren nur zu ihrem Raum
       const Z = this.L.b.portals.filter((p) => p.door === d.id).flatMap((p) => [p.zone, p.to]);
-      const zones = Z.length ? Z : [d.zone],
+      // Innentuer ohne eigene Oeffnung im Raumplan: Sie gehoert zu den Raeumen, die wirklich auf beiden Seiten liegen
+      const sides = [-1, 1].map(
+          (q) => this.L.b.col.ground(d.x + Math.sin(d.yaw) * 0.7 * q, d.z + Math.cos(d.yaw) * 0.7 * q, d.y + 0.4).zone,
+        ),
+        zones = Z.length ? Z : [...new Set([d.zone, ...sides])],
         // Haustueren haengen im gemeinsamen Netz ihrer Gegend, solange sie zu sind
         rest = zones.includes(0) ? this.rest.add(root, this.fronts, 'tuer' + this.cell(d.x, d.z), 1 | LAMP | MOON) : -1;
       this.doors.push({ d, leaves, root, a: 0, zones, rest });
@@ -1619,10 +1623,14 @@ export class LevelView {
     if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
     for (const d of this.doors) {
       if (!d.root) continue;
-      let v = false;
-      for (let k = 0; k < d.zones.length && !v; k++) v = d.zones[k] ? S.zones.has(d.zones[k]) : out;
-      // Sieht man hinaus, steht die geschlossene Haustuer schon im gemeinsamen Netz
-      d.root.visible = v && !(out && d.rest >= 0 && !this.rest.awake(d.rest));
+      let inner = false,
+        street = false;
+      for (const q of d.zones)
+        if (!q) street = true;
+        else if (S.zones.has(q)) inner = true;
+      // Von der Strasse aus steht die geschlossene Haustuer schon im gemeinsamen Netz. Drinnen zeichnet sie sich selbst: Das Netz wird
+      // dort nur gegen den Ausschnitt der Fenster geprueft, die Tuer daneben laege ausserhalb.
+      d.root.visible = (inner || (street && out)) && (d.rest < 0 || !out || (zone > 0 && inner) || this.rest.awake(d.rest));
     }
   }
   /** Filmkamera: ohne Raumbezug, die ganze Stadt */ whole = false;

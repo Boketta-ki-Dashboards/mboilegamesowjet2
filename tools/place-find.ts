@@ -104,6 +104,11 @@ for (const num of process.argv.slice(2).map(Number)) {
               abut = false;
             for (let t = 0.9; t <= 11; t += 0.45) {
               const [a, e] = W(sgn * (w / 2 + t), 0);
+              // Durch eine offene Tuer lief die Mauer einmal quer durch ein Foyer: vor Tueren und in Raeumen ist Schluss
+              if (C.ground(a, e, H(a, e) + 0.6).zone || b.doors.some((o) => Math.hypot(o.x - a, o.z - e) < 2)) {
+                len = 0;
+                break;
+              }
               if (onRoad(a, e, 0.6) || kept(a, e, 0.5) || Math.abs(H(a, e) - h) > 1.1 || Math.abs(a) > half - 4 || Math.abs(e) > half - 4)
                 break;
               if (solidAt(a, e)) {

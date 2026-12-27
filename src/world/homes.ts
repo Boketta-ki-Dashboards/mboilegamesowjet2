@@ -643,7 +643,20 @@ function flat(
     for (const d of doors) {
       const id = b.door(g, d.x, 0, d.z, d.ry, d.w, d.h, d.style);
       gate(d.x, d.z, d.ry, id);
-      casing(b, g, d.x, d.z, d.ry, d.w, d.h, d.style === 'flat' ? [0.4, 0.3, 0.22] : [0.72, 0.7, 0.64]);
+      if (d.style === 'flat') {
+        // Zwei Haelften: Vom Treppenhaus aus ist die Wohnung hinter der geschlossenen Tuer nicht gezeichnet, die Laibung davor muss da sein
+        const out = R ? Math.sign(X(-0.3) - X(-0.16)) : 1,
+          deep = 0.152,
+          c: RGB = [0.4, 0.3, 0.22];
+        casing(b, g, d.x, d.z, d.ry, d.w, d.h, c, -out * 0.03, 0.06);
+        b.within(L.zone, () => {
+          casing(b, g, d.x, d.z, d.ry, d.w, d.h, c, (out * deep) / 2, deep);
+          // Schwelle: Der Boden im Tuerrahmen gehoert sonst zur Wohnung
+          b.box(g.sub(d.x, 0, d.z, d.ry), 'woodG', 0, 0.006, out * (deep / 2 - 0.02), d.w + 0.02, 0.03, deep + 0.04, {
+            tint: [0.3, 0.22, 0.16],
+          });
+        });
+      } else casing(b, g, d.x, d.z, d.ry, d.w, d.h, [0.72, 0.7, 0.64]);
       if (d.style === 'flat') {
         home.door = id;
         // Das Schild haengt im Treppenhaus
@@ -804,10 +817,10 @@ function doorAt(F: Fitting, doors: { x: number; z: number; style: string }[]): n
   return b;
 }
 /** Tuerrahmen auf beiden Seiten der Wand */
-function casing(b: WorldBuilder, g: Frame, x: number, z: number, ry: number, w: number, h: number, c: RGB): void {
+function casing(b: WorldBuilder, g: Frame, x: number, z: number, ry: number, w: number, h: number, c: RGB, at = 0, deep = 0.12): void {
   const q = g.sub(x, 0, z, ry);
-  for (const s of [-1, 1]) b.box(q, 'woodG', s * (w / 2 - 0.015), h / 2, 0, 0.05, h, 0.12, { tint: c, skip: 'tb' });
-  b.box(q, 'woodG', 0, h + 0.005, 0, w, 0.05, 0.12, { tint: c });
+  for (const s of [-1, 1]) b.box(q, 'woodG', s * (w / 2 - 0.015), h / 2, at, 0.05, h, deep, { tint: c, skip: 'tb' });
+  b.box(q, 'woodG', 0, h + 0.005, at, w, 0.05, deep, { tint: c });
 }
 function furnish(
   b: WorldBuilder,

@@ -269,7 +269,8 @@ export const level: LevelDef = {
     {
       const g = D.f.sub(3.4, 0.12, 1.4);
       const tf = { x: g.x, z: g.z };
-      truck(b, tf.x, tf.z, D.f.yaw + Math.PI / 2, [0.3, 0.26, 0.18]);
+      // Er steht in der Halle: gehoert zu ihrem Raum, sonst fehlt er, sobald man nicht hinaussieht
+      b.within(D.zone, () => truck(b, tf.x, tf.z, D.f.yaw + Math.PI / 2, [0.3, 0.26, 0.18]));
     }
     // Bucht im Westen: Lagerzone
     water(b, -170, -69, -140, 140, -1.2);

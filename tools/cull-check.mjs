@@ -75,6 +75,9 @@ for (const city of list.split(',').map(Number)) {
             // Jede zweite Probe mit offenen Tueren
             open = q % 2 === 1;
           if (z) s.level.b.doors.forEach((d, k) => (s.doorA[k] = open ? 1 : 0));
+          // Im Rahmen einer geschlossenen Tuer kann niemand stehen
+          if (z && !open && s.level.b.doors.some((d) => Math.abs(d.y - N.y[i]) < 1.5 && Math.hypot(d.x - N.x[i], d.z - N.z[i]) < 0.36))
+            continue;
           P.place(N.x[i], N.y[i], N.z[i], yaw);
           P.zone = z;
           P.pitch = (rnd() - 0.4) * 0.5;

@@ -184,7 +184,8 @@ export const level: LevelDef = {
       entries: [{ bay: 3, num: 1, stair: false }],
       label: 'Городок рабочих',
     });
-    const c2 = D(58, 25);
+    // 0,9 m weiter als frueher: Die Hausecke ragte in den Saal des Werksklubs
+    const c2 = D(58.9, 25);
     const B2 = block(b, c2[0], c2[1], S, {
       len: 40,
       style: 'constr',
@@ -648,7 +649,7 @@ export const level: LevelDef = {
       [
         [44, 44, 2],
         [66, 26, -1.2],
-        [36, 60, 0],
+        [36, 58.3, 0],
         [74, 2, -1.4],
         [62, -30, 0.8],
         [8, 50, 0.6],

@@ -336,7 +336,7 @@ export const level: LevelDef = {
     utility(b, b.frame(12, 14, 0), 0, 0);
     b.locker(b.frame(16, 1.8, 0), 0, 0, 0);
     b.locker(b.frame(-46, 37.6, Math.PI), 0, 0, 0);
-    car(b, -20, 25.6, 0.12, [0.5, 0.44, 0.3]);
+    car(b, -20, 23.3, 0.06, [0.5, 0.44, 0.3]);
     streetBanner(b, 28, 18.6, 0.1 + Math.PI / 2, 9, 'ОКЕАНУ — ТРУД!');
     // Ebene 1: Hafen
     const O = hall(b, 8, 47.6, 0, {
