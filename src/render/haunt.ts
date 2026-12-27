@@ -3,7 +3,7 @@ import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
 import type { Civilian } from '../gameplay/civilians';
 import type { HorrorEvent } from '../gameplay/horror';
-import { locomotion } from '../animations/rig';
+import { idle, locomotion } from '../animations/rig';
 import { damp, lerp, smooth, clamp } from '../engine/math';
 import type { Friend } from '../gameplay/friend';
 import { HIT_TIME } from '../enemies/phantom';
@@ -229,6 +229,8 @@ class FriendView {
   private z = 0;
   private wave = 0;
   private actK = 0;
+  private climb = 0;
+  private y = 0;
   private lantern = new THREE.Group();
   private v = 0;
   private glow: THREE.MeshBasicMaterial;
@@ -270,7 +272,11 @@ class FriendView {
     const sw = Math.sin(t * 0.85) * 0.02;
     this.v = damp(this.v, v > 0.15 ? Math.min(v, 5) : 0, 12, dt);
     const u = this.v;
-    locomotion(r, this.phase, u, { lean: 0.04, step: 0.75 + clamp((u - 2.2) / 2.2, 0, 1) * 0.62, crouch: f.duck * 0.8 });
+    const ds = v * dt;
+    this.climb = damp(this.climb, ds > 0.004 ? clamp((f.y - this.y) / ds, -0.9, 0.9) : 0, 5, dt);
+    this.y = f.y;
+    locomotion(r, this.phase, u, { lean: 0.04, step: 0.75 + clamp((u - 2.2) / 2.2, 0, 1) * 0.62, crouch: f.duck * 0.8, climb: this.climb });
+    if (fa < 0.05) idle(r, t, 11, 1 - clamp(u / 0.6, 0, 1), 1.1);
     r.rot('neck_01', 0.06, f.head * 0.4, 0);
     r.rot(
       'head',
@@ -379,6 +385,11 @@ interface Slot {
   props: StateProps;
   /** Aktentasche des Ermittlers */ case: THREE.Object3D | null;
   /** Ruck des Spielers im Griff */ strain: number;
+  /** Steigung des Wegs und Beschleunigung, geglaettet */ climb: number;
+  y: number;
+  v: number;
+  lean: number;
+  /** Uebergang vom Gehen ins Stehen */ rest: number;
 }
 /** Glimmende Papirossa und Besen: kleine Requisiten der Bewohner. */
 function makeBroom(own: (o: { dispose(): void }) => void): THREE.Group {
@@ -574,6 +585,11 @@ export class HauntView {
         props,
         case: name === 'agent' ? c.hang('P_case', 'hand_l') : null,
         strain: 0,
+        climb: 0,
+        y: 0,
+        v: 0,
+        lean: 0,
+        rest: 1,
       });
     });
   }
@@ -862,6 +878,9 @@ export class HauntView {
       if (q.id !== c.id) {
         q.id = c.id;
         q.walked = c.walked;
+        q.y = c.y;
+        q.climb = q.lean = 0;
+        q.v = c.speed;
         if (q.name === 'agent') dressAgent(q.c, c.persona!.id, c.persona!.prop);
         else q.c.tint(c.tint, c.kind === 'clerk', q.name === 'worker');
         q.c.root.scale.setScalar(c.size);
@@ -923,9 +942,25 @@ export class HauntView {
       ph = t * 0.8 + c.id * 1.7,
       sw = Math.sin(ph) * 0.02;
     const step = c.speed > 2.4 ? 1.25 : (old ? 0.55 : 0.6) + c.speed * 0.13;
-    q.phase += ((c.walked - q.walked) / (step * c.size)) * Math.PI;
+    const ds = c.walked - q.walked;
+    q.phase += (ds / (step * c.size)) * Math.PI;
     q.walked = c.walked;
-    locomotion(r, q.phase, c.speed, { stiff: old ? 0.5 : 0.15, lean: c.flee ? 0.16 : old ? 0.12 : 0.04, step, bank: c.lean });
+    // Treppe oder Hang unter den Fuessen, Vorlage beim Losgehen, Ruecklage beim Anhalten
+    q.climb = damp(q.climb, ds > 0.004 ? clamp((c.y - q.y) / ds, -0.9, 0.9) : 0, 5, dt);
+    q.y = c.y;
+    q.lean = damp(q.lean, dt > 0 ? clamp(((c.speed - q.v) / dt) * 0.045, -0.13, 0.16) : 0, 5, dt);
+    q.v = c.speed;
+    q.rest = damp(q.rest, c.speed < 0.15 ? 1 : 0, 4, dt);
+    locomotion(r, q.phase, c.speed, {
+      stiff: old ? 0.5 : 0.15,
+      lean: (c.flee ? 0.16 : old ? 0.12 : 0.04) + q.lean,
+      step,
+      bank: c.lean,
+      climb: q.climb,
+    });
+    // Erscheinungen atmen nicht
+    if (c.role !== 'shade' && c.act !== 'down' && c.pose !== 'sit')
+      idle(r, t, c.id, q.rest, c.speed > 2.4 || (c.role === 'commuter' && c.act !== 'bye') ? 2.4 : 1);
     if (old) r.rot('spine_03', 0.14, 0);
     r.rot('neck_01', 0.05, c.head * 0.4, 0);
     r.rot('head', 0.04, c.head * 0.6, 0);

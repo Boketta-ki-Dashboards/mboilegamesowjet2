@@ -4,7 +4,7 @@ import type { Assets } from './assets';
 import type { Quality } from './quality';
 import { lodReady, thin } from './lod';
 import { patch, type Shared } from './material';
-import { locomotion, Rig } from '../animations/rig';
+import { idle, locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
 import type { Guise } from '../gameplay/night';
 import { RAGE } from '../gameplay/pursuit';
@@ -352,6 +352,8 @@ export class MilitiaView {
   private lean = 0;
   private v = 0;
   private bank = 0;
+  private climb = 0;
+  private py = 0;
   private wasYaw = 0;
   /** Was er statt des Messers traegt */ private tool: THREE.Object3D | null = null;
   constructor(
@@ -406,7 +408,18 @@ export class MilitiaView {
     // Drehung des Koerpers gegen die Laufrichtung: der Oberkoerper kommt in Kurven etwas spaeter
     this.bank = damp(this.bank, dt > 0 ? Math.max(-1, Math.min(1, angDiff(this.wasYaw, m.yaw) / dt / 2.4)) : 0, 5, dt);
     this.wasYaw = m.yaw;
-    locomotion(r, this.phase, m.speed, { stiff: chase || m.speed > 2.8 ? 0 : 0.55, lean: this.lean, step: L, bank: this.bank });
+    const ds = Math.abs(m.speed) * dt;
+    this.climb = damp(this.climb, ds > 0.004 ? clamp((m.y - this.py) / ds, -0.9, 0.9) : 0, 5, dt);
+    this.py = m.y;
+    locomotion(r, this.phase, m.speed, {
+      stiff: chase || m.speed > 2.8 ? 0 : 0.55,
+      lean: this.lean,
+      step: L,
+      bank: this.bank,
+      climb: S === 'STUNNED' ? 0 : this.climb,
+    });
+    // Im Stand atmet er; nach einem Sprint schwer
+    idle(r, t, 3, 1 - clamp(m.speed / 0.7, 0, 1), m.winded || S === 'STUNNED' ? 2.6 : 1);
     if (S === 'AMBUSH') {
       // Lugt um die Ecke
       r.rot('spine_01', 0.04, 0, 0.12 + st);
@@ -762,6 +775,7 @@ export class PlayerBody {
     c.root.rotation.y = p.yaw + Math.PI;
     c.root.updateMatrixWorld(true);
     locomotion(r, p.bob, p.speed, { crouch: p.crouch });
+    if (!this.fp) idle(r, o.t, 5, 1 - clamp(p.speed / 0.7, 0, 1));
     if (!this.fp) {
       r.rot('head', -0.04, Math.sin(o.t * 0.7) * 0.2, 0);
       r.rot('neck_01', 0.02);

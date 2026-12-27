@@ -656,6 +656,7 @@ export class Civilians {
         c.z = q.z;
       }
     }
+    this.apart(dt, E);
     this.list = this.list.filter((c) => c.t !== -999 || c.role !== 'crowd');
     // Verabschiedete verschwinden erst ausser Sicht
     const gone = this.list.filter(
@@ -666,6 +667,40 @@ export class Civilians {
       this.list = this.list.filter((c) => !gone.includes(c));
     }
     this.cast?.sync(this.list);
+  }
+  /** Niemand steht in einem anderen: Wer sich zu nahe kommt, rueckt sichtbar zur Seite, mit Kollision und in Schrittgeschwindigkeit. */
+  private apart(dt: number, E: Militia): void {
+    const L = this.list,
+      col = this.L.b.col,
+      shift = (c: Civilian, nx: number, nz: number, k: number): void => {
+        if (c.pose === 'sit' || c.act === 'hold' || c.act === 'down' || c.act === 'rise' || c.role === 'actor') return;
+        const q = col.resolve(c.x + nx * k, c.z + nz * k, 0.24, c.y);
+        c.x = q.x;
+        c.z = q.z;
+      };
+    for (let i = 0; i < L.length; i++) {
+      const a = L[i];
+      if (E.visible && !E.closed && a.role !== 'shade') {
+        const dx = a.x - E.x,
+          dz = a.z - E.z,
+          d = Math.hypot(dx, dz);
+        if (d < 0.6 && Math.abs(a.y - E.y) < 1.2) shift(a, dx / Math.max(d, 0.05), dz / Math.max(d, 0.05), Math.min(0.6 - d, 2.2 * dt));
+      }
+      for (let j = i + 1; j < L.length; j++) {
+        const b = L[j],
+          dx = a.x - b.x,
+          dz = a.z - b.z;
+        if (Math.abs(dx) > 0.56 || Math.abs(dz) > 0.56 || Math.abs(a.y - b.y) > 1.2) continue;
+        const d = Math.hypot(dx, dz);
+        if (d >= 0.56) continue;
+        // Genau aufeinander: eine feste, je Paar andere Richtung
+        const nx = d > 0.03 ? dx / d : Math.sin(a.id * 2.4),
+          nz = d > 0.03 ? dz / d : Math.cos(a.id * 2.4),
+          k = Math.min((0.56 - d) / 2, 1.1 * dt);
+        shift(a, nx, nz, k);
+        shift(b, -nx, -nz, k);
+      }
+    }
   }
   /** Handlungen mit Ablauf. Liefert true, solange die Person dafuer stehen bleibt. */
   private perform(c: Civilian, dt: number, p: { x: number; y: number; z: number }): boolean {

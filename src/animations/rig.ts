@@ -6,6 +6,8 @@ const D = new THREE.Quaternion(),
   T = new THREE.Quaternion(),
   A = new THREE.Vector3(),
   B = new THREE.Vector3(),
+  C = new THREE.Vector3(),
+  X = new THREE.Vector3(),
   RW = new THREE.Quaternion(),
   E = new THREE.Euler();
 interface BoneInfo {
@@ -19,7 +21,16 @@ interface BoneInfo {
   q: THREE.Quaternion;
   len: number;
   /** Fingerglied */ fine: boolean;
+  /** Kleine Zusatzdrehung dieses Bildes: Atem, Gewicht */ plus: THREE.Quaternion;
+  has: boolean;
+  /** Gelenk mit Grenze */ hinge: 0 | 1 | 2;
 }
+/** Anatomische Grenzen in Bogenmass */
+export const LIMIT = {
+  /** Ellbogen: weiter klappt kein Unterarm */ elbow: 2.55,
+  /** Knie: beugt nur nach hinten */ knee: 2.45,
+  /** Schnellste Drehung eines Gelenks je Sekunde; Schreckbewegungen duerfen doppelt so schnell sein */ speed: 15,
+};
 const CHILD: Record<string, string> = {
   upperarm_l: 'lowerarm_l',
   lowerarm_l: 'hand_l',
@@ -76,6 +87,9 @@ export class Rig {
         q: b.quaternion.clone(),
         len: 0.1,
         fine: /^(thumb|index|middle|ring|pinky)_/.test(b.name),
+        plus: new THREE.Quaternion(),
+        has: false,
+        hinge: /^lowerarm_/.test(b.name) ? 1 : /^calf_/.test(b.name) ? 2 : 0,
       });
       this.ops.push({ on: 0, aim: new THREE.Vector3(), rot: new THREE.Quaternion() });
     }
@@ -117,6 +131,41 @@ export class Rig {
     const o = this.ops[i];
     o.on = 2;
     o.rot.setFromEuler(E.set(x, y, z, 'YXZ'));
+  }
+  /** Kleine Drehung obendrauf, egal welche Haltung gerade gilt (Atem, Gewichtsverlagerung) */
+  add(n: BoneName, x: number, y = 0, z = 0): void {
+    const i = this.idx.get(n);
+    if (i === undefined) return;
+    const o = this.info[i];
+    o.plus.setFromEuler(E.set(x, y, z, 'YXZ'));
+    o.has = true;
+  }
+  /** Winkel zwischen Oberarm und Unterarm bzw. Oberschenkel und Unterschenkel nach der letzten Anwendung; Knie mit Vorzeichen */
+  bend(low: string): number {
+    const i = this.info[this.idx.get(low)!],
+      p = this.info[i.parent];
+    A.copy(p.dir).applyQuaternion(p.delta);
+    B.copy(i.dir).applyQuaternion(i.delta);
+    if (i.hinge !== 2) return A.angleTo(B);
+    return Math.atan2(C.crossVectors(A, B).dot(X.set(1, 0, 0)), A.dot(B));
+  }
+  /** Haelt ein Gelenk in seinen Grenzen: Knie nie nach vorn, nichts klappt durch sich selbst. */
+  private limit(i: BoneInfo, p: BoneInfo): void {
+    A.copy(p.dir).applyQuaternion(p.delta);
+    B.copy(i.dir).applyQuaternion(i.delta);
+    if (i.hinge === 1) {
+      const a = A.angleTo(B);
+      if (a <= LIMIT.elbow) return;
+      C.crossVectors(A, B);
+      if (C.lengthSq() < 1e-8) return;
+      i.delta.premultiply(T.setFromAxisAngle(C.normalize(), LIMIT.elbow - a));
+      return;
+    }
+    C.crossVectors(A, B);
+    const s = Math.atan2(C.dot(X.set(1, 0, 0)), A.dot(B)),
+      to = Math.min(LIMIT.knee, Math.max(0, s));
+    if (Math.abs(to - s) < 0.002) return;
+    i.delta.premultiply(T.setFromAxisAngle(X, to - s));
   }
   fingers(side: 'l' | 'r', curl: number, spread = 0, thumb = curl * 0.5): void {
     if (this.far) return;
@@ -200,13 +249,27 @@ export class Rig {
       } else if (o.on === 2) {
         i.delta.copy(P).multiply(o.rot);
       } else i.delta.copy(P);
+      if (i.has) {
+        i.delta.multiply(i.plus);
+        i.has = false;
+      }
+      if (i.hinge && p) this.limit(i, p);
       if (p) D.copy(p.delta).multiply(p.restW).invert();
       else D.identity().copy(i.restW).multiply(T.copy(i.restL).invert()).invert();
       i.q.copy(D).multiply(T.copy(i.delta).multiply(i.restW));
     }
-    const f = this.first ? 1 : 1 - Math.exp(-k * dt);
+    const f = this.first ? 1 : 1 - Math.exp(-k * dt),
+      // Kein Sprung zwischen zwei Haltungen: Kein Gelenk dreht schneller, als ein Mensch es koennte
+      most = this.first ? 9 : LIMIT.speed * Math.max(1, k / 20) * dt;
     this.first = false;
-    for (const i of this.info) if (!this.far || !i.fine) i.b.quaternion.slerp(i.q, f);
+    for (const i of this.info) {
+      if (i.fine) {
+        if (!this.far) i.b.quaternion.slerp(i.q, f);
+        continue;
+      }
+      const a = i.b.quaternion.angleTo(i.q);
+      if (a > 1e-4) i.b.quaternion.slerp(i.q, Math.min(f, most / a));
+    }
     const pb = this.info[this.pelvis],
       pp = pb.b.parent!;
     A.copy(this.offset);
@@ -238,13 +301,23 @@ export function locomotion(
   r: Rig,
   phase: number,
   v: number,
-  o: { lean?: number; arms?: boolean; stiff?: number; crouch?: number; step?: number; bank?: number } = {},
+  o: {
+    lean?: number;
+    arms?: boolean;
+    stiff?: number;
+    crouch?: number;
+    step?: number;
+    bank?: number;
+    /** Steigung in Laufrichtung: Hoehe je Meter, Treppe hinauf rund 0,6 */ climb?: number;
+  } = {},
 ): void {
   const w = Math.min(1, v / 1.2),
     run = Math.min(1, Math.max(0, (v - 2.4) / 1.6)),
     K = (0.75 + run * 0.95) * w,
     c = o.crouch ?? 0,
-    step = (o.step ?? 0.82 + run * 0.6) * w;
+    step = (o.step ?? 0.82 + run * 0.6) * w,
+    // Auf Treppen hebt das vordere Bein hoeher, hinab streckt es sich; der Koerper legt sich in den Hang
+    cl = Math.max(-0.8, Math.min(0.8, o.climb ?? 0)) * w;
   let drop = 0;
   for (const [s, e, p] of [
     [1, 'l', phase],
@@ -252,8 +325,12 @@ export function locomotion(
   ] as const) {
     const g = legAt(p, step, run),
       q = Math.max(-0.8, Math.min(0.8, g.x / LEG)),
-      a = Math.asin(q) + run * 0.07 * w + c * 0.95,
-      k = 0.06 + run * 0.18 * w + K * Math.max(0, Math.cos(p - 0.25)) ** 1.3 + c * 1.75,
+      swing = Math.max(0, Math.cos(p - 0.25)) ** 1.3,
+      // Das vordere Standbein steht auf der hoeheren Stufe und ist entsprechend gebeugt
+      up = Math.max(0, cl) * (0.75 * swing + 1.15 * Math.max(0, q)),
+      dn = Math.max(0, -cl) * (0.5 * Math.max(0, -q) + 0.18),
+      a = Math.asin(q) + run * 0.07 * w + c * 0.95 + up * 0.85 - dn * 0.1,
+      k = 0.06 + run * 0.18 * w + K * swing + c * 1.75 + up * 1.7 + dn * 1.1,
       tx = s * 0.075;
     if (g.down) drop = Math.max(drop, LEG * (1 - Math.sqrt(1 - q * q)));
     r.aim('thigh_' + e, tx, -Math.cos(a), Math.sin(a));
@@ -274,7 +351,33 @@ export function locomotion(
   const tw = Math.sin(phase) * 0.09 * w,
     bk = o.bank ?? 0;
   // In Kurven dreht erst die Huefte, der Oberkoerper folgt und legt sich leicht hinein
-  r.rot('spine_01', (o.lean ?? 0) + run * 0.12 + c * 0.45, -tw - bk * 0.16, -bk * 0.07 * (0.4 + run));
+  r.rot(
+    'spine_01',
+    (o.lean ?? 0) + run * 0.12 + c * 0.45 + Math.max(0, cl) * 0.26 - Math.max(0, -cl) * 0.1,
+    -tw - bk * 0.16,
+    -bk * 0.07 * (0.4 + run),
+  );
   r.rot('spine_03', run * 0.05, tw * 1.9 - bk * 0.1, 0);
   r.offset.set(0, -(0.008 + run * 0.02) * w - drop * 0.62 - c * 0.42 + run * 0.045 * Math.abs(Math.cos(phase)) * w, 0);
+}
+/**
+ * Stand: Brust und Schultern atmen, das Gewicht wandert langsam von einem Bein aufs andere, der Kopf gleicht aus. Wirkt zusaetzlich
+ * zu jeder Haltung; `k` blendet es beim Loslaufen aus.
+ */
+export function idle(r: Rig, t: number, seed: number, k: number, puff = 1): void {
+  if (k <= 0.01) return;
+  const b = Math.sin(t * (1.25 + (seed % 5) * 0.06) * puff + seed * 1.7),
+    // Selten und nicht gleichmaessig: Er steht eine Weile und tritt dann um
+    w = Math.sin(t * 0.21 + seed * 2.3) + 0.45 * Math.sin(t * 0.37 + seed),
+    s = Math.max(-1, Math.min(1, w * 1.6)) * k,
+    a = 0.018 * k * Math.min(2.2, puff);
+  r.add('spine_03', -a * b * 1.3, 0, 0);
+  r.add('neck_01', a * b * 0.9, 0, -0.012 * s);
+  r.add('upperarm_l', 0, 0, a * b * 0.8);
+  r.add('upperarm_r', 0, 0, -a * b * 0.8);
+  // Huefte zur Seite, Beine gegenlaeufig, Oberkoerper bleibt ueber den Fuessen
+  r.offset.x += 0.03 * s;
+  r.add('thigh_l', 0, 0, -0.034 * s);
+  r.add('thigh_r', 0, 0, -0.034 * s);
+  r.add('spine_01', 0, 0, 0.03 * s);
 }
