@@ -237,6 +237,7 @@ export class Folk {
   }
   /** Er geht los. Gezaehlt wird erst, wenn er den Spieler wirklich erreicht. */
   approach(c: Civilian): boolean {
+    if (!c.persona) return false;
     const s = this.s,
       p = s.player;
     if (!s.civ.send(c, p, true)) return false;
@@ -890,6 +891,10 @@ export class Folk {
     this.stats.haste++;
     this.rest(c);
     return true;
+  }
+  /** Jemand fragt mitten in der Verfolgung (auch fuer Spieltest-Szenen) */
+  askHaste(c: Civilian): boolean {
+    return !this.s.talk && this.question(c);
   }
   /** Ergebnis der kurzen Frage */
   hastened(c: Civilian, good: boolean): void {

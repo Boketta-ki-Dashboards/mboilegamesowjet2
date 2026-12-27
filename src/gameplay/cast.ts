@@ -123,6 +123,10 @@ export class Cast {
     this.all = D.map((q, i) => person(i, r, q)).map((p) => character(p, seed));
   }
   /** Naechste Person, die gerade nicht auf der Strasse ist. */
+  /** Wie viele Personen der Nacht gerade nirgends stehen */
+  get spare(): number {
+    return this.all.length - this.busy.size;
+  }
   take(prefer?: (p: Persona) => boolean): Persona | null {
     const free = (p: Persona): boolean => !this.busy.has(p.id);
     let p = prefer ? this.all.find((q) => free(q) && prefer(q)) : undefined;

@@ -422,7 +422,12 @@ export class Civilians {
     const N = this.L.nav,
       k = N.nearest(at.x, at.y + 0.2, at.z, 1.6);
     if (k < 0) return null;
+    // Ein Teil der Besetzung bleibt frei fuer die, die den Spieler ansprechen; der Rest der Szene sind Namenlose
+    const keep = this.cast,
+      few = !!keep && keep.spare < 7;
+    if (few) this.cast = null;
     const c = this.spawn(k, (p) => p.kind === kind);
+    this.cast = keep;
     return Object.assign(c, { kind, ctl: true, pose: 'stand' as const, act: 'none' as const, bag: false, walked: 0 });
   }
   /** Jemand steht schon da, wenn der Spieler um die Ecke kommt (folk.ts prueft Sicht und Abstand). */

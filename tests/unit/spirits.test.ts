@@ -109,7 +109,11 @@ describe('Varianten', () => {
         for (let t = 0; t < 12; t += DT) s.tick(DT, w.step());
         s.ghost.clear();
         s.spirits.clear();
-        if (s.spirits.begin(k, eye(s))) ok.add(k);
+        // Rundum versuchen: Ein erleuchtetes Fenster liegt nicht immer genau voraus
+        for (let i = 0; i < 8 && !ok.has(k); i++) {
+          if (s.spirits.begin(k, eye(s))) ok.add(k);
+          s.player.yaw += Math.PI / 4;
+        }
         s.ghost.clear();
         s.spirits.clear();
       }

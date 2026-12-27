@@ -898,6 +898,7 @@ export class GameSession {
       this.vaults.drop(L.id, 'player');
       return;
     }
+    for (const E of this.foes) E.mark(p.x, p.y, p.z, 9);
     if (L.fast) {
       const k = 1.7 / Math.max(0.1, Math.hypot(L.to.x - L.from.x, L.to.z - L.from.z));
       p.vx = (L.to.x - L.from.x) * k;
@@ -1823,6 +1824,8 @@ export class GameSession {
     }
     this.doorOn[id] = open;
     this.level.b.col.boxes[q.box].on = !open;
+    // Die letzte Tuer, durch die der Spieler ging: Dort sucht er weiter, wenn er sie mitbekommen hat
+    if (open && by === 'player') for (const E of this.foes) E.mark(q.x, q.y, q.z, 8);
     this.bus.emit('door', { id, open, by });
     if (by === 'player') this.heard(q.x, q.y, q.z, 7 * this.mods.handling);
   }
@@ -1841,7 +1844,7 @@ export class GameSession {
     }
   }
   // ---------------------------------------------------------------- Schrank
-  private enterLocker(l: LockerDef): void {
+  enterLocker(l: LockerDef): void {
     // Besetzt: er schnellt heraus. Danach bleibt Zeit zu blenden oder zu laufen
     // Mischa sitzt schon darin: er wird nicht verdraengt
     if (this.spirits.occupied(l.id)) return;

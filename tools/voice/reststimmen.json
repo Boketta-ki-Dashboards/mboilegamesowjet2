@@ -1551,6 +1551,72 @@
       "regie": "gerufen, etwas zu ruhig, ohne Atem",
       "prio": 1,
       "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_01",
+      "rolle": "frau",
+      "ru": "Прибывает ночной поезд на Львов. Отойдите от края платформы.",
+      "de": "Der Nachtzug nach Lwiw fährt ein. Treten Sie von der Bahnsteigkante zurück.",
+      "en": "The night train to Lviv is arriving. Stand back from the platform edge.",
+      "wann": "Kiew, Betriebszustand Zug",
+      "regie": "Bahnhofsdurchsage, gleichmaessig, mit Trichterhall",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_02",
+      "rolle": "frau",
+      "ru": "Ночной поезд на Львов, стоянка полминуты. Занимайте места.",
+      "de": "Nachtzug nach Lwiw, eine halbe Minute Aufenthalt. Bitte zusteigen.",
+      "en": "Night train to Lviv, stopping for half a minute. All aboard.",
+      "wann": "Kiew, Umstieg",
+      "regie": "Bahnhofsdurchsage, etwas eiliger",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_03",
+      "rolle": "frau",
+      "ru": "Несколько поездов опаздывают. Справки только в кассе.",
+      "de": "Mehrere Züge haben Verspätung. Auskunft nur am Schalter.",
+      "en": "Several trains are delayed. Enquiries at the ticket window only.",
+      "wann": "Kiew, Verspaetung",
+      "regie": "muede, abgelesen",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_04",
+      "rolle": "frau",
+      "ru": "Проверка документов на выходе к поездам и у моста. Приготовьте паспорта.",
+      "de": "Ausweiskontrolle an der Hallensperre und an der Brücke. Halten Sie die Papiere bereit.",
+      "en": "Papers are being checked at the hall barrier and the footbridge. Have them ready.",
+      "wann": "Kiew, Kontrolle",
+      "regie": "streng, deutlich",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_05",
+      "rolle": "frau",
+      "ru": "Вокзал закрыт. Пассажиров в здании больше нет.",
+      "de": "Der Bahnhof ist geschlossen. Es befinden sich keine Reisenden mehr im Gebäude.",
+      "en": "The station is closed. There are no passengers left in the building.",
+      "wann": "Kiew, leerer Bahnhof",
+      "regie": "ruhig, zu nah am Mikrofon, unheimlich",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "ANS_06",
+      "rolle": "frau",
+      "ru": "Поезд отправляется. Провожающие, выйдите из вагонов.",
+      "de": "Der Zug fährt ab. Begleitpersonen verlassen bitte die Wagen.",
+      "en": "The train is departing. Visitors, please leave the carriages.",
+      "wann": "Kiew, Abfahrt des Nachtzugs",
+      "regie": "Bahnhofsdurchsage",
+      "prio": 3,
+      "ersetzt": "nur Untertitel"
     }
   ],
   "ohne_text": [

@@ -152,6 +152,8 @@ export const REEL = 0.85;
 const VIEW_COS = Math.cos(1.08);
 /** Dauer der heissen Spur */
 const HOT = 24;
+/** Tempo auf einer heissen Spur ohne Sichtkontakt, gemessen am Jagdtempo */
+const KEEN = 0.92;
 
 export class Militia {
   x = 0;
@@ -462,6 +464,10 @@ export class Militia {
     return true;
   }
   private haste = 1.5;
+  /** Heisse Spur: Er hat den Spieler gerade erst verloren und hoert ihn laufen, sieht frische Abdruecke oder sein Licht. */
+  private get keen(): boolean {
+    return (this.lead === 'sound' || this.lead === 'prints' || this.lead === 'light') && (this.rage > 0 || this.hot > HOT - 9);
+  }
   /** Volles Jagdtempo; ausser im Albtraum immer unter dem Sprint des Spielers. */
   private get full(): number {
     const v = this.p.chase * this.d.speed * this.w.mods.speed * (1 + ERR.speed * this.alarm),
@@ -805,7 +811,7 @@ export class Militia {
     this.wait = 0;
     this.w.emit('search');
   }
-  private go(x: number, y: number, z: number): void {
+  go(x: number, y: number, z: number): void {
     if (this.state !== 'SHOW') this.gesture = '';
     this.goal = { x, y, z };
     this.pi = 1;
@@ -1777,6 +1783,12 @@ export class Militia {
           this.repath = 0;
           break;
         }
+        // Eben noch auf der Jagd, und er hoert ihn weglaufen: kein Innehalten, er rennt dem Geraeusch nach
+        if (this.keen && this.pause > 0) {
+          this.pause = 0;
+          const g = this.legs[0];
+          if (g) this.go(g.x, g.y, g.z);
+        }
         if (this.pause > 0) {
           // Sichtbare Reaktion: er haelt inne und dreht sich zum Hinweis, bevor er losgeht
           this.pause -= dt;
@@ -1786,7 +1798,7 @@ export class Militia {
           if (this.pause <= 0 && g) this.go(g.x, g.y, g.z);
           break;
         }
-        this.walk(this.p.walk * (this.lead === 'sound' ? 1.45 : 1.7), dt);
+        this.walk(this.keen ? this.full * (this.rage > 0 ? 1 : KEEN) : this.p.walk * (this.lead === 'sound' ? 1.45 : 1.7), dt);
         if (this.arrived(1.2) || this.t > 60) {
           this.legs.shift();
           if (this.legs.length) {
@@ -1796,7 +1808,7 @@ export class Militia {
             this.w.emit('doubt');
             break;
           }
-          if (this.lead === 'prints' && !this.knelt) {
+          if (this.lead === 'prints' && !this.knelt && !this.keen) {
             // Am letzten Abdruck kniet er nieder und liest die Richtung
             this.knelt = true;
             this.gesture = 'kneel';

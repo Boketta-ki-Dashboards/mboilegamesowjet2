@@ -362,11 +362,12 @@ describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
     let most = 0;
     for (let i = 0; i < 60 * 45; i++) {
       s.tick(DT, NO_INPUT);
-      most = Math.max(most, s.civ.list.filter((q) => q.role === 'resident' && !q.leaving).length);
+      most = Math.max(most, s.civ.list.filter((q) => q.role === 'resident' && !q.leaving && !q.ctl).length);
       if (i % 15) continue;
       for (const q of s.civ.list) {
         expect(c.clear(q.x, q.z, 0.18, q.y).ok, `in Wand ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBe(true);
-        if (q.speed > 0.1 || q.flee || q.freeze > 0 || q.i < q.path.length) continue;
+        // Wer in einer Alltagsszene arbeitet, darf nah an einer Tuer stehen: Er gibt sie frei, sobald man herantritt (everyday.test)
+        if (q.speed > 0.1 || q.flee || q.freeze > 0 || q.i < q.path.length || q.ctl) continue;
         for (const d of L.b.doors) expect(Math.hypot(d.x - q.x, d.z - q.z)).toBeGreaterThan(1.8);
         for (const d of L.b.posters) expect(Math.hypot(d.x - q.x, d.z - q.z)).toBeGreaterThan(1.8);
       }
