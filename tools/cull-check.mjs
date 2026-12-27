@@ -3,7 +3,15 @@
 import { chromium } from '@playwright/test';
 const [url = 'http://localhost:4173/', list = '10', inner = '3', outer = '14'] = process.argv.slice(2);
 const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  // Vollstaendiges Chromium, falls die abgespeckte Testversion beim Laden haengt
+  executablePath: process.env.CHROME || undefined,
+  args: [
+    ...(process.env.CHROME ? ['--headless=new'] : []),
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ],
 });
 let bad = 0;
 for (const city of list.split(',').map(Number)) {

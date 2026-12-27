@@ -19,7 +19,9 @@ Auftrag: [auftraege/AUFTRAG_0.14.1.txt](auftraege/AUFTRAG_0.14.1.txt), verbindli
 
 ## Stand
 
-STAND
+- Bestanden: 745 Unit-Tests, 40 Browser-Tests, Lint, Typen, Asset-Prüfung, 270 Simulationsläufe ohne Hänger.
+- Private Vorschau: VORSCHAU
+- Offen: Messung auf dem Mac, Reststimmen.
 
 ## Nächster Schritt
 
@@ -39,6 +41,8 @@ STAND
 | Wegsuche in Häppchen | `NavGrid.slow()`, `Friend.seek()` |
 | Miliz | Abschnitt „Verfolgung seit 0.14.1“ in [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Tests | `tests/unit/v141.test.ts`, `sight.test.ts`, `ambush.test.ts` |
+
+**Hängt der Browser beim Laden mit voll ausgelastetem „Compositor“?** Das liegt an der abgespeckten Testversion von Chromium in dieser Cloud, nicht am Spiel. Mit dem vollständigen Chromium (`/opt/pw-browsers/chromium`, Schalter `--headless=new`) läuft alles; die Werkzeuge nehmen dafür `CHROME=/opt/pw-browsers/chromium`.
 
 ## Wo was liegt (0.14)
 

@@ -4,7 +4,11 @@ import { chromium } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const [out, url, ...nums] = process.argv.slice(2),
   R = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {},
-  b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  b = await chromium.launch({
+    // Vollstaendiges Chromium, falls die abgespeckte Testversion beim Laden haengt
+    executablePath: process.env.CHROME || undefined,
+    args: [...(process.env.CHROME ? ['--headless=new'] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
 for (const n of nums.map(Number)) {
   const p = await b.newPage({ viewport: { width: 96, height: 60 } });
   await p.addInitScript(

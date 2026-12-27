@@ -82,7 +82,7 @@ export class LevelView {
   private beacon: boolean[] = [];
   private coneI: number[] = [];
   private coneIn = false;
-  private pickN = 0;
+  private pickT = 0;
   private pickZ = -1;
   private want: number[] = [];
   private used = new Set<number>();
@@ -1164,9 +1164,10 @@ export class LevelView {
         if (this.streak.instanceColor) this.streak.instanceColor.needsUpdate = true;
       }
     }
-    // Welche Leuchten den Lichtpool belegen, aendert sich langsam: alle sechs Bilder neu ordnen reicht
-    if (this.pickN-- <= 0 || zone !== this.pickZ) {
-      this.pickN = 5;
+    // Welche Leuchten den Lichtpool belegen, aendert sich langsam: zehnmal je Sekunde neu ordnen reicht, bei jeder Bildrate
+    this.pickT -= dt;
+    if (this.pickT <= 0 || zone !== this.pickZ) {
+      this.pickT = 0.1;
       this.pickZ = zone;
       const fx = V.set(0, 0, -1).applyQuaternion(cam.quaternion),
         sc: { k: number; s: number }[] = [];

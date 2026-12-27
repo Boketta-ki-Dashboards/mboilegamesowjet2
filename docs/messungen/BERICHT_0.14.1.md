@@ -29,7 +29,7 @@ Gemessen in der Cloud **ohne Grafikkarte**. Deshalb stehen hier Zeichenaufrufe, 
 
 | Ursache in 0.14.0 | Kosten | Jetzt |
 | --- | --- | --- |
-| Mondschatten alle 3 m neu, mit der ganzen Stadt in Originalauflösung | in genau diesem Bild 157 bis 392 Aufrufe und 154.000 bis 220.000 Dreiecke mehr | eigene Schattenkörper, alle 4 m, nur bei Blick nach draußen: 46 bis 127 Aufrufe |
+| Mondschatten alle 3 m neu, mit der ganzen Stadt in Originalauflösung | in genau diesem Bild 157 bis 392 Aufrufe und 154.000 bis 220.000 Dreiecke mehr | eigene Schattenkörper, alle 4 m, nur bei Blick nach draußen: 47 bis 127 Aufrufe, in Sotschi und Odessa um 160 |
 | Aussenwelt hinter geschlossenen Türen | Moskauer Treppenhaus: 564 Aufrufe, 423.000 Dreiecke | 53 Aufrufe, 23.000 Dreiecke |
 | Türen und Schränke in Einzelteilen | 230 bis 300 von 430 bis 630 Aufrufen | je Material verschmolzen |
 | Gelände immer ganz | 51.000 bis 80.000 Dreiecke | Kacheln, nur sichtbare |
@@ -38,6 +38,8 @@ Gemessen in der Cloud **ohne Grafikkarte**. Deshalb stehen hier Zeichenaufrufe, 
 | Spiegel in Sotschi, zwei je Bild | 520 Aufrufe je Bild | 77 bis 223 |
 | Lange Wegsuche in einem einzigen Schritt | bis 21 ms (Mischa), bis 8 ms (Miliz) auf diesem Rechner | Häppchen, halb so viele Knoten |
 | Kurzlebige Objekte der Simulation | 6,3 MB je Spielsekunde in Moskau, 11,6 MB in Nowosibirsk | 2,7 MB in Moskau |
+
+Vorher/Nachher aus derselben Kamera, links 0.14.0, rechts 0.14.1: [Kulisse](../evidence/0141-kulisse.jpg), [Fenster](../evidence/0141-fenster.jpg), [Treppenhaus](../evidence/0141-treppenhaus.jpg). Die Blendung in drei Phasen: [Bild](../evidence/0141-blendung.jpg).
 
 ## Wege der Miliz
 
