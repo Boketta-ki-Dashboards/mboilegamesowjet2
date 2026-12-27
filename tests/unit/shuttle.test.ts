@@ -66,8 +66,12 @@ describe('Linienbus zur Schicht', () => {
     expect(near).toBeGreaterThan(0.8);
     expect(B.pose().v).toBeLessThan(0.05);
     s.player.place(10, s.level.b.baseH(10, 16), 16, 0);
-    for (let t = 0; t < 14 && B.state === 'in'; t += DT) s.tick(DT, NO_INPUT);
-    expect(B.state).toBe('open');
+    let who = '';
+    for (let t = 0; t < 14 && B.state === 'in'; t += DT) {
+      s.tick(DT, NO_INPUT);
+      if (B.held > 3) who = s.civ.list.filter((c) => B.blocked([c])).map((c) => `${c.role} ${c.act} ${c.ctl}`).join(', ');
+    }
+    expect(B.state, who).toBe('open');
   });
   it('niemand kann in den stehenden Bus hineinlaufen', async () => {
     const { s, R } = await make(),

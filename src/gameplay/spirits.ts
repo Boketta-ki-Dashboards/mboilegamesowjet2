@@ -8,8 +8,8 @@ export const GHOST = {
   /** Erste leise Erscheinung nach so vielen Sekunden */ first: [25, 48] as [number, number],
   /** Mindestens so lange Ruhe nach einer Begegnung */ breath: 13,
   /** Von Beginn zu Beginn der wahrnehmbaren Begegnungen: frueh, spaet, Zusatznacht */ gap: {
-    early: [32, 52] as [number, number],
-    late: [26, 44] as [number, number],
+    early: [28, 48] as [number, number],
+    late: [24, 41] as [number, number],
     extra: [15, 29] as [number, number],
   },
   /** Anteil der Pause auf der Flucht */ finale: 0.6,
@@ -87,6 +87,7 @@ export class Spirits {
   private omenT = 4;
   private readonly known = new Set<number>();
   private home = 0;
+  /** So viele Erscheinungen blieben zuletzt ungesehen */ private blank = 0;
   /** Sekunden, seit denen eine ernste Begegnung erlaubt, aber noch keine da war */ private owed = 0;
   constructor(
     private s: GameSession,
@@ -118,6 +119,7 @@ export class Spirits {
   done(k: SpiritKind, seen: boolean, hit = false): void {
     this.log.push({ t: this.s.time, k, seen, hit });
     if (seen) this.last = [k, ...this.last].slice(0, 3);
+    this.blank = seen ? 0 : this.blank + 1;
     if (hit) this.owed = 0;
   }
   /** Die Regie will jetzt eine Erscheinung. Findet die erste Wahl keinen Platz, kommt die naechste an die Reihe. */
@@ -142,6 +144,8 @@ export class Spirits {
           ],
       L = W.filter(([, w]) => w > 0).map(([k, w]) => ({ k, w: w * (this.last[0] === k ? 0.12 : this.last.includes(k) ? 0.5 : 1) }));
     if (hunted) return false;
+    // Zweimal vergeblich: jetzt eine, die man auf jeden Fall bemerkt
+    if (this.blank >= 2 && this.begin('pursuer', eye)) return true;
     while (L.length) {
       let u = this.r() * L.reduce((a, q) => a + q.w, 0),
         i = L.findIndex((q) => (u -= q.w) <= 0);
@@ -395,6 +399,16 @@ export class Spirits {
       seat = A.k === 'rider',
       see = d < 40 && s.inView(c.x, c.y + (seat ? 0.8 : 1.4), c.z),
       to = Math.atan2(eye.x - c.x, eye.z - c.z);
+    if (A.seen < 0.1 && !see && !seat && A.k !== 'dweller' && A.away > 2.2 && A.t < 12) {
+      // Der Spieler ist anders abgebogen: Er steht dann eben dort, wo er jetzt hinlaeuft, und immer noch ausser Sicht
+      A.away = 0;
+      const k = this.place(eye, 9, 20),
+        N = s.level.nav;
+      if (k >= 0) {
+        Object.assign(c, { x: N.x[k], y: N.y[k], z: N.z[k], path: [], i: 0, yaw: Math.atan2(eye.x - N.x[k], eye.z - N.z[k]) });
+        if (A.k === 'passer') s.civ.send(c, { x: eye.x + eye.vx * 2, y: eye.y, z: eye.z + eye.vz * 2 });
+      }
+    }
     A.at = { x: c.x, y: c.y, z: c.z };
     if (see) {
       A.seen += dt;
@@ -403,7 +417,7 @@ export class Spirits {
     if (A.k === 'passer' && A.st === 0) {
       // Zuerst ist er nur ein Passant
       const over = s.civ.lead(c, dt, 1.15);
-      if ((see && (d < 9.5 || A.seen > 3.2)) || (over && A.t > 2) || A.t > 14) {
+      if ((see && (d < 9.5 || A.seen > 3.2)) || (over && A.t > 2 && A.seen > 0.3) || A.t > 14) {
         A.st = 1;
         A.n = 0;
         this.emit('passer', 'stop', A.at);
@@ -436,7 +450,7 @@ export class Spirits {
     else if (A.seen > 9 || (seat ? d < 2.4 : d < 2.6)) {
       s.blink();
       this.finish(true);
-    } else if (A.t > 24) this.finish(A.seen > 0.4);
+    } else if (A.t > (A.seen > 0.1 ? 24 : 13)) this.finish(A.seen > 0.4);
   }
   /** Welche Variante hat gerade den vollen Angriff ausgeloest? */ pending: SpiritKind | null = null;
   /** Der Geist hat getroffen, ist entkommen oder blieb ungesehen (session.ts) */

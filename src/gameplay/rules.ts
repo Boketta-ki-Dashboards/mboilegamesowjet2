@@ -453,7 +453,8 @@ export class Crowd extends CityRule {
     if (!B?.active) return;
     const h = this.h,
       was = B.state,
-      folk = [...h.civ.list, ...(h.enemy.visible ? [h.enemy] : [])];
+      // Erscheinungen halten keinen Bus auf
+      folk = [...h.civ.list.filter((c) => c.role !== 'shade'), ...(h.enemy.visible ? [h.enemy] : [])];
     if (B.update(dt, h.player, folk) && this.due) {
       // Tueren offen: die einen steigen aus, wer an der Haltestelle gewartet hat, steigt ein
       const [x, z] = B.doorPos;
