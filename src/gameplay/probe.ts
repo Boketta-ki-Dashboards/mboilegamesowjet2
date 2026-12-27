@@ -830,6 +830,8 @@ export const PROBES: Probe[] = [
         z = p.z - Math.cos(p.yaw) * 14;
       s.clock.left = 0;
       Object.assign(s.enemy, { x, z, y: s.level.b.baseH(x, z), yaw: p.yaw + Math.PI, state: 'ALERT', t: 0, sighted: true, grace: 1.2 });
+      // Er hat ihn eben gesehen und laeuft genau dorthin
+      Object.assign(s.enemy, { lx: p.x, ly: p.y, lz: p.z, sinceSeen: 0 });
     },
   },
   {

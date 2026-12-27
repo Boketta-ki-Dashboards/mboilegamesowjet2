@@ -374,6 +374,8 @@ export class Bot {
   }
   private goal = '';
   private fleeT = 0;
+  private dazed = false;
+  private rethink = 0;
   private hideT = 0;
   private locker = -1;
   /** Flucht: Sichtlinie brechen oder rechtzeitig in einen Schrank; liefert true, solange geflohen wird. */
@@ -394,11 +396,28 @@ export class Bot {
       return true;
     }
     this.hideT = 0;
-    const hot =
-      E.visible &&
-      (E.state === 'CHASE' || E.state === 'ALERT' || this.startled || (E.state === 'STUNNED' && E.dist(p) < 14 && p.zone === 0));
+    // Die Betaeubung ist zum Weglaufen da: wer daneben stehen bleibt, wird danach sofort weiter gejagt
+    const dazed = E.visible && E.state === 'STUNNED' && E.dist(p) < 16;
+    if (dazed && !this.dazed) this.fleeT = 0;
+    this.dazed = dazed;
+    const hot = E.visible && (E.state === 'CHASE' || E.state === 'ALERT' || this.startled || dazed);
     if (hot) {
-      if (this.fleeT <= 0) this.pickFlee();
+      // Fuehrt der Fluchtweg geradewegs auf ihn zu, waehlt er einen anderen
+      const w = this.path[Math.min(this.i + 1, this.path.length - 1)],
+        ex = E.x - p.x,
+        ez = E.z - p.z,
+        l = Math.hypot(ex, ez);
+      this.rethink = Math.max(0, this.rethink - 1 / 60);
+      const into =
+        !!w &&
+        this.rethink <= 0 &&
+        l < 13 &&
+        (s.canSee || this.dazed) &&
+        ((w.x - p.x) * ex + (w.z - p.z) * ez) / (l * (Math.hypot(w.x - p.x, w.z - p.z) || 1)) > 0.55;
+      if (this.fleeT <= 0 || into) {
+        this.pickFlee();
+        this.rethink = 0.7;
+      }
       this.fleeT = 2.5;
     } else if (this.fleeT > 0) {
       this.fleeT -= 1 / 60;

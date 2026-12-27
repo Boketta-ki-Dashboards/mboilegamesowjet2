@@ -67,7 +67,8 @@ describe('Verfolgergestalt', () => {
     let through = false;
     for (let i = 0; i < 60 * 8 && s.state === 'playing'; i++) {
       const z0 = s.enemy.z;
-      s.enemy.sinceSeen = 0;
+      // Er sah ihn durch die Tuer laufen; durch die geschlossene Tuer weiss er nur diesen Ort
+      Object.assign(s.enemy, { sinceSeen: 0, lx: 0, ly: 0, lz: 17 });
       idle(s, DT);
       if (z0 < 12 && s.enemy.z >= 12 && Math.abs(s.enemy.x) < 0.8 && !s.doorOn[0]) through = true;
     }

@@ -421,7 +421,8 @@ export class Militia {
    * Wer nach dem Abbiegen anders weiterlaeuft, spielt diese Annahme aus.
    */
   cutoff(P: Node3[], sec = 6): boolean {
-    if (!P.length || this.sinceSeen > 9 || (this.state !== 'SEARCH' && this.state !== 'PATROL')) return false;
+    // Nach einer Blendung sucht er erst dort, wo er ihn zuletzt sah
+    if (!P.length || this.sinceSeen > 9 || this.dazzle > 0 || (this.state !== 'SEARCH' && this.state !== 'PATROL')) return false;
     const qx = this.lx + this.lvx * sec,
       qz = this.lz + this.lvz * sec,
       q = [...P].sort((a, b) => Math.hypot(a.x - qx, a.z - qz) - Math.hypot(b.x - qx, b.z - qz))[0];
@@ -1999,7 +2000,7 @@ export class Militia {
       if (!this.path.length) this.points.shift();
       return;
     }
-    this.walk(Math.min(this.full, this.p.walk * (this.hot > 0 ? 1.7 : 1.35)), dt);
+    this.walk(Math.min(this.full, this.p.walk * (this.hot > 0 ? 1.55 : 1.35)), dt);
   }
   private retreat(p: PlayerView): void {
     const N = this.w.nav;

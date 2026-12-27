@@ -607,13 +607,7 @@ export class Sochi extends Mission {
     return this.m.time - this.lastSeen;
   }
   private look(E: Militia): { x: number; y: number; z: number } | null {
-    if (
-      !E.visible ||
-      E.closed ||
-      E.grace > 0 ||
-      this.m.hidden >= 0 ||
-      ['CHASE', 'STUNNED', 'CAPTURE', 'ALERT'].includes(E.state)
-    )
+    if (!E.visible || E.closed || E.grace > 0 || this.m.hidden >= 0 || ['CHASE', 'STUNNED', 'CAPTURE', 'ALERT'].includes(E.state))
       return null;
     const p = this.m.player,
       c = this.m.level.b.col;
