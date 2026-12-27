@@ -8,7 +8,8 @@ import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import { CLASH } from '../gameplay/folk';
-import { SHOCK } from '../gameplay/spirits';
+import { CLOSET_GHOST, SHOCK } from '../gameplay/spirits';
+import { FpHands } from './hands';
 import { CAPTURE_TIME, type GameSession } from '../gameplay/session';
 import { angDiff, clamp, damp, lerp, smooth } from '../engine/math';
 import type { Assets } from './assets';
@@ -80,6 +81,10 @@ export class GameView {
   private reach = 0;
   private gripK = 0;
   private shoveK = 0;
+  /** Haende und Lampe der Ich-Sicht */ hands!: FpHands;
+  private handsWere = false;
+  /** Griff an Tuer oder Schrank, klingt ab */ private handle = 0;
+  /** Freier Raum vor der Kamera */ private nearD = 9;
   /** Stoss mit beiden Armen beim Kontern, faellt schnell ab */ private thrust = 0;
   private leapK = 0;
   private tug = 0;
@@ -117,10 +122,15 @@ export class GameView {
         before: () => {
           this.level.outside(false);
           this.body.c.showHead(true);
+          this.body.arms(true);
+          this.handsWere = this.hands.root.visible;
+          this.hands.visible = false;
         },
         after: () => {
           this.level.outside(true);
           this.body.c.showHead(false);
+          this.body.arms(false);
+          this.hands.visible = this.handsWere;
         },
       });
       this.scene.add(this.mirrors.root);
@@ -182,6 +192,9 @@ export class GameView {
     this.body = new PlayerBody(c);
     // Der eigene Mantel hat fast 40.000 Dreiecke, immer im Bild; die feine Fassung weicht unter drei Millimeter ab
     c.setForm(1);
+    this.hands = new FpHands(this.level.shared, c.room);
+    this.hands.visible = false;
+    this.scene.add(this.hands.root);
     this.views = this.chars.slice(1).map((k) => new MilitiaView(k, n.guise ?? 'militia'));
     this.scene.add(...this.chars.map((k) => k.root));
     // Bewegte Figuren gehoeren nur in den Lampenschatten: Der Mondschatten wird selten erneuert, dort blieben sie stehen
@@ -247,6 +260,7 @@ export class GameView {
     this.of = s;
     this.level.whole = false;
     this.body.charm(charmOf(this.set.charm) ?? null);
+    this.hands.charm(charmOf(this.set.charm) ?? null);
     this.mission?.attach(s);
     const to = s.goal?.plate;
     if (to) this.film.attach(to);
@@ -286,6 +300,12 @@ export class GameView {
     });
     s.bus.on('collect', () => {
       this.reach = 1;
+    });
+    s.bus.on('light', () => this.hands.click());
+    s.bus.on('beam', (e) => e.k === 'on' && this.hands.click());
+    s.bus.on('lightDenied', (e) => (e.why === 'empty' || e.why === 'low') && this.hands.rattle());
+    s.bus.on('door', (e) => {
+      if (e.by === 'player') this.handle = 1;
     });
     s.bus.on('blink', (e) => {
       this.lid = this.lidT = Math.max(0.12, e.dur);
@@ -338,7 +358,7 @@ export class GameView {
     this.glitch = damp(this.glitch, 0, 1.5, dt);
     // Das wartende Fahrzeug steht hinter dem Ausgang: weiter weg verdeckt es der Nebel, dann wird es nicht gezeichnet
     this.film.near(p.x, p.z, this.L.def.env.vis);
-    this.body.dangle(this.t, p.speed);
+    if (o.intro > 0 && o.intro < 1) this.body.dangle(this.t, p.speed);
     this.mission?.update(dt, this.t);
     this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
     this.level.mirrored = this.mirrors?.any ?? false;
@@ -362,7 +382,8 @@ export class GameView {
         z = p.z - Math.sin(p.yaw) * bx,
         yaw = p.yaw,
         pitch = p.pitch;
-      let roll = Math.sin(p.bob) * 0.0035 * bob * run;
+      let roll = Math.sin(p.bob) * 0.0035 * bob * run,
+        fl: { t: number; side: number } | null = null;
       // Im Griff: Er zieht einen zu sich, jeder Ruck reisst den Kopf zurueck. Beim Schieben geht die Schulter vor
       const B = s.bureau,
         gr = B.grab;
@@ -393,7 +414,7 @@ export class GameView {
         pitch += Math.sin(this.t * 2.3) * 0.02 * k;
       }
       // Sturz: nach vorn kippen, aufschlagen, einen Augenblick am Boden, dann aufstehen
-      const fl = s.folk.fall;
+      fl = s.folk.fall;
       if (fl) {
         const u = fl.t / CLASH.fall,
           low = smooth(0.08, 0.26, u) * (1 - smooth(0.52, 1, u)),
@@ -454,13 +475,32 @@ export class GameView {
       E.set(pitch + Math.sin(this.t * 31) * sh, yaw + Math.sin(this.t * 27.3) * sh, roll + this.roll);
       cam.quaternion.setFromEuler(E);
       fov += (p.sprinting ? 4 : 0) * st.headBob - stare * 7 * st.shake;
-      this.body.update(dt, p, cam, {
-        map: o.map,
-        lightOn: s.light.on && s.lampOut <= 0,
-        hidden: s.hidden >= 0,
-        t: this.t,
-        reach: Math.max(this.reach, this.shoveK, this.thrust, this.leapK * 0.95, this.gripK * (0.62 + 0.3 * this.tug)),
-      });
+      const lit = s.light.on && s.lampOut <= 0,
+        // Beim Einsteigen greift die Hand noch an den Griff, dann schliesst sich die Tuer
+        inside = s.hidden >= 0 && !(s.lockerPhase === 'enter' && s.lockerT < 0.34);
+      this.body.update(dt, p, { lightOn: lit, hidden: s.hidden >= 0, t: this.t });
+      this.handle = damp(this.handle, 0, 4.5, dt);
+      this.hands.visible = !inside;
+      cam.updateMatrixWorld();
+      if (!inside)
+        this.hands.update(dt, this.t, cam, {
+          bob: p.bob,
+          speed: p.speed,
+          sprint: p.sprinting,
+          aim: s.beam ? 1 : 0,
+          low: Math.max(this.leapK, s.hidden >= 0 ? 0.3 : 0),
+          fall: fl ? smooth(0, 0.16, fl.t / CLASH.fall) * (1 - smooth(0.62, 0.95, fl.t / CLASH.fall)) : 0,
+          grip: this.gripK,
+          tug: this.tug * this.tugS,
+          thrust: Math.max(this.thrust, this.shoveK),
+          take: Math.max(this.reach, s.homes.job || s.hold ? 0.9 : 0),
+          handle: Math.max(this.handle, s.spirits.closet && s.spirits.closet.t < CLOSET_GHOST.open + 0.15 ? 1 : 0, s.hidden >= 0 ? 1 : 0),
+          map: o.map ? 1 : 0,
+          shock: this.shock,
+          near: this.nearD,
+          lit,
+          calm: st.calm || st.shake < 0.05,
+        });
       this.views.forEach((v, i) => {
         const e = s.foes[i];
         v.mouth = s.voiced.who === e ? s.voiced.k : 0;
@@ -549,7 +589,7 @@ export class GameView {
       low = s.light.energy < 12 && on ? (Math.sin(this.t * 23) + Math.sin(this.t * 7.1) > -0.9 ? 0.75 : 0.25) : 1;
     this.lampI = damp(this.lampI, on ? low : 0, on ? 26 : 34, dt);
     this.flashV = damp(this.flashV, 0, 6.5, dt);
-    const L = this.body.lens(V);
+    const L = intro ? this.body.lens(V) : this.hands.lens(V);
     if (intro) {
       this.lampI = 1;
       W.set(-Math.sin(s.player.yaw), -0.16, -Math.cos(s.player.yaw)).normalize();
@@ -570,6 +610,7 @@ export class GameView {
     this.spot.target.position.copy(c);
     this.spot.target.updateMatrixWorld();
     let near = this.focusDist(cam.position, W);
+    this.nearD = near;
     // Die Figur steht nicht in der Kollisionswelt: im Lichtkegel zaehlt ihr eigener Abstand
     if (!intro)
       for (const o of [...s.foes.filter((e) => e.visible), s.ghost.active ? s.ghost : null, s.friend, ...s.civ.list]) {
@@ -642,7 +683,8 @@ export class GameView {
       cam = this.cam;
     b.setFirstPerson(false);
     b.c.showHead(u < 0.93);
-    b.update(1 / 60, p, null, { map: false, lightOn: true, hidden: false, t: this.t, reach: 0 });
+    b.update(1 / 60, p, { lightOn: true, hidden: false, t: this.t });
+    this.hands.visible = false;
     const eye = V.set(p.x, p.vy + p.eyeH, p.z),
       k = smooth(0, 0.7, u),
       a = p.yaw + Math.PI + 0.75 - k * 3.25,
@@ -704,6 +746,7 @@ export class GameView {
     );
     cam.quaternion.setFromEuler(E);
     this.body.c.root.visible = false;
+    this.hands.visible = false;
     F.set(0, 0, -1).applyQuaternion(cam.quaternion);
     if (back && k < 0.35) this.enemy.grab(dt, smooth(0, 0.09, u), cam);
     else if (u < 0.05 && !hid && !back) this.enemy.update(dt, E2, this.t);
@@ -739,6 +782,7 @@ export class GameView {
     this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
     this.level.mirrored = this.mirrors?.any ?? false;
     this.body.c.root.visible = false;
+    this.hands.visible = false;
     // Eine Gestalt tritt aus dem Licht des Ausgangs; nur in der Einstellung von der Rueckbank
     const both = s.foes.length > 1 && t >= SHOT.out;
     if (both) this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
@@ -810,6 +854,7 @@ export class GameView {
     this.spot.visible = this.beam.visible = false;
     this.flash.i = 0;
     if (this.body) this.body.c.root.visible = false;
+    if (this.hands) this.hands.visible = false;
     const T = this.pipe.p,
       e = this.L.def.env;
     T.t = this.t;
@@ -893,6 +938,7 @@ export class GameView {
     this.film.dispose();
     this.mission?.dispose();
     this.mirrors?.dispose();
+    this.hands?.dispose();
     this.rules.dispose();
     this.level.dispose();
     this.cookie.dispose();

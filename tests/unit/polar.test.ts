@@ -222,7 +222,7 @@ describe('Geist', () => {
     for (let i = 1; i < l.length; i++) expect(l.slice(Math.max(0, i - 10), i)).not.toContain(l[i]);
     expect(new Set(l).size).toBe(QUOTES.length);
   });
-  it('Abstaende seit 0.16: von Beginn zu Beginn anfangs 32 bis 52 s, spaeter 26 bis 44 s, Zusatznacht 18 bis 33 s, auf der Flucht dichter', () => {
+  it('Abstaende seit 0.16: von Beginn zu Beginn anfangs 32 bis 52 s, spaeter 26 bis 44 s, Zusatznacht 15 bis 29 s, auf der Flucht dichter', () => {
     const d = new HorrorDirector(arena().level, 9);
     for (let i = 0; i < 200; i++) {
       const a = d.ghostGap(3),
@@ -233,8 +233,8 @@ describe('Geist', () => {
       expect(b).toBeLessThanOrEqual(44);
       d.extra = true;
       const c = d.ghostGap(3);
-      expect(c).toBeGreaterThanOrEqual(18);
-      expect(c).toBeLessThanOrEqual(33);
+      expect(c).toBeGreaterThanOrEqual(15);
+      expect(c).toBeLessThanOrEqual(29);
       // Nach Mischas Tod und auf der Flucht: haeufiger, aber nie ohne Grenze
       d.rate = 1.25;
       d.finale = true;

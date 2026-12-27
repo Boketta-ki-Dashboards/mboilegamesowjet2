@@ -359,10 +359,12 @@ describe('Dynamische Horrorereignisse', () => {
         k = i;
     }
     for (const id of ['queueGone', 'platformFull', 'manGone'] as const) {
-      p.yaw = Math.atan2(-(N.x[k] - p.x), -(N.z[k] - p.z));
+      // Er sieht weg, waehrend sie entstehen, und erst dann hin
+      p.yaw = Math.atan2(N.x[k] - p.x, N.z[k] - p.z);
       const was = s.civ.list.length;
       s.dread.begin({ id, cat: 'C', x: N.x[k], y: N.y[k], z: N.z[k], dur: 20, ref: k });
       expect(s.civ.list.length, id).toBeGreaterThan(was);
+      p.yaw += Math.PI;
       tick(s, 0.8);
       p.yaw += Math.PI;
       tick(s, 0.5);

@@ -32,6 +32,9 @@ const tick = (s: GameSession, sec: number, stop?: () => boolean, i: Partial<Inpu
 const calm = (s: GameSession): void => {
   for (const E of s.foes) E.standDown();
   s.ghost.update = () => {};
+  s.spirits.update = () => {};
+  s.spirits.summon = () => false;
+  s.dread.begin = () => {};
 };
 beforeAll(async () => {
   await Promise.all([1, 4, 12, 14].map(level));

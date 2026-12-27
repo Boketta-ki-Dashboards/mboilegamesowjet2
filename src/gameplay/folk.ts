@@ -326,9 +326,9 @@ export class Folk {
     const c = T ? s.civ.list.find((q) => q.id === T.id) : this.next!.c;
     if (!c || c.act !== 'chat' || c.role === 'agent') return;
     const d = Math.hypot(c.x - p.x, c.z - p.z);
-    if (d < 2 || d > (T?.haste ? 13 : 6.4) || p.speed < 0.3) return;
+    if (d < 2 || d > (T?.haste ? 13 : 6.4) || (p.speed < 0.3 && d < 3.2)) return;
     const a = Math.atan2(p.x - c.x, p.z - c.z);
-    s.civ.walk(c, { x: c.x + Math.sin(a) * 2, y: c.y, z: c.z + Math.cos(a) * 2 }, Math.min(3, p.speed * 0.95), dt);
+    s.civ.walk(c, { x: c.x + Math.sin(a) * 2, y: c.y, z: c.z + Math.cos(a) * 2 }, Math.min(3, Math.max(1.2, p.speed * 0.95)), dt);
   }
   // ------------------------------------------------ Mehrere Fragen
   /** Nach einer Antwort: Kommt noch etwas? Liefert true, wenn die Person weiterfragt. */

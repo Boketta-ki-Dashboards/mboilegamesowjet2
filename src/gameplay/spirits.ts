@@ -10,7 +10,7 @@ export const GHOST = {
   /** Von Beginn zu Beginn der wahrnehmbaren Begegnungen: frueh, spaet, Zusatznacht */ gap: {
     early: [32, 52] as [number, number],
     late: [26, 44] as [number, number],
-    extra: [18, 33] as [number, number],
+    extra: [15, 29] as [number, number],
   },
   /** Anteil der Pause auf der Flucht */ finale: 0.6,
   /** Ab diesem Fortschritt darf er wirklich zugreifen */ serious: 2,
@@ -241,7 +241,8 @@ export class Spirits {
       if (d < min || d > max || N.zone[k] || N.door[k] >= 0 || s.level.sealed[k] || N.tight[k] > 1.05 || Math.abs(N.y[k] - eye.y) > 4)
         continue;
       const see = s.inView(N.x[k], N.y[k] + 1.3, N.z[k]);
-      if (hidden && see && d < max * 0.8) continue;
+      // Niemand entsteht vor den Augen des Spielers, auch nicht in der Ferne
+      if (hidden && see) continue;
       if (s.foes.some((E) => E.visible && E.dist({ x: N.x[k], z: N.z[k] }) < 12)) continue;
       // Von ein paar Schritten weiter vorn aus frei zu sehen
       const ax = eye.x + hx * 5,

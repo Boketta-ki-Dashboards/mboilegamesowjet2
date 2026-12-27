@@ -409,7 +409,7 @@ export class Dread {
   private figure(kind: CivKind, x: number, y: number, z: number, yaw: number): Civilian | null {
     const s = this.s,
       b = s.level.b;
-    if (!b.col.clear(x, z, 0.26, y, 1.7).ok) return null;
+    if (!b.col.clear(x, z, 0.26, y, 1.7).ok || s.inView(x, y + 1.3, z)) return null;
     const c = s.civ.shade(kind, { x, y, z });
     // Sie sehen aus wie gewoehnliche Leute; nur bewegen sie sich nicht
     Object.assign(c, { x, z, y: b.col.ground(x, z, y + 0.4).y, yaw, tint: s.rng(), pose: 'stand', head: 0 });

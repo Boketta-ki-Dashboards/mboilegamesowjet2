@@ -732,7 +732,6 @@ export class PlayerBody {
   private sh = new THREE.Vector3();
   private tgt = new THREE.Vector3();
   private pole = new THREE.Vector3();
-  private mapK = 0;
   private q = new THREE.Quaternion();
   fp = true;
   constructor(readonly c: Character) {
@@ -741,83 +740,51 @@ export class PlayerBody {
   setFirstPerson(v: boolean): void {
     this.fp = v;
     this.c.showHead(!v);
+    this.arms(!v);
+  }
+  /** In der Ich-Sicht zeichnet hands.ts die Arme; die des Koerpers verschwinden in den Schultern. Der Spiegel zeigt sie wieder. */
+  arms(v: boolean): void {
+    for (const e of ['l', 'r']) this.c.rig.bone('upperarm_' + e).scale.setScalar(v ? 1 : 0.0001);
+    this.torch.g.visible = v;
   }
   update(
     dt: number,
     p: { x: number; y: number; z: number; yaw: number; pitch: number; bob: number; speed: number; crouch: number; sprinting: boolean },
-    cam: THREE.PerspectiveCamera | null,
-    o: { map: boolean; lightOn: boolean; hidden: boolean; t: number; reach: number },
+    o: { lightOn: boolean; hidden: boolean; t: number },
   ): void {
     const c = this.c,
       r = c.rig;
     c.root.visible = !o.hidden;
-    this.torch.g.visible = !o.hidden;
+    this.torch.g.visible = !o.hidden && !this.fp;
     if (o.hidden) return;
     const off = this.fp ? 0.17 + p.crouch * 0.1 + Math.max(0, -p.pitch) * 0.09 : 0;
     c.root.position.set(p.x + Math.sin(p.yaw) * off, p.y, p.z + Math.cos(p.yaw) * off);
     c.root.rotation.y = p.yaw + Math.PI;
     c.root.updateMatrixWorld(true);
-    this.mapK = damp(this.mapK, o.map ? 1 : 0, 9, dt);
-    const sw = Math.sin(p.bob) * Math.min(1, p.speed / 3),
-      sp = p.sprinting ? 1 : 0;
     locomotion(r, p.bob, p.speed, { crouch: p.crouch });
     if (!this.fp) {
       r.rot('head', -0.04, Math.sin(o.t * 0.7) * 0.2, 0);
       r.rot('neck_01', 0.02);
     }
-    r.current('upperarm_r', this.sh);
-    if (cam && this.fp) {
-      // Lampenhand im Kamerraum: rechts unten, folgt dem Blick
-      this.tgt
-        .set(
-          0.225 + sw * 0.012 * (1 + sp),
-          -0.262 + Math.abs(Math.cos(p.bob)) * 0.012 * (1 + sp * 1.4) - 0.012 - o.reach * -0.05,
-          -0.43 - o.reach * 0.08 + sp * 0.03,
-        )
-        .applyQuaternion(cam.quaternion)
-        .add(cam.position);
-      c.root.worldToLocal(this.tgt);
-      this.pole.set(-0.55, -0.8, -0.15);
-      r.ik('upperarm_r', 'lowerarm_r', this.sh, this.tgt, this.pole);
-      V1.set(0, 0.05, -1).applyQuaternion(cam.quaternion);
-      V1.applyQuaternion(this.q.copy(c.root.quaternion).invert());
-      r.aim('hand_r', V1.x * 0.9 + 0.22, V1.y - 0.16, V1.z);
-    } else {
+    // Die Haende der Ich-Sicht sind eigene Modelle (hands.ts); hier geht es um den Koerper von aussen
+    if (!this.fp) {
+      r.current('upperarm_r', this.sh);
       this.tgt.set(-0.24, 1.08, 0.36);
       this.pole.set(-0.5, -0.8, -0.3);
       r.ik('upperarm_r', 'lowerarm_r', this.sh, this.tgt, this.pole);
       r.aim('hand_r', 0.1, -0.08, 1);
     }
     r.fingers('r', 1.15, 0, 1.2);
-    if (cam && this.fp && (this.mapK > 0.02 || o.reach > 0.02)) {
-      r.current('upperarm_l', this.sh);
-      const k = Math.max(this.mapK, o.reach);
-      this.tgt
-        .set(-0.24 + o.reach * 0.2, -0.62 + k * 0.38, -0.36 - o.reach * 0.22)
-        .applyQuaternion(cam.quaternion)
-        .add(cam.position);
-      c.root.worldToLocal(this.tgt);
-      this.pole.set(0.6, -0.75, -0.1);
-      r.ik('upperarm_l', 'lowerarm_l', this.sh, this.tgt, this.pole);
-      V1.set(0.15, 0.4, -1).applyQuaternion(cam.quaternion).applyQuaternion(this.q.copy(c.root.quaternion).invert());
-      r.aim('hand_l', V1.x, V1.y, V1.z);
-      r.fingers('l', 0.45);
-    }
     r.apply(dt, 30);
+    if (this.fp) return;
     const h = r.bone('hand_r'),
       m = r.bone('middle_01_r');
     h.updateWorldMatrix(true, true);
     V1.setFromMatrixPosition(h.matrixWorld);
     V2.setFromMatrixPosition(m.matrixWorld);
     V1.lerp(V2, 0.82);
-    if (cam && this.fp) {
-      V3.set(-0.02, 0.012, -0.035).applyQuaternion(cam.quaternion);
-      V1.add(V3);
-      this.q.copy(cam.quaternion);
-    } else {
-      V1.y -= 0.02;
-      this.q.setFromEuler(new THREE.Euler(-0.06, p.yaw, 0, 'YXZ'));
-    }
+    V1.y -= 0.02;
+    this.q.setFromEuler(new THREE.Euler(-0.06, p.yaw, 0, 'YXZ'));
     c.root.worldToLocal(V1);
     this.torch.g.position.copy(V1);
     this.torch.g.quaternion.copy(c.root.quaternion).invert().multiply(this.q);
