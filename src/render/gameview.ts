@@ -74,6 +74,7 @@ export class GameView {
   private reach = 0;
   private gripK = 0;
   private shoveK = 0;
+  private leapK = 0;
   private tug = 0;
   /** Seite des letzten Rucks */ private tugS = 1;
   private kick = 0;
@@ -350,6 +351,14 @@ export class GameView {
         roll -= 0.035 * this.shoveK * st.shake;
         pitch -= 0.03 * this.shoveK * st.shake;
       }
+      // Ueberstieg: abstuetzen, Kopf nach vorn neigen, leicht zur Seite kippen; bei ruhiger Kamera nur die Hoehe
+      this.leapK = damp(this.leapK, s.leap ? Math.sin(Math.PI * clamp(s.leap.t / s.leap.dur, 0, 1)) : 0, 16, dt);
+      if (this.leapK > 0.01) {
+        const calm = st.calm || st.shake < 0.05 ? 0 : st.shake;
+        roll += 0.075 * this.leapK * calm;
+        pitch -= 0.1 * this.leapK * calm;
+        y -= 0.03 * this.leapK * calm;
+      }
       if (s.hidden >= 0) {
         const l = this.L.b.lockers[s.hidden],
           sx = Math.sin(l.yaw),
@@ -387,7 +396,7 @@ export class GameView {
         lightOn: s.light.on && s.lampOut <= 0,
         hidden: s.hidden >= 0,
         t: this.t,
-        reach: Math.max(this.reach, this.shoveK, this.gripK * (0.62 + 0.3 * this.tug)),
+        reach: Math.max(this.reach, this.shoveK, this.leapK * 0.95, this.gripK * (0.62 + 0.3 * this.tug)),
       });
       this.views.forEach((v, i) => {
         v.mouth = s.voiced.who === s.foes[i] ? s.voiced.k : 0;

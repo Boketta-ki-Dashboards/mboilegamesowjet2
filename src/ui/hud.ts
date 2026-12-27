@@ -463,13 +463,29 @@ export class Hud {
     }
     this.talkEl.append(h('div', { class: 'opts' }, opt(1, T.a), opt(2, T.b)));
   }
+  /** Kante vor dem Spieler: leise, schnell oder gesperrt. Die Restzeit steht nur hier, nah am Ueberstieg. */
+  private over(e: NonNullable<GameSession['edge']>, dev: Device): void {
+    const k = dev === 'touch' ? t('vault.over') : dev === 'pad' ? keyLabel('shove', this.set, 'pad') : this.spaceKey,
+      tx = e.wait > 0 ? t('vault.jam', { s: Math.ceil(e.wait) }) : e.blocked ? t('vault.busy') : t(e.fast ? 'vault.fast' : 'vault.quiet');
+    this.prompt(k, tx, !e.blocked, 50, 64);
+  }
+  private get spaceKey(): string {
+    const k = keyLabel('shove', this.set, 'kb');
+    return k === '␣' ? t('key.space') : k;
+  }
   /** Griff: Formularfeld mit Kaestchen, die sich mit jedem Druck fuellen. */
   private grip(dev: Device): void {
     const G = this.s.bureau.grab,
       on = !!G && G.held <= 0;
     this.input.gripped = !!G;
     this.gripEl.classList.toggle('on', on);
-    this.pushBtn.classList.toggle('on', dev === 'touch' && (on || (!G && !!this.s.bureau.pushable && !this.s.bureau.shove)));
+    this.pushBtn.classList.toggle(
+      'on',
+      dev === 'touch' && (on || (!G && ((!!this.s.bureau.pushable && !this.s.bureau.shove) || (!!this.s.edge && !this.s.edge.blocked)))),
+    );
+    // Dieselbe Taste, das passende Wort: schieben oder hinueber
+    const word = t(!on && this.s.edge && !this.s.edge.blocked ? 'vault.over' : 'a.shove');
+    if (this.pushBtn.textContent !== word) this.pushBtn.textContent = word;
     this.pushBtn.classList.toggle('big', on);
     if (!on || !G) {
       this.gripN = 0;
@@ -705,6 +721,7 @@ export class Hud {
       this.prompt(r, t('prompt.section', { n: r, k: later.need }), true, x, y);
       this.prm.classList.add('sec');
     } else this.prm.style.opacity = '0';
+    if (!stun && s.edge) this.over(s.edge, dev);
     this.grip(dev);
     const sg = s.sign;
     this.signEl.classList.toggle('on', !!sg);

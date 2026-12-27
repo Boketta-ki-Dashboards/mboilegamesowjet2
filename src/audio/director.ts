@@ -134,6 +134,27 @@ export class AudioDirector {
       A.play('stun', { gain: 0.95 });
       this.heartT = 0;
     });
+    b.on('vault', (e) => {
+      const q = this.src(e.x, e.y, e.z),
+        dir = this.dir(e.x, e.z),
+        snow = L.b.surfaceAt(e.x, e.z) === 'snow';
+      if (e.e === 'go') {
+        // Hand auf Holz oder Stein, Stoff schleift, Atem
+        A.play('rustle_1', { ...q, gain: e.fast ? 0.9 : 0.5 });
+        A.play(e.fast ? 'shoulder' : 'coat_1', { ...q, gain: e.fast ? 1 : 0.45 });
+        if (e.fast) A.play('breath_run_1', { gain: 0.5, dry: true });
+      } else if (e.e === 'land') {
+        A.play(snow ? 'fall_snow' : 'fall_stone', { gain: e.fast ? 1.15 : 0.22, rate: e.fast ? 1 : 1.25, dry: true });
+        if (e.fast) this.cue({ key: 'cue.vaultFast' });
+      } else if (e.e === 'jam') {
+        A.play('hinge', { ...q, gain: 1.3, ref: 5 });
+        A.play('crate', { ...q, gain: 1.1, ref: 6 });
+        this.cue({ key: 'cue.vaultJam', dir });
+      } else if (e.e === 'free') {
+        A.play('hinge', { ...q, gain: 0.7, rate: 1.2, ref: 4 });
+        if (Math.hypot(e.x - P.x, e.z - P.z) < 9) this.cue({ key: 'cue.vaultFree', dir });
+      } else A.play('handle', { ...q, gain: 0.5 });
+    });
     b.on('battery', () => A.play('battery', { gain: 0.6 }));
     b.on('doorLocked', () => A.play('handle', { gain: 0.7 }));
     b.on('door', (e) => {
@@ -164,6 +185,13 @@ export class AudioDirector {
       } else if (e.e === 'knife') {
         A.play('knife_draw', { ...q, gain: 1.2, ref: 5 });
         this.cue({ key: 'cue.knife', dir });
+      } else if (e.e === 'vault') {
+        A.play('coat_2', { ...q, gain: 1.3 });
+        A.play('gear_1', { ...q, gain: 1.2 });
+        if (near()) this.cue({ key: 'cue.vaultFoe', dir });
+      } else if (e.e === 'landed') {
+        A.play('step_enemy_2', { ...q, gain: 1.8, rate: 0.85, ref: 5 });
+        A.play('gear_3', { ...q, gain: 1 });
       } else if (e.e === 'flinch') {
         // Stoff reisst hoch, ein gepresstes Schnaufen, und die Schritte gehen weiter
         A.play('coat_1', { ...q, gain: 1.6, ref: 4 });

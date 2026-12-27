@@ -2,6 +2,7 @@ import { angDiff, clamp } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { Militia } from '../enemies/militia';
 import type { NavPoint } from '../world/navgrid';
+import { hop, VAULT, type Leap } from './vault';
 
 /** Mischas Hilfe: zwei getrennte Vorraete je Kapitelversuch, jeder bis zu 25 Prozentpunkte. */
 export const HELP = 25;
@@ -37,6 +38,12 @@ export interface FriendWorld {
   doorOpen(id: number): boolean;
   doorLocked(id: number): boolean;
   openDoor(id: number): void;
+  /** Ueberstiege, siehe vault.ts */ vault?: {
+    open(id: number): boolean;
+    take(id: number, who: string): boolean;
+    land(id: number, who: string): void;
+    h(id: number): number;
+  };
 }
 export type FriendLine = 'MISCHA_02' | 'MISCHA_03' | 'BEG_01' | 'BEG_03' | 'BEG_05' | 'BEG_06' | 'BEG_07';
 interface P3 {
@@ -151,18 +158,38 @@ export class Friend {
   dist(p: { x: number; z: number }): number {
     return Math.hypot(p.x - this.x, p.z - this.z);
   }
+  /** Laufender Ueberstieg */ over: Leap | null = null;
+  private hops: (number | undefined)[] = [];
+  /** Der Spieler ist gerade irgendwo hinueber: Mischa sucht sich den Weg selbst, statt gegen die Mauer zu laufen. */
+  replan(): void {
+    if (!this.following) return;
+    this.trail.length = 0;
+    this.phase = 'join';
+    this.path = [];
+    this.re = this.gap = 0;
+  }
   private plan(x: number, y: number, z: number, E: Militia): boolean {
     const N = this.L.nav,
-      q = N.path(this.x, this.y, this.z, x, y, z, 160000, (n) =>
-        this.W.closed(n) || (N.door[n] >= 0 && this.W.doorLocked(N.door[n]))
-          ? 600
-          : E.visible && Math.hypot(N.x[n] - E.x, N.z[n] - E.z) < 8
-            ? 5
-            : 1,
+      q = N.path(
+        this.x,
+        this.y,
+        this.z,
+        x,
+        y,
+        z,
+        160000,
+        (n) =>
+          this.W.closed(n) || (N.door[n] >= 0 && this.W.doorLocked(N.door[n]))
+            ? 600
+            : E.visible && Math.hypot(N.x[n] - E.x, N.z[n] - E.z) < 8
+              ? 5
+              : 1,
+        this.W.vault ? (id) => (this.W.vault!.open(id) ? 4 : Infinity) : undefined,
       );
     if (!q || q.length < 2 || q.some((n: NavPoint) => n.door >= 0 && this.W.doorLocked(n.door))) return false;
     this.path = q.slice(1).map((n) => ({ x: n.x, y: n.y, z: n.z }));
     this.door = q.slice(1).map((n) => (n.door >= 0 ? n.door : undefined));
+    this.hops = q.slice(1).map((n) => n.vault);
     return true;
   }
   /** Zeit fuer einen neuen Plan? Ohne Weg frueher, aber nie in jedem Schritt: eine Suche ueber die ganze Karte ist teuer. */
@@ -214,9 +241,30 @@ export class Friend {
       }
     }
     if (!this.path.length) return true;
+    const V = this.hops[0];
+    if (V !== undefined) {
+      if (!this.W.vault?.take(V, 'pal')) {
+        this.path = [];
+        return false;
+      }
+      this.over = {
+        id: V,
+        from: { x: this.x, y: this.y, z: this.z },
+        to: this.path[0],
+        h: this.W.vault.h(V),
+        t: 0,
+        dur: sp > 3 ? VAULT.foe : VAULT.walker,
+        fast: sp > 3,
+      };
+      this.path.shift();
+      this.door.shift();
+      this.hops.shift();
+      return false;
+    }
     if (this.step(this.path[0], sp, dt)) {
       this.path.shift();
       this.door.shift();
+      this.hops.shift();
     }
     return !this.path.length;
   }
@@ -232,6 +280,19 @@ export class Friend {
       const r = this.ride;
       Object.assign(this, { x: r.x, y: r.y, z: r.z, yaw: r.yaw, speed: r.speed, head: 0, duck: 0 });
       this.passed = [{ x: r.x, y: r.y, z: r.z }];
+      return;
+    }
+    if (this.over) {
+      const L = this.over;
+      L.t += dt;
+      const q = hop(L);
+      Object.assign(this, { x: q.x, y: q.y + q.lift * 0.92, z: q.z, speed: 1.4, duck: q.k * 0.8 });
+      this.yaw += angDiff(this.yaw, Math.atan2(L.to.x - L.from.x, L.to.z - L.from.z)) * (1 - Math.exp(-12 * dt));
+      if (L.t >= L.dur) {
+        Object.assign(this, { x: L.to.x, y: L.to.y, z: L.to.z, duck: 0 });
+        this.over = null;
+        this.W.vault!.land(L.id, 'pal');
+      }
       return;
     }
     const c = this.L.b.col,

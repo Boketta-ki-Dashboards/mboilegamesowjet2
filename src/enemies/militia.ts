@@ -1,4 +1,5 @@
 import { angDiff, clamp, damp, type Rng } from '../engine/math';
+import { hop, VAULT, type Leap } from '../gameplay/vault';
 import type { CollisionWorld } from '../world/collision';
 import type { NavGrid, NavPoint } from '../world/navgrid';
 import type { DiffMods, StageParams } from '../gameplay/difficulty';
@@ -82,6 +83,12 @@ export interface MWorld {
   flash?(): boolean;
   /** Runde ohne Hinweis: noch haengende Plakate und Posten der heutigen Nacht. */ beat?(): Node3[];
   /** Orte, an denen er in dieser Nacht zum ersten Mal zu sehen sein soll. */ first?: { x: number; z: number }[];
+  /** Ueberstiege: Belegung und Sperre fuehrt die Sitzung */ vault?: {
+    open(id: number): boolean;
+    take(id: number, who: string): boolean;
+    land(id: number, who: string): void;
+    h(id: number): number;
+  };
   emit(
     e:
       | 'alert'
@@ -111,7 +118,9 @@ export interface MWorld {
       | 'outside'
       | 'climb'
       | 'kneel'
-      | 'flinch',
+      | 'flinch'
+      | 'vault'
+      | 'landed',
     d?: { kind?: 'touch' | 'locker'; id?: number },
   ): void;
 }
@@ -179,6 +188,13 @@ export class Militia {
   private goal = { x: 1e9, y: 0, z: 0 };
   private repath = 0;
   private stuck = 0;
+  /** Laufender Ueberstieg; solange er dauert, entscheidet er nichts anderes. */ over: Leap | null = null;
+  /** Wer zuletzt wo hinueberstieg: gegen endloses Hin und Her */ private crossed: { id: number; n: number; t: number } = {
+    id: -1,
+    n: 0,
+    t: 0,
+  };
+  /** Kennung fuer Belegungen */ tag = 'foe0';
   private wait = 0;
   private points: { x: number; y: number; z: number; locker: number }[] = [];
   private doorT = 0;
@@ -211,7 +227,8 @@ export class Militia {
       this.state !== 'DISTANT_OBSERVE' &&
       this.state !== 'WITHDRAW' &&
       this.state !== 'SHOW' &&
-      !this.closed
+      !this.closed &&
+      !this.over
     );
   }
   /** Er sitzt im geschlossenen Spind und ist nicht zu sehen. */
@@ -469,9 +486,48 @@ export class Militia {
       return;
     }
     this.path =
-      this.w.nav.path(this.x, this.y, this.z, x, y, z, 90000, (n) =>
-        this.w.nav.door[n] >= 0 && this.w.doorLocked(this.w.nav.door[n]) ? 500 : 1,
+      this.w.nav.path(
+        this.x,
+        this.y,
+        this.z,
+        x,
+        y,
+        z,
+        90000,
+        (n) => (this.w.nav.door[n] >= 0 && this.w.doorLocked(this.w.nav.door[n]) ? 500 : 1),
+        this.climbs ? (id) => this.toll(id) : undefined,
       ) ?? [];
+  }
+  /** Ueber Mauern steigt er nur, wenn er es eilig hat; auf Streife geht er aussen herum. */
+  private get climbs(): boolean {
+    return !!this.w.vault && (this.state === 'CHASE' || this.state === 'SEARCH' || this.state === 'FOLLOW' || this.state === 'AMBUSH');
+  }
+  /** Mehrkosten eines Ueberstiegs in Metern: gesperrt oder gerade zweimal benutzt heisst aussen herum oder abfangen. */
+  private toll(id: number): number {
+    if (!this.w.vault!.open(id)) return Infinity;
+    if (this.crossed.id === id && this.crossed.n >= 2 && this.crossed.t < 12) return Infinity;
+    return this.state === 'CHASE' ? 2.4 : 5;
+  }
+  /** Einen Schritt des Ueberstiegs. Kein Sprung ueber die Karte: er bewegt sich sichtbar ueber die Kante. */
+  private crossing(dt: number): void {
+    const L = this.over!;
+    L.t += dt;
+    const q = hop(L);
+    this.x = q.x;
+    this.z = q.z;
+    this.y = q.y + q.lift * 0.92;
+    this.speed = 1.6;
+    this.face(Math.atan2(L.to.x - L.from.x, L.to.z - L.from.z), 14, dt);
+    if (L.t < L.dur) return;
+    const g = this.w.col.ground(L.to.x, L.to.z, L.to.y + 0.3, 0.5);
+    this.x = L.to.x;
+    this.z = L.to.z;
+    this.y = Math.abs(g.y - L.to.y) < 0.6 ? g.y : L.to.y;
+    this.over = null;
+    this.crossed = this.crossed.id === L.id && this.crossed.t < 12 ? { id: L.id, n: this.crossed.n + 1, t: 0 } : { id: L.id, n: 1, t: 0 };
+    this.w.vault!.land(L.id, this.tag);
+    this.repath = 0;
+    this.w.emit('landed');
   }
   private arrived(r = 0.6): boolean {
     return Math.hypot(this.goal.x - this.x, this.goal.z - this.z) < r || this.pi >= this.path.length;
@@ -500,6 +556,27 @@ export class Militia {
       dx = n.x - this.x,
       dz = n.z - this.z,
       d = Math.hypot(dx, dz);
+    if (n.vault !== undefined) {
+      const V = w.vault;
+      if (!V || !V.take(n.vault, this.tag)) {
+        // Klemmt oder besetzt: neu planen, nie davor stehen bleiben
+        this.path = [];
+        this.repath = 0;
+        return;
+      }
+      this.over = {
+        id: n.vault,
+        from: { x: this.x, y: this.y, z: this.z },
+        to: { x: n.x, y: n.y, z: n.z },
+        h: V.h(n.vault),
+        t: 0,
+        dur: this.state === 'CHASE' ? VAULT.foe : VAULT.walker,
+        fast: this.state === 'CHASE',
+      };
+      this.pi++;
+      w.emit('vault');
+      return;
+    }
     if (d < 0.32) {
       this.pi++;
       return;
@@ -1007,6 +1084,11 @@ export class Militia {
   update(dt: number, p: PlayerView, playerSees: boolean): void {
     if (this.state === 'CAPTURE') {
       this.t += dt;
+      return;
+    }
+    this.crossed.t += dt;
+    if (this.over) {
+      this.crossing(dt);
       return;
     }
     this.t += dt;
@@ -1652,7 +1734,7 @@ export class Militia {
       if (!this.path.length && k) this.go(this.lx, this.ly, this.lz);
       this.repath = d < 5 ? 0.18 : 0.45;
     }
-    if (know && d < 2.4 && Math.abs(p.y - this.y) < 0.6) {
+    if (know && d < 2.4 && Math.abs(p.y - this.y) < 0.6 && this.reachable(p)) {
       this.path = [
         { x: this.x, y: this.y, z: this.z, door: -1 },
         { x: p.x, y: p.y, z: p.z, door: -1 },

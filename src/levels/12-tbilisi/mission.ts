@@ -377,6 +377,9 @@ export class Tbilisi extends Mission {
     const c = this.cabins[i];
     return !c.dir && (s === 'low' ? c.u <= 0 : c.u >= 1);
   }
+  get riding(): boolean {
+    return this.aboard;
+  }
   get aboard(): boolean {
     return !!this.ride;
   }

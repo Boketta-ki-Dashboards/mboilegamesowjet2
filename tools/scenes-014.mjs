@@ -42,5 +42,16 @@ export const SCENES = {
       },
     ]),
   ),
+  'tb-mauer': { level: 12, run: `put(29.2, -51.4, Math.PI / 2, -0.35, 16.5); s.edge = null; draw(14); return !!s.edge;` },
+  'tb-mauer-steigen': {
+    level: 12,
+    run: `put(28.9, -51.4, Math.PI / 2, -0.3, 16.5); for (let i = 0; i < 30; i++) s.tick(1 / 60, Object.assign({ mx: 0, mz: 0, lookX: 0, lookY: 0, sprint: false, crouch: false, interact: false, light: false, stun: false }, { mash: i === 0 })); draw(4); return s.leap && s.leap.t;`,
+  },
+  'tb-mauer-klemmt': {
+    level: 12,
+    run: `put(29.2, -51.4, Math.PI / 2, -0.35, 16.5); const id = b.vaults.findIndex((v) => v.x === 28); s.vaults.st[id].lock = 23; draw(60); return id;`,
+  },
+  'tb-fenster': { level: 12, run: `put(20.2, 2.6, Math.PI / 2, -0.12, 6); draw(14);` },
+  'tb-fenster-aussen': { level: 12, run: `put(16.4, 2.6, -Math.PI / 2, -0.1, 6); draw(14);` },
   'raum-ostseite': { level: 12, run: `put(24.6, 0.6, Math.PI - 0.7, -0.2, 6); draw(16);` },
 };

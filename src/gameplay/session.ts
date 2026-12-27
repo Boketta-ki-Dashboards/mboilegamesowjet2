@@ -22,6 +22,7 @@ import { DAILY_ACT, Things } from './things';
 import { Arbiter } from './arbiter';
 import { Bureau, type BureauSave, type StateEvent } from './bureau';
 import { freshMore, type MoreSave } from './more';
+import { aim as aimVault, hop, landing, VAULT, Vaults, type Leap, type VaultAim } from './vault';
 import { Surveil, type WatchEvent } from './surveil';
 import type { Volga } from './volga';
 import { Hours } from './hours';
@@ -89,6 +90,14 @@ export interface SessionEvents {
   hint: { key: string; dur?: number };
   inventory: object;
   light: { on: boolean };
+  /** Ueberstieg: go = er setzt an, land = drueben, jam = klemmt jetzt, free = wieder frei, no = geht gerade nicht */ vault: {
+    e: 'go' | 'land' | 'jam' | 'free' | 'no';
+    id: number;
+    fast: boolean;
+    x: number;
+    y: number;
+    z: number;
+  };
   lightDenied: { why: 'cooldown' | 'empty' | 'low' };
   stun: { energy: number; half: boolean };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
@@ -206,6 +215,10 @@ export class GameSession {
   readonly friend: Friend;
   readonly clock: TalkClock;
   talk: Talk | null = null;
+  /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
+  /** Laufender Ueberstieg des Spielers */ leap: Leap | null = null;
+  /** Kante vor dem Spieler, sofern er sie jetzt nehmen koennte */ edge:
+    (VaultAim & { fast: boolean; wait: number; blocked: boolean }) | null = null;
   /** Halbe Bildwinkel der laufenden Anzeige (setzt die Darstellung); bestimmt nur, was als sichtbar gilt. */
   readonly fov = { w: 0.9, h: 0.62 };
   private readonly script: Fx[][];
@@ -263,7 +276,18 @@ export class GameSession {
     this.script = compose(def.night, rng(seed ^ 0x52a7), !!def.mission);
     const shut = (n: number): boolean =>
       (!this.exitOpen && level.sealed[n] === 1) || (!!this.goal && level.nav.door[n] >= 0 && this.goal.shut(level.nav.door[n]));
+    const V = (this.vaults = new Vaults(b.vaults, o.more?.vaults, (e, id) => {
+        const q = b.vaults[id];
+        this.bus.emit('vault', { e, id, fast: false, x: q.x, y: q.y + q.h, z: q.z });
+      })),
+      over = {
+        open: (id: number) => V.open(id),
+        take: (id: number, who: string) => V.take(id, who),
+        land: (id: number, who: string) => void V.land(id, who),
+        h: (id: number) => b.vaults[id].h,
+      };
     this.friend = new Friend(level, def.night.start, def.night.friend, {
+      vault: over,
       closed: shut,
       doorOpen: (i) => this.doorOn[i],
       doorLocked: (i) => (b.doors[i].locked === 'exit' && !this.exitOpen) || (b.doors[i].locked === 'gate' && !this.doorOn[i]),
@@ -284,6 +308,7 @@ export class GameSession {
       const E: Militia = new Militia(
         {
           col: b.col,
+          vault: over,
           nav: level.nav,
           rng: k ? rng(seed ^ 0x7a31) : this.rng,
           lockers: b.lockers,
@@ -309,6 +334,7 @@ export class GameSession {
         STAGES[this.stage],
         d,
       );
+      E.tag = 'foe' + k;
       return E;
     };
     this.foes.push(officer(0));
@@ -557,6 +583,8 @@ export class GameSession {
     const p = this.player,
       b = this.level.b;
     this.arbiter.tick();
+    this.vaults.tick(dt);
+    i = this.climb(i);
     // Festgehalten, im Verhoer oder beim Schieben: die Ueberwachung entscheidet, was von der Eingabe uebrig bleibt
     i = this.bureau.filter(dt, i);
     if ((this.state as SessionState) !== 'playing') return;
@@ -570,7 +598,8 @@ export class GameSession {
     if (this.hidden >= 0) this.lockerTick(dt, i);
     else {
       p.look(i.lookX, i.lookY);
-      if (this.goal?.carry(dt, i)) {
+      if (this.leap) this.leaping(dt);
+      else if (this.goal?.carry(dt, i)) {
         // Die Kabine bewegt ihn; Laufen und Schritte ruhen
       } else if (p.update(dt, i, b.col)) {
         const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps;
@@ -579,7 +608,7 @@ export class GameSession {
         if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
         this.heard(p.x, p.y, p.z, r);
       }
-      this.bureau.body();
+      if (!this.leap) this.bureau.body();
     }
     if (this.state !== 'playing') return;
     this.style.sprint += p.sprinting ? dt : 0;
@@ -639,6 +668,108 @@ export class GameSession {
     if (this.exitOpen && this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) {
       this.finish();
     }
+  }
+  // ---------------------------------------------------------------- Fenster und niedrige Mauern
+  /**
+   * Leertaste an einer Kante. Rangfolge: Griff, bindendes Gespraech, dann was der Blick genauer trifft: ein Mensch im Weg oder
+   * der Ueberstieg. Waehrend des Steigens gehoert ihm die ganze Eingabe, nur der Blick bleibt frei.
+   */
+  private climb(i: InputFrame): InputFrame {
+    const p = this.player;
+    if (this.leap)
+      return {
+        ...i,
+        mx: 0,
+        mz: 0,
+        lookX: i.lookX * 0.5,
+        lookY: i.lookY * 0.5,
+        sprint: false,
+        crouch: false,
+        interact: false,
+        light: false,
+        stun: false,
+        mash: false,
+        answer: 0,
+      };
+    this.edge = null;
+    if (this.hidden >= 0 || this.bureau.pinned || this.goal?.riding || this.daze > 2.6) return i;
+    const a = aimVault(this.level.b.vaults, p);
+    if (!a) return i;
+    const v = this.level.b.vaults[a.id],
+      to = landing(v, a.side, a.off),
+      blocked =
+        !this.vaults.open(a.id) ||
+        !this.level.b.col.clear(to.x, to.z, 0.27, to.y + 0.02, 1.7).ok ||
+        [...this.foes.filter((E) => E.visible), this.friend, ...this.civ.list].some(
+          (q) => Math.hypot(q.x - to.x, q.z - to.z) < 0.62 && Math.abs(q.y - to.y) < 1.2,
+        );
+    this.edge = { ...a, fast: p.sprinting && p.speed > 3, wait: this.vaults.st[a.id].lock, blocked };
+    if (!i.mash) return i;
+    const c = this.bureau.pushable;
+    if (c) {
+      const f = p.forward(),
+        k =
+          ((c.x - p.x) * f[0] + (c.z - p.z) * f[2]) /
+          (Math.max(0.01, Math.hypot(c.x - p.x, c.z - p.z)) * Math.max(0.01, Math.hypot(f[0], f[2])));
+      if (Math.acos(clamp(k, -1, 1)) < a.angle) return i;
+    }
+    if (blocked || !this.vaults.take(a.id, 'player')) {
+      this.bus.emit('vault', { e: 'no', id: a.id, fast: false, x: v.x, y: v.y + v.h, z: v.z });
+      return { ...i, mash: false };
+    }
+    const fast = this.edge.fast;
+    this.leap = { id: a.id, from: { x: p.x, y: p.y, z: p.z }, to, h: v.h, t: 0, dur: fast ? VAULT.fast : VAULT.quiet, fast };
+    this.edge = null;
+    if (this.talk && !this.talk.opts) this.endTalk('left');
+    this.bus.emit('vault', { e: 'go', id: a.id, fast, x: v.x, y: v.y + v.h, z: v.z });
+    return { ...i, mx: 0, mz: 0, sprint: false, mash: false, interact: false };
+  }
+  /** Eigene Ueberstiege in diesem Lauf */ climbed = 0;
+  private leaping(dt: number): void {
+    const L = this.leap!,
+      p = this.player,
+      c = this.level.b.col;
+    L.t += dt;
+    const q = hop(L);
+    p.x = q.x;
+    p.z = q.z;
+    p.y = q.y;
+    // Die Augen heben sich weniger als die Fuesse: er zieht die Knie an und bleibt unter dem Fensterrahmen
+    p.vy = q.y + q.lift * 0.42;
+    p.crouch = damp(p.crouch, q.k * 0.55, 14, dt);
+    p.vx = p.vz = 0;
+    p.speed = L.fast ? 3 : 1;
+    p.sprinting = false;
+    for (const E of this.foes) E.grace = Math.max(E.grace, 0.15);
+    if (L.t < L.dur) return;
+    this.leap = null;
+    // Drueben ist wider Erwarten kein Platz: zurueck auf den sicheren Ausgangspunkt, nie in eine Wand
+    const ok = c.clear(L.to.x, L.to.z, 0.25, L.to.y + 0.02, 1.6).ok,
+      e = ok ? L.to : L.from,
+      g = c.ground(e.x, e.z, e.y + 0.3, 0.5);
+    p.x = e.x;
+    p.z = e.z;
+    p.y = p.vy = Math.abs(g.y - e.y) < 0.6 ? g.y : e.y;
+    p.zone = g.zone;
+    p.surface = g.surface;
+    if (!ok) {
+      this.vaults.drop(L.id, 'player');
+      return;
+    }
+    if (L.fast) {
+      const k = 1.7 / Math.max(0.1, Math.hypot(L.to.x - L.from.x, L.to.z - L.from.z));
+      p.vx = (L.to.x - L.from.x) * k;
+      p.vz = (L.to.z - L.from.z) * k;
+    }
+    this.climbed++;
+    this.friend.replan();
+    this.bus.emit('vault', { e: 'land', id: L.id, fast: L.fast, x: p.x, y: p.y, z: p.z });
+    this.vaults.land(L.id, 'player');
+    if (L.fast) {
+      // Schnell heisst laut: die Miliz erfaehrt immer Ort und Zeitpunkt, nie den weiteren Weg
+      for (const E of this.foes) if (this.stage >= 1) E.tell('alarm', p.x, p.y, p.z);
+      this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
+    } else this.heard(p.x, p.y, p.z, 2.4 * this.mods.steps);
   }
   private lastWord = false;
   /**
@@ -1643,7 +1774,7 @@ export class GameSession {
   private separate(E: Militia): void {
     const p = this.player;
     if (!E.visible || this.hidden >= 0 || Math.abs(E.y - p.y) > 1.3) return;
-    if (E.closed) return;
+    if (E.closed || E.over || this.leap) return;
     const R = E.state === 'STUNNED' ? 0.5 : BODY + 0.3,
       dx = p.x - E.x,
       dz = p.z - E.z,
@@ -1944,7 +2075,7 @@ export class GameSession {
   }
   /** Zustaende seit 0.14, siehe more.ts */
   private packMore(): MoreSave {
-    return { ...freshMore(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
+    return { ...freshMore(), vaults: this.vaults.save(), blind: this.foes.map((E) => (E.blind ? 1 : 0)) };
   }
   dispose(): void {
     this.bus.clear();

@@ -5,6 +5,7 @@ export interface NavPoint {
   y: number;
   z: number;
   door: number;
+  /** Dieser Punkt wird ueber einen Ueberstieg erreicht (Nummer aus WorldBuilder.vaults) */ vault?: number;
 }
 const DX = [1, 0, -1, 0, 1, -1, -1, 1],
   DZ = [0, 1, 0, -1, 1, 1, -1, -1];
@@ -29,6 +30,18 @@ export class NavGrid {
   private mark!: Int32Array;
   private done!: Int32Array;
   private run = 0;
+  /** Ueberstiege: je Knoten hoechstens eine Kante [Zielknoten, Nummer, Laenge] */
+  private hops = new Map<number, [number, number, number]>();
+  /** Zwei Knoten beiderseits einer Kante verbinden. Nur wer beim Suchen eigene Kosten dafuer nennt, benutzt sie. */
+  bridge(id: number, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): boolean {
+    const m = this.nearest(a.x, a.y, a.z, 0.8),
+      n = this.nearest(b.x, b.y, b.z, 0.8);
+    if (m < 0 || n < 0 || m === n || this.hops.has(m) || this.hops.has(n)) return false;
+    const l = Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]);
+    this.hops.set(m, [n, id, l]);
+    this.hops.set(n, [m, id, l]);
+    return true;
+  }
   /** Halde aus Knoten und ihrem Wert beim Einlegen: der Wert eines Knotens darf sich danach aendern */
   private heap: number[] = [];
   private keys: number[] = [];
@@ -177,11 +190,12 @@ export class NavGrid {
     bz: number,
     limit = 60000,
     jitter?: (n: number) => number,
+    /** Zusatzkosten eines Ueberstiegs in Metern; Infinity = heute nicht */ hop?: (id: number) => number,
   ): NavPoint[] | null {
     const s = this.nearest(ax, ay, az),
       t = this.nearest(bx, by, bz);
     if (s < 0 || t < 0) return null;
-    const raw = this.search(s, t, limit, jitter);
+    const raw = this.search(s, t, limit, jitter, hop);
     if (!raw) return null;
     return this.pull(raw);
   }
@@ -195,7 +209,7 @@ export class NavGrid {
     for (let i = 1; i < r.length; i++) d += Math.hypot(this.x[r[i]] - this.x[r[i - 1]], this.z[r[i]] - this.z[r[i - 1]]);
     return d;
   }
-  private search(s: number, t: number, limit: number, jitter?: (n: number) => number): number[] | null {
+  private search(s: number, t: number, limit: number, jitter?: (n: number) => number, hop?: (id: number) => number): number[] | null {
     const run = ++this.run,
       { g, f, from, mark, heap, keys, done, L, T, D, X, Y, Z } = this,
       c = this.cell;
@@ -225,6 +239,18 @@ export class NavGrid {
         return r.reverse();
       }
       if (++it > limit) return null;
+      const H = hop && this.hops.get(n);
+      if (H && done[H[0]] !== run) {
+        const m = H[0],
+          q = g[n] + H[2] + hop(H[1]);
+        if (q < 1e6 && (mark[m] !== run || q < g[m] - 1e-4)) {
+          mark[m] = run;
+          g[m] = q;
+          from[m] = n;
+          f[m] = q + h(m);
+          this.push(m);
+        }
+      }
       for (let k = 0; k < 8; k++) {
         const m = L[n * 8 + k];
         if (m < 0 || done[m] === run) continue;
@@ -317,7 +343,11 @@ export class NavGrid {
           j = k;
           break;
         }
-      out.push(P(r[j]));
+      const o = P(r[j]),
+        H = j === i + 1 ? this.hops.get(r[i]) : undefined;
+      // Nachbarn auf dem Gitter liegen dichter beieinander als die beiden Seiten einer Mauer
+      if (H && H[0] === r[j] && H[2] > this.cell * 1.5) o.vault = H[1];
+      out.push(o);
       i = j;
     }
     return out;

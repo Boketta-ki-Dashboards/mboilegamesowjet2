@@ -1,3 +1,4 @@
+import { VAULT } from '../gameplay/vault';
 import * as THREE from 'three';
 import type { Assets } from './assets';
 import type { BuiltLevel } from '../levels/types';
@@ -104,7 +105,10 @@ export class LevelView {
       'glass@',
       'metal',
       'metal@',
+      'rust',
       'rust@',
+      'woodG',
+      'woodG@',
       'bronze',
       'chrome@',
       'gold@',
@@ -158,6 +162,7 @@ export class LevelView {
     this.signs(b.signs);
     this.buildDoors();
     this.buildLockers();
+    this.buildVaults();
     this.buildPosters();
     this.buildBatteries();
     this.buildAnimated();
@@ -507,6 +512,38 @@ export class LevelView {
       }
       this.zone(d.zone).add(root);
       this.doors.push({ d, leaves });
+    }
+  }
+  /** Je Ueberstieg ein abgewetztes Brett auf der Kante und ein Blech, das nach dem dritten Mal quer darueberrutscht. */
+  private jams: THREE.Group[] = [];
+  private buildVaults(): void {
+    for (const v of this.L.b.vaults) {
+      const g = new THREE.Group(),
+        inn = v.zone > 0,
+        w = v.w,
+        wood = this.mats.get('woodG', inn),
+        tin = this.mats.get('rust', inn);
+      g.position.set(v.x, v.y, v.z);
+      g.rotation.y = v.yaw;
+      if (v.kind === 'wall') {
+        // Holzbrett, in der Mitte hell gerieben; zwei verbogene Blechlaschen halten es
+        g.add(
+          this.bx(w, 0.05, 0.56, wood, [0.7, 0.58, 0.42], 0, v.h + 0.035, 0),
+          this.bx(w * 0.42, 0.012, 0.5, wood, [1.25, 1.08, 0.82], 0, v.h + 0.064, 0),
+        );
+        for (const s of [-1, 1]) g.add(this.bx(0.08, 0.16, 0.6, tin, [0.7, 0.6, 0.5], (s * w) / 2.3, v.h - 0.02, 0));
+      } else g.add(this.bx(w * 0.5, 0.012, 0.3, wood, [1.25, 1.08, 0.82], 0, v.h + 0.052, 0));
+      const jam = new THREE.Group(),
+        h = v.kind === 'wall' ? 0.75 : 1.1;
+      jam.add(
+        this.bx(w * 0.98, h, 0.035, tin, [0.85, 0.7, 0.56], 0, h / 2, 0),
+        this.bx(w * 0.98, 0.07, 0.06, wood, [0.8, 0.66, 0.48], 0, h * 0.8, 0.02),
+      );
+      jam.position.set(0, v.h, 0.06);
+      g.add(jam);
+      this.jams.push(jam);
+      this.zone(v.zone).add(g);
+      g.traverse((o) => (o.castShadow = true));
     }
   }
   private buildLockers(): void {
@@ -906,6 +943,15 @@ export class LevelView {
         const d = b.zones[z];
         g.visible = z === zone || Math.hypot(d.x - cp.x, d.z - cp.z) < d.r + 26;
       }
+    // Klemmbleche: rutschen quer ueber die Kante und nach Ablauf wieder zur Seite
+    this.jams.forEach((g, i) => {
+      const on = !!s && s.vaults.st[i].lock > 0,
+        k = (g.userData.k = damp((g.userData.k as number | undefined) ?? 0, on ? 1 : 0, on ? 9 : 4, dt)),
+        v = b.vaults[i];
+      g.visible = k > 0.02;
+      g.position.x = (1 - k) * v.w * 0.8;
+      g.rotation.z = (1 - k) * -0.9 + (on ? Math.sin(t * 40) * 0.012 * Math.max(0, 1 - (VAULT.lock - s.vaults.st[i].lock) * 1.6) : 0);
+    });
     // Leuchten: Helligkeit aus der Simulation, die naechsten belegen den Lichtpool
     const C = new THREE.Color();
     b.lamps.forEach((l, i) => {

@@ -92,6 +92,7 @@ export function buildLevel(def: LevelDef): BuiltLevel {
     n.y = q.y;
   }
   const nav = new NavGrid(b.col, [b.spawn]);
+  for (const v of b.vaults) nav.bridge(v.id, v.a, v.b);
   return { def, b, nav, sealed: behindExit(b, nav) };
 }
 /** Flutfuellung ab dem Start, ohne gesperrte Tueren zu durchqueren. */

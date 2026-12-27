@@ -8,7 +8,7 @@ import type { Militia } from '../enemies/militia';
 import type { Guise } from '../gameplay/night';
 import type { Charm } from '../gameplay/charm';
 import type { CaptureVariant } from '../gameplay/session';
-import { angDiff, damp, smooth } from '../engine/math';
+import { angDiff, damp, smooth, clamp } from '../engine/math';
 
 export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha' | 'agent';
 /** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
@@ -454,6 +454,18 @@ export class MilitiaView {
       c.morph('grin', 0);
       this.knife.visible = false;
       k = 13;
+    }
+    if (m.over) {
+      // Ueber die Kante: eine Hand abgestuetzt, Knie angezogen, Oberkoerper vorgebeugt
+      const a = Math.sin(Math.PI * clamp(m.over.t / m.over.dur, 0, 1));
+      locomotion(r, 0.8, 0.25 + 0.5 * (m.over.t / m.over.dur), { arms: false, crouch: 0.95 * a });
+      r.rot('spine_01', 0.5 * a, 0);
+      r.rot('head', -0.4 * a, 0);
+      r.aim('upperarm_r', -0.3, -0.75, 0.55);
+      r.aim('lowerarm_r', -0.05, -0.95, 0.2);
+      r.aim('upperarm_l', 0.75, 0.1, 0.4);
+      r.aim('lowerarm_l', 0.5, 0.2, 0.75);
+      k = 16;
     }
     if (m.flinch > 0 && S !== 'STUNNED') {
       // Erster Treffer im Finale: er laeuft weiter, die flache Hand vor den Augen, den Kopf weggedreht

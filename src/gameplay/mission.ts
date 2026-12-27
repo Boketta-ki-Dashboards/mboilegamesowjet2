@@ -147,6 +147,10 @@ export abstract class Mission extends CityRule implements Goal {
     void door;
     return false;
   }
+  /** Der Spieler wird gerade gefahren: kein Ueberstieg, kein Griff nach aussen */
+  get riding(): boolean {
+    return false;
+  }
   /** Bewegt den Spieler selbst (Kabine); true = der normale Lauf entfaellt. */
   carry(dt: number, i: InputFrame): boolean {
     void [dt, i];
