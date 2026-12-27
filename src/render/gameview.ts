@@ -803,7 +803,17 @@ export class GameView {
     try {
       if (r.compileAsync) await Promise.race([r.compileAsync(this.scene, this.cam), new Promise((ok) => setTimeout(ok, 6000))]);
       this.pipe.render(this.scene, this.cam);
+      // Auch die Detailstufen der Figuren: jede hat eigene Puffer und eine eigene Mimiktextur
+      const all = [...this.chars, ...this.haunt.actors];
+      this.level.root.visible = false;
+      this.spot.shadow.autoUpdate = false;
+      for (const n of [1, 2]) {
+        all.forEach((c) => c.setForm(n));
+        this.pipe.render(this.scene, this.cam);
+      }
+      all.forEach((c) => c.setForm(0));
     } finally {
+      this.level.root.visible = this.spot.shadow.autoUpdate = true;
       hid.forEach((o) => (o.visible = false));
       cull.forEach((o) => (o.frustumCulled = true));
       count.forEach((m) => (m.count = 0));

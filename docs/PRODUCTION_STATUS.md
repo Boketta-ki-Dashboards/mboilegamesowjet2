@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 27. Dezember 2026 · Version 0.14.0 „Die Stadt sieht dich“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 27. Dezember 2026 · Version 0.14.1 „Performance & Pursuit“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Der Auftrag für 0.14 ist umgesetzt, 176 Sprachaufnahmen sind im Spiel. Es fehlen: ein Durchlauf durch einen Menschen, ein Test auf echter Hardware und die Aufnahmen für 36 neue oder noch computererzeugte Zeilen.
+Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. Niklas hat 0.14.0 auf einem MacBook Pro M1 ausführlich gespielt und für gut befunden. 0.14.1 geht auf seine Messwerte und Bilder ein: weniger Zeichenlast, vier behobene Geometriefehler, hartnäckigere Miliz. 176 Sprachaufnahmen sind im Spiel. Es fehlen: seine Messung von 0.14.1 auf dem Mac und die Aufnahmen für 36 neue oder noch computererzeugte Zeilen.
 
 ## Aktuelles Ziel
 
@@ -16,6 +16,22 @@ Vorgabe von Niklas Boketta:
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
 - **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
+
+## Nachweise zum Auftrag 0.14.1
+
+| Situation aus dem Auftrag | Nachweis |
+| --- | --- |
+| 1. Im Zimmer blenden und danebenstehen | `v141.test.ts`, sechs Städte; `ambush.test.ts`, alle Plakatzimmer in zehn Städten |
+| 2. Blenden und durch eine Tür flüchten | `v141.test.ts`; `ambush.test.ts` prüft auch den ungünstigsten Weg an ihm vorbei |
+| 3. Blenden und sich verstecken | `v141.test.ts`, drei Städte |
+| 4. Über drei Fenster hintereinander | `v141.test.ts`, sechs Städte: 0,60 s, kein Halt davor oder danach |
+| 5. Treppen und Stockwerke | `v141.test.ts`, acht Städte |
+| 6. Finale mit beiden Treffern | `v141.test.ts`, `v14.test.ts` |
+| 7. Leistung aus identischen Kameras | [messungen/BERICHT_0.14.1.md](messungen/BERICHT_0.14.1.md) |
+| Nichts Sichtbares fehlt | `tools/cull-check.mjs`, alle 15 Städte; `sight.test.ts` |
+| Schwebende oder falsch gebaute Teile | `tools/visual-check.ts`, alle 15 Städte |
+
+**Angepasste Tests:** Vier Fälle verlangten den alten Abgang ins Freie. Sie prüfen jetzt, dass er bleibt, dass man an ihm vorbeikommt und dass die Jagd weitergeht. Drei weitere setzten voraus, dass er den Spieler ohne Sicht kennt oder nach dem Blitz sofort stillsteht. Gelöscht wurde keiner.
 
 ## Nachweise zum Auftrag 0.14
 
@@ -124,6 +140,15 @@ Kleine Stichproben: Sie zeigen die Richtung, keine genauen Quoten.
 - **Nowosibirsk, Startwert 500:** Im riskanten Lauf melden zwei Zeugen das Abreißen, der Beamte läuft zu ihnen, und der Lauf endet mit der Festnahme. Der vorsichtige Lauf wird genauso oft gejagt, bricht aber öfter den Sichtkontakt ab und entkommt.
 - **Workuta:** Dieser Vergleich deckte einen Fehler im Entwurf auf. Auch langsame Schritte blieben 48 s lesbar, Vorsicht lohnte sich nicht. Jetzt verwehen sie nach 20 s.
 
+## Messwerte 0.14.0 → 0.14.1
+
+Vollständig in [messungen/BERICHT_0.14.1.md](messungen/BERICHT_0.14.1.md). Kurz:
+
+- **Zeichenaufrufe:** draußen 35 % weniger, in Innenräumen 70 % weniger. **Dreiecke:** 39 % und 75 % weniger.
+- **Ladezeit im Softwarebild:** im Mittel ein Fünftel länger.
+- **Bildraten auf dem Mac:** noch nicht gemessen.
+- **Testspieler auf „Standard“:** Hauptstädte 83 von 120, Zusatznächte 41 von 60.
+
 ## Messwerte 0.13.1 → 0.14.0
 
 Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz:
@@ -173,6 +198,8 @@ Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz
 - **Bildraten auf echter Hardware sind nicht gemessen.** Hier gibt es keine Grafikkarte.
 
 ## Schwierigkeit
+
+**0.14.1:** auf „Standard“ 83 von 120 in den Hauptstädten und 41 von 60 in den Zusatznächten, „Erkundung“ 41 von 45, „Albtraum“ 15 von 45. Die Miliz ist hartnäckiger, der Testspieler nutzt die Betäubung jetzt zum Weglaufen.
 
 **0.14.0:** auf „Standard“ 95 von 120 in den Hauptstädten (0.13.0: 98 von 120) und 73 von 100 in den Zusatznächten, siehe [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Ein Lampentreffer kostet jetzt 15 % und 7,5 Sekunden, im Finale braucht es zwei. Ausgeglichen ist das mit stärkeren Batterien, einem längeren Nachbild und schwächeren Sinnen der Miliz in Workuta und Leningrad. Am schwersten sind Swerdlowsk und Moskau. Die Tabellen darunter sind älter.
 

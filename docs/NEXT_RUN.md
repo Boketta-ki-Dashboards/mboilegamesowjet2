@@ -1,40 +1,44 @@
-# Übergabe 0.14 „Die Stadt sieht dich“
+# Übergabe 0.14.1 „Performance & Pursuit“
 
-Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich und vollständig dort nachzulesen. Ausgangspunkt 0.13.1, Commit `e6c86b4`.
+Auftrag: [auftraege/AUFTRAG_0.14.1.txt](auftraege/AUFTRAG_0.14.1.txt), verbindlich und vollständig dort nachzulesen. Ausgangspunkt 0.14.0, Commit `bcb5ec2`.
 
 | | |
 | --- | --- |
 | Zweig | `claude/modest-wozniak-1sgyq0` (kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
 | Stimmen | alle 176 Zeilen aufgenommen. **Keine neuen Kosten ohne neue Freigabe.** Reststimmen nur als Liste (`tools/voice/reststimmen.json`) |
-| Vorher-Werte | `docs/messungen/0.13.1.json`, gemessen mit `npx tsx tools/messung.ts <staedte> 8 normal` |
+| Messwerte | [messungen/BERICHT_0.14.1.md](messungen/BERICHT_0.14.1.md) |
 
 ## Pakete
 
-- [x] **A** Auftrag gesichert, Sprachprüfung, Reststimmen, Raum aus dem Pausenbild, Vergleichslauf, Begegnungszähler
-- [x] **B** Tbilissi neu: Hang, Denkmal, acht Stationen, Varianten, beide Fluchten, Abfahrt, Auswertung
-- [x] **C1** Lampe 15 % / 7,5 s, Zweierfolge im Finale
-- [x] **C2** Überstiege mit Navigation und Sperre
-- [x] **C3** Schränke, Zeugen, Verrat
-- [x] **C4** Aktive Gespräche, Fehlerstufen, Griffbalken
-- [x] **C5** Geist: Timing, Schock, Umdrehplan
-- [x] **C6** Mischa: Befehle, Schicksal
-- [x] **D** Sotschi, Kiew, Odessa, Taschkent
-- [x] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
-- [x] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
+- [x] Auftrag gesichert, Engpässe gemessen
+- [x] Geometriefehler der vier Bilder, systematisch auf allen 15 Karten
+- [x] Zeichenlast, Schatten, Figuren, Raster, Spiegel, Wegsuche, anpassbare Auflösung
+- [x] Miliz: Blendung, Wiedererkennen, Spur, Abfangen, Türen, Treppen
+- [x] Überstiege: Miliz 0,60 s, Mischa getrennt
+- [x] Tests der sieben Situationen, Balance, Bericht
 
 ## Stand
 
-- Private Vorschau: Version 0.14.0, 487 Dateien mit dem getesteten Build abgeglichen (27. Dezember 2026).
-- Bestanden: 695 Unit-Tests, 40 Browser-Tests, Lint, Typen, Asset-Prüfung, 280 Simulationsläufe ohne Hänger, alle 176 Aufnahmen dekodiert.
-- Offen: menschlicher Durchlauf, echte Hardware, Reststimmen.
+STAND
 
 ## Nächster Schritt
 
-1. **Niklas spielt.** Kurze Reihenfolge: Workuta bis zum dritten Plakat, Tbilissi ganz, dann die Testszenen „Schrank“, „Fenster“ und „Griff“.
-2. Nach seinem Urteil nachstellen: Zeit je Zusatznacht (Ziel 8 bis 12 Minuten, nur vom Menschen messbar), Härte von Swerdlowsk und Moskau (die schafft der Testspieler am seltensten).
-3. Reststimmen erst nach neuer Freigabe: 36 Zeilen, 1.637 Zeichen, `tools/voice/reststimmen.json`.
+1. **Niklas misst auf dem Mac:** dieselben vier Stellen wie in seinen Bildern, FPS-Anzeige an, PS1-Filter an. Die Anzeige nennt jetzt auch die gerechneten Zeilen (`540p`).
+2. Danach entscheiden, ob weiter an der Zeichenlast gearbeitet wird. Größte verbliebene Posten: Stadt außen (rund 100 Aufrufe je Bild) und Sotschi.
+3. Nach seinem Urteil die Härte nachstellen: Leningrad, Wladiwostok und Tbilissi schafft der Testspieler auf „Standard“ am seltensten. Stellschrauben: `DIFF` in `difficulty.ts` (`search`, `cut`), `KNOWN`, `HOT`, `ROOM_STUN` in `militia.ts`.
+4. Reststimmen erst nach neuer Freigabe: 36 Zeilen, 1.637 Zeichen.
 
-Bekannt und offen: Kiew liegt bei den Zeichenaufrufen 22 % über 0.13.1 (Richtwert 15 %). `SWE_03` ist sehr schnell gesprochen.
+## Wo was liegt (0.14.1)
+
+| Thema | Dateien |
+| --- | --- |
+| Ausblenden hinter Wänden | `src/render/visibility.ts`, Öffnungen `WorldBuilder.portal()`; Prüfung `node tools/cull-check.mjs <url> <städte>` |
+| Schattenkörper, Kacheln, Verschmelzen | `LevelView.buildCasters()`, `fuse()`, `instances()`, `LAYER` in `src/render/levelview.ts` |
+| Detailstufen der Figuren | `src/render/lod.ts`, `Character.detail()` |
+| Raster und Auflösung | `Pipeline.fit()`, `src/render/adapt.ts`, Einstellung `adaptive` |
+| Wegsuche in Häppchen | `NavGrid.slow()`, `Friend.seek()` |
+| Miliz | Abschnitt „Verfolgung seit 0.14.1“ in [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Tests | `tests/unit/v141.test.ts`, `sight.test.ts`, `ambush.test.ts` |
 
 ## Wo was liegt (0.14)
 
