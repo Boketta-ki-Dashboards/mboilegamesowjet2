@@ -2,10 +2,11 @@
 
 ## Laufend: 0.16.0 „Du bist nicht allein“
 
-Aufträge wortgetreu in `docs/auftraege/`, Stand je Anforderung in [AUFGABEN_0.16.md](AUFGABEN_0.16.md). Reihenfolge: Wohnungen (fertig, eigener Commit), Miliz, Bevölkerung, Geister, Animationen und Ton, Nachtrag 0.15, Statistik und Vorschau.
+Aufträge wortgetreu in `docs/auftraege/`, Stand je Anforderung in [AUFGABEN_0.16.md](AUFGABEN_0.16.md).
 
-- Erledigt: Wohnungen auf allen 15 Karten, siehe [WOHNUNGEN.md](WOHNUNGEN.md)
-- Prüfwerkzeug: `npx tsx tools/home-check.ts 1,2,3 --tabelle`
+- **Erledigt:** Wohnungen, Miliz, Bevölkerung, Geister, Horrorereignisse, Animationen, Hände, Geräusche, Kiewer Bahnhof, Alltag, Nebenorte, 30 Abnahmeszenen, Versionsanzeige, Druck je Schwierigkeit (`PRESSURE` in `src/gameplay/pursuit.ts`)
+- **Offen:** Schlussstatistik mit 20 Läufen je Karte, Leistungsvergleich, volle Testreihe, Browserprüfung, Berichte, private Vorschau
+- **Werkzeuge:** `npx tsx tools/statistik.ts 1,2,3 20 aus.json normal`, `tools/home-check.ts`, `tools/life-check.ts`, `tools/annex-check.ts`
 - Nichts an ElevenLabs senden. Kein Merge nach main, Pages bleibt aus.
 
 ---

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Charm } from '../gameplay/charm';
 import { clamp, damp, lerp, smooth } from '../engine/math';
 import { makeCharm, makeTorch } from './characters';
@@ -127,6 +128,57 @@ const mesh = (K: Kit, g: THREE.BufferGeometry, m: THREE.Material): THREE.Mesh =>
   o.frustumCulled = false;
   return o;
 };
+/**
+ * Zusammenfassen nach dem Modellieren: Alles, was sich gemeinsam bewegt, wird je Stoff ein einziges Netz. `joints` sind die beweglichen
+ * Glieder unter `root`; sie wirken wie Knochen, jeder Punkt haengt fest an genau einem. Vorher war jedes Fingerglied ein eigener Aufruf.
+ */
+function weld(root: THREE.Object3D, joints: THREE.Object3D[], own: Kit['own']): void {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(),
+    bones = [root, ...joints],
+    by = new Map<THREE.Material, { m: THREE.Mesh; bone: number }[]>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    let q: THREE.Object3D = m;
+    while (!bones.includes(q)) q = q.parent!;
+    const l = by.get(m.material as THREE.Material),
+      e = { m, bone: bones.indexOf(q) };
+    if (l) l.push(e);
+    else by.set(m.material as THREE.Material, [e]);
+  });
+  const rest = bones.map((q) => q.matrixWorld.clone().invert());
+  for (const [mat, L] of by) {
+    const parts = L.map(({ m, bone }) => {
+        const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)),
+          n = g.attributes.position.count,
+          at = new Uint16Array(n * 4),
+          w = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) {
+          at[i * 4] = bone;
+          w[i * 4] = 1;
+        }
+        if (joints.length) {
+          g.setAttribute('skinIndex', new THREE.BufferAttribute(at, 4));
+          g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+        }
+        return g;
+      }),
+      g = mergeGeometries(parts);
+    parts.forEach((q) => q.dispose());
+    own(g);
+    const o = joints.length ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
+    L.forEach(({ m }) => m.removeFromParent());
+    root.add(o);
+    o.frustumCulled = false;
+    if (o instanceof THREE.SkinnedMesh) {
+      o.updateMatrixWorld(true);
+      const sk = new THREE.Skeleton(bones as THREE.Bone[], rest);
+      o.bind(sk, o.matrixWorld.clone());
+      own(sk);
+    }
+  }
+}
 /** Nagel: flache Schale auf der Kuppe */
 function nail(K: Kit, at: THREE.Vector3, out: THREE.Vector3, along: THREE.Vector3, w: number): THREE.Mesh {
   const x = along.clone().cross(out).normalize(),
@@ -537,6 +589,9 @@ export class FpHands {
     this.lthumb = L.thumb;
     this.right.add(this.torch.g, R.g);
     this.left.add(L.g);
+    weld(this.torch.g, [], own);
+    weld(R.g, [R.thumb], own);
+    weld(L.g, [...L.fingers.flatMap((q) => q.j), ...L.thumb], own);
     this.torch.g.traverse((o) => (o.frustumCulled = false));
     this.root.add(this.right, this.left);
   }

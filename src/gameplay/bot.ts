@@ -46,6 +46,7 @@ export class Bot {
   private around = 0;
   private side = -1;
   private was: [number, number] = [0, 0];
+  private trod: [number, number] = [0, 0];
   fight = true;
   sprint = false;
   constructor(readonly s: GameSession) {}
@@ -157,10 +158,12 @@ export class Bot {
     const word = f.answer,
       shove = f.mash,
       g = this.walkOn(f, p, N, b);
-    // Steht der Wagen im Weg, geht er seitlich daran vorbei
-    const car = s.volga;
-    if (car.near(p.x, p.z, 3.1) && Math.hypot(p.x - this.was[0], p.z - this.was[1]) < 0.012 && g.mz < 0 && this.around <= 0) {
-      this.around = 60;
+    // Steht der Wagen, der Bus oder die Bahn im Weg, geht er seitlich daran vorbei
+    const ride = s.everyday.ride,
+      q = ride?.active ? ride.pose() : null,
+      bus = !!q && Math.hypot(q.x - p.x, q.z - p.z) < 10;
+    if ((bus || s.volga.near(p.x, p.z, 3.1)) && Math.hypot(p.x - this.was[0], p.z - this.was[1]) < 0.012 && g.mz < 0 && this.around <= 0) {
+      this.around = bus ? 110 : 60;
       this.side = -this.side;
     }
     this.was = [p.x, p.z];
@@ -282,7 +285,10 @@ export class Bot {
     const e = this.turn(f, w.x, p.eye, w.z, 0.35);
     f.mz = e < 0.9 ? -1 : 0;
     // An einer Ecke haengen geblieben: kurz seitlich ausweichen und neu planen, wie ein Mensch es taete
-    this.stuck = f.mz && p.speed < 0.25 ? this.stuck + 1 : Math.max(0, this.stuck - 2);
+    // Gemessen wird, was er wirklich vorankommt: ein stehender Bus schiebt ihn zurueck, waehrend die Beine laufen
+    const way = Math.hypot(p.x - this.trod[0], p.z - this.trod[1]);
+    this.trod = [p.x, p.z];
+    this.stuck = f.mz && (p.speed < 0.25 || way < 0.004) ? this.stuck + 1 : Math.max(0, this.stuck - 2);
     if (this.stuck > 60) {
       f.mz = 0.5;
       f.mx = this.stuck % 120 < 60 ? 1 : -1;

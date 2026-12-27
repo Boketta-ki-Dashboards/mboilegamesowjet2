@@ -267,15 +267,15 @@ export class Folk {
   }
   private rush = 0;
   /** Der Weg zum Spieler. Ein kurzer Sprint schreckt nicht ab; wer davonlaeuft, hat sich entzogen, und bald versucht es ein anderer. */
-  walk(j: { c: Civilian; t: number; re: number; hailed?: boolean; style?: Style }, dt: number): 'go' | 'end' {
+  walk(j: { c: Civilian; t: number; re: number; hailed?: boolean; style?: Style; lost?: number; near?: number }, dt: number): 'go' | 'end' {
     const s = this.s,
       b = this.b,
       c = j.c,
       p = s.player,
       d = Math.hypot(c.x - p.x, c.z - p.z);
     this.rush = p.sprinting ? this.rush + dt : Math.max(0, this.rush - dt * 2);
-    const far = d > 58 || (this.rush > 4 && d > 9);
-    if (!b.quietNow() || far || j.t > 26) {
+    const far = d > 58 || (this.rush > 4 && d > 9) || (j.lost ?? 0) > 3;
+    if (!b.quietNow() || far || j.t > 18) {
       if (s.danger) b.chain.gefahr++;
       else b.chain.zuWeit++;
       this.rush = 0;
@@ -290,8 +290,11 @@ export class Folk {
       c.gesture = 'nod';
       b.hail(c);
     }
+    // Er geht schon neben ihm her: Dann genuegt freie Sicht, den Kopf wendet er ihm beim Reden zu
+    const by = d < 2.9 && Math.abs(c.y - p.y) < 1.4 && s.level.b.col.los(c.x, c.y + 1.6, c.z, p.x, p.eye - 0.2, p.z);
+    j.near = by ? (j.near ?? 0) + dt : 0;
     const reach = j.style === 'tap' ? 1.25 : 2.6;
-    if (d < reach && Math.abs(c.y - p.y) < 1.4 && (b.sees(c, 6) || j.style === 'tap')) {
+    if (d < reach && Math.abs(c.y - p.y) < 1.4 && (b.sees(c, 6) || j.near > 0.4 || j.style === 'tap')) {
       this.met.set(c.persona!.id, this.time);
       if (j.style === 'tap' && Math.abs(angDiff(p.yaw + Math.PI, Math.atan2(c.x - p.x, c.z - p.z))) > 1.2) b.tap(c);
       const tip = this.r() < FOLK.tips || !s.surveil.begun ? this.tip(c) : false;
@@ -312,9 +315,15 @@ export class Folk {
     if (j.re <= 0) {
       j.re = 0.5;
       const side = c.persona!.id % 2 ? 1 : -1;
-      s.civ.send(c, d > 5 ? b.ahead(Math.min(7, 1.2 + p.speed * 1.3), j.style === 'front' ? 0 : side) : p, true);
+      // Der Punkt vor ihm liegt am Hang oder hinter einem Gelaender? Dann geradewegs zu ihm. Geht auch das nicht, sucht gleich ein anderer
+      const ok =
+        (d > 3.4 && s.civ.send(c, b.ahead(Math.min(7, 1.2 + p.speed * 1.3), j.style === 'front' ? 0 : side), true)) ||
+        s.civ.send(c, p, true);
+      j.lost = ok ? 0 : (j.lost ?? 0) + 1;
     }
-    if (d > reach * 0.8) s.civ.lead(c, dt, Math.min(3.5, 1.65 + p.speed * 0.5 + (d > 14 ? 0.4 : 0)));
+    // Wer ihm hinterhergeht, muss schneller sein als er, sonst holt er ihn nie ein; nach ein paar Sekunden beeilt er sich
+    const hurry = p.speed > 1.5 && d > 1 ? p.speed + clamp((j.t - 4) * 0.15, 0.25, 1.1) : 0;
+    if (d > reach * 0.8) s.civ.lead(c, dt, Math.min(4, Math.max(hurry, 1.65 + p.speed * 0.5 + (d > 14 ? 0.4 : 0))));
     else b.face(c, p.x, p.z, dt, 6);
     return 'go';
   }

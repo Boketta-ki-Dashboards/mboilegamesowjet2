@@ -131,12 +131,16 @@ export class Shuttle {
         return false;
       }
       // Am Ende der Strecke und noch immer im Blick: Er blockiert nicht die Strasse, sondern setzt zurueck, bis ihn niemand sieht
-      this.wait = this.q.kind && this.d > this.endD - 1.2 ? this.wait + dt : 0;
+      this.wait = this.q.kind && this.d > this.endD - 1.2 ? this.wait + dt : Math.min(0, this.wait);
       // Ebenso, wenn jemand beharrlich vor der Stossstange steht: erst hupt er (everyday.ts), dann weicht er
       if (this.wait > 5 || (this.q.kind && this.held > 7)) Object.assign(this, { state: 'back', t: 0, v: 0, wait: 0, held: 0 });
     }
     if (this.state === 'back') {
-      if (this.blocked([p, ...folk])) want = 0;
+      const wait = this.blocked([p, ...folk]);
+      if (wait) want = 0;
+      // Hinter ihm geht jemand: Er macht nach vorn Platz, statt ihm die Strasse zu versperren
+      this.held = wait ? this.held + dt : 0;
+      if (this.held > 2.5) Object.assign(this, { state: 'out', t: 0, v: 0, held: 0, wait: -8 });
       const a = clamp((want - this.v) / Math.max(dt, 1e-4), -4.5, 0.9);
       this.a = -a;
       this.v = Math.max(0, this.v + a * dt);

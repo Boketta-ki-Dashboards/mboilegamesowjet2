@@ -1,3 +1,4 @@
+import { Rest } from './rest';
 import { VAULT } from '../gameplay/vault';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -61,6 +62,9 @@ export class LevelView {
     s: THREE.Sphere;
   }[] = [];
   /** Tuerblaetter gehoeren zu beiden Seiten der Wand */ private leaves = new THREE.Group();
+  /** Geschlossene Tueren, Schraenke, Schubladen: gemeinsame Netze */ private readonly rest = new Rest((o) => this.own(o));
+  /** Haustueren in Ruhe: nur zu sehen, solange man hinaussieht */ private readonly fronts = new THREE.Group();
+  private readonly cell = (x: number, z: number): string => Math.floor(x / 48) + '/' + Math.floor(z / 48);
   sight!: Sight;
   private sky!: THREE.Mesh;
   private rain!: Precipitation;
@@ -69,8 +73,8 @@ export class LevelView {
   private cones!: THREE.InstancedMesh;
   private coneDefs: LampDef[] = [];
   private streak: THREE.InstancedMesh | null = null;
-  private doors: { d: DoorDef; leaves: THREE.Object3D[]; root: THREE.Object3D | null; a: number; zones: number[] }[] = [];
-  private lockers: { d: LockerDef; door: THREE.Object3D[]; g: THREE.Group; a: number }[] = [];
+  private doors: { d: DoorDef; leaves: THREE.Object3D[]; root: THREE.Object3D | null; a: number; zones: number[]; rest: number }[] = [];
+  private lockers: { d: LockerDef; door: THREE.Object3D[]; g: THREE.Group; a: number; rest: number }[] = [];
   private posters = new Map<string, THREE.Mesh>();
   private batteries: THREE.Object3D[] = [];
   private waves: THREE.IUniform[] = [];
@@ -201,6 +205,8 @@ export class LevelView {
     this.buildLockers();
     this.buildVaults();
     this.buildSearches();
+    this.root.add(this.fronts);
+    for (const m of this.rest.seal()) if ((m.parent === this.fronts || m.parent === this.zone(0)) && !m.castShadow) this.keep(m);
     this.buildPosters();
     this.buildBatteries();
     this.buildAnimated();
@@ -629,7 +635,7 @@ export class LevelView {
       const leaves: THREE.Object3D[] = [];
       if (d.locked === 'gate') {
         // Sichtbar macht sie die Aufgabe selbst (missionview.ts)
-        this.doors.push({ d: null as unknown as DoorDef, leaves: [], root: null, a: 0, zones: [] });
+        this.doors.push({ d: null as unknown as DoorDef, leaves: [], root: null, a: 0, zones: [], rest: -1 });
         continue;
       }
       const n = d.double ? 2 : 1,
@@ -767,11 +773,19 @@ export class LevelView {
       this.leaves.add(root);
       // Raeume, von denen aus man das Blatt sehen kann; 0 = draussen. Zimmertueren gehoeren nur zu ihrem Raum
       const Z = this.L.b.portals.filter((p) => p.door === d.id).flatMap((p) => [p.zone, p.to]);
-      this.doors.push({ d, leaves, root, a: 0, zones: Z.length ? Z : [d.zone] });
+      const zones = Z.length ? Z : [d.zone],
+        // Haustueren haengen im gemeinsamen Netz ihrer Gegend, solange sie zu sind
+        rest = zones.includes(0) ? this.rest.add(root, this.fronts, 'tuer' + this.cell(d.x, d.z), 1 | LAMP | MOON) : -1;
+      this.doors.push({ d, leaves, root, a: 0, zones, rest });
     }
   }
   /** Bewegliche Teile durchsuchbarer Moebel: Schubladen, Schranktueren, Deckel. Bleiben offen, wie man sie laesst. */
-  private pulls: { g: THREE.Group; parts: { o: THREE.Object3D; p: SearchPart; x: number; y: number; z: number }[]; a: number }[] = [];
+  private pulls: {
+    g: THREE.Group;
+    parts: { o: THREE.Object3D; p: SearchPart; x: number; y: number; z: number }[];
+    a: number;
+    rest: number;
+  }[] = [];
   private buildSearches(): void {
     for (const q of this.L.b.searches) {
       const g = new THREE.Group();
@@ -820,7 +834,7 @@ export class LevelView {
         return { o, p, x: o.position.x, y: o.position.y, z: o.position.z };
       });
       this.zone(q.zone).add(g);
-      this.pulls.push({ g, parts, a: -1 });
+      this.pulls.push({ g, parts, a: 0, rest: this.rest.add(g, this.zone(q.zone), 'z' + q.zone, 1 | LAMP) });
     }
     for (const h of this.L.b.homes)
       for (const t of h.things) {
@@ -929,6 +943,7 @@ export class LevelView {
         a = s ? s.homes.open[i] : 0;
       if (q.a === a) continue;
       q.a = a;
+      this.rest.wake(q.rest, a > 0);
       q.parts.forEach((k, n) => {
         // Mehrere Schubladen: die unteren stehen weniger weit offen
         const u = Math.min(1, Math.max(0, a * (1 + 0.35 * (q.parts.length - 1)) - n * 0.35)) * (1 - n * 0.18),
@@ -976,8 +991,10 @@ export class LevelView {
       this.fuse(g);
       g.add(jam);
       this.jams.push(jam);
-      this.zone(v.zone).add(g);
+      const Z = this.zone(v.zone);
+      Z.add(g);
       g.traverse((o) => (o.castShadow = true));
+      this.rest.add(g, Z, v.zone ? 'z' + v.zone : 'aus' + this.cell(v.x, v.z), 1 | LAMP | (v.zone ? 0 : MOON), jam, true);
     }
   }
   private buildLockers(): void {
@@ -1037,7 +1054,14 @@ export class LevelView {
         this.slit.visible = false;
         this.root.add(this.slit);
       }
-      this.lockers.push({ d, door, g, a: 0 });
+      const Z = this.zone(d.zone);
+      this.lockers.push({
+        d,
+        door,
+        g,
+        a: 0,
+        rest: this.rest.add(g, Z, d.zone ? 'z' + d.zone : 'aus' + this.cell(d.x, d.z), 1 | LAMP | (d.zone ? 0 : MOON)),
+      });
     }
   }
   /** Schnee und Regen bleiben fuer einige Sekunden in der Luft stehen. */
@@ -1545,9 +1569,10 @@ export class LevelView {
     if (s) {
       for (let i = 0; i < this.doors.length; i++) {
         const d = this.doors[i],
-          a = s.doorA[i] * 1.75;
+          a = s.doorA[i] < 0.003 ? 0 : s.doorA[i] * 1.75;
         if (d.a === a) continue;
         d.a = a;
+        if (d.rest >= 0) this.rest.wake(d.rest, a !== 0);
         if (d.leaves[0]) d.leaves[0].rotation.y = a;
         if (d.leaves[1]) d.leaves[1].rotation.y = -a;
       }
@@ -1555,11 +1580,12 @@ export class LevelView {
         const l = this.lockers[i],
           E = s.enemy,
           inside = E.closed && E.lockerId === i;
-        let a = clamp(s.lockerOpen[i], 0, 1) * 1.7;
+        let a = s.lockerOpen[i] < 0.003 ? 0 : clamp(s.lockerOpen[i], 0, 1) * 1.7;
         // Besetzt: die Tuer bebt in kurzen Stoessen, dazwischen bleibt ein schmaler Spalt mit Licht offen
         if (inside) a = 0.055 + (Math.sin(t * 1.9 + i) > 0.35 ? Math.abs(Math.sin(t * 43)) * 0.035 : 0);
         if (l.a === a) continue;
         l.a = a;
+        this.rest.wake(l.rest, a !== 0);
         l.door[0].rotation.y = -a;
         l.door[1].rotation.y = a;
       }
@@ -1588,14 +1614,15 @@ export class LevelView {
     }
     const out = S.outside;
     this.zones.forEach((g, z) => (g.visible = z ? S.zones.has(z) : out));
-    this.land.visible = out;
+    this.land.visible = this.fronts.visible = out;
     this.show(out);
     if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
     for (const d of this.doors) {
       if (!d.root) continue;
       let v = false;
       for (let k = 0; k < d.zones.length && !v; k++) v = d.zones[k] ? S.zones.has(d.zones[k]) : out;
-      d.root.visible = v;
+      // Sieht man hinaus, steht die geschlossene Haustuer schon im gemeinsamen Netz
+      d.root.visible = v && !(out && d.rest >= 0 && !this.rest.awake(d.rest));
     }
   }
   /** Filmkamera: ohne Raumbezug, die ganze Stadt */ whole = false;

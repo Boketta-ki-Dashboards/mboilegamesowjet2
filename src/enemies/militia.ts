@@ -361,7 +361,7 @@ export class Militia {
   sightRange(p: PlayerView): number {
     const R = this.p.sight * this.d.sight * this.w.mods.sight * (p.lightOn ? 1.25 : 0.92) * (p.crouch > 0.4 ? 0.7 : 1) * p.lit;
     // Das Nachbild nimmt ihm die Ferne, nicht die Naehe
-    return this.dazzle > 0 ? Math.max(R * 0.36, Math.min(R, KNOWN)) : R;
+    return this.dazzle > 0 ? Math.max(R * 0.42, Math.min(R, KNOWN)) : R;
   }
   /** Freie Sicht auf kurze Distanz, gleich wohin er gerade blickt: er sieht sich um. Durch Waende geht das nie. */
   private beside(p: PlayerView): boolean {
@@ -408,7 +408,14 @@ export class Militia {
    */
   tell(src: HintSrc, x: number, y: number, z: number, via?: Node3 | null): boolean {
     const S = this.state;
-    if (S === 'CAPTURE' || S === 'LOCKER_INVESTIGATE' || S === 'ALERT' || (S === 'CHASE' && this.sinceSeen < 2.2)) return false;
+    // Eine blosse Routinekontrolle laesst er fuer eine Glocke oder einen Zuruf liegen, solange die Tuer noch zu ist
+    const idle =
+      S === 'LOCKER_INVESTIGATE' && !!this.inspect && !this.inspect.sure && this.inspect.open < 0 && (src === 'alarm' || src === 'witness');
+    if (S === 'CAPTURE' || (S === 'LOCKER_INVESTIGATE' && !idle) || S === 'ALERT' || (S === 'CHASE' && this.sinceSeen < 2.2)) return false;
+    if (idle) {
+      this.inspect = null;
+      this.lockerId = -1;
+    }
     // Eine laufende eigene Beobachtung wiegt schwerer als ein aelterer Bericht
     if (this.hint && this.hint.src === 'sight' && this.hint.age < 3 && src === 'radio') return false;
     this.prey = null;
@@ -623,7 +630,7 @@ export class Militia {
   private recover(p: PlayerView): void {
     this.aware = 0;
     // Das Nachbild haelt so lange wie die Sperre der Lampe und schadet nur auf Entfernung
-    this.dazzle = Math.max(4.2, STUN_LOCK - this.stunTime + 0.6);
+    this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
     this.indoors = false;
     this.hot = HOT;
     const M = this.memory,
