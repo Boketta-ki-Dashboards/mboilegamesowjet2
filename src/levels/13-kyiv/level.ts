@@ -23,6 +23,7 @@ import { baseLight } from '../../world/kit-light';
 import { coats, desk, exitGate, farBlock, lampRow, lamps, perimeter, stock } from '../common';
 import { clamp, smooth } from '../../engine/math';
 import { farChurch, farMast, farRidge, skyline } from '../../world/kit-far';
+import { yardWall } from '../../world/kit-annex';
 import { put, street } from '../../world/life';
 import { Frame, type WorldBuilder } from '../../world/builder';
 import { LIFE } from './life';
@@ -347,6 +348,17 @@ function hillside(b: WorldBuilder): void {
       w: 0.7,
     });
   };
+  // Bahnmeisterei am unteren Weg: Mauer quer zum Lauf, eine Luecke und eine niedrige Stelle
+  yardWall(
+    b,
+    b.frame(0, 0, 0, 0),
+    [-4, -41.2],
+    [-4, -30.2],
+    [
+      { at: 3.2, w: 2.4, low: true },
+      { at: 7.4, w: 2.8 },
+    ],
+  );
   wall(12, -57.2, -46.4);
   b.vault('wall', b.frame(12, -51.6, Math.PI / 2, HILL), 0, 0, 0, 1.8, 0.96);
   for (const [x, z] of [

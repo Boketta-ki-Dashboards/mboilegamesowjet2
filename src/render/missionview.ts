@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameSession } from '../gameplay/session';
 import type { Part } from '../gameplay/mission';
 import { drawPaper, shape } from '../ui/papers';
@@ -257,8 +258,11 @@ export class MissionView {
         this.box(o, 'dark', 0, 0.72, 0, W - 0.3, 0.5, 2.3);
         this.box(o, 'dark', 0, 2.3, 0, W - 0.2, 2.72, 2.78, [0.05, 0.12, 0.08]);
         this.box(o, 'steel', 0, 3.72, 0, W - 0.3, 0.18, 2.5, [0.16, 0.17, 0.17]);
-        for (const x of [-W * 0.34, W * 0.34])
-          for (const k of [-0.9, 0.9]) this.cyl(o, 'dark', x + k, 0.46, 0, 0.44, 0.44, 1.7).rotation.x = Math.PI / 2;
+        const wheels = [-W * 0.34 - 0.9, -W * 0.34 + 0.9, W * 0.34 - 0.9, W * 0.34 + 0.9].map((x) =>
+          new THREE.CylinderGeometry(0.44, 0.44, 1.7, 12).rotateX(Math.PI / 2).translate(x, 0.46, 0),
+        );
+        o.add(new THREE.Mesh(this.own(mergeGeometries(wheels)), this.mat('dark')));
+        wheels.forEach((q) => q.dispose());
         for (const s of [0, Math.PI]) {
           const q = new THREE.Group();
           q.rotation.y = s;
@@ -477,7 +481,13 @@ export class MissionView {
         this.box(o, 'steel', 0, -0.4, 0, 0.12, 1.1, 0.12);
         const a = new THREE.Group();
         o.add(a);
-        for (let i = 0; i < 6; i++) this.box(a, i % 2 ? 'cream' : 'red', ((i + 0.5) * W) / 6, 0, 0, W / 6, 0.09, 0.06);
+        // Drei rote und drei helle Felder, je Farbe ein Koerper
+        for (const c of [0, 1]) {
+          const G = [0, 1, 2].map((i) => new THREE.BoxGeometry(W / 6, 0.09, 0.06).translate(((i * 2 + c + 0.5) * W) / 6, 0, 0)),
+            m = new THREE.Mesh(this.own(mergeGeometries(G)), this.mat(c ? 'cream' : 'red'));
+          G.forEach((q) => q.dispose());
+          a.add(m);
+        }
         return (q, dt) => {
           v = damp(v, q.v, 5, dt);
           a.rotation.z = v * 1.35;

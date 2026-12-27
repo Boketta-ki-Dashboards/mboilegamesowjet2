@@ -864,7 +864,44 @@ export class WorldBuilder {
     return this.terrain.ground;
   }
   /** Nach dem Platzieren aufrufen: Hoehenraster und Bodenmaske aus denselben Wegdaten ableiten. */
+  /**
+   * Fasst kleine Buendel desselben Materials zusammen: Ein Eimer hier und ein Rohr dort kosten sonst je einen Zeichenaufruf und
+   * noch einen im Schatten. Grosse Flaechen behalten ihre 40-m-Zellen, damit Unsichtbares wegfaellt.
+   */
+  private pack(): void {
+    const C = 80,
+      small = 2600,
+      to = new Map<string, Batch>(),
+      // Fenster merken sich Buendel und Eckpunkt; beides wandert mit
+      moved = new Map<string, [string, number]>();
+    for (const [k, b] of [...this.batches]) {
+      if (b.zone || b.mat === 'far' || b.pos.length / 3 >= small) continue;
+      const cx = Math.floor(b.cx / C),
+        cz = Math.floor(b.cz / C),
+        q = `${b.mat}|0|p|${cx}|${cz}`,
+        t = to.get(q);
+      this.batches.delete(k);
+      if (!t) {
+        moved.set(k, [q, 0]);
+        to.set(q, { ...b, key: q, cx: (cx + 0.5) * C, cz: (cz + 0.5) * C });
+        continue;
+      }
+      const o = t.pos.length / 3;
+      moved.set(k, [q, o]);
+      for (const v of b.pos) t.pos.push(v);
+      for (const v of b.nor) t.nor.push(v);
+      for (const v of b.uv) t.uv.push(v);
+      for (const v of b.col) t.col.push(v);
+      for (const v of b.idx) t.idx.push(v + o);
+    }
+    for (const [k, b] of to) this.batches.set(k, b);
+    for (const w of this.windows) {
+      const m = moved.get(w.k);
+      if (m) [w.k, w.v] = [m[0], w.v + m[1]];
+    }
+  }
   finish(): void {
+    this.pack();
     const T = this.terrain,
       S = T.half + 30,
       cell = 1.25,

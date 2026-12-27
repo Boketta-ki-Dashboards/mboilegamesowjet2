@@ -1,5 +1,41 @@
 # Änderungen
 
+## 0.14.0 – Die Stadt sieht dich (27. Dezember 2026)
+
+Grundlage: 0.13.1, Commit `e6c86b4`. Messwerte: [docs/messungen/BERICHT_0.14.0.md](docs/messungen/BERICHT_0.14.0.md).
+
+### Neu
+
+- **Fünf Zusatznächte neu gebaut:** Tbilissi, Sotschi, Kiew, Odessa und Taschkent haben je sechs bis acht Schritte, neue Viertel, mindestens drei Varianten und zwei Wege hinaus. Der kürzeste Weg ist 1,6- bis 2,8-mal so lang wie vorher.
+- **Tbilissi:** zwei Hänge, Fluss, Statue auf dem Grat, die man vom Tal und bei der Abfahrt sieht.
+- **Alle 15 Städte:** ein Viertel mit begehbarem Nebenort, mindestens drei Überstiege, 66 bis 98 zusätzliche Gegenstände, Fernkulisse in drei Tiefen.
+- **Übersteigen:** niedrige Mauern und offene Fenster, auch für Gegner und Mischa. Nach drei Nutzungen klemmt die Stelle 30 Sekunden.
+- **Zeugen am Schrank:** Wer dich hineingehen sieht, zeigt einem Beamten in Hörweite die richtige Tür.
+- **Gespräche mit Frist und Folgen:** Leute sprechen dich früher an. Fehler machen die Miliz in drei Stufen schneller und aufmerksamer.
+- **Griff mit Kraftbalken** statt Kästchen.
+- **Mischa** nimmt vier Aufträge an, sucht selbst Deckung und kann sehr selten sterben. Mit Vorwarnung, Rettung und Schalter zum Abstellen.
+- **Umdrehen nach dem Plakat:** ein Plan je Lauf, meistens passiert nichts.
+- **Neun neue Testszenen**, dazu überarbeitete für Tbilissi, Kiew, Odessa und Taschkent.
+
+### Geändert
+
+- **Lampe:** Ein Treffer kostet 15 % und sperrt 7,5 Sekunden. Im Finale bremst der erste nur, der zweite vertreibt.
+- **Ausgleich dafür:** Batterien laden 45 % statt 35 % (Erkundung 50, Albtraum 38). Das Nachbild des Beamten hält so lange wie die Sperre. Ab Stufe 7 wird er kaum noch schneller.
+- **Geist:** reagiert schneller auf den direkten Blick, danach ein kurzer Schock.
+- **Bildkosten:** Kleine Bauteile werden gebündelt. Die Hauptstädte brauchen 6 bis 14 % weniger Zeichenaufrufe als 0.13.1.
+- **Zwischenstände aus 0.13** landen auf dem entsprechenden neuen Schritt.
+
+### Behoben
+
+- **Kiew:** Der Nordausgang der Unterführung war zu niedrig zum Durchgehen.
+- **Odessa:** Blenden brach eine laufende Funkmeldung nicht ab, obwohl der Hinweis es versprach. Am Ende der Brücke fehlte ein Stück Boden.
+- **Nowosibirsk:** Die Trittstufen am begehbaren Bus waren zu schmal.
+- **Wladiwostok, Wolgograd:** Im Abfahrtsfilm endete das Gelände sichtbar im Nichts.
+
+### Stimmen
+
+Keine neuen Aufnahmen, keine Kosten. Zehn neue Zeilen erscheinen als Untertitel. Die Liste der 36 offenen Zeilen (1.637 Zeichen) steht in `tools/voice/reststimmen.json`.
+
 ## 0.13.1 – Russische Stimmen (26. Dezember 2026)
 
 Grundlage: 0.13.0, Commit `5ffc93f`. Spielregeln, Balance, Städte und Dialoge sind unverändert.

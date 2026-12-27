@@ -1,6 +1,6 @@
 import type { WorldBuilder } from '../../world/builder';
 import { annex, yardWall } from '../../world/kit-annex';
-import { farBridge, farChimney, farRidge, skyline } from '../../world/kit-far';
+import { farBridge, farChimney, farRidge, foreland, skyline } from '../../world/kit-far';
 import { put, street } from '../../world/life';
 import { LIFE } from './life';
 
@@ -78,6 +78,12 @@ export function quarter(b: WorldBuilder): void {
   b.box(g, 'graniteW', 0, 1.7, -0.3, 1.6, 1.5, 0.9, { tint: [0.56, 0.54, 0.5] });
   b.solid(g, 0, 0, 3.4, 1.6, 0, 1.0, { see: true });
   b.solid(g, 0, -0.3, 1.6, 0.9, 1, 2.4);
+  // Vorland: oben die Terrasse, unten die Stadt; nach Osten faellt es zum Strom ab
+  foreland(b, -240, -240, 240, -98.6, b.baseH(0, -96) - 0.3);
+  for (const s of [-1, 1]) {
+    foreland(b, s * 98.6, -98.6, s * 240, -53, b.baseH(s * 90, -90) - 0.3);
+    foreland(b, s * 98.6, -53, s * 240, 240, -0.4);
+  }
   farRidge(b, { r: 240, from: 40, to: 150, h: (d) => 7 + 2 * Math.sin(d * 0.11), haze: 0.84, step: 4 });
   skyline(b, { r: 152, from: 158, to: 400, h: [10, 20], haze: 0.48, lit: 0.13, roof: 'flat', gap: 0.2 });
   skyline(b, { r: 188, from: 154, to: 404, h: [12, 28], haze: 0.7, lit: 0.08, roof: 'mixed', gap: 0.26 });

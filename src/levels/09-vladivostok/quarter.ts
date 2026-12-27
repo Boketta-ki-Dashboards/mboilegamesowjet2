@@ -2,7 +2,7 @@ import { Frame, type WorldBuilder } from '../../world/builder';
 import { annex, yardWall } from '../../world/kit-annex';
 import { railing } from '../../world/kit-interior';
 import { outdoorStairs } from '../../world/kit-props';
-import { farCrane, farRidge, farShip, lampDot, skyline } from '../../world/kit-far';
+import { farCrane, farRidge, foreland, farShip, lampDot, skyline } from '../../world/kit-far';
 import { put, street } from '../../world/life';
 import { LIFE } from './life';
 
@@ -130,6 +130,16 @@ export function quarter(b: WorldBuilder): void {
     ],
     T,
   );
+  // Die vier Hangstufen laufen beiderseits der Karte weiter
+  for (const s of [-1, 1])
+    for (const [z0, z1, y] of [
+      [-190, -40.4, 14.7],
+      [-40.4, -0.4, 9.7],
+      [-0.4, 39.6, 4.7],
+      [39.6, 68, -0.3],
+    ])
+      foreland(b, s * 91.6, z0, s * 210, z1, y);
+  foreland(b, -91.6, -190, 91.6, -91.6, 14.7);
   farRidge(b, { r: 216, from: 96, to: 264, h: (d) => 20 + 8 * Math.sin(d * 0.07) + 4 * Math.sin(d * 0.21), haze: 0.8, step: 3 });
   skyline(b, {
     r: 150,

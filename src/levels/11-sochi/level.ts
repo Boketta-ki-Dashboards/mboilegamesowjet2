@@ -132,6 +132,8 @@ function cureWing(b: WorldBuilder): void {
       0.95,
     );
     b.solid(f, 3.02, -2.7, 0.1, 2.6, UP, UP + 1, { see: true });
+    // Rueckfenster zum Waeschehof
+    b.vault('window', new Frame(f.x, f.y + 0.12, f.z, f.yaw), -6.75, -5.82, 0, 1.2, 0.95, 0.9);
     // Waescherei: Kessel, Mangel, Koerbe
     for (const x of [4.2, 6.4]) {
       b.cyl(f, 'metal', x, 0.72, 4.8, 0.62, 0.62, 1.2, 14, [0.62, 0.64, 0.64]);

@@ -52,7 +52,7 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 
 ## Fünf Nächte außer Plan
 
-Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es einen Auftrag in sieben bis acht Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort oder den Suchbereich, die Taschen (I) alle Belege. Hinweise, Zeichen und Lösung wechseln je Lauf.
+Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es einen Auftrag in sechs bis acht Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort oder den Suchbereich, die Taschen (I) alle Belege. Hinweise, Zeichen und Lösung wechseln je Lauf.
 
 | Stadt | Auftrag | Was dir hilft | Was dich verrät |
 | --- | --- | --- | --- |

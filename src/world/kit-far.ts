@@ -221,6 +221,13 @@ export function farChurch(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: n
     );
 }
 /** Schiffsrumpf mit Aufbau, liegt quer zum Blick. */
+/** Vorland jenseits des Gelaendes: dunkle Flaeche mit Oberkante y, damit der Kartenrand aus der Luft nicht im Nichts endet. */
+export function foreland(b: WorldBuilder, x0: number, z0: number, x1: number, z1: number, y: number, haze = 0.36): void {
+  const f = new Frame((x0 + x1) / 2, y - 6, (z0 + z1) / 2, 0),
+    w = Math.abs(x1 - x0),
+    d = Math.abs(z1 - z0);
+  b.box(f, 'far', 0, 3, 0, w, 6, d, { tint: [haze, 0, 0.5], skip: 'b' });
+}
 /** Gestuftes Hochhaus mit Spitze: die Moskauer Fernsilhouette. */
 export function farTower(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number): void {
   const f = face(a, r, y);
