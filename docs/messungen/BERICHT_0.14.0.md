@@ -31,36 +31,55 @@ Objekte = zusätzlich gesetzte Alltagsmotive (0.13.1: 0), ohne die neuen Häuser
 
 ## Testspieler
 
-Ein Programm mit echten Eingaben, das die Lösung kennt. Es benutzt Lampe, Schränke und Umwege, aber weder Überstiege noch Mischas Aufträge.
+Ein Programm mit echten Eingaben, das die Lösung kennt. Es benutzt Lampe, Schränke und Umwege, aber weder Überstiege noch Mischas Aufträge. Startwerte 100, 137, 174 und so weiter.
 
-| Stadt | Standard vorher | Standard 0.14 | mittlere Zeit in s | Gespräche je Lauf | Kontrollen je Lauf |
+| Stadt | Standard 0.13.1 | Standard 0.14 | mittlere Zeit in s | Gespräche je Lauf | Kontrollen je Lauf |
 | --- | --- | --- | --- | --- | --- |
-| Workuta | 5/8 | 3/8 | 440 → 390 | 1,6 → 3,0 | 0,8 → 0,5 |
-| Norilsk | 6/8 | 4/8 | 343 → 334 | 1,5 → 2,2 | 0,5 → 0,6 |
-| Murmansk | 7/8 | 8/8 | 359 → 304 | 2,1 → 2,0 | 0,4 → 1,0 |
-| Leningrad | 6/8 | 4/8 | 289 → 400 | 1,5 → 2,5 | 1,0 → 1,2 |
-| Wolgograd | 4/8 | 6/8 | 345 → 368 | 1,8 → 2,0 | 0,4 → 0,5 |
-| Swerdlowsk | 5/8 | 4/8 | 290 → 293 | 1,5 → 2,1 | 1,0 → 0,9 |
-| Nowosibirsk | 8/8 | 8/8 | 372 → 340 | 1,4 → 1,9 | 0,2 → 0,5 |
-| Magadan | 7/8 | 6/8 | 300 → 335 | 1,0 → 1,8 | 0,2 → 0,0 |
-| Wladiwostok | 6/8 | 5/8 | 400 → 353 | 2,5 → 3,1 | 1,1 → 1,1 |
-| Moskau | 7/8 | 4/8 | 374 → 451 | 1,9 → 2,4 | 0,6 → 1,0 |
-| Sotschi | 8/8 | 17/20 | 120 → 218 | 0,1 → 2,5 | 0,0 → 0,2 |
+| Workuta | 5/8 | 11/12 | 440 → 413 | 1,6 → 3,1 | 0,8 → 0,7 |
+| Norilsk | 6/8 | 11/12 | 343 → 302 | 1,5 → 1,9 | 0,5 → 0,5 |
+| Murmansk | 7/8 | 12/12 | 359 → 304 | 2,1 → 2,1 | 0,4 → 1,2 |
+| Leningrad | 6/8 | 8/12 | 289 → 365 | 1,5 → 2,1 | 1,0 → 0,8 |
+| Wolgograd | 4/8 | 9/12 | 345 → 368 | 1,8 → 2,2 | 0,4 → 0,4 |
+| Swerdlowsk | 5/8 | 6/12 | 290 → 293 | 1,5 → 2,2 | 1,0 → 1,0 |
+| Nowosibirsk | 8/8 | 12/12 | 372 → 361 | 1,4 → 1,7 | 0,2 → 0,6 |
+| Magadan | 7/8 | 10/12 | 300 → 307 | 1,0 → 1,8 | 0,2 → 0,2 |
+| Wladiwostok | 6/8 | 9/12 | 400 → 286 | 2,5 → 2,8 | 1,1 → 1,2 |
+| Moskau | 7/8 | 7/12 | 374 → 372 | 1,9 → 1,8 | 0,6 → 1,0 |
+| Sotschi | 8/8 | 16/20 | 120 → 221 | 0,1 → 2,5 | 0,0 → 0,2 |
 | Tbilissi | 5/8 | 14/20 | 224 → 264 | 1,1 → 1,8 | 0,0 → 0,1 |
-| Kiew | 5/8 | 15/20 | 107 → 271 | 0,3 → 1,3 | 0,2 → 0,3 |
-| Odessa | 3/8 | 11/20 | 232 → 204 | 0,9 → 1,9 | 0,1 → 0,3 |
+| Kiew | 5/8 | 17/20 | 107 → 268 | 0,3 → 1,3 | 0,2 → 0,3 |
+| Odessa | 3/8 | 14/20 | 232 → 220 | 0,9 → 1,9 | 0,1 → 0,3 |
 | Taschkent | 6/8 | 12/20 | 84 → 268 | 1,1 → 3,2 | 0,0 → 0,1 |
 
-In keinem der 240 Läufe blieb der Testspieler hängen.
+**Summe:** Hauptstädte 95 von 120, Zusatznächte 73 von 100. In keinem der 280 Läufe blieb der Testspieler hängen.
+
+**Nicht ganz gleich gemessen:** Der Testspieler von 0.14 rennt im Finale zum Ausgang durch, wenn der Weg frei ist. Der von 0.13.1 konnte das nicht. Workuta und Leningrad sind in 0.14 etwas nachsichtiger eingestellt.
 
 ## Zusatznächte
 
-| Nacht | kürzester Weg | Faktor | Erkundung | Standard | Albtraum |
-| --- | --- | --- | --- | --- | --- |
-| Sotschi | 263 → 438 m | 1,7 | 5/6 | 17/20 | 3/6 |
-| Tbilissi | 400 → 641 m | 1,6 | 6/6 | 14/20 | 4/6 |
-| Kiew | 229 → 539 m | 2,4 | 6/6 | 15/20 | 3/6 |
-| Odessa | 194 → 466 m | 2,4 | 6/6 | 11/20 | 2/6 |
-| Taschkent | 213 → 600 m | 2,8 | 4/6 | 12/20 | 4/6 |
+| Nacht | kürzester Weg | Faktor | Schritte | Erkundung | Standard | Albtraum |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sotschi | 263 → 438 m | 1,7 | 7 | 5/6 | 16/20 | 3/6 |
+| Tbilissi | 400 → 641 m | 1,6 | 8 | 6/6 | 14/20 | 4/6 |
+| Kiew | 229 → 539 m | 2,4 | 7 | 6/6 | 17/20 | 3/6 |
+| Odessa | 194 → 466 m | 2,4 | 6 | 6/6 | 14/20 | 2/6 |
+| Taschkent | 213 → 600 m | 2,8 | 7 | 5/6 | 12/20 | 3/6 |
 
 Das Ziel von 8 bis 12 aktiven Minuten für einen Menschen ist **nicht nachgemessen**. Der Testspieler sucht und liest nicht.
+
+## Gangarten
+
+Je acht Läufe mit denselben Startwerten auf „Standard“ (`STIL=schleichen npx tsx tools/messung.ts 12,1 8 normal`).
+
+| Stadt | Gangart | geschafft | mittlere Laufzeit in s | Gespräche | Meldungen | Jagden |
+| --- | --- | --- | --- | --- | --- | --- |
+| Workuta | dauernd geduckt, ohne Lampe | 0/8 | 504 | 3,3 | 0,8 | 7,2 |
+| Workuta | normal | 7/8 | 411 | 2,9 | 1,5 | 3,4 |
+| Workuta | dauernd rennend, mit Lampe | 1/8 | 148 | 0,8 | 0,8 | 1,6 |
+| Tbilissi | dauernd geduckt, ohne Lampe | 3/8 | 405 | 3,0 | 0,1 | 5,5 |
+| Tbilissi | normal | 4/8 | 235 | 1,6 | 0,0 | 3,9 |
+| Tbilissi | dauernd rennend, mit Lampe | 3/8 | 109 | 0,5 | 0,4 | 1,4 |
+
+- Wer rennt, wird seltener angesprochen: Rennende gelten nicht als ansprechbar.
+- Dauerndes Ducken ist in Workuta zu langsam, die Miliz holt über die Spuren auf. Ruhiges Gehen ohne Lampe schaffte dort 7 von 8 Läufen, Dauerrennen 3 von 8 (`tools/style-runs.ts 1 8`).
+- **Tbilissi hatte im Vergleichsvideo null Gespräche.** Ursache war kein Zählfehler: Es gab dort je Lauf nur 0,25 Passanten, die von sich aus auf den Spieler zugehen konnten. Jetzt sind es 1,8 Gespräche je Lauf.

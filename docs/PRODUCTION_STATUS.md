@@ -130,7 +130,7 @@ Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz
 
 - **Zeichenaufrufe:** Hauptstädte 6 bis 14 % weniger, Zusatznächte 6 bis 22 % mehr. **Dreiecke:** 9 bis 48 % mehr.
 - **Ladezeit im Softwarebild:** Hauptstädte bis zu drei Sekunden länger. Auf echter Grafikkarte nicht gemessen.
-- **Testspieler auf „Standard“:** Hauptstädte 52 von 80 (0.13.1: 61 von 80), Zusatznächte 69 von 100. Er nutzt weder Überstiege noch Mischas Aufträge.
+- **Testspieler auf „Standard“:** Hauptstädte 95 von 120, Zusatznächte 73 von 100. Er nutzt weder Überstiege noch Mischas Aufträge.
 
 ## Messwerte 0.12.0 → 0.13.0
 
@@ -174,7 +174,7 @@ Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz
 
 ## Schwierigkeit
 
-**0.14.0:** auf „Standard“ 52 von 80 in den Hauptstädten und 69 von 100 in den Zusatznächten, siehe [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Das ist schwerer als vorher: Ein Lampentreffer kostet jetzt 15 % und 7,5 Sekunden, im Finale braucht es zwei. Der Testspieler nutzt die neuen Hilfen (Überstiege, Mischas Aufträge) nicht. Die Tabellen darunter sind älter.
+**0.14.0:** auf „Standard“ 95 von 120 in den Hauptstädten (0.13.0: 98 von 120) und 73 von 100 in den Zusatznächten, siehe [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Ein Lampentreffer kostet jetzt 15 % und 7,5 Sekunden, im Finale braucht es zwei. Ausgeglichen ist das mit stärkeren Batterien, einem längeren Nachbild und schwächeren Sinnen der Miliz in Workuta und Leningrad. Am schwersten sind Swerdlowsk und Moskau. Die Tabellen darunter sind älter.
 
 Geschaffte Läufe des automatischen Testspielers in 0.13.0:
 
@@ -225,7 +225,7 @@ Zum Vergleich 0.12.0:
 - Ermittler und Offiziere unterscheiden sich nur durch Hut und Mantelton, nicht im Verhalten.
 - Die Miliz weicht dem Wagen aus, indem sie an ihm entlanggleitet; ihr Wegenetz kennt ihn nicht.
 - Ein Beamter kann seitlich durch den stehenden Schichtbus laufen, weil sein Wegenetz den Bus nicht kennt.
-- Auf „Standard“ schafft der Testspieler Odessa in 11 von 20 Läufen und Workuta in 3 von 8.
+- Auf „Standard“ schafft der Testspieler Swerdlowsk nur in 6 und Moskau in 7 von 12 Läufen.
 - **Zeit je Zusatznacht:** Das Ziel von 8 bis 12 Minuten kann nur ein Mensch messen.
 - **Kiew** braucht 22 % mehr Zeichenaufrufe als in 0.13.1, der Richtwert war 15 %.
 - **Hauptstädte:** Neu sind Nebenorte, Verbindungen und Gegenstände. Die begehbare Außenfläche ist nicht gewachsen.

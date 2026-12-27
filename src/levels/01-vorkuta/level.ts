@@ -101,6 +101,8 @@ export const level: LevelDef = {
     ],
   },
   terrain: { half: 100, drift: 0.55, berm: 0.42, ground: 'snow', pathSurf: 'concrete', roadSurf: 'snow' },
+  // Erstes Kapitel: Spuren lesen kann er, dafuer sieht und hoert er etwas schlechter als spaeter
+  mods: { hearing: 0.9, sight: 0.88 },
   night,
   build(b) {
     // ---------- Wege zuerst (Hoehen und Boden leiten sich daraus ab)

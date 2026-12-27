@@ -326,6 +326,7 @@ export class Bot {
   private stuck = 0;
   private dash = false;
   private balk = 0;
+  private look = 0;
   /**
    * Finale: Ist der Weg zum Ausgang frei, rennt er durch, statt sich im Kreis jagen zu lassen. Frei heisst, er ist an jedem
    * Punkt der naechsten Strecke vor dem Verfolger.
@@ -342,13 +343,19 @@ export class Bot {
       this.stand = -1;
       this.route(e.x, e.y, e.z);
     }
+    // Wer rennt, entscheidet nicht sechzigmal je Sekunde neu
+    if (this.dash && this.look-- > 0) return this.path.length > this.i;
+    this.look = 15;
+    const N = s.level.nav;
     let d = 0,
       [x, z] = [p.x, p.z];
     for (const q of this.path.slice(this.i)) {
       d += Math.hypot(q.x - x, q.z - z);
       [x, z] = [q.x, q.z];
       if (d > 30) break;
-      if (hot.some((E) => Math.abs(E.y - q.y) < 3 && Math.hypot(E.x - x, E.z - z) / 4.4 < d / 4.5 + 0.3)) {
+      const t = (d / 4.5 + 0.3) * 4.4;
+      // Luftlinie zuerst; erst wenn die knapp ist, zaehlt sein wirklicher Weg um Mauern und Zaeune herum
+      if (hot.some((E) => Math.abs(E.y - q.y) < 3 && Math.hypot(E.x - x, E.z - z) < t && N.distance(E.x, E.y, E.z, x, q.y, z) < t)) {
         // Er steht im Weg: diesen Plan vergessen und erst einmal fort von ihm
         this.balk = 2.4;
         this.target = '';

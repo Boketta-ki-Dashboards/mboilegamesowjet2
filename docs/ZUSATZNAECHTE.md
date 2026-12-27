@@ -32,11 +32,11 @@ Stand 0.14.0, Weg = kürzeste begehbare Strecke durch alle Schritte.
 
 | Nacht | Weg vorher → jetzt | Erkundung | Standard | Albtraum | mittlere Zeit Standard |
 | --- | --- | --- | --- | --- | --- |
-| Sotschi | 263 → 438 m | 5 von 6 | 17 von 20 | 3 von 6 | 120 → 218 s |
+| Sotschi | 263 → 438 m | 5 von 6 | 16 von 20 | 3 von 6 | 120 → 221 s |
 | Tbilissi | 400 → 641 m | 6 von 6 | 14 von 20 | 4 von 6 | 224 → 264 s |
-| Kiew | 229 → 539 m | 6 von 6 | 15 von 20 | 3 von 6 | 107 → 271 s |
-| Odessa | 194 → 466 m | 6 von 6 | 11 von 20 | 2 von 6 | 232 → 204 s |
-| Taschkent | 213 → 600 m | 4 von 6 | 12 von 20 | 4 von 6 | 84 → 268 s |
+| Kiew | 229 → 539 m | 6 von 6 | 17 von 20 | 3 von 6 | 107 → 268 s |
+| Odessa | 194 → 466 m | 6 von 6 | 14 von 20 | 2 von 6 | 232 → 220 s |
+| Taschkent | 213 → 600 m | 5 von 6 | 12 von 20 | 3 von 6 | 84 → 268 s |
 
 Ein Programm, kein Mensch: Es kennt die Lösung und liest nichts. In keiner Nacht blieb ein Lauf hängen. **Das Ziel von 8 bis 12 aktiven Minuten für einen Menschen ist nicht nachgemessen.** Mehr Werte: [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md).
 

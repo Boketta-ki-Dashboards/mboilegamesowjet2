@@ -74,7 +74,7 @@ export const SCENES = {
   'n-kiosk': { level: 5, run: `s.enemy.grace = 1e6; put(39, -7, 0); look(42, 1.6, -14); draw(20);` },
   // Kapitelbilder: RETRO=0 SIZE=960x600 node tools/evidence-100.mjs <ordner> '' ch
   ch11: view(11, [2, 0.12, 12], [2, 3, -4], { free: [-22, 4.4, 30], fresh: true, fog: 0.6 }),
-  ch12: view(12, [-14, 0.1, 44], [-3, 7, 10], { free: [-16, 3.4, 46], fresh: true, fog: 0.5 }),
+  ch12: view(12, [44, 0.1, 45], [18, 40, -128], { free: [44, 3.2, 46], fresh: true, fog: 0.5 }),
   ch13: view(13, [-18, 0.1, 5], [-4, 2, -10], { free: [34, 6, -4], fresh: true, fog: 0.5 }),
   ch14: view(14, [2, 0.1, -40], [16, 7, -30], { free: [-10, 3.4, -44], fresh: true, fog: 0.45 }),
   ch15: view(15, [-10, 0.1, 36], [3, 3.6, 12], { free: [-13, 2.4, 40], fresh: true, fog: 0.5 }),

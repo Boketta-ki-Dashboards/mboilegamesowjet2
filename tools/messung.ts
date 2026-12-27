@@ -1,13 +1,14 @@
 /**
  * Vorher/Nachher-Messung ohne Grafik: Wege, Entscheidungen, Zeiten des Testspielers und die Kette der Begegnungen.
  *   npx tsx tools/messung.ts <staedte> <laeufe> [easy|normal|hard] [ausgabe.json]
+ * STIL=schleichen|rennen aendert nur die Gangart und die Lampe bei denselben Startwerten; ohne Angabe spielt der Testspieler normal.
  * Laeuft auch mit aelteren Staenden (in einem git worktree), deshalb werden neue Felder nur benutzt, wenn es sie gibt.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildLevel } from '../src/levels/types';
 import { entry } from '../src/levels/index';
 import { Bot, reachDevice } from '../src/gameplay/bot';
-import { GameSession, NO_INPUT } from '../src/gameplay/session';
+import { GameSession, type InputFrame, NO_INPUT } from '../src/gameplay/session';
 import type { Difficulty } from '../src/gameplay/difficulty';
 
 const nums = process.argv[2].split(',').flatMap((q) => {
@@ -19,6 +20,21 @@ const nums = process.argv[2].split(',').flatMap((q) => {
   file = process.argv[5],
   med = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0,
   out: Record<string, unknown> = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+const STIL = process.env.STIL ?? '';
+/** Geduckt und ohne Lampe, bis er gejagt wird, oder immer rennend mit Lampe */
+function gait(s: GameSession, q: InputFrame, m: { t: number }): InputFrame {
+  if (!STIL) return q;
+  const E = s.enemy,
+    hunt = s.exitOpen || (E.visible && (E.state === 'CHASE' || E.state === 'ALERT')),
+    lamp = STIL === 'rennen';
+  // Wer schleicht und entdeckt wird, wehrt sich wie sonst auch: Lampe an, rennen
+  if (lamp) q.sprint = !!q.mz;
+  else if (hunt) return q;
+  else [q.sprint, q.crouch] = [false, !!q.mz];
+  q.light = s.light.on !== lamp && s.light.cooldown <= 0 && s.time - m.t > 1;
+  if (q.light) m.t = s.time;
+  return q;
+}
 for (const n of nums) {
   const L = buildLevel(await entry(n)!.load()),
     N = L.nav,
@@ -81,11 +97,12 @@ for (const n of nums) {
       if (e.open) add('gespraech_' + e.open.who);
       else add('ende_' + e.how);
     });
+    const lamp = { t: -9 };
     let still = 0,
       lx = 0,
       lz = 0;
     while (s.time < 1500 && s.state !== 'gameover' && s.state !== 'complete') {
-      s.tick(1 / 60, bot.step());
+      s.tick(1 / 60, gait(s, bot.step(), lamp));
       if (s.hidden >= 0 || Math.hypot(s.player.x - lx, s.player.z - lz) > 0.3) [still, lx, lz] = [s.time, s.player.x, s.player.z];
       else if (s.time - still > 60) {
         add('haengt');
@@ -98,6 +115,8 @@ for (const n of nums) {
       T.push(Math.round(s.time));
     }
     add('zeit', s.time);
+    add('fehlerstufen', (s.bureau as { errors?: number }).errors ?? 0);
+    add('verdacht_hoechststufe', (s.bureau as unknown as { susp?: { peak?: number } }).susp?.peak ?? 0);
     const c = (s.bureau as unknown as { chain?: Record<string, number> }).chain;
     for (const [k, v] of Object.entries(c ?? {})) add('kette_' + k, v);
     s.dispose();

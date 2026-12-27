@@ -25,7 +25,7 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 ## Nächster Schritt
 
 1. **Niklas spielt.** Kurze Reihenfolge: Workuta bis zum dritten Plakat, Tbilissi ganz, dann die Testszenen „Schrank“, „Fenster“ und „Griff“.
-2. Nach seinem Urteil nachstellen: Zeit je Zusatznacht (Ziel 8 bis 12 Minuten, nur vom Menschen messbar), Härte der Hauptstädte (Workuta schafft der Testspieler am seltensten).
+2. Nach seinem Urteil nachstellen: Zeit je Zusatznacht (Ziel 8 bis 12 Minuten, nur vom Menschen messbar), Härte von Swerdlowsk und Moskau (die schafft der Testspieler am seltensten).
 3. Reststimmen erst nach neuer Freigabe: 36 Zeilen, 1.637 Zeichen, `tools/voice/reststimmen.json`.
 
 Bekannt und offen: Kiew liegt bei den Zeichenaufrufen 22 % über 0.13.1 (Richtwert 15 %). `SWE_03` ist sehr schnell gesprochen.

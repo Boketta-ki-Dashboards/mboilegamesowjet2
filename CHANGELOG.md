@@ -20,7 +20,7 @@ Grundlage: 0.13.1, Commit `e6c86b4`. Messwerte: [docs/messungen/BERICHT_0.14.0.m
 ### Geändert
 
 - **Lampe:** Ein Treffer kostet 15 % und sperrt 7,5 Sekunden. Im Finale bremst der erste nur, der zweite vertreibt.
-- **Ausgleich dafür:** Batterien laden 45 % statt 35 % (Erkundung 50, Albtraum 38). Das Nachbild des Beamten hält so lange wie die Sperre. Ab Stufe 7 wird er kaum noch schneller.
+- **Ausgleich dafür:** Batterien laden 45 % statt 35 % (Erkundung 50, Albtraum 38). Das Nachbild des Beamten hält so lange wie die Sperre. Ab Stufe 7 wird er kaum noch schneller. In Workuta und Leningrad sieht und hört er etwas schlechter.
 - **Geist:** reagiert schneller auf den direkten Blick, danach ein kurzer Schock.
 - **Bildkosten:** Kleine Bauteile werden gebündelt. Die Hauptstädte brauchen 6 bis 14 % weniger Zeichenaufrufe als 0.13.1.
 - **Zwischenstände aus 0.13** landen auf dem entsprechenden neuen Schritt.

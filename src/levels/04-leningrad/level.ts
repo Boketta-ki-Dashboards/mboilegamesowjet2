@@ -97,7 +97,7 @@ export const level: LevelDef = {
       return d < 5.6 ? -2.4 : d < 6.8 ? -2.4 + ((d - 5.6) / 1.2) * 2.4 : 0;
     },
   },
-  mods: { hearing: 1.08, sight: 0.94 },
+  mods: { hearing: 1, sight: 0.88 },
   night,
   build(b) {
     b.path('road', 13, [-89, 56], [89, 56]);
