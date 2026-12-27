@@ -53,5 +53,30 @@ export const SCENES = {
   },
   'tb-fenster': { level: 12, run: `put(20.2, 2.6, Math.PI / 2, -0.12, 6); draw(14);` },
   'tb-fenster-aussen': { level: 12, run: `put(16.4, 2.6, -Math.PI / 2, -0.1, 6); draw(14);` },
+  // Sotschi
+  ...Object.fromEntries(
+    Object.entries({
+      'so-start': [-38, 36.4, 0, 3, -6],
+      'so-zettel': [-41.6, 30.4, -43.2, 1.3, 30.2],
+      'so-kur': [-34, 14, -39, 3, 0],
+      'so-gang-unten': [-27, 6, -27, 3, -10],
+      'so-gang': [-21, -6, -40, 4.6, -6, 3.2],
+      'so-waesche': [-27.5, -14, -40, 1, -24],
+      'so-wagen': [-33, -23.4, -33, 0.7, -26.4],
+      'so-archiv': [-41.2, 15.6, -45, 1, 15.6],
+      'so-garten': [6, 14, 22, 1.4, 8],
+      'so-meer': [0, 34, 40, 0, 120],
+      'so-berge': [-10, 30, 10, 14, -120],
+      'so-kur-zimmer': [-38.4, -4, -36.5, 3.8, 0, 3.2],
+      'so-pforte-ost': [34, 20, 22, 1.4, 12],
+    }).map(([k, [x, z, tx, ty, tz, y]], i) => [
+      k,
+      {
+        level: 11,
+        fresh: !i,
+        run: `put(${x}, ${z}, 0, 0${y ? ', ' + y : ''}); look(${tx}, ${ty}, ${tz}); draw(14); return [P.x, +P.y.toFixed(1), P.z, P.zone];`,
+      },
+    ]),
+  ),
   'raum-ostseite': { level: 12, run: `put(24.6, 0.6, Math.PI - 0.7, -0.2, 6); draw(16);` },
 };

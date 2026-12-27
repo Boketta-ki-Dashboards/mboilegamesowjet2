@@ -49,7 +49,8 @@ export type PartKind =
   | 'scale' /* Radioskala, v = an */
   | 'board' /* Schichttafel mit drei Lagern */
   | 'wheel' /* Seilrad mit Marke, v = Vierteldrehungen */
-  | 'gate'; /* zweifluegeliges Gittertor, v = offen */
+  | 'gate' /* zweifluegeliges Gittertor, v = offen */
+  | 'cart'; /* Waeschewagen mit Zeichen */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */
 export interface Part {
   id: string;

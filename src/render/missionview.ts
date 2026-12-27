@@ -228,6 +228,30 @@ export class MissionView {
           }).m.position.y = 0.2;
         }
         return () => {};
+      case 'cart': {
+        // Korbwagen auf Rollen, darueber ein Berg Laken; das Zeichen sitzt auf beiden Laengsseiten
+        for (const x of [-0.52, 0.52]) for (const z of [-0.33, 0.33]) this.box(o, 'steel', x, 0.55, z, 0.04, 0.9, 0.04);
+        for (const y of [0.24, 0.98]) for (const z of [-0.33, 0.33]) this.box(o, 'steel', 0, y, z, 1.06, 0.04, 0.04);
+        this.box(o, 'cream', 0, 0.6, 0, 1.0, 0.66, 0.62, [0.62, 0.58, 0.46]);
+        for (const [x, y, r] of [
+          [-0.22, 1.02, 0.1],
+          [0.24, 1.06, -0.14],
+          [0, 1.2, 0.05],
+        ])
+          this.box(o, 'cream', x, y, 0, 0.62, 0.2, 0.56, [0.9, 0.88, 0.8]).rotation.y = r;
+        for (const x of [-0.42, 0.42]) this.cyl(o, 'dark', x, 0.07, 0, 0.07, 0.07, 0.6).rotation.x = Math.PI / 2;
+        for (const s of [0, Math.PI]) {
+          const q = new THREE.Group();
+          q.rotation.y = s;
+          o.add(q);
+          this.face(q, 0.34, 0.34, 0.33, 420, (g, w, h) => {
+            g.fillStyle = '#e2d8b8';
+            g.fillRect(0, 0, w, h);
+            shape(g, p.text![0] as Shape, w / 2, h / 2, w * 0.36);
+          }).m.position.y = 0.66;
+        }
+        return () => {};
+      }
       case 'gate': {
         // Zwei Gitterfluegel, die sich vom Betrachter weg oeffnen
         const L: THREE.Group[] = [];

@@ -9,28 +9,31 @@ export const night: NightDef = {
     en: 'In the mirror he can see around the corner. A drawn curtain blocks it, but the rings clatter.',
     ru: 'В зеркале он видит за угол. Задёрнутая штора мешает, но кольца звенят.',
   },
-  start: { x: -31.5, z: 33.5, yaw: 0.9 },
-  friend: { x: 45.4, z: 10.4, yaw: 0.3 },
+  start: { x: -32.4, z: 33.5, yaw: 0.9 },
+  friend: { x: -24.6, z: 27.6, yaw: 0.3 },
   tip: {
     de: 'Der Portier schaut mehr in die Spiegel als in den Flur. Über den Balkon sieht er dich nicht.',
     en: 'The porter watches the mirrors more than the corridor. He can’t see you on the balcony.',
     ru: 'Портье смотрит в зеркала чаще, чем в коридор. На балконе он тебя не видит.',
   },
-  from: { x: 13, y: 3.3, z: -2.6 },
+  from: { x: -40.2, z: 18.8 },
   routes: [
     {
-      name: { de: 'Speisesaal, hell', en: 'Dining hall, bright', ru: 'Столовая, светло' },
+      name: { de: 'Durch den Salon, hell', en: 'Through the salon, bright', ru: 'Через салон, светло' },
       via: [
+        [0, 4],
+        [16, -6],
         [33.4, -1.4],
         [38, 8],
       ],
     },
     {
-      name: { de: 'leeres Becken, offen', en: 'Empty pool, exposed', ru: 'Пустой бассейн' },
+      name: { de: 'Promenade am Meer, offen', en: 'Seaside promenade, exposed', ru: 'Набережная, открыто' },
       via: [
-        [0, 4],
-        [-13, 16],
-        [10, 16],
+        [-28, 27],
+        [0, 37],
+        [26, 37],
+        [28, 12],
       ],
     },
   ],
@@ -41,7 +44,9 @@ export const night: NightDef = {
     { x: -0.62, y: 4.82, z: -6.98, nx: -D, nz: D, w: 0.62, h: 0.62 },
     { x: 0.62, y: 4.82, z: -6.98, nx: D, nz: D, w: 0.62, h: 0.62 },
     { x: -21.96, y: 1.72, z: -6, nx: 1, nz: 0, w: 0.75, h: 0.75 },
-    { x: -21.96, y: 4.82, z: -6, nx: 1, nz: 0, w: 0.75, h: 0.75 },
+    // Am Westende des Kurfluegels: er sieht durch den ganzen Spiegelgang
+    { x: -47.66, y: 4.82, z: -6, nx: 1, nz: 0, w: 0.75, h: 0.75 },
+    { x: -29.62, y: 4.82, z: -4.95, nx: -D, nz: -D, w: 0.5, h: 0.62 },
   ],
   variants: [
     {
@@ -73,6 +78,21 @@ export const night: NightDef = {
       ],
       folk: ['quiet', 'warn'],
       phase: 11,
+    },
+    {
+      id: 'waesche',
+      first: [
+        [-28, 6],
+        [-20, 26],
+      ],
+      beat: [
+        [-28, -18],
+        [-14, -6],
+        [0, 6],
+        [-30, 24],
+      ],
+      folk: ['warn', 'report'],
+      phase: 5,
     },
   ],
   moments: ['lamp', 'whisper', 'steps', 'windows', 'gramophone', 'stutter'],
