@@ -1619,10 +1619,5 @@
       "ersetzt": "nur Untertitel"
     }
   ],
-  "ohne_text": [
-    "mil_pant (Keuchen)",
-    "rad_static (Rauschen)",
-    "gh_* (Geist, Atem und Schrei)",
-    "murmur (unverstaendliches Gemurmel)"
-  ]
+  "ohne_text": ["mil_pant (Keuchen)", "rad_static (Rauschen)", "gh_* (Geist, Atem und Schrei)", "murmur (unverstaendliches Gemurmel)"]
 }

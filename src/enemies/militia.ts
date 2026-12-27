@@ -1,6 +1,6 @@
 import { angDiff, clamp, damp, type Rng } from '../engine/math';
 import { STUN_LOCK } from '../gameplay/flashlight';
-import { BEAM, CLOSET, RAGE, WATCHING, within, type Beat } from '../gameplay/pursuit';
+import { BEAM, CLOSET, PRESSURE, RAGE, WATCHING, within, type Beat } from '../gameplay/pursuit';
 import { hop, VAULT, type Leap } from '../gameplay/vault';
 import type { CollisionWorld } from '../world/collision';
 import type { NavGrid, NavPoint } from '../world/navgrid';
@@ -152,8 +152,6 @@ export const REEL = 0.85;
 const VIEW_COS = Math.cos(1.08);
 /** Dauer der heissen Spur */
 const HOT = 24;
-/** Tempo auf einer heissen Spur ohne Sichtkontakt, gemessen am Jagdtempo */
-const KEEN = 0.92;
 
 export class Militia {
   x = 0;
@@ -363,7 +361,7 @@ export class Militia {
   sightRange(p: PlayerView): number {
     const R = this.p.sight * this.d.sight * this.w.mods.sight * (p.lightOn ? 1.25 : 0.92) * (p.crouch > 0.4 ? 0.7 : 1) * p.lit;
     // Das Nachbild nimmt ihm die Ferne, nicht die Naehe
-    return this.dazzle > 0 ? Math.max(R * 0.42, Math.min(R, KNOWN)) : R;
+    return this.dazzle > 0 ? Math.max(R * 0.36, Math.min(R, KNOWN)) : R;
   }
   /** Freie Sicht auf kurze Distanz, gleich wohin er gerade blickt: er sieht sich um. Durch Waende geht das nie. */
   private beside(p: PlayerView): boolean {
@@ -464,9 +462,14 @@ export class Militia {
     return true;
   }
   private haste = 1.5;
+  private get press(): (typeof PRESSURE)['normal'] {
+    return PRESSURE[this.w.level ?? 'normal'];
+  }
   /** Heisse Spur: Er hat den Spieler gerade erst verloren und hoert ihn laufen, sieht frische Abdruecke oder sein Licht. */
   private get keen(): boolean {
-    return (this.lead === 'sound' || this.lead === 'prints' || this.lead === 'light') && (this.rage > 0 || this.hot > HOT - 9);
+    return (
+      (this.lead === 'sound' || this.lead === 'prints' || this.lead === 'light') && (this.rage > 0 || this.hot > HOT - this.press.trail)
+    );
   }
   /** Volles Jagdtempo; ausser im Albtraum immer unter dem Sprint des Spielers. */
   private get full(): number {
@@ -620,13 +623,13 @@ export class Militia {
   private recover(p: PlayerView): void {
     this.aware = 0;
     // Das Nachbild haelt so lange wie die Sperre der Lampe und schadet nur auf Entfernung
-    this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
+    this.dazzle = Math.max(4.2, STUN_LOCK - this.stunTime + 0.6);
     this.indoors = false;
     this.hot = HOT;
     const M = this.memory,
       H = this.hint as { x: number; y: number; z: number; src: HintSrc } | null;
     // Hand vom Gesicht, aufrichten, los: zwei Sekunden lang entschlossener als sonst
-    this.rage = RAGE.time;
+    this.rage = this.press.rage;
     this.w.emit('rage');
     if (this.beside(p) || this.sees(p)) {
       this.sinceSeen = 0;
@@ -694,7 +697,10 @@ export class Militia {
   private roll(id: number, kind: 'routine' | 'suspicious' | 'told'): boolean {
     if (this.checked.has(id)) return false;
     this.checked.set(id, 0);
-    const p = within(CLOSET[kind], this.w.level ?? 'normal') * (this.w.covered?.(id) ? CLOSET.covered : 1);
+    const p =
+      within(CLOSET[kind], this.w.level ?? 'normal') *
+      (kind === 'told' ? 1 : this.press.closet) *
+      (this.w.covered?.(id) ? CLOSET.covered : 1);
     return this.w.rng() < p;
   }
   /** Ein Buerger oder Ermittler zeigt auf einen Schrank. Meist glaubt er ihm, nicht immer. */
@@ -1512,8 +1518,10 @@ export class Militia {
       return;
     }
     if (this.stage >= 6 && this.w.rng() < 0.45 && this.ambush()) return;
-    if (this.stage >= 2 && this.w.rng() < 0.42 && this.flank()) return;
-    if (H && H.age < 26 + this.stage * 3 && this.w.rng() < 0.72) {
+    // Jede zweite Runde gilt einem Ort, der sich lohnt: Ziel, Abkuerzung, Haus oder Schrank
+    const plan = this.stage >= 2 && this.w.rng() < 0.5;
+    if (!plan && this.stage >= 2 && this.w.rng() < 0.42 && this.flank()) return;
+    if (!plan && H && H.age < 26 + this.stage * 3 && this.w.rng() < 0.72) {
       this.wander(H, 3, Math.min(24, 8 + H.age * 0.55));
       return;
     }
@@ -1798,7 +1806,7 @@ export class Militia {
           if (this.pause <= 0 && g) this.go(g.x, g.y, g.z);
           break;
         }
-        this.walk(this.keen ? this.full * (this.rage > 0 ? 1 : KEEN) : this.p.walk * (this.lead === 'sound' ? 1.45 : 1.7), dt);
+        this.walk(this.keen ? this.full * (this.rage > 0 ? 1 : this.press.keen) : this.p.walk * (this.lead === 'sound' ? 1.45 : 1.7), dt);
         if (this.arrived(1.2) || this.t > 60) {
           this.legs.shift();
           if (this.legs.length) {

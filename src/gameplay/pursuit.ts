@@ -4,7 +4,12 @@ import type { Difficulty } from './difficulty';
 export const BEAM = {
   /** So lange muss der Lichtkegel sein Gesicht treffen */ full: 1.1,
   /** Ab hier hebt er den Arm und wird langsamer */ react: 0.25,
-  /** Tempo waehrend der Belichtung: am Anfang der Abwehr und kurz vor der Blendung */ slow: [0.72, 0.34] as [number, number],
+  /** Tempo waehrend der Belichtung: am Anfang der Abwehr und kurz vor der Blendung */ slow: [0.66, 0.26] as [number, number],
+  /** Geglueckte Blendung: der Schreck gibt dem Spieler diesen Anteil Ausdauer zurueck */ breath: {
+    easy: 0.4,
+    normal: 0.25,
+    hard: 0.12,
+  } as Record<Difficulty, number>,
   /** So lange bleibt der Strahl scharf gestellt, auch wenn man ihn kurz verliert */ window: 2.6,
   /** Verliert ihn der Kegel, geht die Belichtung in dieser Zeit wieder auf null zurueck */ fade: 0.7,
   /** Sperre nach einem abgebrochenen Versuch */ miss: 1.4,
@@ -13,6 +18,20 @@ export const RAGE = {
   /** Sekunden nach dem Ende einer vollen Blendung */ time: 2,
   /** Tempo in dieser Zeit; steht nie ueber der eigenen Obergrenze */ speed: 1.1,
   /** Obergrenze im Verhaeltnis zum Sprint des Spielers: er holt auf, ist aber nie schneller */ cap: 1,
+};
+/** Was sich mit der Schwierigkeit aendert: Erkundung bleibt zugaenglich, Albtraum laesst nicht locker */
+export const PRESSURE: Record<
+  Difficulty,
+  {
+    /** Tempo auf einer heissen Spur ohne Sichtkontakt, gemessen am Jagdtempo */ keen: number;
+    /** So viele Sekunden nach dem letzten Blickkontakt rennt er noch jeder Spur nach */ trail: number;
+    /** Dauer des Wutmodus */ rage: number;
+    /** Faktor auf Kontrollen ohne Zeugen; bleibt in den Spannen von CLOSET */ closet: number;
+  }
+> = {
+  easy: { keen: 0.7, trail: 3, rage: 1.2, closet: 1 },
+  normal: { keen: 0.86, trail: 5.5, rage: RAGE.time, closet: 0.85 },
+  hard: { keen: 0.94, trail: 8.5, rage: RAGE.time, closet: 1 },
 };
 /** Gewichte einer neuen Streife in Prozent */
 export type Beat = 'mission' | 'shortcut' | 'building' | 'closet' | 'free';

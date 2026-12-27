@@ -1848,7 +1848,7 @@ export class Bureau {
     const s = this.s,
       p = s.player,
       v = Math.hypot(p.vx, p.vz) || 1,
-      ahead = (x: number, z: number, d: number): boolean => ((x - p.x) * p.vx + (z - p.z) * p.vz) / (d * v) > 0.72;
+      ahead = (x: number, z: number, d: number): boolean => ((x - p.x) * p.vx + (z - p.z) * p.vz) / (d * v) > 0.6;
     if (this.jobs.some((j) => j.k === 'block')) return false;
     const W: Passage[] = [...this.passages].filter((w) => door || w.door === undefined);
     for (const l of s.level.b.lockers)
@@ -1857,7 +1857,7 @@ export class Bureau {
     for (const w of W) {
       const d = Math.hypot(w.x - p.x, w.z - p.z),
         e = Math.hypot(w.x - c.x, w.z - c.z);
-      if (d < 5 || d > 18 || Math.abs(w.y - p.y) > 1.6 || !ahead(w.x, w.z, d) || e / 3 > d / Math.max(v, 2.4) + 0.3) continue;
+      if (d < 5 || d > 23 || Math.abs(w.y - p.y) > 1.6 || !ahead(w.x, w.z, d) || e / 3 > d / Math.max(v, 2.4) + 0.3) continue;
       if (!this.blockWay(c, w)) continue;
       // Ein Zweiter stellt sich daneben, wenn er es rechtzeitig schafft
       const m = s.civ.list.find(

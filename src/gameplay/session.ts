@@ -2009,6 +2009,8 @@ export class GameSession {
       this.beam = null;
       if (this.light.free > 0) this.homes.spend('capacitor');
       this.light.stun();
+      // Er taumelt, und man bekommt fuer einen Augenblick wieder Luft
+      this.player.stamina = Math.min(1, this.player.stamina + BEAM.breath[this.difficulty]);
       E.expose(0);
       this.tally.stuns++;
       // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich

@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import { brokenSlabs, carnations, puddles, snowEdge } from '../../world/kit-street';
 import type { LevelDef } from '../types';
 import { lightMast } from '../../world/kit-devices';
@@ -346,13 +347,17 @@ export const level: LevelDef = {
       ],
       left: [{ x: 0, y: 1.1, w: 1.8, h: 1.3, k: 'win3', lit: true }],
       rooms: [{ x0: -4.1, x1: 4.1, z0: -2.8, z1: 2.9, h: 2.8, floor: 'lino', dado: DADO.blue }],
-      gaps: [{ x0: -2.95, x1: -1.45, z0: 2.9, z1: 3.2, h: 2.15, door: 'wood' }],
+      gaps: [
+        { x0: -2.95, x1: -1.45, z0: 2.9, z1: 3.2, h: 2.15, door: 'wood' },
+        { x0: 2.7, x1: 3.9, z0: -3.2, z1: -2.8, sill: 0.95, h: 1.35 }, // Fluchtfenster (0.16)
+      ],
     });
     b.sign(G.F, 'ВАХТА', 'shop', 1.9, 2.8, 0.03, 1.6, 0.34);
     b.lamp(G.F, -2.2, 2.6, 0.9, AMBER, 8, 9);
     b.within(G.zone, () => {
       const g = G.f;
       b.poster(5, g, 4.08, 1.6, 0.4, -Math.PI / 2, 'Pförtnerraum');
+      escape(b, g, 3.3, -3, 'z');
       desk(b, g, 1.6, 0.12, -1.6, 0.1, true);
       b.locker(g, -3.7, 0.12, 0.2, Math.PI / 2);
       b.prop('old_bed_frame', g, -2.2, 0.12, -2.2, Math.PI / 2, { s: 1, box: [0.9, 1.9, 0.7] });

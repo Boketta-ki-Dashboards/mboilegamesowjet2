@@ -331,6 +331,7 @@ export class Everyday {
       s = this.s;
     if (!B) return;
     const was = B.state,
+      held = B.held,
       folk = [...s.civ.list.filter((c) => c.role !== 'shade'), ...s.foes.filter((E) => E.visible)];
     if (B.update(dt, s.player, folk) && this.coming) {
       const [x, z] = B.doorPos;
@@ -338,6 +339,10 @@ export class Everyday {
       this.coming = null;
     }
     if (B.held > 2) for (const c of s.civ.list) if (c.role === 'resident' && !c.ctl && B.blocked([c])) s.civ.aside(c, B.pose());
+    if (held < 2.5 && B.held >= 2.5) {
+      const p = B.pose();
+      s.bus.emit('life', { id: 'car_horn', x: p.x, y: 1.2, z: p.z, k: 'sound' });
+    }
     if (B.active) {
       if (s.player.zone === 0) B.push(s.player);
       for (const c of s.civ.list) B.push(c);

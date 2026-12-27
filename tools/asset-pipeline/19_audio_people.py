@@ -108,6 +108,7 @@ d = 3.2; S['chain'] = fade(norm(rev(mix(d, *[(modes(.25, [(R.uniform(1300, 2300)
 d = 4.8; t = T(d); S['wires'] = fade(norm(sum(np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * .3 * t + i)) * np.clip(slow(d, .8, -.2, 1), 0, 1) for i, f in enumerate((212, 318.5, 427, 641))) + .8 * filt(nz(d), 250, 900) * np.clip(slow(d, .7, -.1, 1), 0, 1), .4), .7, .9)
 d = 3.6; S['bell_far'] = fade(norm(rev(mix(d, *[(modes(2.2, [(392, .7, 1, 0), (786, .4, .6, 1), (1130, .25, .4, 0), (196, .8, .5, 0)]), q, .8) for q in (0, 1.2)]), .8, IRB, d), .5), .003, .9)
 d = 1.5; t = T(d); S['camera'] = fade(norm(mix(d, (tick(.05, 1900, .006, .8), 0, .9), (tick(.05, 1500, .006, .8), .05, .6), (np.sin(ph(np.interp(T(1.2), [0, 1.2], [2600, 7800]))) * .08 * np.sin(np.pi * T(1.2) / 1.2), .12, .5)), .5), .0005, .1)
+d = 1.1; t = T(d); S['car_horn'] = fade(norm(rev(np.tanh(1.8 * filt(sum(np.sin(2 * np.pi * f * k * t) / k for f in (372, 468) for k in range(1, 9)), 250, 3200)) * ((t < .28) | ((t > .42) & (t < .95))), .4, IRB, d + .6)[:int(d * SR)], .7), .004, .2)
 off, J, buf, sr = 0, {}, [], 24000
 for k, x in S.items():
     x = resample_poly(fade(np.asarray(x, float), .001, .012), 80, 147); J[k] = [round(off / sr, 5), round(len(x) / sr, 5)]; pad = np.zeros(int(.03 * sr)); buf += [x, pad]; off += len(x) + len(pad)

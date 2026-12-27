@@ -14,16 +14,16 @@ export interface DiffMods {
 }
 export const DIFF: Record<Difficulty, DiffMods> = {
   easy: {
-    sight: 0.75,
-    speed: 0.92,
-    react: 1.6,
-    search: 0.75,
-    stun: 2.8,
+    sight: 0.7,
+    speed: 0.88,
+    react: 1.75,
+    search: 0.6,
+    stun: 3,
     drain: 0.6,
     stamina: 1.4,
     hint: true,
     gentle: true,
-    cut: 0.25,
+    cut: 0.12,
     cell: 50,
   },
   normal: { sight: 1, speed: 1, react: 1, search: 1.25, stun: 2.2, drain: 1, stamina: 1, hint: false, gentle: false, cut: 0.5, cell: 45 },

@@ -446,7 +446,8 @@ export class Bot {
       if (this.locker >= 0) {
         const l = b.lockers[this.locker],
           e = this.turn(f, l.x + Math.sin(l.yaw) * 0.33, l.y + 1.2, l.z + Math.cos(l.yaw) * 0.33, 0.5);
-        if (E.dist(p) > 7 && !E.sees(s.view())) {
+        // In einen Schrank steigt nur, wer nicht gerade noch gesehen wurde: Sonst weiss der Beamte, wo er suchen muss
+        if (E.dist(p) > 7 && !E.sees(s.view()) && (E.sinceSeen > 1.2 || !hot)) {
           if (e < 0.15 && s.focus?.kind === 'locker' && this.press === 0) {
             f.interact = true;
             this.press = 30;

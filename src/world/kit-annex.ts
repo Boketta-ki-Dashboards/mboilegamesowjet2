@@ -100,6 +100,10 @@ export interface AnnexOpt {
   locker?: [number, number, number];
 }
 /** Begehbares Nebengebaeude: Oeffnungen, Fensterueberstieg, Licht, Schild, Kartenname. `inside` richtet den Raum ein. */
+/** Fluchtfenster in einem Haus, das sonst nur eine Tuer haette (0.16). Die Oeffnung selbst steht in `gaps`; `ax` ist die Wand: quer oder laengs. */
+export function escape(b: WorldBuilder, f: Frame, x: number, z: number, ax: 'x' | 'z'): void {
+  b.vault('window', new Frame(f.x, f.y + 0.12, f.z, f.yaw), x, z, ax === 'x' ? Math.PI / 2 : 0, 1.2, 0.95, 0.9);
+}
 export function annex(b: WorldBuilder, x: number, z: number, yaw: number, o: AnnexOpt, inside: (f: Frame, y: number) => void): HallInfo {
   const { w, d } = o,
     T = 0.3,

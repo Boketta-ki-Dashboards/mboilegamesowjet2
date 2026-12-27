@@ -130,6 +130,12 @@ export function quarter(b: WorldBuilder): void {
     ],
     T,
   );
+  // Der Kai war eine einzige offene Flaeche ohne Deckung: drei Lagermauern brechen die Sicht, jede mit einer niedrigen Stelle (0.16)
+  yardWall(b, f, [-61, 44.6], [-61, 51.4], [{ at: 2.6, w: 2.4, low: true }], T);
+  yardWall(b, f, [-41, 54.8], [-41, 61.6], [{ at: 2.2, w: 2.4, low: true }], T);
+  yardWall(b, f, [22, 54], [22, 61], [{ at: 2.4, w: 2.4, low: true }], T);
+  b.locker(b.frame(-61.56, 45.6, -Math.PI / 2), 0, 0, 0);
+  b.locker(b.frame(-40.44, 60.7, Math.PI / 2), 0, 0, 0);
   // Die vier Hangstufen laufen beiderseits der Karte weiter
   for (const s of [-1, 1])
     for (const [z0, z1, y] of [

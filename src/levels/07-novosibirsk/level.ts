@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import type { LevelDef } from '../types';
 import { night } from './night';
 import { at } from '../types';
@@ -256,6 +257,7 @@ export const level: LevelDef = {
       gaps: [
         { x0: -2.85, x1: -1.15, z0: 6.1, z1: 6.5, h: 2.25, door: 'glass', double: true },
         { x0: 1.4, x1: 1.75, z0: 1.4, z1: 3, h: 2.3 },
+        { x0: 11.6, x1: 12, z0: 1.5, z1: 2.7, sill: 0.95, h: 1.35 }, // Fluchtfenster (0.16)
       ],
     });
     b.sign(Lb.F, 'БИБЛИОТЕКА', 'neon', -2, 3.4, 0.06, 6, 0.8);
@@ -264,6 +266,7 @@ export const level: LevelDef = {
     b.within(Lb.zone, () => {
       const g = Lb.f;
       b.poster(5, g, -3.4, 1.65, -0.58, 0, 'Bibliotheksvorraum');
+      escape(b, g, 11.8, 2.1, 'x');
       b.locker(g, -5, 0.12, 2, Math.PI / 2);
       for (const z of [-4.6, -1.8]) shelfRow(b, g, 3.6, 11, 0.12, z, 0, 5);
       for (const x of [4.4, 8.6]) table(b, g, x, 0.12, 3.4, 0.05);

@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import type { LevelDef } from '../types';
 import { night } from './night';
 import { at } from '../types';
@@ -480,6 +481,7 @@ export const level: LevelDef = {
       gaps: [
         { x0: -5.35, x1: -3.85, z0: 5.7, z1: 6, h: 2.35, door: 'wood', double: true },
         { x0: -1.4, x1: -1, z0: 1.2, z1: 2.7, h: 2.15, door: 'steel' },
+        { x0: -0.5, x1: 0.7, z0: -6, z1: -5.6, sill: 0.95, h: 1.35 }, // Fluchtfenster (0.16)
       ],
     });
     b.label('АРХИВ', 62, -44, 12);
@@ -490,6 +492,7 @@ export const level: LevelDef = {
       for (const z of [-3.6, -0.6]) shelfRow(b, g, 1.4, 7.6, 0.12, z, 0, 5);
       shelfRow(b, g, -0.4, 5.4, 0.12, 5.35, Math.PI, 4);
       b.poster(8, g, 8.08, 1.65, 2.4, -Math.PI / 2, 'Archivraum');
+      escape(b, g, 0.1, -5.8, 'z');
       desk(b, g, -6, 0.12, -3.4, 0.1, true);
       b.locker(g, -1.76, 0.12, -4.4, -Math.PI / 2);
       innerWindow(b, g, -8.1, 1.9, 2.4, Math.PI / 2);

@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import { gateBadge, planBanner } from '../../world/kit-street';
 import type { LevelDef } from '../types';
 import { valve } from '../../world/kit-devices';
@@ -539,7 +540,10 @@ export const level: LevelDef = {
       ],
       back: [{ x: 0, y: 1.6, w: 5, h: 0.8, k: 'ribbon' }],
       rooms: [{ x0: -5.6, x1: 5.6, z0: -3.4, z1: 3.4, h: 2.9, floor: 'tile', wall: 'tileW', dado: DADO.none }],
-      gaps: [{ x0: -4.35, x1: -2.85, z0: 3.4, z1: 3.75, h: 2.15, door: 'steel' }],
+      gaps: [
+        { x0: -4.35, x1: -2.85, z0: 3.4, z1: 3.75, h: 2.15, door: 'steel' },
+        { x0: 3.2, x1: 4.4, z0: -3.75, z1: -3.4, sill: 0.95, h: 1.35 }, // Fluchtfenster (0.16)
+      ],
     });
     b.sign(U.F, 'РАЗДЕВАЛКА', 'shop', 2, 2.9, 0.04, 2.8, 0.4);
     b.lamp(U.F, -3.6, 2.7, 0.9, SODA, 8, 9, { group: 'flick' });
@@ -547,6 +551,7 @@ export const level: LevelDef = {
       const g = U.f;
       for (let i = 0; i < 4; i++) b.locker(g, -1.6 + i * 1.06, 0.12, -3.05, 0);
       b.poster(8, g, 5.58, 1.6, 1.2, -Math.PI / 2, 'Umkleideraum');
+      escape(b, g, 3.8, -3.58, 'z');
       b.prop('painted_wooden_bench', g, 1.6, 0.12, 0.6, 0, { s: 1.2, box: [1.7, 0.6, 0.6] });
       coats(b, g, 2.6, 0.12, 3.4, Math.PI, 8);
     });

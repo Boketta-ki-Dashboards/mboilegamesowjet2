@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import type { LevelDef } from '../types';
 import { night } from './night';
 import { at } from '../types';
@@ -432,11 +433,13 @@ export const level: LevelDef = {
       gaps: [
         { x0: -3.3, x1: -1.9, z0: 3.45, z1: 3.75, h: 2.15, door: 'wood' },
         { x0: 0.4, x1: 0.65, z0: -2.6, z1: -1.2, h: 2.1, door: 'wood' },
+        { x0: 1, x1: 2.2, z0: -3.75, z1: -3.4, sill: 0.95, h: 1.35 }, // Fluchtfenster (0.16)
       ],
     });
     b.within(W1.zone, () => {
       const f = W1.f;
       b.poster(8, f, 3.2, 1.6, -3.38, 0, 'Hausmeisterkammer, Rückwand');
+      escape(b, f, 1.6, -3.58, 'z');
       b.locker(f, 4.85, 0.12, 1.6, -Math.PI / 2);
       b.prop('rusted_spade_01', f, -5, 0.12, 2.4, 1.2, { s: 1 });
       b.prop('wooden_ladder', f, -4.7, 0.12, -2.4, 0.4, { s: 1 });

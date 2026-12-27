@@ -33,7 +33,7 @@ export const CLASH = {
   /** So lange muss die Miliz noch brauchen, damit es fair bleibt: Sturz, Griff, kurze Frage, Versperren */ eta: {
     trip: 2.6,
     grab: 4.6,
-    haste: 7,
+    haste: 3.6,
     block: 1.9,
   },
   /** Verzoegerung beim Wegschubsen */ shove: 0.35,
@@ -624,8 +624,9 @@ export class Folk {
     const st = this.stance(c),
       E = CLASH.eta,
       u = this.r();
-    if (eta > E.haste && u < 0.34 && this.question(c)) return true;
-    if (st !== 'fight' && eta > E.block && this.b.obstruct2(c, u < 0.75)) {
+    // Die kurze Frage haelt niemanden fest: Man kann weiterlaufen, deshalb darf sie auch knapp vor ihm kommen
+    if (eta > E.haste && u < 0.3 && this.question(c)) return true;
+    if ((st !== 'fight' || u > 0.8) && eta > E.block && this.b.obstruct2(c, true)) {
       this.stats.blocks++;
       this.rest(c);
       return true;

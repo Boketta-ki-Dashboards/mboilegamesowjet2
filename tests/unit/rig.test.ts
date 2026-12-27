@@ -64,7 +64,24 @@ describe('Gelenke', () => {
           }
   });
   it('jede Handlung der Bewohner bleibt in den Grenzen, von Anfang bis Ende', () => {
-    const acts: CivAct[] = ['phone', 'tell', 'block', 'stagger', 'reach', 'hold', 'down', 'rise', 'halt', 'cry', 'radio', 'nod', 'id', 'emerge', 'chatter', 'trip'];
+    const acts: CivAct[] = [
+      'phone',
+      'tell',
+      'block',
+      'stagger',
+      'reach',
+      'hold',
+      'down',
+      'rise',
+      'halt',
+      'cry',
+      'radio',
+      'nod',
+      'id',
+      'emerge',
+      'chatter',
+      'trip',
+    ];
     for (const act of acts) {
       const r = make();
       for (let t = 0; t < 5; t += 1 / 20) {

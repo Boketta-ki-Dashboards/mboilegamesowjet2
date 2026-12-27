@@ -1,3 +1,4 @@
+import { escape } from '../../world/kit-annex';
 import type { LevelDef } from '../types';
 import { night } from './night';
 import { at } from '../types';
@@ -111,7 +112,8 @@ export const level: LevelDef = {
   civil: 0.8,
   dress: { news: 1, mail: 2, speakers: 2, laundry: 1, props: [['old_military_crate', 2, [1.0, 0.6, 0.6]]] },
   terrain: { half: 92, base, drift: 0.12, berm: 0, ground: 'gravel', pathSurf: 'stone', roadSurf: 'wet' },
-  mods: { hearing: 1, sight: 0.92 },
+  // Vier offene Hangstufen, wenige Treppen: Er sieht und hoert hier etwas weniger weit, sonst reisst keine Jagd ab (gemessen, 0.16)
+  mods: { hearing: 0.85, sight: 0.78 },
   night,
   build(b) {
     b.path('road', 7, [-96, -58], [-20, -56], [66, -68]);
@@ -359,6 +361,8 @@ export const level: LevelDef = {
       gaps: [
         { x0: -5.35, x1: -3.85, z0: 3.7, z1: 4, h: 2.15, door: 'wood' },
         { x0: -1, x1: -0.6, z0: -0.6, z1: 0.9, h: 2.15, door: 'wood' },
+        // Fluchtfenster zur Gasse: das Buero war eine Sackgasse (0.16)
+        { x0: 0.5, x1: 1.8, z0: -4, z1: -3.7, sill: 0.95, h: 1.35 },
       ],
     });
     b.sign(O.F, 'КОНТОРА ПОРТА', 'neon', 2.6, 3.2, 0.06, 5.4, 0.62);
@@ -366,6 +370,7 @@ export const level: LevelDef = {
     b.within(O.zone, () => {
       const g = O.f;
       b.poster(5, g, 8.58, 1.6, -1, -Math.PI / 2, 'Hafenbüro');
+      escape(b, g, 1.15, -3.85, 'z');
       desk(b, g, 3, 0.12, -2.2, 0.05, true);
       desk(b, g, 6, 0.12, 1.8, Math.PI);
       b.locker(g, -0.24, 0.12, 2.8, Math.PI / 2);

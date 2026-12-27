@@ -69,7 +69,11 @@ describe('Linienbus zur Schicht', () => {
     let who = '';
     for (let t = 0; t < 14 && B.state === 'in'; t += DT) {
       s.tick(DT, NO_INPUT);
-      if (B.held > 3) who = s.civ.list.filter((c) => B.blocked([c])).map((c) => `${c.role} ${c.act} ${c.ctl}`).join(', ');
+      if (B.held > 3)
+        who = s.civ.list
+          .filter((c) => B.blocked([c]))
+          .map((c) => `${c.role} ${c.act} ${c.ctl}`)
+          .join(', ');
     }
     expect(B.state, who).toBe('open');
   });

@@ -14,7 +14,7 @@ export interface ShuttleDef {
   /** Sekunden mit offener Tuer */ stand?: number;
   /** haelt nicht, faehrt nur vorbei */ through?: boolean;
 }
-export type BusState = 'none' | 'in' | 'open' | 'close' | 'out';
+export type BusState = 'none' | 'in' | 'open' | 'close' | 'out' | 'back';
 interface Who {
   x: number;
   z: number;
@@ -114,12 +114,33 @@ export class Shuttle {
     } else if (this.state === 'close') {
       this.door = 1 - clamp(this.t / 1.1, 0, 1);
       if (this.t > 1.8) Object.assign(this, { state: 'out', t: 0 });
+    } else if (this.state === 'back') {
+      want = 3.4;
+      if ((this.t > 2 && this.hiddenAt(this.d, p)) || this.d < 1) {
+        // Am Anfang der Strecke steht er im Dunst, wo er hergekommen ist; sieht ihn dort noch jemand, faehrt er wieder vor
+        if (this.hiddenAt(this.d, p)) {
+          this.state = 'none';
+          return false;
+        }
+        Object.assign(this, { state: 'out', t: 0, v: 0 });
+      }
     } else {
       want = Math.min(TOP, Math.sqrt(2 * BRAKE * Math.max(0, this.endD - 0.5 - this.d)));
       if (this.t > 6 && this.hiddenAt(this.d, p)) {
         this.state = 'none';
         return false;
       }
+      // Am Ende der Strecke und noch immer im Blick: Er blockiert nicht die Strasse, sondern setzt zurueck, bis ihn niemand sieht
+      this.wait = this.q.kind && this.d > this.endD - 1.2 ? this.wait + dt : 0;
+      // Ebenso, wenn jemand beharrlich vor der Stossstange steht: erst hupt er (everyday.ts), dann weicht er
+      if (this.wait > 5 || (this.q.kind && this.held > 7)) Object.assign(this, { state: 'back', t: 0, v: 0, wait: 0, held: 0 });
+    }
+    if (this.state === 'back') {
+      if (this.blocked([p, ...folk])) want = 0;
+      const a = clamp((want - this.v) / Math.max(dt, 1e-4), -4.5, 0.9);
+      this.a = -a;
+      this.v = Math.max(0, this.v + a * dt);
+      this.d = Math.max(0, this.d - this.v * dt);
     }
     if (this.state === 'in' || this.state === 'out') {
       const wait = this.blocked([p, ...folk]);
@@ -133,6 +154,7 @@ export class Shuttle {
     return opened;
   }
   /** Sekunden, die er schon hinter jemandem wartet */ held = 0;
+  /** Sekunden, die er sichtbar am Ende der Strecke steht */ private wait = 0;
   /** Steht jemand vor dem Bus? Vorausschau = Bremsweg plus Abstand. */
   blocked(W: readonly Who[]): boolean {
     const q = this.at(this.d),
@@ -142,7 +164,8 @@ export class Shuttle {
     return W.some((w) => {
       const dx = w.x - q.x,
         dz = w.z - q.z,
-        f = dx * c - dz * s,
+        // Rueckwaerts zaehlt, was hinter ihm steht
+        f = (dx * c - dz * s) * (this.state === 'back' ? -1 : 1),
         l = dx * s + dz * c;
       return f > 0 && f < reach && Math.abs(l) < this.R.w + 0.55;
     });
@@ -174,7 +197,7 @@ export class Shuttle {
       z: p.z,
       h: p.h,
       d: this.d,
-      v: this.v,
+      v: this.state === 'back' ? -this.v : this.v,
       a: this.a,
       steer: clamp(angDiff(p.h, f.h) * 1.3, -0.5, 0.5),
       door: this.door,
