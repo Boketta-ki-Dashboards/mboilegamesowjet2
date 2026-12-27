@@ -457,17 +457,17 @@ export class MilitiaView {
         back = 1 - smooth(0.35, 1.1, m.t),
         up = 1 - smooth(m.stunTime - 0.55, m.stunTime, m.t),
         w = Math.sin(m.t * 19) * 0.05 * a;
-      r.rot('spine_01', -0.3 * back + 0.2 * (1 - back) * up, w + Math.sin(m.t * 2.3) * 0.05 * up, Math.sin(m.t * 7) * 0.1 * back);
-      r.rot('spine_03', -0.2 * back + 0.1 * (1 - back) * up, 0.2 * a);
-      r.rot('neck_01', 0.16 * up, 0);
-      r.rot('head', 0.26 * up, 0.42 * a, 0);
+      r.rot('spine_01', -0.3 * back + 0.14 * (1 - back) * up, w + Math.sin(m.t * 2.3) * 0.05 * up, Math.sin(m.t * 7) * 0.1 * back);
+      r.rot('spine_03', -0.2 * back + 0.05 * (1 - back) * up, 0.2 * a);
+      r.rot('neck_01', 0.05 * up, 0);
+      r.rot('head', 0.12 * up, 0.42 * a, 0);
       for (const [s, e] of [
         [1, 'l'],
         [-1, 'r'],
       ] as const) {
         // Ellbogen vorn, Unterarme steil hoch, die Handflaechen quer vor den Augen
-        r.aim('upperarm_' + e, s * 0.3, -0.3 - 0.7 * (1 - up), 0.8 * up + 0.05);
-        r.aim('lowerarm_' + e, -s * (0.34 + w), 0.92 * up - 0.4 * (1 - up), 0.02 + 0.2 * (1 - up));
+        r.aim('upperarm_' + e, s * 0.26, -0.3 + 0.12 * (1 - back) - 0.8 * (1 - up), 0.85 * up + 0.05);
+        r.aim('lowerarm_' + e, -s * (0.34 + w), 0.92 * up - 0.4 * (1 - up), 0.06 + 0.12 * (1 - back) * up + 0.2 * (1 - up));
         r.aim('hand_' + e, -s * 0.9, 0.42 * up - 0.4 * (1 - up), -0.12);
         r.fingers(e, 0.22, 0.6);
       }

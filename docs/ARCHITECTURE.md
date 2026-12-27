@@ -107,7 +107,13 @@ Die Abfahrt dauert 13 s und ist reine Ausgabe, sie ändert am Ergebnis nichts:
 
 ## Leistung
 
-- Statische Geometrie wird je Material und Zone zusammengefasst, Requisiten werden instanziert.
+- **Sichtbarkeit** (`src/render/visibility.ts`): Räume hängen nur über eingetragene Öffnungen (`WorldBuilder.portals`) mit draußen zusammen. Sind alle zu oder außerhalb des Bildes, wird die Stadt gar nicht gezeichnet; durch eine offene Tür nur der Ausschnitt der Öffnung. Räume ohne Öffnung gelten immer als offen. `tools/cull-check.mjs` vergleicht Bilder mit und ohne Ausblenden.
+- **Statische Geometrie** wird je Material und Kachel zusammengefasst, Requisiten werden je Kachel instanziert, Türen und Schränke je Material verschmolzen.
+- **Schatten:** Mond und Lampe zeichnen eigene, zusammengefasste Körper ohne Farben und Texturen (Ebenen `LAYER.moon`, `LAYER.lamp`). Der Mondschatten wird alle vier Meter erneuert und nur, wenn man draußen etwas sieht.
+- **Figuren** haben drei Fassungen (`src/render/lod.ts`): voll bis 3 m, fein bis etwa 11 m, danach fern. Finger bewegen sich nur in der Nähe. Beim Zugriff gilt immer das volle Modell.
+- **PS1-Filter:** Das Bild wird in 540 Zeilen gerechnet, zwei je Rasterkästchen, statt in voller Auflösung.
+- **Anpassbare Auflösung** (`src/render/adapt.ts`): feste Stufen bis 60 %, im Raster zwei. Hinauf geht es nur auf Probe, gescheiterte Proben werden seltener.
+- **Wegsuche** (`src/world/navgrid.ts`): zielstrebiger (im Mittel 1 % längere Wege, halb so viele Knoten), getrennte Bereiche erkennt sie sofort. Lange Suchen rechnet `slow()` in Häppchen. `tools/tick-times.ts` misst die Simulation je Schritt.
 - Ein fester Vorrat an Lichtquellen folgt dem Spieler. Innen- und Außenlicht sind getrennt.
 - Hinter dem Ladebildschirm zeichnet `GameView.warm()` einmal alles, auch Verborgenes. Danach übersetzt kein Schreckmoment mehr Shader.
 - Bewohner in der Ferne bewegen sich mit halber oder viertel Bildrate; außerhalb des Bildes werden sie nicht berechnet.
@@ -186,5 +192,15 @@ Alle Dateien unter `public/assets` sind optimierte Ergebnisse. Die Skripte dafü
 | Nebenorte | `src/world/kit-annex.ts`, `src/levels/<stadt>/quarter.ts` | Kleine Häuser mit zwei Ausgängen und Fenster, Hofmauern mit Übersteigstelle. |
 | Fernkulisse | `src/world/kit-far.ts` | Material `far`, Farbe = Dunst, Licht, Wärme; wenige Zeichenaufrufe je Stadt. |
 | Alltagsszenen | `src/world/kit-life.ts`, `tools/life-spec.ts`, `tools/life-place.ts` | Szenen beschreiben, Werkzeug sucht freie Plätze an Wänden und Wegrändern. |
+
+## Verfolgung seit 0.14.1
+
+Alles in `src/enemies/militia.ts`:
+
+- **Wissen:** Er kennt nur, was er sah oder hörte. `ahead()` verlängert die letzte Laufrichtung so weit, wie man vom letzten gesehenen Ort aus sehen und gehen kann. Der wirkliche Ort des Spielers geht nach dem Sichtverlust nicht mehr ein.
+- **Blendung:** `reel()` lässt ihn 0,85 s zurücktaumeln, `ROOM_STUN` verlängert sie in Gebäuden um eine Sekunde, `recover()` entscheidet danach zwischen Jagd und Suche. Den Zustand `WITHDRAW` gibt es nicht mehr.
+- **Nachbild:** `KNOWN` = 5,5 m. Bis dorthin sieht er trotz `dazzle` normal.
+- **Heiße Spur:** `hot` läuft 24 s nach Jagd oder Blendung. So lange reagiert er auf erneuten Sichtkontakt ohne Bedenkzeit.
+- **Fluchtwege:** `routes` merkt sich, wo er den Spieler verlor und wo er ihn wiedersah. Beim nächsten Mal läuft er ans andere Ende (`intercept()`). In der Erkundung nicht.
 
 Prüfwerkzeuge: `annex-check.ts` (Erreichbarkeit), `gap-check.ts` (geht jede Netzkante in 10-cm-Schritten ab), `map-data.ts` mit `map-sheet.py` (Lageplan), `messung.ts` (Probeläufe).

@@ -320,7 +320,8 @@ export class GameView {
     this.film.near(p.x, p.z, this.L.def.env.vis);
     this.body.dangle(this.t, p.speed);
     this.mission?.update(dt, this.t);
-    this.mirrors?.update(cam.position);
+    this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
+    this.level.mirrored = this.mirrors?.any ?? false;
     this.hitV = damp(this.hitV, 0, 2.4, dt);
     this.hitT += dt;
     const G = s.ghost,
@@ -679,7 +680,8 @@ export class GameView {
     F2.pose(dt, this.t, t);
     F2.shoot(cam, t, this.t, s, still);
     this.mission?.update(dt, this.t);
-    this.mirrors?.update(cam.position);
+    this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
+    this.level.mirrored = this.mirrors?.any ?? false;
     this.body.c.root.visible = false;
     // Eine Gestalt tritt aus dem Licht des Ausgangs; nur in der Einstellung von der Rueckbank
     const both = s.foes.length > 1 && t >= SHOT.out;

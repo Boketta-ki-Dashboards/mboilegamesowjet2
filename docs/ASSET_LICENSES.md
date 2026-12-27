@@ -358,6 +358,7 @@ Statuen, Gebäude, Straßen, Schilder, Banner, Schneefall und alle übrigen Baut
 | Paket | Lizenz | Quelle |
 | --- | --- | --- |
 | three.js 0.188 | MIT | https://github.com/mrdoob/three.js |
+| meshoptimizer 1.3 (Vereinfachen entfernter Figuren) | MIT | https://github.com/zeux/meshoptimizer |
 | Oswald (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/oswald |
 | PT Serif (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-serif |
 | PT Mono (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-mono |

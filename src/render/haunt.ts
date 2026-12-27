@@ -719,7 +719,12 @@ export class HauntView {
     put(s.friend.x, s.friend.y, s.friend.z, 0.92);
     const fd = Math.hypot(s.friend.x - p.x, s.friend.z - p.z);
     this.sp.center.set(s.friend.x, s.friend.y + 0.95, s.friend.z);
-    if (fd < 80 && (fd < 4 || this.act || (this.fr.intersectsSphere(this.sp) && this.lv.shows(s.friend.x, s.friend.y, s.friend.z)))) {
+    if (
+      fd < 80 &&
+      (fd < 4 ||
+        this.act ||
+        ((this.fr.intersectsSphere(this.sp) || (this.lv.mirrored && fd < 16)) && this.lv.shows(s.friend.x, s.friend.y, s.friend.z)))
+    ) {
       this.friend.c.detail(fd);
       this.friend.update(dt, t, s.friend, s.state === 'complete' ? this.act : null, s.talk?.who === 'friend');
       this.friend.c.morph('talk', s.voiced.who === s.friend ? s.voiced.k * TALK : 0);
@@ -749,7 +754,8 @@ export class HauntView {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       q.acc += dt;
       this.sp.center.set(c.x, c.y + 0.95, c.z);
-      const vis = d < 75 && (d < 4 || (this.fr.intersectsSphere(this.sp) && this.lv.shows(c.x, c.y, c.z)));
+      const vis =
+        d < 75 && (d < 4 || ((this.fr.intersectsSphere(this.sp) || (this.lv.mirrored && d < 16)) && this.lv.shows(c.x, c.y, c.z)));
       q.c.root.visible = vis;
       if (!vis) {
         q.walked = c.walked;

@@ -77,7 +77,7 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Neu: Fenster, Mauern, Schränke, Mischa
 
-- **Übersteigen:** An hüfthohen Mauern und offenen Fenstern steht „leise hinüber“, im Lauf „schnell hinüber“. Leertaste, und du bist drüben. Schnell ist laut. Er kann das auch, braucht aber länger. Nach drei Nutzungen klemmt dieselbe Stelle für 30 Sekunden.
+- **Übersteigen:** An hüfthohen Mauern und offenen Fenstern steht „leise hinüber“, im Lauf „schnell hinüber“. Leertaste, und du bist drüben. Schnell ist laut. Er kann das auch, fast genauso schnell wie du. Nach drei Nutzungen klemmt dieselbe Stelle für 30 Sekunden.
 - **Schrank:** Sieht dich jemand hineingehen, zeigt er einem Beamten in der Nähe die richtige Tür. Wechsle dann das Versteck.
 - **Finale:** Ab dem neunten Plakat oder dem letzten Schritt bremst der erste Blitz den Beamten nur kurz. Lauf weiter und blende nach 7,5 Sekunden noch einmal. Oder nimm eine Mauer, ein Fenster, einen Schrank.
 - **Mischa** hört auf Q: mitkommen, hier warten, Deckung suchen, allein zum Treffpunkt gehen. Sehr selten gerät er selbst in Gefahr. Du hörst ihn vorher rufen und hast mehrere Sekunden, um ihm zu helfen. Unter **Gameplay** lässt sich das abschalten.
@@ -95,12 +95,14 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 - **Er weiß nur, was er erfährt.** Er sieht, hört, liest Spuren oder bekommt etwas gemeldet. Ist der Hinweis alt, sucht er am falschen Ort.
 - **Schon vor dem dritten Plakat** kann er dich verfolgen, wenn du laut bist oder im Licht stehst.
-- **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 15 % Energie. Danach bleibt die Lampe 7,5 Sekunden aus.
+- **Blenden:** Steht er höchstens 6,5 m vor dir im Lichtkegel, drücke F. Das kostet genau 15 % Energie. Danach bleibt die Lampe 7,5 Sekunden aus. Er taumelt zurück und hält sich die Augen zu, draußen 2,6 Sekunden, in Gebäuden eine Sekunde länger (auf „Standard“).
+- **Nach dem Blitz: weg.** Er bleibt im Haus. Stehst du noch in seiner Nähe oder in seinem Blickfeld, jagt er dich sofort weiter. Bist du hinter einer Wand, sucht er dort, wo er dich zuletzt gesehen oder gehört hat.
+- **Um die Ecke:** Er läuft erst in die Richtung, in die du verschwunden bist. Rennen hört er auch hinter der Ecke, Schleichen nicht. Nimmst du zweimal denselben Fluchtweg, wartet er am anderen Ende.
 - **Schränke:** Sicher sind sie nur, wenn er dich nicht hineingehen sieht.
 - **Rennen:** Auf „Erkundung“ und „Standard“ bist du schneller als er, aber nur für kurze Zeit. Nach einem langen Sprint muss auch er verschnaufen.
 - **Mischa** trägt eine dunkelblaue Jacke und einen weinroten Schal. Er wartet kurz nach dem Start und gibt bis zu 25 % Energie. Ab dem siebten Plakat läuft er zu einem Treffpunkt auf der Karte und gibt noch einmal so viel. Ab dem achten geht er mit dir bis zur Abfahrt.
 - **Bewohner** kannst du mit E ansprechen. Was sie über die Miliz sagen, stimmt in diesem Augenblick.
-- **In Gebäuden** kann jemand auf dich warten. Achte auf Atem, Schatten im Türrahmen und einen Spind, der bebt oder Licht durchlässt. Blende ihn, dann muss er hinaus.
+- **In Gebäuden** kann jemand auf dich warten. Achte auf Atem, Schatten im Türrahmen und einen Spind, der bebt oder Licht durchlässt. Blende ihn und lauf an ihm vorbei hinaus.
 - **Ab dem sechsten Plakat** zeigt die Karte zwei Fluchtwege, А und Б.
 - **Zeugen:** Reiß Plakate möglichst nicht vor den Augen anderer ab. Manche warnen dich, manche zeigen auf dich.
 - **Die Gestalt:** Ab dem dritten Plakat steht manchmal eine viel zu große Frau mit Kopftuch da. Sie tötet nicht. Sieh sie nicht direkt an: Das genügt schon. Bemerkst du sie am Bildrand, hörst du ein Einatmen und hast noch etwa eine Sekunde, um dich wegzudrehen.
@@ -111,14 +113,15 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 ## Einstellungen, die helfen
 
 - Zu schwer? **Gameplay → Schwierigkeit → Erkundung**. Dort gibt es auch Kontrollpunkte nach drei und sechs Plakaten.
-- Ruckelt es? **Grafik → Qualität → Niedrig** oder die Auflösung senken.
+- Ruckelt es? **Grafik → Auflösung automatisch anpassen** ist von Anfang an ein und rechnet das Bild etwas gröber, wenn die Bildrate dauerhaft unter 54 fällt. Hilft das nicht: **Qualität → Niedrig**.
+- Der **PS1-Filter** kostet jetzt weniger als das volle Bild, weil nur noch gerechnet wird, was man im Raster sieht.
 - Zu heftig? **Barrierearmut** dämpft Lichtblitze, Kamerabewegung, Bildstörungen und Schreckmomente. Unter **Audio** hat die Miliz zusammen mit dem Geist einen eigenen Regler. Unter **Audio** dämpft „Reduziertes Horror-Audio“ die lauten Stellen.
 
 ## Testplan für den Mac
 
 ### Zuerst: neu in 0.14 (etwa zehn Minuten)
 
-Steht unten rechts im Menü **V0.14.0 — DIE STADT SIEHT DICH**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
+Steht unten rechts im Menü **V0.14.1 — PERFORMANCE & PURSUIT**? Wenn nicht: Seite mit gedrückter Umschalttaste neu laden.
 
 Öffne **Kapitel auswählen** und geh ganz nach unten zu **Spieltest-Szenen**. Dein Spielstand bleibt dabei unverändert. Oben im Bild steht jeweils, was zu tun ist.
 

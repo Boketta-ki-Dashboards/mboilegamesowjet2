@@ -23,7 +23,7 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-export const EDITION = { de: 'DIE STADT SIEHT DICH', en: 'THE CITY SEES YOU', ru: 'ГОРОД ВИДИТ ТЕБЯ' };
+export const EDITION = { de: 'PERFORMANCE & PURSUIT', en: 'PERFORMANCE & PURSUIT', ru: 'ТЕМП И ПОГОНЯ' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const glyph = (id: RuleId): HTMLElement => {

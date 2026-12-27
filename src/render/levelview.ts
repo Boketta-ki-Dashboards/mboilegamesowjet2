@@ -1295,8 +1295,9 @@ export class LevelView {
     if (d < 2.5) return d;
     BALL.center.set(x, y + 0.95, z);
     BALL.radius = r;
-    return this.view.intersectsSphere(BALL) && this.shows(x, y, z) ? d : -1;
+    return (this.view.intersectsSphere(BALL) || (this.mirrored && d < 16)) && this.shows(x, y, z) ? d : -1;
   }
+  /** Vor einem Spiegel sieht man auch, wer hinter einem steht. */ mirrored = false;
   private view = new THREE.Frustum();
   /** Aussenwelt fuer einen Spiegel im Innenraum ausblenden; danach gilt wieder, was die Hauptkamera sieht. */
   outside(v: boolean): void {

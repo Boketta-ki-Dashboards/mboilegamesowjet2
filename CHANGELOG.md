@@ -1,5 +1,36 @@
 # Änderungen
 
+## 0.14.1 – Performance & Pursuit (27. Dezember 2026)
+
+Grundlage: 0.14.0, Commit `bcb5ec2`. Auftrag: [docs/auftraege/AUFTRAG_0.14.1.txt](docs/auftraege/AUFTRAG_0.14.1.txt). Messwerte: [docs/messungen/BERICHT_0.14.1.md](docs/messungen/BERICHT_0.14.1.md). Keine neuen Karten, keine Aufnahmen, keine Kosten. Alle 1.052 Gegenstände aus 0.14.0 stehen unverändert.
+
+### Schneller
+
+- **Innenräume:** Die Stadt draußen wird nur noch gezeichnet, wenn man sie durch eine Öffnung sieht, und dann nur im Ausschnitt dieser Öffnung.
+- **Mondschatten:** eigene, zusammengefasste Schattenkörper. Vorher kam alle drei Meter ein Bild mit 157 bis 392 zusätzlichen Zeichenaufrufen, daher die Ruckler.
+- **Türen, Schränke, Gelände, Requisiten** sind je Material und Kachel zusammengefasst. Figuren haben drei Detailstufen, nah bleibt immer das volle Modell.
+- **PS1-Filter:** Das Bild wird nur noch so fein gerechnet, wie das Raster es zeigt. Der Look ist derselbe.
+- **Simulation:** Lange Wegsuchen verteilen sich auf mehrere Bilder, unerreichbare Ziele werden sofort erkannt, je Sekunde fällt weniger als halb so viel Speichermüll an.
+- **Neu: „Auflösung automatisch anpassen“** unter Grafik, getrennt abschaltbar, höchstens bis 60 %.
+
+### Miliz
+
+- **Nach der Blendung bleibt sie im Gebäude.** Sie taumelt zurück, hält sich die Augen zu und ist in Gebäuden eine Sekunde länger betäubt als draußen. Danach jagt sie sofort weiter, wenn sie dich sieht. Die Ruhepause entfällt.
+- **Bis 5,5 Meter erkennt sie dich bei freier Sicht immer,** auch mit Nachbild. Durch Wände nie.
+- **Spur:** Sie prüft zuerst die letzte Laufrichtung, folgt hörbaren Schritten ohne Pause und sucht auf „Standard“ ein Viertel länger.
+- **Bekannte Fluchtwege** fängt sie am anderen Ende ab (nicht auf „Erkundung“).
+- **Türen, Ecken, Treppen:** kein Anhalten mehr auf der Jagd.
+- **Überstiege:** 0,60 statt 0,80 Sekunden, Mischa unverändert 0,80.
+- **Kein Ablassen mehr mitten in der ersten Jagd,** außer auf „Erkundung“.
+
+### Behoben
+
+- **Bild 1:** Türme und Hochhäuser der Fernkulisse schwebten, weil einzelne Stockwerke hell angestrahlt und die unteren im Dunst abgeschnitten waren.
+- **Bild 2 und 3:** Putzfugen liefen quer durch die Fenster, das Fallrohr stand vor der Scheibe.
+- **Bild 4:** Das Gesims zwischen zwei Stockwerken war eine Platte durch das ganze Haus und damit durchs Treppenhaus. Betroffen waren Moskau, Odessa, Tbilissi (dreimal) und Leningrad.
+- **Magadan, Sotschi, Workuta, Kiew:** Man konnte unter Wasser, durch Kulissenhäuser und durch eine Tunnelwand gehen.
+- **Miliz:** Fiel eine Tür zu, während sie im Rahmen stand, kam sie nicht mehr weiter. In Tbilissi konnte sie an einer Stelle hängen bleiben.
+
 ## 0.14.0 – Die Stadt sieht dich (27. Dezember 2026)
 
 Grundlage: 0.13.1, Commit `e6c86b4`. Messwerte: [docs/messungen/BERICHT_0.14.0.md](docs/messungen/BERICHT_0.14.0.md).

@@ -10,17 +10,20 @@ import { patch, type Shared } from './material';
  */
 export class Mirrors {
   readonly root = new THREE.Group();
-  private list: { m: Reflector; at: THREE.Vector3 }[] = [];
+  private list: { m: Reflector; at: THREE.Vector3; n: THREE.Vector3; seen: boolean }[] = [];
+  /** Welcher Spiegel in diesem Bild an der Reihe ist: nie zwei zugleich, jeder kostet fast ein ganzes Bild */ private turn = -1;
   private res: { dispose(): void }[] = [];
   private n = 0;
+  private every = 1;
+  /** Steht man vor einem Spiegel? Dann zaehlen auch Figuren hinter dem Ruecken. */ any = false;
   constructor(
     defs: NonNullable<NightDef['mirrors']>,
     S: Shared,
     q: Quality,
     /** Aussenwelt fuer die Dauer des Spiegelbilds ausblenden und den eigenen Kopf zeigen */ hooks: { before(): void; after(): void },
   ) {
+    this.every = q.particles > 5000 ? 1 : q.shadow > 512 ? 2 : 4;
     const px = q.particles > 5000 ? 384 : q.shadow > 512 ? 256 : 144,
-      every = q.particles > 5000 ? 1 : q.shadow > 512 ? 2 : 4,
       wood = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 0.6 });
     patch(wood, S, { snow: 0 });
     this.res.push(wood);
@@ -46,7 +49,7 @@ export class Mirrors {
       const draw = m.onBeforeRender.bind(m);
       let busy = false;
       m.onBeforeRender = (r, s, c, ...rest): void => {
-        if (busy || (this.n + i) % every) return;
+        if (busy || this.turn !== i || this.n % this.every) return;
         busy = true;
         hooks.before();
         // Andere Spiegel im Spiegelbild bleiben dunkel, sonst rechnet er endlos
@@ -54,7 +57,7 @@ export class Mirrors {
         try {
           draw(r, s, c, ...rest);
         } finally {
-          this.list.forEach((o) => (o.m.visible = true));
+          this.list.forEach((o) => (o.m.visible = o.seen));
           hooks.after();
           busy = false;
         }
@@ -76,13 +79,27 @@ export class Mirrors {
       }
       this.root.add(m, f);
       this.res.push(g, m);
-      this.list.push({ m, at: new THREE.Vector3(d.x, d.y, d.z) });
+      this.list.push({ m, at: new THREE.Vector3(d.x, d.y, d.z), n: new THREE.Vector3(d.nx, 0, d.nz), seen: false });
     });
   }
-  update(cam: THREE.Vector3): void {
+  /** `shows`: liegt die Stelle in einem Raum, den die Kamera gerade sehen kann? */
+  update(cam: THREE.Vector3, shows: (x: number, y: number, z: number) => boolean): void {
     this.n++;
-    // Aus der Ferne bleibt das letzte Bild stehen; der Spiegel wird erst in der Naehe wirklich gezeichnet
-    for (const o of this.list) o.m.visible = o.at.distanceToSquared(cam) < 20 * 20 && Math.abs(o.at.y - cam.y) < 2.2;
+    // Aus der Ferne bleibt das letzte Bild stehen; gezeichnet wird nur, wovor man wirklich steht
+    for (const o of this.list) {
+      const near = o.at.distanceToSquared(cam) < 20 * 20 && Math.abs(o.at.y - cam.y) < 2.2;
+      o.seen = o.m.visible = near && (cam.x - o.at.x) * o.n.x + (cam.z - o.at.z) * o.n.z > 0 && shows(o.at.x, o.at.y - 1, o.at.z);
+    }
+    this.any = this.list.some((o) => o.seen);
+    // Reihum: in jedem Zeichenbild ist der naechste sichtbare Spiegel dran
+    if (this.n % this.every) return;
+    for (let k = 1; k <= this.list.length; k++) {
+      const i = (Math.max(0, this.turn) + k) % this.list.length;
+      if (!this.list[i].seen) continue;
+      this.turn = i;
+      return;
+    }
+    this.turn = -1;
   }
   dispose(): void {
     this.res.forEach((r) => r.dispose());

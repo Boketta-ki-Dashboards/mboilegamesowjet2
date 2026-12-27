@@ -1,4 +1,4 @@
-// Vergleicht zwei Builds an denselben Kameras: Zeichenaufrufe, Dreiecke, Ladezeit. Orte: Start, zwei Rundenpunkte, je sechs Blickrichtungen.
+// Vergleicht zwei Builds an denselben Kameras: Zeichenaufrufe, Dreiecke, Ladezeit. Orte: Start, zwei Rundenpunkte, drei Innenraeume, je sechs Blickrichtungen.
 // Aufruf: node tools/bild-messung.mjs <ausgabe.json> <url> <stadt ...>   (Softwaregrafik, daher keine Bilder je Sekunde)
 import { chromium } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ const [out, url, ...nums] = process.argv.slice(2),
   R = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {},
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const n of nums.map(Number)) {
-  const p = await b.newPage({ viewport: { width: 480, height: 300 } });
+  const p = await b.newPage({ viewport: { width: 96, height: 60 } });
   await p.addInitScript(
     (s) => window.localStorage.setItem('vorkuta1976.save', s),
     JSON.stringify({ schemaVersion: 3, warned: true, settings: { quality: 'medium' } }),
@@ -19,7 +19,7 @@ for (const n of nums.map(Number)) {
     window.__game.freeze(true);
     window.__game.play(k);
   }, n);
-  await p.waitForFunction(() => window.__game.state().state === 'PLAYING', null, { timeout: 60000 });
+  for (let w = 0; w < 200 && (await p.evaluate(() => window.__game.state().state)) !== 'PLAYING'; w++) await p.waitForTimeout(400);
   const load = Date.now() - t0;
   R[n] = await p.evaluate(() => {
     const G = window.__game,
@@ -39,11 +39,32 @@ for (const n of nums.map(Number)) {
       }
     }
     const m = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+    // Innenraeume: Mitte der ersten drei Raeume mit begehbarem Boden, Tueren geschlossen
+    const IC = [],
+      IT = [],
+      N = L.nav;
+    for (const z of L.b.zones.filter((q) => q.id)) {
+      if (IC.length >= 18) break;
+      const k = N.nearest(z.x, z.y0 + 0.3, z.z, 3);
+      if (k < 0 || N.zone[k] !== z.id) continue;
+      P.place(N.x[k], N.y[k], N.z[k], 0);
+      P.zone = z.id;
+      for (let i = 0; i < 6; i++) {
+        P.yaw = (i * Math.PI) / 3;
+        const s = G.step(1);
+        IC.push(s.gl.calls);
+        IT.push(s.gl.tris);
+      }
+    }
     return {
       aufrufe: m(C),
       aufrufeMax: Math.max(...C),
       dreiecke: m(T),
       dreieckeMax: Math.max(...T),
+      innenAufrufe: m(IC),
+      innenAufrufeMax: Math.max(...IC),
+      innenDreiecke: m(IT),
+      innenDreieckeMax: Math.max(...IT),
       objekte: (L.b.life ?? []).length,
       arten: new Set((L.b.life ?? []).map((q) => q.id)).size,
     };
