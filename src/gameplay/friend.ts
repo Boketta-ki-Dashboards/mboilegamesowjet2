@@ -408,41 +408,54 @@ export class Friend {
     this.path = [];
     this.re = this.gap = 0;
   }
-  private plan(x: number, y: number, z: number, E: Militia): boolean {
-    const N = this.L.nav,
-      q = N.path(
-        this.x,
-        this.y,
-        this.z,
-        x,
-        y,
-        z,
-        160000,
-        (n) =>
-          this.W.closed(n) || (N.door[n] >= 0 && this.W.doorLocked(N.door[n]))
-            ? 600
-            : E.visible && Math.hypot(N.x[n] - E.x, N.z[n] - E.z) < 8
-              ? 5
-              : 1,
-        this.W.vault ? (id) => (this.W.vault!.open(id) ? 4 : Infinity) : undefined,
-      );
-    if (!q || q.length < 2 || q.some((n: NavPoint) => n.door >= 0 && this.W.doorLocked(n.door))) return false;
-    this.path = q.slice(1).map((n) => ({ x: n.x, y: n.y, z: n.z }));
-    this.door = q.slice(1).map((n) => (n.door >= 0 ? n.door : undefined));
-    this.hops = q.slice(1).map((n) => n.vault);
-    return true;
+  /** Laufende Wegsuche; gilt nur, solange er noch auf dem Weg ist, mit dem sie begann. */
+  private job: { next: (n: number) => NavPoint[] | null | undefined; base: P3[] } | null = null;
+  /** Hoechstens so viele Knoten je Schritt: Wege ueber die ganze Karte verteilen sich auf mehrere Bilder. */
+  private seek(): void {
+    const J = this.job;
+    if (!J) return;
+    if (J.base !== this.path) {
+      this.job = null;
+      return;
+    }
+    const q = J.next(2200);
+    if (q === undefined) return;
+    this.job = null;
+    // Kein Weg (Tor zu, Kran schwenkt): kurz warten statt dauernd suchen
+    this.gap = 1.2;
+    if (!q || q.length < 2 || q.some((n) => n.door >= 0 && this.W.doorLocked(n.door))) return;
+    this.gap = 0.3;
+    q.shift();
+    this.path = q.map((n) => ({ x: n.x, y: n.y, z: n.z }));
+    this.door = q.map((n) => (n.door >= 0 ? n.door : undefined));
+    this.hops = q.map((n) => n.vault);
   }
   /** Zeit fuer einen neuen Plan? Ohne Weg frueher, aber nie in jedem Schritt: eine Suche ueber die ganze Karte ist teuer. */
   private due(dt: number): boolean {
     this.re -= dt;
     this.gap -= dt;
-    return this.gap <= 0 && (this.re <= 0 || !this.path.length);
+    return !this.job && this.gap <= 0 && (this.re <= 0 || !this.path.length);
   }
   private gap = 0;
   private aim(q: P3, every: number, E: Militia): void {
+    const N = this.L.nav;
     this.re = every;
-    // Kein Weg (Tor zu, Kran schwenkt): kurz warten statt dauernd suchen
-    this.gap = this.plan(q.x, q.y, q.z, E) ? 0.3 : 1.2;
+    this.job = {
+      base: this.path,
+      next: N.slow(
+        this,
+        q,
+        160000,
+        (n) =>
+          this.W.closed(n) || (N.door[n] >= 0 && this.W.doorLocked(N.door[n]))
+            ? 600
+            : E.visible && Math.abs(N.x[n] - E.x) < 8 && Math.hypot(N.x[n] - E.x, N.z[n] - E.z) < 8
+              ? 5
+              : 1,
+        this.W.vault ? (id) => (this.W.vault!.open(id) ? 4 : Infinity) : undefined,
+      ),
+    };
+    this.seek();
   }
   /** Einen Schritt auf einen Punkt zu. Nur er weicht aus, der Spieler nie. */
   private step(to: P3, sp: number, dt: number): boolean {
@@ -539,6 +552,7 @@ export class Friend {
       }
       return;
     }
+    this.seek();
     const c = this.L.b.col,
       d = this.dist(p),
       level = Math.abs(p.y - this.y) < 2.2,

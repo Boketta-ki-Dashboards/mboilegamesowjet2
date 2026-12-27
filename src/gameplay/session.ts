@@ -917,7 +917,7 @@ export class GameSession {
       dx = x - p.x,
       dy = y - p.eye,
       dz = z - p.z,
-      d = Math.hypot(dx, dy, dz);
+      d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d > max) return -1;
     const f = p.forward(),
       t = dx * f[0] + dy * f[1] + dz * f[2];
@@ -932,72 +932,78 @@ export class GameSession {
       b = this.level.b;
     let best: Focus | null = null,
       bs = 1e9;
-    const put = (s: number, f: Focus): void => {
-      if (s >= 0 && s < bs) {
-        bs = s;
-        best = f;
-      }
+    // Erst pruefen, dann beschreiben: in jedem Schritt dutzende Objekte fuer Dinge ausser Reichweite kosten nur Aufraeumarbeit
+    const near = (s: number): boolean => {
+      if (s < 0 || s >= bs) return false;
+      bs = s;
+      return true;
     };
     for (const q of b.posters) {
+      if (Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
       const id = posterId(this.num, q.n);
       if (this.collected.has(id)) continue;
       if ((p.x - q.x) * q.nx + (p.z - q.z) * q.nz < 0.1) continue;
       const ok = canCollect(this.num, this.collected, id);
       // Spaetere Plakate sagen schon beim Naeherkommen, wann sie an der Reihe sind; E tut dort nichts
       if (!ok) continue;
-      put(this.aim(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06, 2.7, 0.62), {
-        kind: 'poster',
-        id: q.n,
-        key: 'prompt.poster',
-        ok,
-        x: q.x,
-        y: q.y,
-        z: q.z,
-      });
+      if (near(this.aim(q.x + q.nx * 0.06, q.y, q.z + q.nz * 0.06, 2.7, 0.62)))
+        best = {
+          kind: 'poster',
+          id: q.n,
+          key: 'prompt.poster',
+          ok,
+          x: q.x,
+          y: q.y,
+          z: q.z,
+        };
     }
     for (const l of b.lockers) {
+      if (Math.abs(p.x - l.x) > 3 || Math.abs(p.z - l.z) > 3) continue;
       // Waehrend er aus diesem Spind kommt, ist er kein Versteck
       if (this.enemy.state === 'CLOSET' && this.enemy.lurk === 'turn' && this.enemy.lockerId === l.id) continue;
       const s = Math.sin(l.yaw),
         c = Math.cos(l.yaw);
       if ((p.x - l.x) * s + (p.z - l.z) * c < 0.25 || Math.abs(p.y - l.y) > 1) continue;
-      put(this.aim(l.x + s * 0.33, l.y + 1.2, l.z + c * 0.33, 2.2, 0.75, 'locker' + l.id), {
-        kind: 'locker',
-        id: l.id,
-        key: 'prompt.locker',
-        ok: true,
-        x: l.x + s * 0.33,
-        y: l.y + 1.25,
-        z: l.z + c * 0.33,
-      });
+      if (near(this.aim(l.x + s * 0.33, l.y + 1.2, l.z + c * 0.33, 2.2, 0.75, 'locker' + l.id)))
+        best = {
+          kind: 'locker',
+          id: l.id,
+          key: 'prompt.locker',
+          ok: true,
+          x: l.x + s * 0.33,
+          y: l.y + 1.25,
+          z: l.z + c * 0.33,
+        };
     }
     for (const q of b.doors) {
-      if (q.locked === 'gate' || Math.abs(p.y - q.y) > 1.2) continue;
+      if (q.locked === 'gate' || Math.abs(p.y - q.y) > 1.2 || Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
       const s = this.aim(q.x, q.y + 1.1, q.z, 2.3, 0.85, 'door' + q.id);
       const locked = q.locked === 'exit' && !this.exitOpen;
-      put(s < 0 ? s : s + 0.15, {
-        kind: 'door',
-        id: q.id,
-        key: locked ? 'prompt.doorLocked' : this.doorOn[q.id] ? 'prompt.doorClose' : 'prompt.doorOpen',
-        ok: !locked,
-        x: q.x,
-        y: q.y + 1.1,
-        z: q.z,
-      });
+      if (near(s < 0 ? s : s + 0.15))
+        best = {
+          kind: 'door',
+          id: q.id,
+          key: locked ? 'prompt.doorLocked' : this.doorOn[q.id] ? 'prompt.doorClose' : 'prompt.doorOpen',
+          ok: !locked,
+          x: q.x,
+          y: q.y + 1.1,
+          z: q.z,
+        };
     }
     const F = this.friend;
     // Unterwegs nur, wenn er noch etwas hat; Plakat, Tuer und Schrank gehen immer vor
     if (!this.talk && !F.dead && Math.abs(p.y - F.y) < 1.5) {
       const q = this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8);
-      put(q < 0 ? q : q + 0.7, {
-        kind: 'friend',
-        id: 0,
-        key: this.fate.danger && F.dist(p) < 2.2 ? 'prompt.pull' : F.offer || !F.following ? 'prompt.friend' : 'prompt.order',
-        ok: true,
-        x: F.x,
-        y: F.y + 1.45,
-        z: F.z,
-      });
+      if (near(q < 0 ? q : q + 0.7))
+        best = {
+          kind: 'friend',
+          id: 0,
+          key: this.fate.danger && F.dist(p) < 2.2 ? 'prompt.pull' : F.offer || !F.following ? 'prompt.friend' : 'prompt.order',
+          ok: true,
+          x: F.x,
+          y: F.y + 1.45,
+          z: F.z,
+        };
     }
     // Bewohner: jeder, der nicht gerade flieht, laesst sich ansprechen; Dinge in der Naehe gehen vor
     if (!this.talk && !this.danger)
@@ -1007,42 +1013,45 @@ export class GameSession {
         // Wer im Weg steht oder gerade telefoniert, laesst sich ansprechen
         if (c.act !== 'none' && c.act !== 'block' && c.act !== 'phone') continue;
         const q = this.aim(c.x, c.y + 1.35 * c.size, c.z, 2.9, 0.85);
-        put(q < 0 ? q : q + 0.6, { kind: 'civ', id: c.id, key: 'prompt.talk', ok: true, x: c.x, y: c.y + 1.45, z: c.z });
+        if (near(q < 0 ? q : q + 0.6)) best = { kind: 'civ', id: c.id, key: 'prompt.talk', ok: true, x: c.x, y: c.y + 1.45, z: c.z };
       }
     for (const q of b.devices) {
+      if (Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
       if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
       if (DAILY_ACT.has(q.kind)) {
         // Alltagsdinge gehen allem anderen nach
         const k = this.small.prompt(q),
           v = k ? this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.2, 0.5) : -1;
-        if (k) put(v < 0 ? v : v + 0.3, { kind: 'device', id: q.id, key: k, ok: true, x: q.x, y: q.y, z: q.z });
+        if (k) if (near(v < 0 ? v : v + 0.3)) best = { kind: 'device', id: q.id, key: k, ok: true, x: q.x, y: q.y, z: q.z };
         continue;
       }
       const own = q.kind === 'use' ? this.goal!.prompt(q) : null;
       if (q.kind === 'use' && !own) continue;
       const ok = this.rule.ready(q);
-      put(this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.5, 0.7), {
-        kind: 'device',
-        id: q.id,
-        key: ok ? 'prompt.' + q.kind : 'prompt.deviceBusy',
-        text: own?.text,
-        ok,
-        x: q.x,
-        y: q.y,
-        z: q.z,
-      });
+      if (near(this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.5, 0.7)))
+        best = {
+          kind: 'device',
+          id: q.id,
+          key: ok ? 'prompt.' + q.kind : 'prompt.deviceBusy',
+          text: own?.text,
+          ok,
+          x: q.x,
+          y: q.y,
+          z: q.z,
+        };
     }
     this.surveil.finds.forEach((q, k) => {
       if (!q.taken && Math.abs(q.y - p.y) < 1.5)
-        put(this.aim(q.x, q.y + 0.14, q.z, 2.4, 0.6), {
-          kind: 'paper',
-          id: k,
-          key: 'prompt.paper.' + q.id,
-          ok: true,
-          x: q.x,
-          y: q.y + 0.2,
-          z: q.z,
-        });
+        if (near(this.aim(q.x, q.y + 0.14, q.z, 2.4, 0.6)))
+          best = {
+            kind: 'paper',
+            id: k,
+            key: 'prompt.paper.' + q.id,
+            ok: true,
+            x: q.x,
+            y: q.y + 0.2,
+            z: q.z,
+          };
     });
     if (!best) {
       const q = this.surveil.seat(),
@@ -1051,15 +1060,16 @@ export class GameSession {
     }
     b.batteries.forEach((q, k) => {
       if (!this.batteriesTaken.has(k))
-        put(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6), {
-          kind: 'battery',
-          id: k,
-          key: 'prompt.battery',
-          ok: true,
-          x: q.x,
-          y: q.y + 0.2,
-          z: q.z,
-        });
+        if (near(this.aim(q.x, q.y + 0.12, q.z, 2.4, 0.6)))
+          best = {
+            kind: 'battery',
+            id: k,
+            key: 'prompt.battery',
+            ok: true,
+            x: q.x,
+            y: q.y + 0.2,
+            z: q.z,
+          };
     });
     return best;
   }
@@ -2088,9 +2098,14 @@ export class GameSession {
     G.update(dt, eye);
     this.turning(dt, eye);
     if (this.daze > 0) this.daze = Math.max(0, this.daze - dt);
-    for (const [k, t] of this.winOff) if (t <= this.time) this.winOff.delete(k);
-    for (const q of this.winBack) if (q.t <= this.time) this.winOff.set(q.k, 1e9);
-    this.winBack = this.winBack.filter((q) => q.t > this.time);
+    if (this.time >= this.winNext) {
+      this.winNext = this.time + 0.1;
+      this.winOff.forEach((t, k) => t <= this.time && this.winOff.delete(k));
+    }
+    if (this.winBack.length) {
+      for (const q of this.winBack) if (q.t <= this.time) this.winOff.set(q.k, 1e9);
+      this.winBack = this.winBack.filter((q) => q.t > this.time);
+    }
     this.dir.update(dt, {
       stage: this.stage,
       time: this.time,
@@ -2110,6 +2125,7 @@ export class GameSession {
     });
   }
   private holdable = false;
+  private winNext = 0;
   private lastFull = -1e9;
   /**
    * Umdrehen nach dem Abreissen. Ausgeloest wird nur durch eine wirkliche Drehung weg von der Wand; sitzt ihm die Miliz im

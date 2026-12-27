@@ -15,6 +15,72 @@ const K = (ix: number, iz: number): number => (ix + 4096) * 8192 + (iz + 4096);
  * Begehbares Netz, per Flutfuellung ab dem Startpunkt erzeugt. Mehrere Etagen je Zelle moeglich.
  * Was hier nicht enthalten ist, ist zu Fuss nicht erreichbar -> Grundlage des LevelValidators.
  */
+/** So zielstrebig suchen Figuren (gemessen ueber je 120 Wege in sechs Staedten: +1 % Weg, halb so viele Knoten). */
+const GREED = 1.15;
+/** Arbeitsspeicher einer laufenden Suche. */
+class Work {
+  g: Float32Array;
+  f: Float32Array;
+  from: Int32Array;
+  mark: Int32Array;
+  done: Int32Array;
+  run = 0;
+  it = 0;
+  t = 0;
+  greed = 1;
+  limit = 0;
+  jitter?: (n: number) => number;
+  hop?: (id: number) => number;
+  /** Halde aus Knoten und ihrem Wert beim Einlegen: der Wert eines Knotens darf sich danach aendern */
+  heap: number[] = [];
+  keys: number[] = [];
+  constructor(n: number) {
+    this.g = new Float32Array(n);
+    this.f = new Float32Array(n);
+    this.from = new Int32Array(n);
+    this.mark = new Int32Array(n);
+    this.done = new Int32Array(n);
+  }
+  push(n: number): void {
+    const h = this.heap,
+      q = this.keys,
+      v = this.f[n];
+    let i = h.length;
+    h.push(n);
+    q.push(v);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (q[p] <= v) break;
+      h[i] = h[p];
+      q[i] = q[p];
+      i = p;
+    }
+    h[i] = n;
+    q[i] = v;
+  }
+  pop(): number {
+    const h = this.heap,
+      q = this.keys,
+      top = h[0],
+      last = h.pop()!,
+      v = q.pop()!,
+      l = h.length;
+    if (!l) return top;
+    let i = 0;
+    for (;;) {
+      let c = i * 2 + 1;
+      if (c >= l) break;
+      if (c + 1 < l && q[c + 1] < q[c]) c++;
+      if (q[c] >= v) break;
+      h[i] = h[c];
+      q[i] = q[c];
+      i = c;
+    }
+    h[i] = last;
+    q[i] = v;
+    return top;
+  }
+}
 export class NavGrid {
   readonly x: number[] = [];
   readonly y: number[] = [];
@@ -24,12 +90,8 @@ export class NavGrid {
   readonly link: number[] = [];
   readonly tight: number[] = [];
   private cells = new Map<number, number[]>();
-  private g!: Float32Array;
-  private f!: Float32Array;
-  private from!: Int32Array;
-  private mark!: Int32Array;
-  private done!: Int32Array;
-  private run = 0;
+  /** Zusammenhaengende Bereiche samt Ueberstiegen: dazwischen gibt es keinen Weg, also auch keine Suche */
+  private isle: Int32Array | null = null;
   /** Ueberstiege: je Knoten hoechstens eine Kante [Zielknoten, Nummer, Laenge] */
   private hops = new Map<number, [number, number, number]>();
   /** Zwei Knoten beiderseits einer Kante verbinden. Nur wer beim Suchen eigene Kosten dafuer nennt, benutzt sie. */
@@ -40,11 +102,10 @@ export class NavGrid {
     const l = Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]);
     this.hops.set(m, [n, id, l]);
     this.hops.set(n, [m, id, l]);
+    this.isle = null;
     return true;
   }
-  /** Halde aus Knoten und ihrem Wert beim Einlegen: der Wert eines Knotens darf sich danach aendern */
-  private heap: number[] = [];
-  private keys: number[] = [];
+  private work!: Work;
   // Kompakte Kopien fuer die Suche; die offenen Listen bleiben die Quelle
   private L!: Int32Array;
   private T!: Float32Array;
@@ -61,17 +122,13 @@ export class NavGrid {
     for (const s of seeds) this.seed(s.x, s.y, s.z);
     for (let i = 0; i < this.x.length; i++) this.expand(i);
     const n = this.x.length;
-    this.g = new Float32Array(n);
-    this.f = new Float32Array(n);
-    this.from = new Int32Array(n);
-    this.mark = new Int32Array(n);
+    this.work = new Work(n);
     // Wandnaehe leicht verteuern, damit Wege mittig verlaufen
     for (let i = 0; i < n; i++) {
       let c = 0;
       for (let k = 0; k < 8; k++) if (this.link[i * 8 + k] < 0) c++;
       this.tight.push(c ? 1.55 : 1);
     }
-    this.done = new Int32Array(n);
     this.L = Int32Array.from(this.link);
     this.T = Float32Array.from(this.tight);
     this.D = Int32Array.from(this.door);
@@ -194,42 +251,109 @@ export class NavGrid {
   ): NavPoint[] | null {
     const s = this.nearest(ax, ay, az),
       t = this.nearest(bx, by, bz);
-    if (s < 0 || t < 0) return null;
-    const raw = this.search(s, t, limit, jitter, hop);
-    if (!raw) return null;
-    return this.pull(raw);
+    if (s < 0 || t < 0 || this.apart(s, t)) return null;
+    this.start(this.work, s, t, GREED, limit, jitter, hop);
+    const raw = this.advance(this.work, Infinity);
+    return raw ? this.pull(raw) : null;
+  }
+  /**
+   * Dieselbe Suche in Haeppchen: Ein Weg quer ueber die Karte kostet sonst mehrere Millisekunden in einem einzigen Bild.
+   * next(n) untersucht hoechstens n Knoten und liefert undefined, solange noch nichts feststeht.
+   */
+  slow(
+    a: { x: number; y: number; z: number },
+    b: { x: number; y: number; z: number },
+    limit: number,
+    jitter?: (n: number) => number,
+    hop?: (id: number) => number,
+  ): (n: number) => NavPoint[] | null | undefined {
+    const s = this.nearest(a.x, a.y, a.z),
+      t = this.nearest(b.x, b.y, b.z);
+    if (s < 0 || t < 0 || this.apart(s, t)) return () => null;
+    const W = (this.spare ??= new Work(this.size));
+    this.start(W, s, t, GREED, limit, jitter, hop);
+    const run = W.run;
+    return (n) => {
+      // Inzwischen hat jemand eine neuere Suche begonnen
+      if (W.run !== run) return null;
+      const r = this.advance(W, n);
+      return r ? this.pull(r) : r;
+    };
+  }
+  private spare: Work | null = null;
+  private apart(s: number, t: number): boolean {
+    const I = (this.isle ??= this.isles());
+    return I[s] !== I[t];
+  }
+  private isles(): Int32Array {
+    const n = this.size,
+      I = new Int32Array(n),
+      // Kanten gelten hier in beide Richtungen: lieber einmal zu viel suchen als einen Weg uebersehen
+      up = new Int32Array(n),
+      root = (k: number): number => {
+        while (up[k] !== k) k = up[k] = up[up[k]];
+        return k;
+      };
+    for (let i = 0; i < n; i++) up[i] = i;
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 8; k++) {
+        const m = this.L[i * 8 + k];
+        if (m >= 0) up[root(m)] = root(i);
+      }
+    for (const [m, [k]] of this.hops) up[root(k)] = root(m);
+    for (let i = 0; i < n; i++) I[i] = root(i);
+    return I;
   }
   distance(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
     const s = this.nearest(ax, ay, az),
       t = this.nearest(bx, by, bz);
     if (s < 0 || t < 0) return Infinity;
-    const r = this.search(s, t, 200000);
+    this.start(this.work, s, t, 1, 200000);
+    const r = this.advance(this.work, Infinity);
     if (!r) return Infinity;
     let d = 0;
     for (let i = 1; i < r.length; i++) d += Math.hypot(this.x[r[i]] - this.x[r[i - 1]], this.z[r[i]] - this.z[r[i - 1]]);
     return d;
   }
-  private search(s: number, t: number, limit: number, jitter?: (n: number) => number, hop?: (id: number) => number): number[] | null {
-    const run = ++this.run,
-      { g, f, from, mark, heap, keys, done, L, T, D, X, Y, Z } = this,
-      c = this.cell;
-    heap.length = keys.length = 0;
-    const hx = X[t],
+  /** greed 1 findet den kuerzesten Weg; etwas darueber halbiert die Arbeit, die Wege werden im Mittel ein Prozent laenger. */
+  private start(
+    W: Work,
+    s: number,
+    t: number,
+    greed: number,
+    limit: number,
+    jitter?: (n: number) => number,
+    hop?: (id: number) => number,
+  ): void {
+    W.run++;
+    W.heap.length = W.keys.length = W.it = 0;
+    W.t = t;
+    W.greed = greed;
+    W.limit = limit;
+    W.jitter = jitter;
+    W.hop = hop;
+    W.g[s] = W.f[s] = 0;
+    W.from[s] = -1;
+    W.mark[s] = W.run;
+    W.push(s);
+  }
+  /** Weiterrechnen: Knotenliste, null (kein Weg) oder undefined (Haeppchen aufgebraucht). */
+  private advance(W: Work, budget: number): number[] | null | undefined {
+    const { L, T, D, X, Y, Z } = this,
+      { g, f, from, mark, heap, done, run, t, jitter, hop, greed, limit } = W,
+      c = this.cell,
+      hx = X[t],
       hz = Z[t],
       hy = Y[t],
       h = (n: number): number => {
         const a = Math.abs(X[n] - hx),
           b = Math.abs(Z[n] - hz);
-        return (a > b ? a + 0.414 * b : b + 0.414 * a) + Math.abs(Y[n] - hy) * 0.5;
-      };
-    g[s] = 0;
-    f[s] = h(s);
-    from[s] = -1;
-    mark[s] = run;
-    this.push(s);
-    let it = 0;
+        return ((a > b ? a + 0.414 * b : b + 0.414 * a) + Math.abs(Y[n] - hy) * 0.5) * greed;
+      },
+      end = W.it + budget;
     while (heap.length) {
-      const n = this.pop();
+      if (W.it >= end) return undefined;
+      const n = W.pop();
       // Schon mit einem besseren Wert abgearbeitet
       if (done[n] === run) continue;
       done[n] = run;
@@ -238,7 +362,7 @@ export class NavGrid {
         for (let k = t; k >= 0; k = from[k]) r.push(k);
         return r.reverse();
       }
-      if (++it > limit) return null;
+      if (++W.it > limit) return null;
       const H = hop && this.hops.get(n);
       if (H && done[H[0]] !== run) {
         const m = H[0],
@@ -248,7 +372,7 @@ export class NavGrid {
           g[m] = q;
           from[m] = n;
           f[m] = q + h(m);
-          this.push(m);
+          W.push(m);
         }
       }
       for (let k = 0; k < 8; k++) {
@@ -265,50 +389,11 @@ export class NavGrid {
           g[m] = q;
           from[m] = n;
           f[m] = q + h(m);
-          this.push(m);
+          W.push(m);
         }
       }
     }
     return null;
-  }
-  private push(n: number): void {
-    const h = this.heap,
-      q = this.keys,
-      v = this.f[n];
-    let i = h.length;
-    h.push(n);
-    q.push(v);
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (q[p] <= v) break;
-      h[i] = h[p];
-      q[i] = q[p];
-      i = p;
-    }
-    h[i] = n;
-    q[i] = v;
-  }
-  private pop(): number {
-    const h = this.heap,
-      q = this.keys,
-      top = h[0],
-      last = h.pop()!,
-      v = q.pop()!,
-      l = h.length;
-    if (!l) return top;
-    let i = 0;
-    for (;;) {
-      let c = i * 2 + 1;
-      if (c >= l) break;
-      if (c + 1 < l && q[c + 1] < q[c]) c++;
-      if (q[c] >= v) break;
-      h[i] = h[c];
-      q[i] = q[c];
-      i = c;
-    }
-    h[i] = last;
-    q[i] = v;
-    return top;
   }
   /** Gerade Begehbarkeit entlang des Netzes (kein Schneiden von Ecken oder Stufenkanten). */
   walkable(a: number, b: number): boolean {

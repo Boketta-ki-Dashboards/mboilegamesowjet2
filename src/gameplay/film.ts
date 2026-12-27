@@ -40,28 +40,46 @@ export function travel(t: number, v: number): number {
 }
 /** Punkt und Richtung nach `d` Metern auf einer glatten Kurve durch die Wegpunkte (Catmull-Rom, nach Bogenlaenge). */
 export function along(P: Pt2[], d: number): { x: number; z: number; h: number } {
-  const q = (i: number): Pt2 => P[clamp(i, 0, P.length - 1)],
-    pt = (i: number, u: number): Pt2 => {
-      const [a, b, c, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)],
-        f = (k: 0 | 1): number =>
-          0.5 *
-          (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * u ** 3);
-      return [f(0), f(1)];
-    };
-  let left = Math.max(0, d),
-    a = P[0];
-  for (let i = 0; i < P.length - 1; i++)
-    for (let k = 1; k <= 14; k++) {
-      const b = pt(i, k / 14),
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (l >= left || (i === P.length - 2 && k === 14)) {
-        const u = l ? Math.min(1, left / l) : 0;
-        return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
-      }
-      left -= l;
-      a = b;
+  const S = sampled(P),
+    n = S.length / 3;
+  let left = Math.max(0, d);
+  for (let i = 1; i < n; i++) {
+    const l = S[i * 3 + 2];
+    if (l >= left || i === n - 1) {
+      const u = l ? Math.min(1, left / l) : 0,
+        ax = S[i * 3 - 3],
+        az = S[i * 3 - 2],
+        dx = S[i * 3] - ax,
+        dz = S[i * 3 + 1] - az;
+      return { x: ax + dx * u, z: az + dz * u, h: Math.atan2(-dz, dx) };
     }
-  return { x: a[0], z: a[1], h: 0 };
+    left -= l;
+  }
+  return { x: P[0][0], z: P[0][1], h: 0 };
+}
+/** Abgetastete Kurve je Weg [x, z, Laenge des Stuecks]: Strassenbahn und Wolga fragen sie in jedem Schritt mehrfach ab. */
+const curves = new WeakMap<Pt2[], Float64Array>();
+function sampled(P: Pt2[]): Float64Array {
+  const old = curves.get(P);
+  if (old) return old;
+  const q = (i: number): Pt2 => P[clamp(i, 0, P.length - 1)],
+    out = [P[0][0], P[0][1], 0];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [a, b, c, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
+    for (let k = 1; k <= 14; k++) {
+      const u = k / 14,
+        f = (j: 0 | 1): number =>
+          0.5 *
+          (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * u ** 3),
+        x = f(0),
+        z = f(1),
+        m = out.length;
+      out.push(x, z, Math.hypot(x - out[m - 3], z - out[m - 2]));
+    }
+  }
+  const S = Float64Array.from(out);
+  curves.set(P, S);
+  return S;
 }
 export interface RidePose {
   x: number;
