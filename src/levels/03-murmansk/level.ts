@@ -30,6 +30,7 @@ import { block, hall, portico, row } from '../../world/kit-building';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
 import { closedRoad, coats, desk, farBlock, gapAt, lampRow, lamps, perimeter, shelfRow, table, terminal, terrace, water } from '../common';
 import { smooth } from '../../engine/math';
+import { quarter } from './quarter';
 
 const T0 = 0,
   T1 = 4.6,
@@ -581,6 +582,7 @@ export const level: LevelDef = {
       [126, -20, 1.5, 40, 15],
     ] as const)
       farBlock(b, x, z, y, w, h);
+    quarter(b);
     b.batteries.push({ x: 60, y: T2 + 0.4, z: 57 }, { x: -58, y: 0.4, z: -26 }, { x: 34, y: T1 + 0.4, z: 9 });
     b.patrol = [
       at(b, -40, 44),

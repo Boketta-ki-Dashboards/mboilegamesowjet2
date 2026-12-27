@@ -28,6 +28,7 @@ import { archHouse, block, column, hall, portico, row } from '../../world/kit-bu
 import { Frame, type WorldBuilder } from '../../world/builder';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
 import { closedRoad, coats, desk, farBlock, lampRow, lamps, perimeter, shelfRow, table, underpass } from '../common';
+import { quarter } from './quarter';
 
 const GOLD: [number, number, number] = [1, 0.82, 0.52];
 /** Silhouette eines stalinistischen Hochhauses (allgemeiner Typ, kein konkretes Gebaeude). */
@@ -435,7 +436,7 @@ export const level: LevelDef = {
           { x: 0, y: y0 - 0.02, w: 2.6, h: 3, k: 'hole' },
           ...row(17, 66, 7.4, 1.7, 2.8, 'win3'),
         ],
-        right: row(6, 32, 2, 1.6, 3, 'win3'),
+        right: [...row(6, 32, 2, 1.6, 3, 'win3', { skip: [2] }), { x: -1.5, y: y0 - 0.02, w: 1.7, h: 2.4, k: 'hole' }],
         left: [
           ...row(6, 32, 7.4, 1.6, 2.8, 'win3'),
           { x: -9, y: y0 - 0.02, w: 1.7, h: 2.4, k: 'hole' },
@@ -480,6 +481,8 @@ export const level: LevelDef = {
           { x0: -13.4, x1: -13, z0: -13.6, z1: -11.9, h: 2.3, door: 'steel' },
           { x0: -33, x1: -32, z0: -9.85, z1: -8.15, h: 2.35 },
           { x0: -33, x1: -32, z0: 0.65, z1: 2.35, h: 2.35 },
+          // Ostende: Tuer zum Ladehof
+          { x0: 32, x1: 33, z0: 0.65, z1: 2.35, h: 2.35 },
         ],
         plan: { y: y0, int: 1.05, light: [1, 0.76, 0.5] },
       });
@@ -514,7 +517,7 @@ export const level: LevelDef = {
       b.sign(g, 'emblem', 'relief', 0, y0 + 4.4, 3.44, 2, 2);
       b.locker(g, -9.6, y0, 14.8, Math.PI / 2);
       for (const x of [-28, -10, 8, 28]) b.prop('painted_wooden_bench', g, x, y0, 2.6, Math.PI, { s: 1, box: [1.5, 0.5, 0.9] });
-      b.locker(g, 31.6, y0, 1.5, -Math.PI / 2);
+      b.locker(g, 29.4, y0, 0.36, 0);
       b.locker(g, -27, y0, 0.36, 0);
       wallPhone(b, g.sub(9.98, y0, 5.2, -Math.PI / 2), [16, -46], [16, -64.6]);
       guardPlan(b, g.sub(-14.02, y0, 5, -Math.PI / 2));
@@ -761,6 +764,7 @@ export const level: LevelDef = {
       [-60, -122, 0, 60, 28],
     ] as const)
       farBlock(b, x, z, y, w2, h, 16, 0.2, [0.4, 0.33, 0.28]);
+    quarter(b);
     b.batteries.push({ x: 60, y: 0.4, z: 78 }, { x: -52, y: 0.4, z: 76 }, { x: H.f.px(20, -13.4), y: y0 + 0.4, z: H.f.pz(20, -13.4) });
     b.patrol = [
       at(b, -40, 14),

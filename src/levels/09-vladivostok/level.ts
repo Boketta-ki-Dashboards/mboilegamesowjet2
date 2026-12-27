@@ -30,6 +30,7 @@ import { archHouse, block, hall, row } from '../../world/kit-building';
 import { DADO, notice, radiator } from '../../world/kit-interior';
 import { closedRoad, coats, desk, exitGate, farBlock, gapAt, lampRow, lamps, perimeter, stock, table, terrace, water } from '../common';
 import { smooth } from '../../engine/math';
+import { quarter } from './quarter';
 
 const H3 = 15,
   H2 = 10,
@@ -126,7 +127,7 @@ export const level: LevelDef = {
     b.path('pave', 3, [-24, 48], [-20, 56]);
     b.plaza('pave', [-14, -34], [16, -34], [16, -8], [-14, -8]);
     const TT: [number, number, number] = [0.62, 0.58, 0.52];
-    const cuts = (edge: number, yo: number, yu: number, segs: [number, number][], st: { x: number; w: number }[]): void => {
+    const cuts = (edge: number, yo: number, yu: number, segs: [number, number][], st: { x: number; w: number; flat?: boolean }[]): void => {
       for (const [a, c] of segs)
         terrace(
           b,
@@ -178,6 +179,8 @@ export const level: LevelDef = {
       [
         { x: -24, w: 3.4 },
         { x: 32, w: 3 },
+        // Balkon der Bootswerkstatt
+        { x: 51.8, w: 2.4, flat: true },
       ],
     );
     for (const [x0, x1, z0, z1] of RAMPS)
@@ -498,6 +501,7 @@ export const level: LevelDef = {
       [-124, -40, 1.57, 60, 30],
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.12, [0.3, 0.32, 0.31]);
+    quarter(b);
     b.batteries.push({ x: 70, y: H3 + 0.4, z: -80 }, { x: 74, y: H1 + 0.4, z: 4 }, { x: 50, y: 0.4, z: 46 });
     b.patrol = [
       at(b, -40, -56),

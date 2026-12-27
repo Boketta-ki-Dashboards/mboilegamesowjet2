@@ -161,6 +161,8 @@ export class Bot {
       (s.enemy.state === 'CHASE' || s.enemy.state === 'ALERT' || this.startled) &&
       s.light.stunReady &&
       s.enemy.dist(p) < 6 &&
+      // Im Finale schuetzt er beim ersten Treffer nur die Augen: zu nah lohnt der Halt nicht mehr
+      (!s.exitOpen || s.enemy.blind || s.enemy.dist(p) > 3.6) &&
       s.hidden < 0
     ) {
       const e = this.turn(f, s.enemy.x, s.enemy.y + 1.45, s.enemy.z, 0.5);
@@ -170,8 +172,9 @@ export class Bot {
       }
       return f;
     }
-    if (this.fight && this.survive(f)) return f;
-    f.sprint = this.sprint;
+    this.dash = this.fight && this.clearRun();
+    if (this.fight && !this.dash && this.survive(f)) return f;
+    f.sprint = this.sprint || this.dash;
     if (s.goal && !s.exitOpen) return this.errand(f);
     const act = s.active,
       key = s.exitOpen ? 'exit' : act.join();
@@ -318,6 +321,42 @@ export class Bot {
     return f;
   }
   private stuck = 0;
+  private dash = false;
+  private balk = 0;
+  /**
+   * Finale: Ist der Weg zum Ausgang frei, rennt er durch, statt sich im Kreis jagen zu lassen. Frei heisst, er ist an jedem
+   * Punkt der naechsten Strecke vor dem Verfolger.
+   */
+  private clearRun(): boolean {
+    const s = this.s,
+      p = s.player,
+      e = s.level.b.exit;
+    if (!s.exitOpen || s.hidden >= 0 || (this.balk -= 1 / 60) > 0) return false;
+    const hot = s.foes.filter((E) => E.visible && (E.state === 'CHASE' || E.state === 'ALERT' || E.state === 'SEARCH') && E.dist(p) < 34);
+    if (!hot.length) return false;
+    if (this.target !== 'exit' || this.i >= this.path.length) {
+      this.target = 'exit';
+      this.stand = -1;
+      this.route(e.x, e.y, e.z);
+    }
+    let d = 0,
+      [x, z] = [p.x, p.z];
+    for (const q of this.path.slice(this.i)) {
+      d += Math.hypot(q.x - x, q.z - z);
+      [x, z] = [q.x, q.z];
+      if (d > 30) break;
+      if (hot.some((E) => Math.abs(E.y - q.y) < 3 && Math.hypot(E.x - x, E.z - z) / 4.4 < d / 4.5 + 0.3)) {
+        // Er steht im Weg: diesen Plan vergessen und erst einmal fort von ihm
+        this.balk = 2.4;
+        this.target = '';
+        this.path = [];
+        this.i = 0;
+        this.fleeT = 0;
+        return false;
+      }
+    }
+    return this.path.length > this.i;
+  }
   /** Er ist gerade aus seinem Versteck hochgefahren: ein Mensch blendet oder laeuft jetzt. */
   private get startled(): boolean {
     const E = this.s.enemy;

@@ -19,7 +19,7 @@ Auftrag: [auftraege/AUFTRAG_0.14.txt](auftraege/AUFTRAG_0.14.txt), verbindlich u
 - [x] **C5** Geist: Timing, Schock, Umdrehplan
 - [x] **C6** Mischa: Befehle, Schicksal
 - [x] **D** Sotschi, Kiew, Odessa, Taschkent
-- [ ] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
+- [x] **E** Alle 15 Städte: 50–100 Objekte, Nebenort, Verbindung, Kulisse, Überstiege
 - [ ] **F** Balance, Spielstände, Testszenen, Anleitung, Vorschau
 
 ## Wo was liegt (0.14)

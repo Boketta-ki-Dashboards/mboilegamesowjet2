@@ -189,7 +189,12 @@ export const SCENES: Record<number, Scene[]> = {
   ],
 };
 /** Stellen, die zwar frei aussehen, aber hinter einer Absperrung liegen (x, z, Radius); daily.test.ts prueft die Erreichbarkeit. */
-const BLOCKED: Record<number, [number, number, number][]> = { 4: [[-68, -4, 16]] };
+const BLOCKED: Record<number, [number, number, number][]> = {
+  4: [
+    [-68, -4, 16],
+    [-48, -9, 9],
+  ],
+};
 /** Tatsaechlich gesetzter Gegenstand; daraus entsteht die Liste in docs/ALLTAG.md. */
 export interface Placed {
   id: number;
@@ -276,7 +281,7 @@ type Put = (d: DailyDef, f: Frame, zone: number, scene: Scene['kind']) => void;
 function bus(b: WorldBuilder, f: Frame): void {
   const F = 0.42;
   b.walk(f, 0, 0, 9, 2.5, F, F, 'metal');
-  for (const x of [0, 3.75]) b.walk(f, x, 1.42, 1.1, 0.36, 0.22, 0.22, 'metal');
+  for (const x of [0, 3.75]) b.walk(f, x, 1.45, 1.7, 0.46, 0.22, 0.22, 'metal');
   b.solid(f, 0, -1.25, 9.1, 0.12, 0, 2.8, { see: true });
   for (const [a, c] of [
     [-4.5, -0.62],

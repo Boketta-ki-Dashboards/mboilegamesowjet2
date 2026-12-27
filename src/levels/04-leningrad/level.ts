@@ -24,6 +24,7 @@ import { archHouse, block, hall, portico, row } from '../../world/kit-building';
 import { Frame } from '../../world/builder';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
 import { closedRoad, coats, desk, farBlock, gapAt, lampRow, lamps, perimeter, shelfRow, table, terminal, water } from '../common';
+import { quarter } from './quarter';
 
 /** 04 — ЛЕНИНГРАД „Das Echo der Fassaden“. Sued: Prospekt mit geschlossener Front · Mitte: Hinterhoefe hinter Tordurchfahrten · Kanal mit zwei Bruecken · Nord: Kulturfassade, Archiv, Bahnhof. */
 export const level: LevelDef = {
@@ -660,6 +661,7 @@ export const level: LevelDef = {
     ] as const)
       farBlock(b, x, z, y, w, h, 12, 0.1, [0.34, 0.31, 0.27]);
     b.spawn = { x: -21, y: 0.3, z: 50.5, yaw: 0.62 };
+    quarter(b);
     b.batteries.push({ x: 54, y: 0.3, z: 8 }, { x: -78, y: 0.3, z: -24 }, { x: 24, y: 0.3, z: -57 });
     b.patrol = [
       at(b, -30, 47),

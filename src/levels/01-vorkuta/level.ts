@@ -33,6 +33,7 @@ import { block, hall, portico, row } from '../../world/kit-building';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
 import { breadVan, laundry, milkShop } from '../../world/kit-street';
 import { closedRoad, coats, farBlock, gapAt, headframe, lampRow, lamps, perimeter, terminal, yardBenches } from '../common';
+import { quarter } from './quarter';
 
 /**
  * 01 — ВОРКУТА „Die verstummte Schicht“. Norden = -z.
@@ -446,6 +447,7 @@ export const level: LevelDef = {
       coats(b, f, -1.4, 0.12, 3.44, Math.PI, 4);
     });
     b.lamp(W1.F, -2.6, 2.6, 0.7, AMBER, 9, 10);
+    quarter(b);
     b.batteries.push({ x: W1.f.px(-4.1, 0.8), y: W1.f.y + 0.6, z: W1.f.pz(-4.1, 0.8) });
     block(b, -66, -14, 2.42, {
       len: 26,

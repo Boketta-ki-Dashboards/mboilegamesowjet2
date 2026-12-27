@@ -93,7 +93,8 @@ describe('Spieltest-Szenen', () => {
     let turned = false;
     for (let t = 0; t < 4.6 && s.state === 'playing'; t += DT) {
       s.tick(DT, NO_INPUT);
-      turned ||= !!c!.at && Math.hypot(c!.at.x - d.x, c!.at.z - d.z) < 0.1;
+      // Wer von den Umstehenden sich umsieht, ist gleich; es stehen dort heute mehr Leute als frueher
+      turned ||= s.civ.list.some((v) => !!v.at && Math.hypot(v.x - d.x, v.z - d.z) < 14 && Math.hypot(v.at.x - d.x, v.at.z - d.z) < 0.1);
     }
     const heard = told.mock.calls.some(([src, x, , z]) => src === 'sound' && Math.hypot(x - d.x, z - d.z) < 2);
     expect(heard).toBe(true);

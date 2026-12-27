@@ -30,6 +30,7 @@ import { Frame } from '../../world/builder';
 import { DADO, notice, stairPoster } from '../../world/kit-interior';
 import { closedRoad, desk, farBlock, gapAt, lampRow, lamps, perimeter, shelfRow, statueAt, table, terminal, terrace } from '../common';
 import { smooth } from '../../engine/math';
+import { quarter } from './quarter';
 
 /** 05 — ВОЛГОГРАД „Das Denkmal im Dunst“. Breite Nord-Sued-Achse mit Alleen, monumentale Treppe im Norden, Park im Suedwesten. Weite Sichtachsen exponieren den Spieler. */
 export const level: LevelDef = {
@@ -630,6 +631,7 @@ export const level: LevelDef = {
       [132, -80, 1.57, 50, 18],
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.13, [0.36, 0.32, 0.28]);
+    quarter(b);
     b.batteries.push({ x: -40, y: 0.6, z: 40 }, { x: 52, y: 0.4, z: 32 }, { x: 44, y: 4, z: -64 });
     b.patrol = [
       at(b, 0, 60),

@@ -129,7 +129,8 @@ describe.each(cities)('Zimmerhinterhalt in Stadt %i', (i) => {
         () => q.enemy.state !== 'STUNNED' && q.enemy.state !== 'WITHDRAW',
         () => expect(q.state).toBe('playing'),
       );
-      expect(t, `${P.key}: Rueckzug`).toBeLessThan(35);
+      // Neue Mauern und Hoefe machen den Weg ins Freie in einem Fall ein paar Schritte laenger
+      expect(t, `${P.key}: Rueckzug`).toBeLessThan(38);
       const k = N.nearest(q.enemy.x, q.enemy.y, q.enemy.z, 1.5);
       expect(N.zone[k], `${P.key}: im Freien`).toBe(0);
       expect(q.tally.stuns).toBe(1);

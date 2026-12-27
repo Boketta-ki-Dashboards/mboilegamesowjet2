@@ -32,6 +32,7 @@ import { block, hall, row } from '../../world/kit-building';
 import { Frame } from '../../world/builder';
 import { DADO, innerWindow, notice, radiator } from '../../world/kit-interior';
 import { closedRoad, coats, desk, exitGate, factoryLamp, farBlock, lampRow, lamps, perimeter, shelfRow, stock, table } from '../common';
+import { quarter } from './quarter';
 
 const Q = -Math.PI / 4; // Hauptstrasse laeuft diagonal von Suedwest nach Nordost
 /** 06 — СВЕРДЛОВСК „Die zweite Schicht“. Diagonale Achse zwischen konstruktivistischem Arbeiterviertel (Nordwest) und Werk (Suedost). Untergruende klingen stark verschieden. */
@@ -707,6 +708,7 @@ export const level: LevelDef = {
       [20, 128, 0, 80, 16],
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.14, [0.3, 0.28, 0.28]);
+    quarter(b);
     b.batteries.push({ x: 48, y: 0.4, z: 78 }, { x: D(74, 50)[0], y: 0.4, z: D(74, 50)[1] }, { x: 44, y: 0.4, z: 8 });
     b.patrol = [D(-60, 6), D(0, 14), D(50, 8), D(0, 36), D(-40, 40), D(34, 36), [40, 40], [62, 22], [34, 62], [68, -4], [60, 46]].map(
       ([x, z]) => at(b, x, z),

@@ -33,6 +33,7 @@ import { block, column, hall, portico, row } from '../../world/kit-building';
 import { Frame } from '../../world/builder';
 import { DADO, notice, stairPoster } from '../../world/kit-interior';
 import { closedRoad, coats, farBlock, gapAt, lampRow, lamps, perimeter, shelfRow, table, terminal, underpass } from '../common';
+import { quarter } from './quarter';
 
 /** 07 — НОВОСИБИРСК „Die stille Magistrale“. Eine 24 m breite Magistrale teilt die Karte; Querung ebenerdig (exponiert) oder durch die Unterfuehrung (eng). Kuppelbau als Silhouette. */
 export const level: LevelDef = {
@@ -593,6 +594,7 @@ export const level: LevelDef = {
       [70, -130, 0, 60, 27],
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.2, [0.3, 0.34, 0.44]);
+    quarter(b);
     b.batteries.push({ x: 40, y: 0.4, z: -86 }, { x: -64, y: 0.4, z: 80 }, { x: 60, y: 0.4, z: 22 });
     b.patrol = [
       at(b, 0, -20),

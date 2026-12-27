@@ -500,7 +500,7 @@ export const level: LevelDef = {
     // Uebergang: Steg von der Oberstadt ueber den Zollhof hinweg, Abstieg direkt am Kai
     const B0 = b.frame(20, 0, 0, 0);
     b.box(B0, 'concrete', 0, H2 - 0.16, 3.2, 3, 0.3, 32.4, { tint: [0.66, 0.6, 0.5] });
-    b.walk(B0, 0, 3.2, 3, 32.6, H2, H2, 'concrete');
+    b.walk(B0, 0, 3.9, 3, 34, H2, H2, 'concrete');
     b.solid(B0, 0, 2.8, 2.8, 30.6, H2 - 0.32, H2 - 0.04, { see: true });
     for (const s of [-1, 1]) {
       railing(

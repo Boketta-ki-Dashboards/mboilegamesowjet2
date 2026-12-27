@@ -31,6 +31,7 @@ import { block, hall, row } from '../../world/kit-building';
 import { DADO, innerWindow, notice, radiator, stairPoster } from '../../world/kit-interior';
 import { closedRoad, coats, desk, factoryLamp, farBlock, lamps, perimeter, shelfRow, table, terminal, water } from '../common';
 import { smooth } from '../../engine/math';
+import { quarter } from './quarter';
 
 /** Hang steigt von der Bucht (Westen, 0 m) nach Osten auf 11 m, mit zwei sanften Stufen. */
 const base = (x: number, z: number): number => {
@@ -522,6 +523,7 @@ export const level: LevelDef = {
       [30, -120, 0, 70, 12],
     ] as const)
       farBlock(b, x, z, y, w, h, 12, 0.1);
+    quarter(b);
     b.batteries.push({ x: 58, y: 9, z: 66 }, { x: -20, y: 4, z: -66 }, { x: -60, y: 0.4, z: 30 });
     b.patrol = [
       at(b, -36, 44),

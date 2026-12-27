@@ -157,6 +157,8 @@ export function farRidge(
 type At = [deg: number, r: number, y?: number];
 export function farChimney(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number, red = true): void {
   const f = face(a, r, y);
+  // Werkhalle am Fuss, damit der Schlot nie im Dunst schwebt
+  farBox(b, f, h * 0.12, -10, h * 0.62, h * 0.17 + 10, h * 0.3, haze, 0.05);
   b.cyl(f, 'far', 0, h / 2 - 8, 0, h * 0.045 + 0.6, h * 0.024 + 0.4, h + 16, 8, [haze, 0, 0], false);
   for (const k of [0.8, 0.94]) farBox(b, f.sub(0, 0, 1), 0, h * k, h * 0.06 + 0.8, 1.1, 0.4, Math.min(1, haze + 0.3));
   if (red) lampDot(b, f, 0, h - 0.6, 2, haze, 0.7);
@@ -219,6 +221,17 @@ export function farChurch(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: n
     );
 }
 /** Schiffsrumpf mit Aufbau, liegt quer zum Blick. */
+/** Gestuftes Hochhaus mit Spitze: die Moskauer Fernsilhouette. */
+export function farTower(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number): void {
+  const f = face(a, r, y);
+  farBox(b, f, 0, -10, h * 0.9, h * 0.3 + 10, h * 0.3, haze, 0.14);
+  for (const s of [-1, 1]) farBox(b, f, s * h * 0.32, 0, h * 0.2, h * 0.4, h * 0.2, haze, 0.1);
+  farBox(b, f, 0, 0, h * 0.42, h * 0.52, h * 0.26, haze, 0.16);
+  farBox(b, f, 0, 0, h * 0.28, h * 0.68, h * 0.2, haze, 0.12);
+  farBox(b, f, 0, 0, h * 0.16, h * 0.78, h * 0.14, haze);
+  b.cyl(f, 'far', 0, h * 0.89, -h * 0.07, h * 0.03, 0.05, h * 0.24, 6, [haze, 0, 0], false);
+  lampDot(b, f, 0, h * 1.01, 0, haze, 0.5, 0);
+}
 /** Kuppelbau mit Portal: Medresen und Baeder der alten Staedte Mittelasiens. */
 export function farDome(b: WorldBuilder, [a, r, y = 0]: At, h: number, haze: number): void {
   const f = face(a, r, y);

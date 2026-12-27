@@ -29,6 +29,7 @@ for (const num of process.argv.slice(2).map(Number)) {
     half: number;
     y: number;
     top: number;
+    /** Wegrand statt Wand: nur Stehendes und Liegendes */ edge?: boolean;
   }
   const faces: Face[] = [];
   for (const q of C.boxes) {
@@ -50,6 +51,35 @@ for (const num of process.argv.slice(2).map(Number)) {
       faces.push({ x, z, nx, nz, half: h, y: g.y, top: q.y1 });
     }
   }
+  // Wegraender: dort stehen Baenke, Koerbe und Kisten auch ohne Wand im Ruecken
+  for (const p of b.paths)
+    for (let i = 1; i < p.pts.length; i++) {
+      const [ax, az] = p.pts[i - 1],
+        [cx, cz] = p.pts[i],
+        l = Math.hypot(cx - ax, cz - az);
+      for (let t = 4; t < l - 3; t += 4)
+        for (const s of [-1, 1]) {
+          const nx = (-(cz - az) / l) * s,
+            nz = ((cx - ax) / l) * s,
+            o = p.w / 2 + 1.7,
+            x = ax + ((cx - ax) * t) / l - nx * o,
+            z = az + ((cz - az) * t) / l - nz * o;
+          // Nicht mitten auf einem anderen Weg
+          if (
+            b.paths.some((q) =>
+              q.pts.some((e, k) => {
+                if (!k) return false;
+                const [ux, uz] = q.pts[k - 1],
+                  L2 = (e[0] - ux) ** 2 + (e[1] - uz) ** 2,
+                  m = Math.max(0, Math.min(1, ((x - ux) * (e[0] - ux) + (z - uz) * (e[1] - uz)) / L2));
+                return Math.hypot(x - ux - (e[0] - ux) * m, z - uz - (e[1] - uz) * m) < q.w / 2 + 0.7;
+              }),
+            )
+          )
+            continue;
+          faces.push({ x, z, nx, nz, half: 3.4, y: b.baseH(x, z), top: 99, edge: true });
+        }
+    }
   const avoid: [number, number, number][] = [
       ...b.doors.map((q): [number, number, number] => [q.x, q.z, q.w / 2 + 1.5]),
       ...b.devices.map((q): [number, number, number] => [q.x, q.z, 1.7]),
@@ -76,7 +106,7 @@ for (const num of process.argv.slice(2).map(Number)) {
     const m = MOTIFS[id],
       [w, d, h] = m.size,
       wall = m.at === 'wall';
-    if (Math.abs(s) + w / 2 > f.half - 0.15) return null;
+    if (Math.abs(s) + w / 2 > f.half - 0.15 || (f.edge && wall)) return null;
     const tx = f.nz,
       tz = -f.nx,
       out = wall ? 0.03 : m.at === 'flat' ? 1.0 + R() * 1.3 : d / 2 + 0.12,
@@ -118,13 +148,15 @@ for (const num of process.argv.slice(2).map(Number)) {
   let n = 0,
     miss = 0;
   for (const g of SPEC[num]) {
-    const [cx, cz, r] = g.near,
+    const [cx, cz, r0] = g.near,
+      r = r0 * 1.7,
       cand = faces
         .flatMap((f) => {
           const L: { f: Face; s: number; d: number }[] = [];
           for (let s = -f.half + 0.6; s <= f.half - 0.6; s += 1.1) {
             const d = Math.hypot(f.x + f.nz * s + f.nx - cx, f.z - f.nx * s + f.nz - cz);
-            if (d < r) L.push({ f, s, d });
+            // Waende gehen vor, ein Wegrand zaehlt wie ein weiter entfernter Platz
+            if (d < r) L.push({ f, s, d: d + (f.edge ? r * 0.35 : 0) });
           }
           return L;
         })
@@ -132,7 +164,7 @@ for (const num of process.argv.slice(2).map(Number)) {
     // Beste Wand: dort passt am meisten der Szene nebeneinander hin, moeglichst nah am gewuenschten Ort
     let best: { id: MotifId; p: [number, number, number] }[] = [],
       bs = -1;
-    for (const c of cand.slice(0, 90)) {
+    for (const c of cand.slice(0, 140)) {
       const mark = put.length,
         got: typeof best = [];
       let lo = c.s,

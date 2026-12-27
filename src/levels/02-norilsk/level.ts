@@ -32,6 +32,7 @@ import {
 import { block, hall, row } from '../../world/kit-building';
 import { DADO, innerWindow, notice, radiator } from '../../world/kit-interior';
 import { closedRoad, coats, desk, exitGate, factoryLamp, farBlock, gapAt, lampRow, lamps, perimeter, stock, table } from '../common';
+import { quarter } from './quarter';
 
 /** 02 — НОРИЛЬСК „Die Schornsteine“. West: Windschutzhoefe · Mitte: Werksplatz · Ost: Werk hinter der Pforte. Werkslicht wechselt im 22-Sekunden-Takt. */
 export const level: LevelDef = {
@@ -689,6 +690,7 @@ export const level: LevelDef = {
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.14, [0.3, 0.28, 0.27]);
     roofSlogan(b, b.frame(66, 42, Math.PI + 0.06).sub(0, 0, 9), 10, 20, 'ДАДИМ МЕТАЛЛ!');
+    quarter(b);
     b.batteries.push({ x: 58, y: 0.5, z: 47 }, { x: -86, y: 0.4, z: -62 }, { x: 45, y: 0.4, z: -72 });
     b.patrol = [
       at(b, -46, 8),
