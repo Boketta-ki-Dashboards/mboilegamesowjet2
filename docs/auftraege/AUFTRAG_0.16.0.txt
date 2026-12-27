@@ -1,0 +1,1496 @@
+VORKUTA 1976 — THE NINE POSTERS
+MAJOR GAMEPLAY UPDATE 0.16.0
+
+«ТЫ НЕ ОДИН»
+YOU ARE NOT ALONE
+DU BIST NICHT ALLEIN
+
+============================================================
+0. GRUNDSÄTZLICHER ENTWICKLUNGSAUFTRAG
+============================================================
+
+Arbeite am bestehenden GitHub-Repository:
+
+Boketta-ki-Dashboards/mboilegamesowjet2
+
+Arbeite auf dem aktuellen Entwicklungszweig weiter.
+Der bisher bekannte Entwicklungszweig lautet:
+
+claude/modest-wozniak-1sgyq0
+
+Überprüfe vor Beginn den tatsächlichen aktuellen Stand,
+die letzten Commits, NEXT_RUN.md, bestehende Dokumentation,
+die Versionsnummer und gegebenenfalls laufende Arbeiten.
+
+Falls das vorherige Update 0.15.0 noch nicht vollständig
+abgeschlossen ist, schließe dessen bereits beauftragte
+Arbeiten zuerst sauber ab und sichere den Stand separat.
+
+Verwende anschließend den neuesten vollständigen Stand
+als Grundlage für dieses Update.
+
+Dieses Update basiert auf umfangreichen persönlichen
+Gameplaytests des Entwicklers.
+
+Das grundsätzliche Spiel, seine Atmosphäre, Grafik,
+Steuerung, russischen Stimmen und die bisherigen
+Performanceverbesserungen gefallen mir sehr gut.
+
+Die größten verbliebenen Probleme sind:
+
+- Die Miliz ist weiterhin zu leicht auszuspielen.
+- Eine erfolgreiche Blendung beendet die Gefahr zu stark.
+- Bürger greifen zu selten aktiv in das Gameplay ein.
+- Die Bevölkerung wirkt während Verfolgungen zu passiv.
+- Geister erscheinen viel zu selten.
+- Verstecke sind teilweise zu zuverlässig.
+- Die Charakteranimationen wirken stellenweise fehlerhaft.
+- Die Handhaltung der Taschenlampe wirkt unnatürlich.
+- Zu viele Durchläufe lassen sich mit derselben Strategie
+  erfolgreich abschließen.
+
+Das Ziel ist ein deutlich anspruchsvolleres, dynamischeres,
+unberechenbareres und immersiveres Survival-Horrorspiel.
+
+Die gesamte Stadt soll zur potenziellen Gefahr werden.
+
+WICHTIGE BESTANDSSCHUTZREGELN
+
+- Alle 15 bestehenden Karten erhalten.
+- Alle zehn Hauptkapitel erhalten.
+- Alle fünf Zusatznächte erhalten.
+- Bestehende Stadtmechaniken erhalten.
+- Bestehende Missionen und alternative Fluchtwege erhalten.
+- Alle bereits vorhandenen Wohnungen und Innenräume erhalten.
+- Sämtliche Gegenstände und Belohnungen erhalten.
+- Mischa und seine bisherigen Funktionen erhalten.
+- Das bestehende KGB-System erhalten.
+- Die bestehenden russischen Sprachaufnahmen erhalten.
+- Sämtliche bisherigen Performanceoptimierungen erhalten.
+- PS1-Grafikstil und visuelle Identität vollständig erhalten.
+- Keine unnötige Neugestaltung der Menüs.
+- Keine Entfernung bestehender Inhalte zur Vereinfachung.
+- Spielstandkompatibilität gewährleisten.
+- Desktop, Touch und Controller berücksichtigen.
+
+Die nachfolgenden Zahlen sind verbindliche Ausgangswerte
+für die Implementierung. Passe sie nur begründet an, wenn
+Messungen oder konkrete Gameplayprobleme dies erforderlich
+machen.
+
+Alle wichtigen Balancingwerte zentral konfigurierbar machen.
+
+============================================================
+1. MILIZ 2.0 — HARTNÄCKIGE VERFOLGUNG
+============================================================
+
+Das bisher größte Balancingproblem ist die Reaktion
+der Miliz auf eine erfolgreiche Blendung.
+
+Der Spieler darf sich durch eine einzige erfolgreiche
+Blendung nicht automatisch vollständig retten können.
+
+Implementiere einen persistenten Verfolgungszustand.
+
+Eine erfolgreiche Blendung unterbricht ausschließlich
+die unmittelbare Bewegung und Angriffsmöglichkeit.
+
+Die ursprüngliche Verfolgung bleibt gespeichert.
+
+Während der Blendung darf die Miliz nicht:
+
+- Automatisch in den normalen Patrouillenmodus wechseln.
+- Automatisch aus einem Gebäude flüchten.
+- Ihre letzte bekannte Spielerposition vergessen.
+- Ihre Verfolgungsabsicht vollständig verlieren.
+- Einen unnötigen langen Friedenszustand erhalten.
+- Sich grundlos vom Spieler entfernen.
+
+Speichere beim Beginn einer Blendung:
+
+- Vorheriger KI-Zustand
+- Letzte bestätigte Spielerposition
+- Letzte bekannte Bewegungsrichtung
+- Letztes wahrgenommenes Geräusch
+- Zuletzt gesehenes Gebäude
+- Letztes bekanntes Stockwerk
+- Letzte benutzte Tür oder Überstiegsmöglichkeit
+- Aktueller Verfolgungsdruck
+- Aktueller Missionskontext
+
+Nach Ablauf des Stuns:
+
+Bei Sichtkontakt sofort die Verfolgung fortsetzen.
+
+Bei verlorenem Sichtkontakt zuerst zur letzten bekannten
+Position laufen und dort aktiv weitersuchen.
+
+Falls der Spieler während des Stuns hörbar wegrennt,
+muss die Miliz auf diese Geräuschinformation reagieren.
+
+Der Gegner darf dadurch keine magische Kenntnis einer
+tatsächlich unbemerkten Spielerposition erhalten.
+
+Der Spieler soll sich weiterhin durch ein intelligentes
+Manöver, einen guten Richtungswechsel, ein rechtzeitiges
+Versteck oder einen alternativen Fluchtweg retten können.
+
+============================================================
+2. NEUER WUTMODUS NACH ERFOLGREICHER BLENDUNG
+============================================================
+
+Implementiere einen kurzfristigen Wutmodus.
+
+Nach einer vollständigen erfolgreichen Blendung wird die
+Miliz aggressiver und entschlossener.
+
+Standardwerte:
+
+- Dauer 2,0 Sekunden
+- Bewegungsgeschwindigkeit +10 Prozent
+- Beginn unmittelbar nach Ablauf des vollständigen Stuns
+- Schnellere Entscheidung zur erneuten Verfolgung
+- Entschlossenere Laufanimation
+- Intensivere Schritte
+- Aggressivere Körperhaltung
+- Kurzer hörbarer Atemzug oder Wutausruf
+
+Die Miliz soll sichtbar ihre Hand vom Gesicht nehmen,
+sich aufrichten und unmittelbar wieder losrennen.
+
+Ergänze möglichst einen passenden russischen Ausruf.
+
+Beispiele:
+
+«Стой!»
+«Я тебя достану!»
+«Никуда ты не уйдёшь!»
+«Попался!»
+
+Verwende vorhandene passende Sprachaufnahmen.
+
+Fehlende Aufnahmen für einen späteren ElevenLabs-Export
+vorbereiten.
+
+Der Geschwindigkeitsbonus darf sich nicht unbegrenzt
+mit sich selbst oder anderen Boni multiplizieren.
+
+Kein Teleportieren.
+Keine künstliche Distanzverkürzung.
+Keine sofortige Tötung während der Blendanimation.
+
+Der Wutmodus soll durch seine Animation und Geräusche
+klar erkennbar sein.
+
+============================================================
+3. INTELLIGENTE MISSIONSÜBERWACHUNG
+============================================================
+
+Die Miliz soll ein besseres Verständnis der Spielwelt
+und der möglichen Ziele des Spielers besitzen.
+
+Implementiere ein System für strategische Patrouillen.
+
+Berücksichtige:
+
+- Noch vorhandene Plakate
+- Aktuell erreichbare Missionsziele
+- Stromkästen
+- Bahnhöfe
+- Fahrkartenautomaten
+- Stempelstellen
+- Kontrollpunkte
+- Wichtige Gebäude
+- Alternative Fluchtwege
+- Wahrscheinliche Abkürzungen
+- Besonders wertvolle Erkundungsorte
+- Meldungen von Bürgern
+- Bereits abgeschlossene Missionsschritte
+
+Der Gegner soll gelegentlich bereits in der Nähe eines
+zukünftigen Missionsziels patrouillieren.
+
+Beispiele:
+
+Der Spieler muss einen Stromkasten reparieren.
+Die Miliz kontrolliert bereits den Innenhof des Gebäudes.
+
+Der Spieler benötigt ein Plakat im Treppenhaus.
+Die Miliz kommt ihm überraschend aus einem Stockwerk
+entgegen.
+
+Der Spieler benötigt eine Fahrkarte.
+Die Miliz kontrolliert den Bereich der Fahrkartenschalter.
+
+Der Spieler möchte ein Gebäude verlassen.
+Die Miliz überprüft einen wahrscheinlichen Ausgang.
+
+Verwende gewichtete strategische Entscheidungen.
+
+Ausgangswerte bei geeigneten neuen Patrouillenentscheidungen:
+
+- 35 Prozent missionsnahe Patrouille
+- 20 Prozent strategische Abkürzung
+- 15 Prozent Gebäudekontrolle
+- 10 Prozent Kontrolle möglicher Verstecke
+- 20 Prozent freie Stadtpatrouille
+
+Diese Werte abhängig von Stadt, Spielerfortschritt,
+Verdacht, letzten Beobachtungen und Schwierigkeit variieren.
+
+Der Gegner muss physisch über die vorhandene Navigation
+zum jeweiligen Ort gelangen.
+
+Keine Teleportationen in Spielerreichweite.
+
+Keine dauerhafte Blockade eines verpflichtenden Ziels.
+
+Bei mehreren möglichen Missionszielen darf die Miliz
+auch eine falsche Vermutung treffen.
+
+Ein Missionsbereich darf zeitweise gefährlich sein,
+muss aber weiterhin lösbar bleiben.
+
+============================================================
+4. SCHRANKSYSTEM 3.0
+============================================================
+
+Schränke sollen weiterhin wichtige Verstecke sein.
+
+Sie sollen allerdings keine absolute Sicherheitsgarantie
+mehr darstellen.
+
+Implementiere unabhängige Schrankkontrollen.
+
+Die Miliz kann gelegentlich einen Schrank öffnen, selbst
+wenn sie den Spieler nicht beim Einsteigen gesehen hat.
+
+Unterscheide folgende Situationen.
+
+A. ROUTINEKONTROLLE
+
+Die Miliz patrouilliert durch ein Gebäude.
+
+Sie bleibt gelegentlich vor einem Schrank stehen,
+schaut sich um und überprüft ihn.
+
+Ausgangswert 8–12 Prozent pro geeignetem Kontrollbesuch.
+
+Keine Wahrscheinlichkeitsprüfung pro Frame.
+
+B. VERDÄCHTIGER SCHRANK
+
+Die Miliz hat in der Nähe Schritte gehört oder die Spur
+des Spielers verloren.
+
+Kontrollwahrscheinlichkeit ungefähr 30–45 Prozent.
+
+C. GEMELDETER SCHRANK
+
+Ein Bürger oder KGB-Agent hat beobachtet, wie der
+Spieler hineingegangen ist.
+
+Kontrollwahrscheinlichkeit ungefähr 75–90 Prozent.
+
+D. DIREKT BEOBACHTETES VERSTECK
+
+Die Miliz sieht den Spieler beim Einsteigen.
+
+Nahezu sichere Kontrolle des entsprechenden Schranks.
+
+E. ERFOLGREICHES VERSTECK
+
+Wenn der Spieler rechtzeitig und unbemerkt einsteigt,
+soll die Miliz weiterhin häufig die falsche Richtung
+einschlagen oder nach kurzer Suche weitergehen.
+
+Erfolgreiches Verstecken muss einen echten Vorteil bieten.
+
+Verhindere wiederholte Zufallskontrollen desselben
+Schranks innerhalb weniger Sekunden.
+
+============================================================
+5. SCHRANKKONTROLLEN UND ENTDECKUNGSANIMATION
+============================================================
+
+Erstelle eine hochwertige räumliche Animation für
+Schrankkontrollen.
+
+Ablauf:
+
+1. Die Miliz nähert sich dem Schrank.
+2. Die Schritte werden langsamer.
+3. Der Kopf bewegt sich nach links und rechts.
+4. Die Miliz bleibt kurz stehen.
+5. Die Hand greift nach dem Türgriff.
+6. Ein metallisches Geräusch ist hörbar.
+7. Die Tür öffnet sich physisch.
+8. Die Miliz kontrolliert den Innenraum.
+9. Die Tür schließt sich wieder oder der Spieler wird
+   entdeckt.
+
+Aus der Innenperspektive sollen durch die vorhandenen
+Schlitze einzelne Bewegungen und Schatten erkennbar sein.
+
+Der Spieler hört die Schritte und das Atmen unmittelbar
+vor dem Schrank.
+
+Bei einer Entdeckung:
+
+- Plötzliches Öffnen der Tür
+- Sichtbarer Blickkontakt
+- Kurzer aggressiver Griff zum Spieler
+- Schnelle bedrohliche Messerangriffsanimation
+- Passender räumlicher Schockeffekt
+- Kurzer Kamerarückstoß
+- Anschließender Jumpscare und Game-over-Übergang
+
+Die Sequenz soll intensiv und glaubwürdig wirken.
+
+Keine übertriebene grafische Gewaltdarstellung.
+Keine unnötige Verlängerung der Todessequenz.
+
+Bestehende Schutzgegenstände oder Überlebensmechaniken
+müssen korrekt berücksichtigt werden.
+
+============================================================
+6. PASSANTEN 3.0 — AUF ALLEN 15 MAPS
+============================================================
+
+ABSOLUTE HAUPTPRIORITÄT DIESES UPDATES.
+
+Bei den bisherigen Spieltests haben Passanten den Spieler
+viel zu selten eigenständig angesprochen.
+
+Dies betrifft ausdrücklich sämtliche Hauptkarten und
+sämtliche Zusatzkarten.
+
+Insbesondere während eines vollständigen Durchlaufs
+in Tbilissi kam es zu kaum aktiven Begegnungen.
+
+Dieses Problem muss an seiner tatsächlichen Ursache
+behoben werden.
+
+Analysiere unter anderem:
+
+- Globale und lokale Gesprächscooldowns
+- Maximale Gesprächsanzahl
+- talksLeft und nextTalk
+- quietNow und vergleichbare Bedingungen
+- Voraussetzungen für die Auswahl eines NPCs
+- Navigation des NPCs zum Spieler
+- Verfügbarkeit geeigneter Passanten
+- Unterdrückung durch laufende Missionen
+- Unterdrückung durch Innenräume
+- Unterdrückung durch Verfolgungszustände
+- Unterdrückung durch Verdacht
+- Abgebrochene Gesprächsversuche
+- Konflikte zwischen verschiedenen Begegnungssystemen
+
+Es reicht ausdrücklich nicht aus, einzelne
+Zufallswahrscheinlichkeiten leicht zu erhöhen.
+
+Entscheidend ist die tatsächlich beim Spieler ankommende
+Anzahl sinnvoller Begegnungen.
+
+ZIELWERTE ALLER ZEHN HAUPTKARTEN
+
+- Erste aktive Begegnung nach ungefähr 10–25 Sekunden
+  geeigneter Spielzeit.
+- Durchschnittlich alle 25–40 Sekunden eine aktive,
+  gameplayrelevante Begegnung.
+- Ungefähr 7–12 aktive Begegnungen bei fünf Minuten
+  geeigneter Spielzeit.
+- Keine starren niedrigen Gesprächslimits, durch die
+  nach wenigen Minuten keine Begegnungen mehr stattfinden.
+
+ZIELWERTE ALLER FÜNF ZUSATZKARTEN
+
+- Erste aktive Begegnung nach ungefähr 8–20 Sekunden.
+- Durchschnittlich 25–35 Prozent mehr Begegnungen als
+  auf den Hauptkarten.
+- Häufiger mehrstufige Gespräche.
+- Höhere Wahrscheinlichkeit für Informanten.
+- Mehr aktive Behinderungen während Verfolgungen.
+- Höhere Vielfalt an Stadtinteraktionen.
+
+Die Werte sind anhand tatsächlicher Begegnungen zu prüfen.
+
+Wenn eine geplante Begegnung wegen fehlender Navigation,
+Entfernung oder einer ungeeigneten Situation scheitert,
+darf sie nicht als abgeschlossene Begegnung zählen.
+
+Suche nach kurzer Zeit einen anderen geeigneten Kandidaten.
+
+Wenn längere Zeit keine Begegnung erfolgreich war,
+erhöhe die Priorität der nächsten geeigneten Begegnung.
+
+Keine sichtbar vor dem Spieler erscheinenden NPCs.
+Keine permanenten erzwungenen Dialoge.
+
+============================================================
+7. AKTIVES ZUGEHEN UND MEHRSTUFIGE GESPRÄCHE
+============================================================
+
+NPCs müssen eigenständig auf den Spieler zugehen.
+
+Sie dürfen:
+
+- Den Spieler bereits aus einigen Metern Entfernung anrufen.
+- Ihre Blickrichtung zum Spieler ändern.
+- Ihre bisherige Tätigkeit unterbrechen.
+- Dem Spieler entgegenlaufen.
+- Kurz neben ihm herlaufen.
+- Ihm die Hand auf die Schulter legen.
+- Sich vor ihn stellen.
+- Ihn für eine Frage kurz aufhalten.
+- Ihm bei einer verdächtigen Antwort weitere Fragen stellen.
+
+Entwickle mindestens 60 sinnvoll unterschiedliche
+Gesprächssituationen unter Berücksichtigung bereits
+vorhandener Dialoge.
+
+Nutze unterschiedliche Persönlichkeitstypen.
+
+- Misstrauischer Arbeiter
+- Freundliche ältere Frau
+- Aufmerksamer Hausmeister
+- Fahrkartenkontrolleur
+- Betrunkener Bürger
+- Parteifunktionär
+- Student
+- Fabrikarbeiter
+- Verkäuferin
+- Verdeckter Informant
+- Nervöser Zeuge
+- Rentner
+- Eisenbahner
+- Soldat außer Dienst
+- Tatsächlich hilfsbereiter Bürger
+
+Gespräche können aus einer bis drei Fragen bestehen.
+
+Der Spieler muss die richtigen Antwortmöglichkeiten
+über 1, 2 oder 3 auswählen.
+
+Beispiele:
+
+„Was machen Sie hier so spät?“
+
+1. Ich komme von der Nachtschicht.
+2. Ich suche den Bahnhof.
+3. Das geht Sie nichts an.
+
+Mögliche Anschlussfrage:
+
+„Ach wirklich? In welcher Fabrik arbeiten Sie denn?“
+
+Das bestehende NPC-Gedächtnis soll frühere Aussagen,
+Orte und Widersprüche berücksichtigen.
+
+Unüberlegtes schnelles Drücken derselben Antwort darf
+keine zuverlässige Gewinnstrategie sein.
+
+Variiere die Position der passenden Antwort.
+
+Gib dem Spieler ausreichend Zeit, den deutschen
+Untertitel tatsächlich zu lesen.
+
+Verhindere, dass eine bereits gehaltene Taste automatisch
+mehrere Fragen beantwortet.
+
+Mögliche Konsequenzen:
+
+- NPC lässt den Spieler gehen.
+- NPC stellt eine weitere Frage.
+- NPC gibt einen hilfreichen Hinweis.
+- NPC weist auf ein Versteck hin.
+- NPC warnt vor der Miliz.
+- NPC meldet einen Verdacht.
+- NPC zeigt auf den Spieler.
+- NPC hält den Spieler fest.
+- NPC ruft einen KGB-Agenten.
+- NPC beginnt eine kurze Beobachtung.
+- NPC schickt den Spieler absichtlich in die falsche Richtung.
+
+Keine vollkommen zufällige Bestrafung einer logisch
+korrekten Antwort ohne erkennbare Hinweise.
+
+============================================================
+8. DIE BEVÖLKERUNG WÄHREND EINER VERFOLGUNG
+============================================================
+
+Eine laufende Verfolgung darf nicht mehr automatisch
+sämtliche NPC-Interaktionen deaktivieren.
+
+Die Bevölkerung soll ein aktiver Bestandteil der
+Verfolgung werden.
+
+Bürger sollen bei einer Verfolgung nicht grundsätzlich
+vor der Miliz fliehen.
+
+Ein großer Teil der Bevölkerung unterstützt die Miliz,
+beobachtet die Situation oder versucht den Spieler
+aufzuhalten.
+
+Unterscheide verschiedene Rollen.
+
+- Passive Beobachter
+- Opportunistische Helfer der Miliz
+- Informanten
+- Aktive Blockierer
+- Aggressive Bürger
+- Ängstliche Bürger
+- Seltene heimliche Unterstützer des Spielers
+
+Mögliche Verhaltensweisen:
+
+- Auf den Spieler zeigen.
+- Die Miliz auf eine Fluchtrichtung aufmerksam machen.
+- Eine Tür vor dem Spieler blockieren.
+- Eine Tür schließen.
+- Die Arme ausbreiten.
+- Dem Spieler entgegenlaufen.
+- Den Spieler am Mantel festhalten.
+- Versuchen, dem Spieler ein Bein zu stellen.
+- Einen kurzen Dialog beginnen.
+- Andere Bürger herbeirufen.
+- Auf ein benutztes Versteck zeigen.
+
+Während einer Verfolgung sollen insbesondere kurze,
+schnell verständliche Begegnungen stattfinden.
+
+Verwende eine geschätzte Zeit bis zum Eintreffen
+der Miliz und die tatsächliche Wegstrecke.
+
+Bei ausreichend Abstand können kurze Fragen gestellt
+werden, durch die der Verfolger näher kommt.
+
+Bei geringerem Abstand sind dynamische Hindernisse
+und schnelle Konter vorzuziehen.
+
+Bei unmittelbar drohender Festnahme keine unvermeidbaren
+Dialogfenster oder zusätzlichen Kontrollsperren.
+
+Der Spieler soll durch gute Reaktionen weiterhin
+eine Chance besitzen.
+
+============================================================
+9. NEUE MECHANIK — TÜR- UND WEGBLOCKADEN
+============================================================
+
+NPCs können sich während einer Verfolgung gezielt vor
+geeignete Türen und Durchgänge stellen.
+
+Situationen:
+
+- Ein Bürger versperrt einen Hauseingang.
+- Zwei Bürger stellen sich nebeneinander.
+- Ein Hausmeister versucht eine Tür zuzuhalten.
+- Ein Informant stellt sich vor ein Treppenhaus.
+- Ein Passant blockiert einen schmalen Durchgang.
+- Ein Bürger hindert den Spieler am Erreichen eines Schranks.
+
+Der Spieler erhält einen klaren kontextabhängigen Hinweis.
+
+[E] WEGSCHUBSEN
+
+Bei erfolgreicher Interaktion:
+
+- Sichtbare Armbewegung des Spielers
+- Körperreaktion und Gewichtsverlagerung des NPCs
+- NPC taumelt oder fällt zur Seite
+- Räumliches Geräusch
+- Kurze Verzögerung von ungefähr 0,25–0,45 Sekunden
+- Anschließend tatsächlich freie Passage
+
+Bei zwei Bürgern kann ein zweiter Konter erforderlich sein,
+wenn ausreichend Zeit für eine faire Reaktion besteht.
+
+Alternativ muss der Spieler die Möglichkeit haben,
+einen anderen erreichbaren Weg zu wählen.
+
+Keine dauerhaft versperrten verpflichtenden Missionsziele.
+Keine vollständige Blockade aller Ausgänge.
+Keine sofortige erneute Blockade durch denselben NPC.
+
+Ein weggeschubster Bürger kann später wütend auf den
+Spieler zeigen oder die Miliz informieren.
+
+============================================================
+10. NEUE CLASH-MECHANIK — BEINSTELLEN UND KONTERN
+============================================================
+
+Implementiere eine neue dynamische Begegnung während
+einer Verfolgung.
+
+Ein geeigneter Bürger erkennt die Fluchtrichtung des
+Spielers und läuft sichtbar auf dessen Weg zu.
+
+Er versucht, den Spieler durch Beinstellen zu Fall
+zu bringen.
+
+Die Begegnung muss physisch und visuell nachvollziehbar sein.
+
+Ablauf:
+
+1. NPC bemerkt den flüchtenden Spieler.
+2. NPC blickt in dessen Richtung.
+3. NPC läuft gezielt auf einen möglichen Schnittpunkt.
+4. NPC bereitet sichtbar seine Bewegung vor.
+5. Ein kurzer Hinweis erscheint.
+
+[E] WEGSTOSSEN
+
+6. Der Spieler hat ungefähr 0,7–1,0 Sekunden Zeit
+   für einen erfolgreichen Konter.
+
+ERFOLGREICHER KONTER
+
+- Spieler stößt den Bürger mit sichtbarer Armbewegung weg.
+- NPC taumelt zurück oder fällt zu Boden.
+- Spieler verliert nur kurz Geschwindigkeit.
+- Die Flucht kann unmittelbar fortgesetzt werden.
+- Ein passender russischer Ausruf ist hörbar.
+
+MISSLUNGENER KONTER
+
+- NPC stellt dem Spieler ein Bein.
+- Der Spieler verliert sichtbar das Gleichgewicht.
+- Die Kamera kippt nach vorne und leicht zur Seite.
+- Die Hände versuchen den Sturz abzufangen.
+- Die Taschenlampe bewegt sich physisch nachvollziehbar.
+- Kurzes Aufprallgeräusch.
+- Kurze Bodenperspektive.
+- Sichtbare Aufstehanimation.
+- Gesamtdauer ungefähr 1–2 Sekunden.
+- Anschließend vollständige Kontrolle zurückgeben.
+
+Der Spieler darf einem Beinstellversuch auch durch
+geschicktes Ausweichen entkommen.
+
+Keine erzwungene Niederlage, wenn sich der Spieler
+bereits außerhalb der tatsächlichen Reichweite befindet.
+
+Das Ereignis soll regelmäßig während längerer
+Verfolgungen auftreten.
+
+Ausgangswerte:
+
+- Erste geeignete Möglichkeit nach 4–8 Sekunden Verfolgung
+- Ungefähr 35 Prozent Wahrscheinlichkeit pro geeigneter
+  Begegnungsmöglichkeit
+- Globaler Cooldown nach einem Versuch 18–30 Sekunden
+- Auf Zusatzkarten etwas häufiger
+- Keine unmittelbar aufeinanderfolgenden Stürze
+
+Die Kontertaste muss Vorrang vor normalen Interaktionen
+wie Inventar, Plakat oder Schrank besitzen, solange ein
+aktiver Konter gültig ist.
+
+Touch- und Controller-Entsprechungen vollständig integrieren.
+
+============================================================
+11. FESTHALTEN UND BEFREIUNGSANIMATIONEN
+============================================================
+
+Überarbeite sämtliche Festhalte- und Befreiungsaktionen.
+
+Wenn ein NPC oder KGB-Agent den Spieler festhält:
+
+- Arm des NPCs greift sichtbar nach dem Spieler.
+- Hände und Körperposition werden passend ausgerichtet.
+- Kamera reagiert mit einem kurzen Ruck.
+- Der Gegner hält den Spieler tatsächlich fest.
+- Der Spieler sieht seine eigenen Abwehrbewegungen.
+- Die vorhandene Befreiungsanzeige wird eingeblendet.
+
+Behalte den kontinuierlichen Befreiungsbalken bei.
+
+Durch wiederholtes Drücken der Leertaste füllt sich
+der Balken sichtbar.
+
+Keine Darstellung als einzelne Kästchen.
+
+Ergänze optional eine barrierearme Haltefunktion,
+die etwas länger benötigt.
+
+Beim erfolgreichen Befreien:
+
+- Sichtbares Losreißen
+- Wegstoßen des NPCs
+- Physisch nachvollziehbare Rückwärtsbewegung
+- Kurzes Taumeln oder Hinfallen
+- Passendes Geräusch
+- Spieler erhält seine Bewegungsfreiheit zurück
+
+Der NPC kann sich später an den Vorfall erinnern.
+
+============================================================
+12. GEISTER 3.0 — DEUTLICH HÄUFIGER
+============================================================
+
+ABSOLUTE HAUPTPRIORITÄT.
+
+Die Geister erscheinen bei den bisherigen echten
+Spieldurchläufen viel zu selten.
+
+Das bestehende Geistersystem vollständig untersuchen.
+
+Prüfe:
+
+- Spawnvoraussetzungen
+- Timer
+- Sichtlinien
+- Mindestabstände
+- Sichtbarkeitsprüfungen
+- Entfernungsgrenzen
+- Überschneidungen mit anderen Ereignissen
+- Ausschlussbedingungen während Missionen
+- Unterschiede zwischen Haupt- und Zusatzkarten
+- Fehler beim Zurücksetzen nach einem Ereignis
+- Tatsächlich vom Spieler wahrnehmbare Erscheinungen
+
+Ein technisch erzeugter Geist, den der Spieler niemals
+sehen kann, darf nicht als erfolgreiche Begegnung zählen.
+
+NEUE AUSGANGSWERTE
+
+Hauptkarten:
+
+- Erste subtile Erscheinung nach 25–50 Sekunden möglich.
+- Erste ernsthafte Begegnung spätestens im Bereich des
+  zweiten bis dritten Plakats oder vergleichbaren Fortschritts.
+- Danach durchschnittlich alle 35–60 Sekunden eine geeignete
+  wahrnehmbare Geisterbegegnung.
+- Im späteren Spielverlauf steigende Häufigkeit.
+
+Zusatzkarten:
+
+- Fortschritt an den jeweiligen Missionsschritten messen.
+- Keine Abhängigkeit von nicht vorhandenen Plakaten.
+- Durchschnittlich alle 30–50 Sekunden eine geeignete
+  Geisterbegegnung.
+
+Finale:
+
+- Erhöhte Wahrscheinlichkeit
+- Kürzere unheimliche Erscheinungen
+- Stärkere psychologische Präsenz
+
+Nach dem Tod von Mischa:
+
+- Bestehende erhöhte Geisteraktivität beibehalten.
+- Keine unkontrollierte Multiplikation der Spawnraten.
+
+Bei länger ausbleibenden erfolgreichen Erscheinungen
+muss die Auswahl eines geeigneten Spawnortes bevorzugt
+und erneut versucht werden.
+
+============================================================
+13. GEISTER — NEUE NEGATIVE EFFEKTE
+============================================================
+
+Ein misslungener Umgang mit einem Geist soll echte
+spielerische Konsequenzen haben.
+
+Die bisherigen Geistermodelle, russischen Zitate und
+Jumpscare-Ideen erhalten.
+
+Beim Auslösen eines vollständigen Geisterangriffs:
+
+PHASE 1 — ANGRIFF
+
+- Extrem schnelle Annäherung des Geistes.
+- Bedrohliche Nahaufnahme.
+- Kräftiger, räumlicher Schockeffekt.
+- Kurze Bildverzerrung.
+- Deutliche Verdunkelung der Bildschirmränder.
+- Kurzer körperlicher Kamerarückstoß.
+- Russisches Zitat erscheint deutlich sichtbar.
+
+PHASE 2 — SCHOCKZUSTAND
+
+Standardwerte:
+
+- Taschenlampe für exakt 2 Sekunden unbenutzbar.
+- Eine eingeschaltete Taschenlampe erlischt sofort.
+- Sprint für ungefähr 2 Sekunden deaktiviert.
+- Normales Gehen bleibt möglich.
+- Sichtbarkeit für ungefähr 2,5–3 Sekunden reduziert.
+- Verstärkte Vignette.
+- Leichte Desorientierung.
+- Gedämpfte Umgebungsgeräusche.
+- Hörbares nervöses Atmen.
+- Deutliches Herzklopfen.
+- Kurzzeitig erschwerte Orientierung.
+
+PHASE 3 — ERHOLUNG
+
+- Sicht kehrt schrittweise zurück.
+- Kamerabewegung beruhigt sich.
+- Sprint wird wieder freigegeben.
+- Taschenlampe kann wieder benutzt werden.
+- Russisches Zitat verschwindet langsam.
+
+Die Bildschirmmitte muss weiterhin genügend Orientierung
+für eine mögliche Flucht bieten.
+
+Keine vollständige mehrsekündige Blindheit.
+Keine dauerhafte Bewegungs- oder Kamerasperre.
+Keine unkontrollierbaren extremen Lichtblitze.
+Keine Übersteuerung oder gefährlichen Lautstärkespitzen.
+
+Bestehende Einstellungen für reduzierte Bildbewegungen
+und sensible Effekte berücksichtigen oder ergänzen.
+
+Der Schockzustand darf nicht durch Öffnen des Inventars,
+der Karte oder durch Pausieren zurückgesetzt werden.
+
+============================================================
+14. GEISTER IN SCHRÄNKEN
+============================================================
+
+Implementiere eine neue seltene Horrorvariante.
+
+Ein Schrank kann bei einem Durchlauf von einem Geist
+besetzt sein.
+
+Der Spieler weiß grundsätzlich nicht, welcher Schrank
+betroffen ist.
+
+Wenn der Spieler einen solchen Schrank betritt:
+
+1. Die normale Türöffnung beginnt.
+2. Der Innenraum wirkt ungewöhnlich dunkel.
+3. Eine Gestalt wird im Schrank sichtbar.
+4. Der Geist bewegt sich plötzlich auf die Kamera zu.
+5. Ein eigener Schrank-Jumpscare wird ausgelöst.
+6. Der Spieler weicht erschrocken zurück.
+7. Der normale Geister-Schockzustand beginnt.
+8. Der Schrank ist anschließend wieder benutzbar,
+   sobald der Geist verschwunden ist.
+
+Ausgangswerte:
+
+- Ungefähr 8–12 Prozent geeigneter Schränke pro Durchlauf
+  können betroffen sein.
+- Maximal ein bis zwei entsprechende Begegnungen pro
+  normalem Leveldurchlauf.
+- Keine wiederholte Auslösung im selben Schrank.
+- Keine unmittelbar aufeinanderfolgenden Schrankgeister.
+
+Gelegentlich subtile Warnzeichen integrieren:
+
+- Sehr leises Flüstern
+- Kratzen aus dem Inneren
+- Ungewöhnlicher Schatten
+- Leichte Bewegung der Schranktür
+- Kurz aussetzendes Umgebungsgeräusch
+
+Nicht jeder besetzte Schrank muss vorher erkennbar sein.
+
+Auch während einer Verfolgung darf dieses Ereignis
+grundsätzlich auftreten.
+
+Verhindere jedoch Kombinationen, die unabhängig von
+jeder Spielerentscheidung automatisch zum Tod führen.
+
+Ein Geisterschrank und eine bereits im selben Schrank
+wartende Miliz dürfen nicht gleichzeitig aktiv sein.
+
+============================================================
+15. WEITERE GEISTERVARIANTEN
+============================================================
+
+Erweitere die Geister über das bisherige direkte
+Anstarren hinaus.
+
+Entwickle mehrere unterschiedliche Begegnungstypen.
+
+A. DER BEOBACHTER
+
+Steht am Ende einer Straße und reagiert auf Blickkontakt.
+
+B. DER BEWOHNER
+
+Steht hinter einem Wohnungsfenster und verschwindet,
+sobald der Spieler erneut hinsieht.
+
+C. DER SCHRANKGEIST
+
+Versteckt sich innerhalb eines Schranks.
+
+D. DER VERFOLGER
+
+Ist kurz hinter dem Spieler hörbar und erscheint bei
+einer schnellen Drehung.
+
+E. DER PASSANT
+
+Wirkt zunächst wie ein normaler Bürger, bleibt dann
+unnatürlich stehen und verändert sein Verhalten.
+
+F. DER TREPPENGEIST
+
+Steht regungslos auf einem Treppenabsatz oder erscheint
+zwischen zwei Stockwerken.
+
+G. DER PLAKATGEIST
+
+Erscheint gelegentlich beim Wegdrehen nach dem
+Einsammeln eines Plakats.
+
+H. DER DOPPELGÄNGER
+
+Eine verdächtige Gestalt erinnert kurz an Mischa oder
+eine zuvor bekannte Person.
+
+I. DER ZUGFAHRGAST
+
+Eine Gestalt sitzt in einem ansonsten leeren Zugabteil.
+
+J. DER HAUSBEWOHNER
+
+Eine Person steht in einer Wohnung, die beim vorherigen
+Besuch vollständig leer war.
+
+Nicht jede Erscheinung muss automatisch einen vollständigen
+Jumpscare verursachen.
+
+Wechsle zwischen subtiler Bedrohung, falschem Alarm,
+direktem Angriff und psychologischem Horror.
+
+Ein Blick auf den Boden darf einen bereits klar
+ausgelösten Geisterangriff nicht sofort abbrechen.
+
+============================================================
+16. VOLLSTÄNDIGE ANIMATIONSÜBERARBEITUNG
+============================================================
+
+Die bestehenden Charaktere wirken bei verschiedenen
+Bewegungen noch zu steif oder fehlerhaft.
+
+Überprüfe die gesamte Animationsarchitektur.
+
+Betroffene Charaktere:
+
+- Miliz
+- KGB-Agenten
+- Ermittler
+- Mischa
+- Zivilisten
+- Informanten
+- Geister
+- Spielerhände
+
+Überarbeite folgende Bewegungen:
+
+- Ruhiges Stehen
+- Atmen
+- Kopfbewegungen
+- Beobachten des Spielers
+- Normales Gehen
+- Schnelles Gehen
+- Sprinten
+- Richtungswechsel
+- Anhalten
+- Rückwärtsweichen
+- Treppensteigen
+- Übersteigen von Fenstern
+- Übersteigen niedriger Mauern
+- Öffnen von Türen
+- Öffnen von Schränken
+- Greifen
+- Festhalten
+- Losreißen
+- Wegschubsen
+- Stolpern
+- Hinfallen
+- Aufstehen
+- Beinstellen
+- Abwehr einer Taschenlampe
+- Angriff
+- Reaktion auf einen Geist
+- Zeigen auf den Spieler
+- Gespräche und Gestik
+
+Technische Anforderungen:
+
+- Saubere Übergänge zwischen Animationen
+- Geschwindigkeitsabhängige Schrittfrequenz
+- Weniger sichtbares Fußgleiten
+- Gegengleiche natürliche Armbewegungen
+- Leichte Bewegung von Oberkörper und Schultern
+- Körperneigung beim Sprinten
+- Realistische Gewichtsverlagerung
+- Anpassung an Treppen und Höhenunterschiede
+- Anatomisch sinnvolle Gelenkgrenzen
+- Keine extremen Drehungen von Armen oder Beinen
+- Keine ineinandergleitenden Charaktere
+- Keine schwebenden Charaktere
+- Kein Durchlaufen von Wänden oder Möbeln
+- Keine abrupten Sprünge zwischen Posen
+
+Nutze die bestehende technische Grundlage.
+
+Wenn die aktuelle prozedurale Animation ausreicht,
+verbessere diese gezielt.
+
+Wenn nötig, implementiere ein leichtgewichtiges,
+modulares Skelett- und Animationssystem mit beschränkten
+Gelenkwinkeln und sauberen Zustandsübergängen.
+
+Erhalte die stilisierte Low-Poly-PS1-Optik.
+
+Entfernte NPCs dürfen mit reduzierter Animationsfrequenz
+aktualisiert werden, sofern dies visuell unauffällig bleibt.
+
+============================================================
+17. TASCHENLAMPE UND FIRST-PERSON-HÄNDE
+============================================================
+
+Die aktuelle Haltung der Taschenlampe sieht teilweise
+unnatürlich aus.
+
+Modelliere die sichtbare Hand und den Griff sorgfältig neu.
+
+Anforderungen:
+
+- Glaubwürdiger menschlicher Handrücken
+- Erkennbarer Daumen
+- Vier sinnvoll angeordnete Finger
+- Finger greifen tatsächlich um den Lampenkörper
+- Natürliche Handgelenksstellung
+- Sichtbarer Übergang zwischen Hand und Ärmel
+- Keine schwebende Taschenlampe
+- Keine Finger, die durch das Modell hindurchragen
+- Passende Größenverhältnisse
+- Charakteristisches sowjetisches Taschenlampendesign
+- Vorhandenen schwarzen Lampenkörper und roten Schalter
+  möglichst erhalten
+- Materialien passend zur bisherigen Spielwelt
+
+Neue First-Person-Animationen:
+
+- Ruhige Atmung im Stand
+- Dezente Bewegung beim Gehen
+- Deutlichere Armbewegung beim Sprinten
+- Sichtbares Betätigen des Schalters
+- Anheben beim gezielten Blenden
+- Absenken beim Übersteigen
+- Abwehrbewegung beim Festhalten
+- Wegschubsen eines Bürgers
+- Abfangen eines Sturzes mit den Händen
+- Zittern nach einem Geisterangriff
+- Kurze Reaktion auf eine leere Batterie
+- Greifbewegung beim Öffnen eines Schranks
+
+Die Taschenlampe darf weiterhin keine wichtigen
+Bildschirmbereiche verdecken.
+
+Die Richtung des Lichtstrahls muss nachvollziehbar
+mit der Handposition und der Kamerarichtung übereinstimmen.
+
+Behalte das kontinuierliche Blendungssystem des
+vorherigen Updates bei, sofern bereits implementiert.
+
+Andernfalls übernimm dessen vereinbarte Grundwerte:
+
+- 1,1 Sekunden vollständige Belichtung
+- 15 Prozentpunkte Batterieverbrauch
+- 7,5 Sekunden Cooldown
+- Abwehrreaktion nach 0,25 Sekunden
+- Vollständiger Stun draußen ungefähr 2,2 Sekunden
+- Vollständiger Stun drinnen ungefähr 3,2 Sekunden
+- Zwei erfolgreiche Blendungen im Finale
+
+============================================================
+18. PSYCHOLOGISCHE WIRKUNG DER BEVÖLKERUNG
+============================================================
+
+Erweitere die Atmosphäre durch kleine Verhaltensänderungen
+der Bevölkerung.
+
+Beispiele:
+
+- Mehrere Passanten drehen gleichzeitig den Kopf.
+- Ein Bürger beobachtet den Spieler aus einem Hauseingang.
+- Ein bereits angesprochener NPC taucht später erneut auf.
+- Ein Informant folgt dem Spieler mit etwas Abstand.
+- Zwei Bürger unterbrechen ihr Gespräch, sobald der
+  Spieler näher kommt.
+- Ein Bürger deutet auf den Spieler und spricht leise
+  mit einem anderen.
+- Eine Person schließt beim Anblick des Spielers
+  ihre Wohnungstür.
+- Ein Bewohner beobachtet den Spieler hinter einem Vorhang.
+- Ein Passant wirkt zunächst aggressiv und warnt den
+  Spieler anschließend tatsächlich vor der Miliz.
+- Eine kleine Gruppe verstummt bei Annäherung.
+- Ein Bürger schaut gezielt auf die Taschen des Spielers.
+- Ein Passant erkennt den Spieler nach einem früheren
+  Vorfall wieder.
+
+Diese Ereignisse sollen teilweise ohne direkte
+Spielmechanik stattfinden.
+
+Dadurch soll der Spieler auch in ruhigen Phasen
+das Gefühl haben, beobachtet zu werden.
+
+============================================================
+19. GEMEINSAME STEUERUNG ALLER GEFAHREN
+============================================================
+
+Implementiere oder erweitere die bestehende zentrale
+Steuerung der Gameplayereignisse.
+
+Berücksichtige gleichzeitig:
+
+- Verfolgungszustand
+- Tatsächliche Entfernung und Wegzeit der Miliz
+- Aktuelle Ausdauer
+- Verfügbare Batterie
+- Taschenlampencooldown
+- Anzahl erreichbarer Fluchtwege
+- Aktive Bürgerbegegnungen
+- Türblockaden
+- Geistereffekte
+- Festhalten
+- Sturzanimation
+- Schrankkontrollen
+- Mischa
+- KGB-Kontrollen
+- Missionsfortschritt
+- Aktuelle Stadt
+- Vorherige Ereignisse
+
+Die Systeme dürfen sich gegenseitig verstärken.
+
+Beispielsweise darf ein Bürger den Spieler aufhalten,
+während sich die Miliz nähert.
+
+Ein blockierter Eingang darf den Spieler zu einem
+riskanten Fenstersprung zwingen.
+
+Ein Geist darf eine eigentlich gut geplante Flucht
+erschweren.
+
+Ein Informant darf die Miliz zu einem Versteck führen.
+
+Verhindere jedoch unfaire Kombinationen aus mehreren
+gleichzeitigen vollständigen Kontrollverlusten.
+
+Beispiele für zu vermeidende Situationen:
+
+- Erzwungener Dialog während einer Sturzanimation
+- Gleichzeitig Festhalten und Geister-Jumpscare
+- Zwei unmittelbar aufeinanderfolgende Beinstellversuche
+- Mehrere NPCs, die sämtliche Ausgänge dauerhaft blockieren
+- Schrankkontrolle und Schrankgeist im selben Moment
+- Unendliche Kontrollketten ohne Reaktionsmöglichkeit
+
+Das Spiel soll anspruchsvoll und manchmal gemein sein.
+
+Es soll dem Spieler trotzdem grundsätzlich möglich sein,
+durch Aufmerksamkeit, Geschick und gute Entscheidungen
+zu überleben.
+
+============================================================
+20. AUDIO UND RUSSISCHE SPRACHAUFNAHMEN
+============================================================
+
+Erhalte sämtliche bereits generierten russischen
+Sprachaufnahmen und deren Zuordnungen.
+
+Erweitere das Sounddesign um:
+
+- Wütende Schritte nach einer Blendung
+- Beschleunigte Atmung der Miliz
+- Kleidung während eines Handgemenges
+- Wegschubsen
+- Stolpern
+- Sturz auf verschiedene Untergründe
+- Aufstehen
+- Metallische Schrankgriffe
+- Aufspringende Schranktüren
+- Kratzen innerhalb eines Schranks
+- Flüstern
+- Unterschiedliche Geisterangriffe
+- Räumliche Warnrufe von Bürgern
+- Gespräche zwischen Informanten
+- Schritte hinter dem Spieler
+- Reaktionen einer Menschenmenge
+
+Verwende die vorhandene räumliche Audiotechnik.
+
+Neue russische Dialoge vollständig vorbereiten.
+
+Nutze die bestehenden Sprecherrollen und das bereits
+vorbereitete ElevenLabs-Exportsystem.
+
+Keine kostenpflichtige Generierung ohne meine
+ausdrückliche Freigabe.
+
+Erstelle eine vollständige Liste aller neu benötigten
+Sprachzeilen mit folgenden Angaben:
+
+- Eindeutige ID
+- Russische Originalzeile
+- Deutsche Übersetzung
+- Sprecherrolle
+- Emotion
+- Spielsituation
+- Zeichenanzahl
+- Erwarteter Verbrauch
+
+Keine API-Schlüssel im Repository speichern.
+
+============================================================
+21. PERFORMANCE UND TECHNISCHE STABILITÄT
+============================================================
+
+Die Performance wurde mit den letzten Updates deutlich
+verbessert und darf durch dieses Update nicht wieder
+massiv einbrechen.
+
+Zielhardware:
+
+MacBook Pro 2021 mit Apple M1
+Opera GX
+PS1-Grafikmodus
+
+Zielwerte:
+
+- Möglichst stabile 60 FPS
+- Möglichst 1%-Low über 45 FPS
+- Keine spürbaren Nachladeruckler während Verfolgungen
+- Keine starken Einbrüche bei größeren NPC-Gruppen
+- Keine Speicherprobleme nach mehreren Levelwechseln
+
+Technische Maßnahmen:
+
+- NPC-Navigation zeitlich verteilen
+- Keine vollständige Neuberechnung sämtlicher Wege
+  in jedem Frame
+- Räumliche Abfragen für nahe Charaktere verwenden
+- Sichtprüfungen sinnvoll priorisieren
+- Abgestufte Animationsfrequenz
+- Object-Pooling
+- Wiederverwendung von Geometrien und Materialien
+- Instancing geeigneter Objekte
+- Keine unnötigen neuen dynamischen Lichter
+- Keine permanent aktiven teuren Postprocessing-Effekte
+- Geistereffekte nur bei tatsächlichem Bedarf
+- Keine unnötigen Speicherallokationen im Hauptloop
+- Bestehende Renderoptimierungen erhalten
+
+Vergleiche die Leistung vor und nach dem Update mit
+identischen Kamerapositionen und vergleichbaren Szenen.
+
+Keine vorgetäuschten FPS-Ergebnisse.
+
+Kennzeichne klar, welche Ergebnisse aus der Cloud stammen
+und welche Prüfungen einen echten Mac benötigen.
+
+============================================================
+22. VERBINDLICHE GAMEPLAY-TESTS
+============================================================
+
+Erstelle reproduzierbare Testszenen für sämtliche
+wichtigen neuen Mechaniken.
+
+Mindestens:
+
+01. Miliz verfolgt nach Blendung unmittelbar weiter.
+02. Wutmodus mit 10 Prozent Geschwindigkeitsbonus.
+03. Miliz wird innerhalb eines Gebäudes geblendet.
+04. Miliz verliert nach intelligenter Flucht die Spur.
+05. Miliz patrouilliert an einem Missionsziel.
+06. Zufällige Kontrolle eines leeren Schranks.
+07. Zufällige Kontrolle eines besetzten Schranks.
+08. Bürger verrät ein Versteck.
+09. Entdeckung im Schrank mit vollständiger Animation.
+10. Aktive Passantenbegegnung in Tbilissi.
+11. Mehrstufiges Bürgergespräch.
+12. Falsche Antwort führt zum Festhalten.
+13. Bürger spricht während einer Verfolgung an.
+14. Ein Bürger blockiert eine Tür.
+15. Zwei Bürger blockieren einen Eingang.
+16. Erfolgreicher Konter gegen Beinstellen.
+17. Misslungener Konter mit Sturz und Aufstehen.
+18. Erfolgreiches Losreißen.
+19. Geisterangriff mit negativer Wirkung.
+20. Taschenlampe nach Geisterangriff zwei Sekunden gesperrt.
+21. Sprint nach Geisterangriff vorübergehend gesperrt.
+22. Geist innerhalb eines Schranks.
+23. Geistererscheinung nach einem Plakat.
+24. Geisterereignis auf einer Zusatzkarte ohne Plakate.
+25. Mehrere Bürger beobachten den Spieler.
+26. Taschenlampenmodell und Handanimationen.
+27. Wechsel zwischen mehreren Bewegungsanimationen.
+28. Verfolgung über Treppen, Fenster und Mauern.
+29. Faire Kombination mehrerer Bedrohungen.
+30. Spielstand laden und Kapitel erneut beginnen.
+
+Diese Testszenen möglichst über die bestehende Funktion
+„Spieltest-Szenen“ im Kapitelmenü erreichbar machen.
+
+Sie dürfen den normalen Spielstand nicht verändern.
+
+============================================================
+23. STATISTISCHE SPIELVERLAUFSPRÜFUNG
+============================================================
+
+Dies ist besonders wichtig, weil frühere Updates teilweise
+Funktionen enthielten, die im echten Spiel kaum auftraten.
+
+Erstelle ressourcenschonende, deterministisch
+wiederholbare Gameplay-Simulationen für alle 15 Karten.
+
+Nutze unterschiedliche Seeds, Bewegungsrouten und
+Spielweisen.
+
+Mindestens 20 simulierte Durchläufe je Karte, soweit
+dies ohne aufwendiges vollständiges 3D-Rendering möglich ist.
+
+Erfasse pro Stadt:
+
+- Aktive Spielzeit
+- Anzahl tatsächlich erreichter Bürgergespräche
+- Durchschnittliche Zeit bis zum ersten Gespräch
+- Anzahl abgebrochener Gesprächsversuche
+- Gründe für ausgefallene Begegnungen
+- Anzahl erfolgreicher Wegblockaden
+- Anzahl möglicher Beinstellversuche
+- Anzahl Geistererscheinungen
+- Anzahl tatsächlich wahrnehmbarer Geister
+- Anzahl vollständiger Jumpscares
+- Anzahl Schrankkontrollen
+- Anzahl missionsnaher Milizpatrouillen
+- Dauer der Verfolgungen
+- Häufigkeit erfolgreicher Blendungen
+- Unfaire Ereigniskombinationen
+- Nicht erreichbare Missionsziele
+
+Erstelle einen Bericht pro Stadt.
+
+Vergleiche Hauptkarten und Zusatzkarten miteinander.
+
+Wenn beispielsweise ein fünfminütiger normaler
+Spieldurchlauf in Tbilissi weiterhin fast keine aktiven
+Bürgerbegegnungen enthält, ist dieses Teilziel nicht erfüllt.
+
+Untersuche dann die Ursache und verbessere die Logik.
+
+Ergänze gezielte echte Browserprüfungen, damit auch die
+sichtbare Umsetzung und die tatsächlichen Eingaben
+kontrolliert werden.
+
+Reine Simulationen sind kein vollständiger Ersatz für
+Gameplaytests.
+
+============================================================
+24. ARBEITSWEISE UND KONTINGENTSCHUTZ
+============================================================
+
+Arbeite strukturiert, eigenständig und effizient.
+
+Empfohlene Reihenfolge:
+
+A. Aktuellen Stand und vorheriges Update prüfen.
+B. Bestehende Begegnungsprobleme analysieren.
+C. Miliz, Verfolgung, Wutmodus und Patrouillen.
+D. Passanten und Dialoghäufigkeit aller 15 Karten.
+E. Türblockaden, Clash, Beinstellen und Festhalten.
+F. Schrankkontrollen und Entdeckungsanimationen.
+G. Geisterhäufigkeit und neue negative Effekte.
+H. Schrankgeister und weitere Erscheinungsvarianten.
+I. Charakteranimationen und Taschenlampenmodell.
+J. Sounddesign und Sprachvorbereitung.
+K. Gemeinsames Balancing und Performance.
+L. Testszenen, Dokumentation und private Vorschau.
+
+Sichere abgeschlossene funktionierende Arbeitsschritte
+mit sinnvollen Zwischencommits.
+
+Aktualisiere NEXT_RUN.md nach jeder größeren Phase,
+damit bei einem möglichen Kontingentlimit sauber
+weitergearbeitet werden kann.
+
+Speichere dort:
+
+- Abgeschlossene Arbeiten
+- Noch offene Arbeiten
+- Aktueller Commit
+- Bekannte Probleme
+- Nächste konkrete Schritte
+- Noch ausstehende Prüfungen
+
+Vermeide unnötige Wiederholungen bereits erfolgreicher
+Tests.
+
+Keine stundenlangen Schleifen mit ungeeigneten
+Software-Rendering-Tests auf GitHub-Rechnern ohne GPU.
+
+Wenn ein Test aufgrund der Infrastruktur wiederholt
+scheitert, analysiere den Fehler, verwende geeignetere
+Prüfmethoden und dokumentiere die verbleibende Grenze.
+
+Keine künstliche Abschwächung von Tests, nur um grüne
+Ergebnisse zu erhalten.
+
+Keine unnötigen vollständigen Builds nach jeder kleinen
+Änderung.
+
+Keine eigenständigen kostenpflichtigen API-Aufrufe.
+
+============================================================
+25. ABSCHLUSS UND AUSLIEFERUNG
+============================================================
+
+Nach Abschluss erwarte ich:
+
+1. Vollständig spielbare Version 0.16.0.
+2. Aktualisierte private Spielvorschau.
+3. Versionsnummer im Hauptmenü.
+4. Gesicherten aktuellen Entwicklungszweig.
+5. Letzten Commit.
+6. Vollständiges Änderungsprotokoll.
+7. Übersicht der neuen Gameplay-Mechaniken.
+8. Balancingwerte vor und nach dem Update.
+9. Begegnungsstatistiken für alle 15 Städte.
+10. Performancevergleich.
+11. Übersicht aller überprüften Animationen.
+12. Liste noch fehlender russischer Sprachaufnahmen.
+13. Erwarteten ElevenLabs-Verbrauch ohne Generierung.
+14. Liste tatsächlich bekannter Restfehler.
+15. Eine Spieltest-Anleitung von ungefähr 15 Minuten,
+    mit der ich die wichtigsten Änderungen direkt
+    selbst ausprobieren kann.
+
+Kein Merge nach main.
+Keine öffentliche Veröffentlichung.
+Keine Aktivierung von GitHub Pages.
+
+Beginne jetzt direkt mit der Bestandsaufnahme und arbeite
+anschließend den vollständigen Auftrag eigenständig ab.
+
+Bitte nicht nach jeder Phase auf meine Bestätigung warten.
+
+Das Ziel ist ein tatsächlich funktionierendes und im
+normalen Gameplay deutlich spürbares Update.
+
+Die Bevölkerung soll endlich ein aktiver Bestandteil
+der Gefahr sein.
+
+Die Miliz soll intelligent, hartnäckig und bedrohlich sein.
+
+Geister sollen wieder echte Angst auslösen.
+
+Der Spieler soll niemals vollständig sicher sein.
+
+VORKUTA 1976 — THE NINE POSTERS
+VERSION 0.16.0
+
+«ТЫ НЕ ОДИН»
