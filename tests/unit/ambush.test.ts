@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { arena, have, lookAt } from '../helpers/arena';
 import { DT } from '../helpers/run';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
@@ -107,7 +108,7 @@ describe.each(cities)('Zimmerhinterhalt in Stadt %i', (i) => {
       tick(q, 0.5);
       lookAt(q, q.enemy.x, q.enemy.y + 1.45, q.enemy.z);
       const e0 = q.light.energy;
-      q.tick(DT, { ...NO_INPUT, stun: true });
+      flash(q);
       expect(q.enemy.state, P.key).toBe('STUNNED');
       expect(e0 - q.light.energy).toBeCloseTo(15, 0);
       expect(q.tally.stuns).toBe(1);

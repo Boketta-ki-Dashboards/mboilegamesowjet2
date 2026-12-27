@@ -212,8 +212,9 @@ export class AudioDirector {
       A.play(m ? 'step_metal_' + r(6) : e.surface === 'snow' ? 'step_enemy_snow_' + r(5) : 'step_enemy_' + r(5), {
         ...q,
         bus: 'enemy',
-        gain: e.run ? 1.5 : 1.05,
-        rate: 0.9 + Math.random() * 0.1,
+        // In der Wut schlagen die Stiefel tiefer und haerter auf
+        gain: E.rage > 0 ? 2.1 : e.run ? 1.5 : 1.05,
+        rate: (E.rage > 0 ? 0.78 : 0.9) + Math.random() * 0.1,
         ref: e.run ? 3.4 : 2.6,
         roll: 1.15,
         id: 'estep',
@@ -241,6 +242,13 @@ export class AudioDirector {
     });
     b.on('light', (e) => A.play(e.on ? 'lamp_on' : 'lamp_off', { gain: 0.6, echo: 0.2 }));
     b.on('lightDenied', (e) => A.play(e.why === 'cooldown' ? 'fuse' : 'lamp_off', { gain: e.why === 'low' ? 0.7 : 0.3 }));
+    b.on('beam', (e) => {
+      // Die Linse klickt ein, der Kolben singt; verliert der Strahl sein Ziel, faellt der Ton ab
+      if (e.k === 'on') {
+        A.play('lamp_on', { gain: 0.7, rate: 1.7 });
+        A.play('fuse', { gain: 0.4, rate: 0.6, limit: 1, id: 'beam' });
+      } else A.play('lamp_off', { gain: 0.45, rate: 0.8 });
+    });
     b.on('stun', () => {
       A.play('stun', { gain: 0.95 });
       this.heartT = 0;
@@ -346,6 +354,19 @@ export class AudioDirector {
         A.play('mil_pant_' + r(3), { ...q, gain: 1.4 });
         this.pant = 9;
         this.cue({ key: 'cue.reel', dir });
+      } else if (e.e === 'squint') {
+        // Er reisst den Arm hoch: jetzt wirkt das Licht
+        A.play('coat_0', { ...q, gain: 1.3, ref: 4 });
+        A.play('strain_1', { ...q, gain: 1.1, rate: 0.85, ref: 4 });
+      } else if (e.e === 'rage') {
+        A.play('mil_pant_0', { ...q, gain: 1.9, rate: 0.82, ref: 5 });
+        A.play('gear_2', { ...q, gain: 1.4 });
+        this.pant = 5;
+        this.cue({ key: 'cue.rage', dir });
+      } else if (e.e === 'closeup') {
+        // Unmittelbar vor der Tuer: Atem und Stoff, dann der Griff
+        A.play('breath_enemy_' + r(2), { ...q, gain: 1.5, ref: 1.6 });
+        A.play('gear_0', { ...q, gain: 0.7 });
       } else if (e.e === 'climb' && near()) A.play('locker_open', { ...q, gain: 0.7 });
     });
     b.on('look', (e) => {

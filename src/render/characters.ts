@@ -7,6 +7,7 @@ import { patch, type Shared } from './material';
 import { locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
 import type { Guise } from '../gameplay/night';
+import { RAGE } from '../gameplay/pursuit';
 import type { Charm } from '../gameplay/charm';
 import type { CaptureVariant } from '../gameplay/session';
 import { angDiff, damp, smooth, clamp } from '../engine/math';
@@ -447,10 +448,57 @@ export class MilitiaView {
         r.fingers('l', 0.55, 1);
       }
     }
-    if (S === 'LOCKER_INVESTIGATE' && m.speed < 0.4) {
-      r.aim('upperarm_r', -0.05, -0.45, 0.88);
-      r.aim('lowerarm_r', 0.12, 0.05, 1);
-      r.fingers('r', 0.9);
+    const V = m.checking;
+    if (V && m.speed < 0.4) {
+      // Umsehen, stehen bleiben, greifen, aufreissen, hineinsehen
+      const g = V.part === 'reach' ? smooth(0, 0.55, V.k) : V.part === 'open' ? 1 : 0,
+        o = V.part === 'open' ? smooth(0, 0.18, V.k) * smooth(1, 0.82, V.k) : 0;
+      r.aim('upperarm_r', -0.12 - 0.5 * o, -1 + 0.55 * g + 0.1 * o, 0.06 + 0.84 * g - 0.35 * o);
+      r.aim('lowerarm_r', 0.02 - 0.55 * o, -0.95 + g, 0.15 + 0.9 * g - 0.3 * o);
+      r.aim('hand_r', 0, -1 + g, 0.1 + 0.9 * g);
+      r.fingers('r', 0.25 + 0.75 * g);
+      r.aim('upperarm_l', 0.16, -1, 0.05 + 0.1 * o);
+      r.aim('lowerarm_l', -0.05, -0.8, 0.45 + 0.2 * o);
+      r.fingers('l', 0.45);
+      // Er beugt sich vor und sucht den Innenraum ab
+      r.rot('spine_01', 0.04 + 0.05 * g + 0.2 * o, 0);
+      r.rot('spine_03', 0.02 + 0.12 * o, Math.sin(V.k * 7) * 0.14 * o);
+      if (o > 0) r.rot('head', 0.16 * o, Math.sin(V.k * 9) * 0.4 * o);
+      if (V.part !== 'reach') this.knife.visible = m.knife && !this.tool && V.part === 'open';
+      k = V.part === 'open' ? 18 : 9;
+    }
+    if (m.exposed > 0.2 && S !== 'STUNNED') {
+      // Das Licht trifft ihn: erst blinzelt er, dann reisst er den Arm hoch und dreht den Kopf weg
+      const a = smooth(0.2, 0.55, m.exposed);
+      r.rot('spine_03', -0.08 * a, 0.12 * a);
+      r.rot('head', 0.1 * a, 0.45 * a, 0.08 * a);
+      r.aim('upperarm_l', 0.4, -0.3 + 0.5 * a, 0.85);
+      r.aim('lowerarm_l', -0.62 * a, 0.1 + 0.68 * a, 0.5 - 0.38 * a);
+      r.aim('hand_l', -0.85 * a, 0.3 * a, 0.35);
+      r.fingers('l', 0.15, 1);
+      c.morph('scream', 0.25 * a);
+    }
+    if (m.rage > 0 && S !== 'STUNNED') {
+      // Wut: Hand vom Gesicht, aufrichten, dann tief nach vorn, die Schultern breit, die Arme reissen mit
+      const age = RAGE.time - m.rage,
+        up = 1 - smooth(0, 0.35, age),
+        a = smooth(0.15, 0.5, age) * smooth(0, 0.35, m.rage),
+        w = Math.sin(this.phase);
+      r.rot('spine_01', 0.2 * a - 0.1 * up, 0.12 * w * a);
+      r.rot('spine_03', 0.1 * a, 0.18 * w * a);
+      r.rot('head', -0.24 * a + 0.12 * up, 0.25 * up, Math.sin(age * 23) * 0.05 * a);
+      if (m.speed > 1.2) {
+        r.aim('upperarm_l', 0.42, -0.45 - w * 0.3, 0.4 - w * 0.6);
+        r.aim('lowerarm_l', 0.05, 0.25 - w * 0.3, 0.9);
+        r.fingers('l', 1.2);
+        if (!m.knife) {
+          r.aim('upperarm_r', -0.42, -0.45 + w * 0.3, 0.4 + w * 0.6);
+          r.aim('lowerarm_r', -0.05, 0.25 + w * 0.3, 0.9);
+          r.fingers('r', 1.2);
+        }
+      }
+      c.morph('scream', Math.max(0.45 * a, 0.6 * smooth(0.05, 0.2, age) * smooth(0.9, 0.5, age)));
+      k = 20;
     }
     if (S === 'ALERT') {
       r.rot('spine_03', -0.08, 0);

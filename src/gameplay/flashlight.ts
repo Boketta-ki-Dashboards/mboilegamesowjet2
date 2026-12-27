@@ -17,12 +17,13 @@ export class Flashlight {
   get stunReady(): boolean {
     return (this.free > 0 || this.energy >= STUN_COST - 1e-6) && this.cooldown <= 0;
   }
-  update(dt: number): void {
+  /** `held`: waehrend der Belichtung gilt nur ihr eigener Preis, damit es genau STUN_COST bleiben */
+  update(dt: number, held = false): void {
     if (this.cooldown > 0) {
       this.cooldown -= dt;
       if (this.cooldown < 1e-6) this.cooldown = 0;
     }
-    if (this.on) {
+    if (this.on && !held) {
       this.energy = clamp(this.energy - this.drain * dt, 0, 100);
       if (this.energy <= 0) this.on = false;
     }

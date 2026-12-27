@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flash as beam } from '../helpers/flash';
 import { arenaWith, have, lookAt, setEnemy } from '../helpers/arena';
 import { DT } from '../helpers/run';
 import { FLINCH, KNOWN, Militia, REEL, ROOM_STUN } from '../../src/enemies/militia';
@@ -111,7 +112,7 @@ const inRoom = async (n: number, k = 6): Promise<{ s: Inner; P: Room }> => {
 const flash = (s: Inner): void => {
   lookAt(s, s.enemy.x, s.enemy.y + 1.45, s.enemy.z);
   s.light.on = true;
-  s.tick(DT, { ...NO_INPUT, stun: true });
+  beam(s as unknown as GameSession);
 };
 
 describe('Situation 1: im Zimmer blenden und daneben stehen bleiben', () => {
@@ -267,6 +268,8 @@ describe('Situation 3: blenden und sich erfolgreich verstecken', () => {
       f = (d: number): { x: number; y: number; z: number } => ({ x: l.x + Math.sin(l.yaw) * d, y: l.y, z: l.z + Math.cos(l.yaw) * d });
     s.player.place(f(1.2).x, l.y, f(1.2).z, l.yaw);
     Object.assign(E, { ...f(4), state: 'CHASE', yaw: l.yaw + Math.PI, sinceSeen: 0 });
+    // Auf Verdacht prueft er seit 0.16 manchmal einen Schrank; Anteil und Grenzen stehen in pursuit.test.ts
+    (E as unknown as { roll(): boolean }).roll = () => false;
     E.stun(s.view());
     tick(s, 0.6);
     (s as unknown as { enterLocker(l: unknown): void }).enterLocker(l);

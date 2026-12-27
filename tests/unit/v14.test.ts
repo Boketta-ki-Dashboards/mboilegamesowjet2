@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { FLINCH, FLINCH_PACE, type Militia } from '../../src/enemies/militia';
 import { Flashlight, STUN_COST, STUN_LOCK } from '../../src/gameplay/flashlight';
 import { STAGES } from '../../src/gameplay/difficulty';
@@ -107,7 +108,7 @@ describe('Lampe: 15 Prozentpunkte und 7,5 Sekunden', () => {
 });
 
 describe('Finale: Zweierfolge je Verfolger', () => {
-  const shoot = (s: GameSession): void => s.tick(DT, { ...NO_INPUT, stun: true });
+  const shoot = (s: GameSession): void => void flash(s);
   it('vor dem neunten Plakat wirkt ein Treffer voll', async () => {
     const s = await make(1, { collected: nine(1, 8) });
     face(s, s.enemy);
@@ -404,10 +405,12 @@ describe('Schraenke: nur wer den Einstieg sah, kennt die Tuer', () => {
     return { ...q, yaw: l.yaw + Math.PI, sinceSeen: 0 };
   };
   it('ungesehen: er geht langsam zum letzten Ort, sieht sich um und zieht mindestens 10 m weiter', async () => {
+    // Seit 0.16 prueft er danach manchmal einen Schrank auf Verdacht (30 bis 45 %, siehe pursuit.test.ts). Hier: Er tut es nicht.
     const s = await make(1, { collected: nine(1, 5) }),
       E = s.enemy,
       id = open(s),
       q = front(s, id, 7);
+    (E as unknown as { roll(): boolean }).roll = () => false;
     // Er jagt, hat aber seit zwei Sekunden keine Sicht mehr
     enter(s, id, { ...q, yaw: s.level.b.lockers[id].yaw, state: 'CHASE', sinceSeen: 3, lx: q.x, ly: q.y, lz: q.z });
     expect(E.state).toBe('SEARCH');
@@ -498,6 +501,8 @@ describe('Schraenke: nur wer den Einstieg sah, kennt die Tuer', () => {
     E.state = 'DORMANT';
     enter(s, id);
     tick(s, 1);
+    // Meist glaubt er dem Zeugen (75 bis 90 %, siehe pursuit.test.ts); hier der gewoehnliche Fall
+    (E as unknown as { w: { rng(): number } }).w.rng = () => 0.1;
     Object.assign(E, { ...front(s, id, 7), yaw: l.yaw, state: 'PATROL', grace: 0, wait: 5 });
     const said: string[] = [];
     s.bus.on('line', (e) => said.push(e.id));

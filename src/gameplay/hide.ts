@@ -91,7 +91,7 @@ export class HideWatch {
         c.at = { x: l.x, z: l.z };
         s.speak('NEU_03', 'civ', c);
         s.bus.emit('hint', { key: 'hint.betrayed', dur: 3 });
-        E.toLocker(m.id);
+        E.tip(m.id);
         continue;
       }
       // Ein Ermittler braucht keine Miliz: er geht selbst hin

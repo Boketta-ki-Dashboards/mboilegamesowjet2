@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { EXTRA } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT, type SessionOpts } from '../../src/gameplay/session';
@@ -565,7 +566,7 @@ describe('Odessa: zwei Beamte', () => {
     s.light.on = true;
     s.light.energy = 100;
     expect(s.stunTarget()).toBe(true);
-    s.tick(DT, { ...NO_INPUT, light: true });
+    flash(s, 'light');
     expect(A.state).toBe('STUNNED');
     expect(B.state).not.toBe('STUNNED');
     expect(s.light.energy).toBeCloseTo(85, 0);

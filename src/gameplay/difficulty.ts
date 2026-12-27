@@ -4,7 +4,7 @@ export interface DiffMods {
   speed: number;
   react: number;
   search: number;
-  stun: number;
+  /** Volle Blendung im Freien; in Gebaeuden kommt eine Sekunde dazu */ stun: number;
   drain: number;
   stamina: number;
   hint: boolean;
@@ -18,7 +18,7 @@ export const DIFF: Record<Difficulty, DiffMods> = {
     speed: 0.92,
     react: 1.6,
     search: 0.75,
-    stun: 3.2,
+    stun: 2.8,
     drain: 0.6,
     stamina: 1.4,
     hint: true,
@@ -26,13 +26,13 @@ export const DIFF: Record<Difficulty, DiffMods> = {
     cut: 0.25,
     cell: 50,
   },
-  normal: { sight: 1, speed: 1, react: 1, search: 1.25, stun: 2.6, drain: 1, stamina: 1, hint: false, gentle: false, cut: 0.5, cell: 45 },
+  normal: { sight: 1, speed: 1, react: 1, search: 1.25, stun: 2.2, drain: 1, stamina: 1, hint: false, gentle: false, cut: 0.5, cell: 45 },
   hard: {
     sight: 1.2,
     speed: 1.05,
     react: 0.68,
     search: 1.75,
-    stun: 2,
+    stun: 1.8,
     drain: 1.35,
     stamina: 0.85,
     hint: false,

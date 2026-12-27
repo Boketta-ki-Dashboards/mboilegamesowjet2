@@ -58,6 +58,7 @@ export class GameView {
   readonly rules: RuleView;
   private hitV = 0;
   private hitT = 99;
+  private sharp = 0;
   private aimless = 0;
   readonly spot = new THREE.SpotLight(0xffe9c4, 0, 34, 0.54, 0.7, 1.0);
   private fill = new THREE.PointLight(0xffe2b8, 0, 3.4, 1.6);
@@ -529,7 +530,11 @@ export class GameView {
         if (ed < near && (ex * W.x + ez * W.z) / Math.max(ed / 0.68, 0.01) > 0.9) near = ed;
       }
     this.adapt = damp(this.adapt, clamp((near / 6.5) ** 1.6, 0.06, 1), 9, dt);
-    const I = this.lampI + this.flashV * 1.9;
+    // Scharf gestellt: der Kegel wird enger und heller, je laenger er ihn trifft
+    const B = s.beam;
+    this.sharp = damp(this.sharp, B ? 0.55 + B.v * 0.45 : 0, B ? 14 : 8, dt);
+    this.spot.angle = 0.54 - 0.2 * this.sharp;
+    const I = this.lampI * (1 + (this.set.calm ? 0.35 : 0.8) * this.sharp) + this.flashV * 1.9;
     this.spot.intensity = I * 62 * this.adapt;
     // Immer Teil der Szene: Ein- und Ausschalten wuerde sonst alle Materialien fuer eine andere Lichterzahl neu uebersetzen
     this.spot.visible = true;

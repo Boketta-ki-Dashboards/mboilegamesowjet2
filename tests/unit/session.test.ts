@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { STUN_ANGLE, STUN_RANGE } from '../../src/gameplay/flashlight';
 import { MapProjection, markers } from '../../src/gameplay/mapmodel';
 import { posterId } from '../../src/gameplay/progress';
@@ -111,10 +112,13 @@ describe('Stun', () => {
     return s;
   };
   it('trifft im Kegel und in Reichweite: -15 %, Lampe aus, 7,5 s Sperre, Figur taumelt zurueck und steht', () => {
-    const s = aim(5);
-    press(s, 'light');
+    const s = aim(5),
+      sec = flash(s, 'light');
+    // Seit 0.16: gut eine Sekunde im Kegel, ein Tastendruck allein genuegt nicht
+    expect(sec).toBeGreaterThan(1.05);
+    expect(sec).toBeLessThan(1.25);
     expect(s.stuns).toBe(1);
-    expect(s.light.energy).toBe(85);
+    expect(s.light.energy).toBeCloseTo(85, 0);
     expect(s.light.on).toBe(false);
     expect(s.enemy.state).toBe('STUNNED');
     // Seit 0.14.1 taumelt er sichtbar aus dem Licht: hoechstens einen Meter, weg vom Spieler, danach steht er still
@@ -123,7 +127,7 @@ describe('Stun', () => {
     const b = { x: s.enemy.x, z: s.enemy.z };
     expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(0.3);
     expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThan(1);
-    expect(s.enemy.dist(s.player)).toBeGreaterThan(5.3);
+    expect(s.enemy.dist(s.player)).toBeGreaterThan(Math.hypot(a.x - s.player.x, a.z - s.player.z) + 0.3);
     idle(s, 1);
     expect(s.enemy.state).toBe('STUNNED');
     expect(Math.hypot(s.enemy.x - b.x, s.enemy.z - b.z)).toBeLessThan(0.05);

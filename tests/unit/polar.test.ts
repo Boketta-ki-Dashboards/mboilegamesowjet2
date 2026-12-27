@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { flash } from '../helpers/flash';
 import { arena, have, lookAt, setEnemy } from '../helpers/arena';
 import { DT, idle } from '../helpers/run';
 import { LEVELS } from '../../src/levels';
@@ -111,7 +112,7 @@ describe('Miliz', () => {
     lookAt(s, 0, 1.4, -4);
     s.light.on = true;
     const e = s.light.energy;
-    s.tick(DT, { ...NO_INPUT, stun: true });
+    flash(s);
     expect(STUN_COST).toBe(15);
     expect(e - s.light.energy).toBeCloseTo(15, 1);
     expect(s.enemy.state).toBe('STUNNED');

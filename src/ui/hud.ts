@@ -258,6 +258,7 @@ export class Hud {
   private fill: HTMLElement;
   private pct: HTMLElement;
   private dot: HTMLElement;
+  /** Belichtung beim Blenden */ private burn: HTMLElement;
   private stam: HTMLElement;
   private prm: HTMLElement;
   private prmK: HTMLElement;
@@ -339,6 +340,7 @@ export class Hud {
     this.cell = h('div', { class: 'cell' }, this.fill);
     this.pct = h('span', {}, '100%');
     this.dot = h('div', { class: 'dot' });
+    this.burn = h('div', { class: 'burn' });
     this.stam = h('div', { class: 'stam' }, h('i'));
     this.prmK = h('span', { class: 'key' });
     this.prmT = h('span');
@@ -393,6 +395,7 @@ export class Hud {
         h('div', { class: 'bat' }, this.cell, this.pct),
       ),
       this.dot,
+      this.burn,
       this.stam,
       this.prm,
       this.obj,
@@ -763,7 +766,12 @@ export class Hud {
       stun = s.light.stunReady && s.foes.some((E) => E.dangerous) && s.stunTarget();
     this.dot.style.display = set.crosshair && s.hidden < 0 ? '' : 'none';
     this.dot.classList.toggle('hot', !!f);
-    if (stun) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
+    // Belichtung: der Ring schliesst sich, solange er im Kegel steht
+    const B = s.beam;
+    this.burn.classList.toggle('on', !!B);
+    if (B) this.burn.style.setProperty('--k', B.v.toFixed(3));
+    if (B) this.prompt('', t('prompt.beam'), true, 50, 58);
+    else if (stun && s.refocus <= 0) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
     else if (s.hidden >= 0) {
       if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);
       else this.prm.style.opacity = '0';

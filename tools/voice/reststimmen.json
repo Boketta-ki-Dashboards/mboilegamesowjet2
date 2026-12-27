@@ -715,6 +715,72 @@
       "regie": "leise",
       "prio": 2,
       "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_01",
+      "rolle": "miliz",
+      "ru": "Я тебя достану!",
+      "de": "Ich kriege dich!",
+      "en": "I will get you!",
+      "wann": "Wut nach einer vollen Blendung",
+      "regie": "gepresst, außer Atem, wütend",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_02",
+      "rolle": "miliz",
+      "ru": "Никуда ты не уйдёшь!",
+      "de": "Du entkommst mir nicht!",
+      "en": "You are not going anywhere!",
+      "wann": "Wut nach einer vollen Blendung",
+      "regie": "laut, im Losrennen, wütend",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_03",
+      "rolle": "miliz",
+      "ru": "Попался!",
+      "de": "Hab ich dich!",
+      "en": "Got you!",
+      "wann": "Schrank aufgerissen, Spieler gefunden",
+      "regie": "kurz, triumphierend, sehr nah",
+      "prio": 1,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_04",
+      "rolle": "miliz",
+      "ru": "Есть тут кто?",
+      "de": "Ist da jemand?",
+      "en": "Is anyone in here?",
+      "wann": "Vor einem Schrank, bevor er greift",
+      "regie": "leise, misstrauisch",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_05",
+      "rolle": "miliz",
+      "ru": "Показалось.",
+      "de": "Hab mich getäuscht.",
+      "en": "Must have imagined it.",
+      "wann": "Leerer Schrank nach einer Kontrolle",
+      "regie": "murmelnd, zu sich selbst",
+      "prio": 2,
+      "ersetzt": "nur Untertitel"
+    },
+    {
+      "id": "JGD_06",
+      "rolle": "miliz",
+      "ru": "Врёшь, старик.",
+      "de": "Du lügst doch.",
+      "en": "You are lying to me.",
+      "wann": "Er glaubt dem Zeugen den Schrank nicht",
+      "regie": "abschätzig, müde",
+      "prio": 3,
+      "ersetzt": "nur Untertitel"
     }
   ],
   "ohne_text": [

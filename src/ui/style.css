@@ -811,6 +811,24 @@ input[type='range'].f::-moz-range-thumb {
   height: 16px;
   margin: -8px;
 }
+.burn {
+  --k: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.6rem;
+  height: 3.6rem;
+  margin: -1.8rem;
+  border-radius: 50%;
+  opacity: 0;
+  background: conic-gradient(#ffe6a8 calc(var(--k) * 360deg), rgba(235, 228, 208, 0.18) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+  transition: opacity 0.12s;
+}
+.burn.on {
+  opacity: 1;
+}
 .stam {
   position: absolute;
   left: 50%;

@@ -732,7 +732,7 @@ export class Homes {
       if (!T.c) return;
       if (against && (hidden || inside)) {
         this.say(T, hidden ? (FEMALE[T.kind] ? 'HEIM_30' : 'HEIM_29') : 'HEIM_30');
-        if (hidden) E.toLocker(s.hidden);
+        if (hidden) E.tip(s.hidden);
         else E.tell('witness', s.player.x, s.player.y, s.player.z);
       } else {
         this.say(T, this.line(T, 'cover'));

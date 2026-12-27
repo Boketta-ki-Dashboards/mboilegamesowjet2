@@ -24,22 +24,25 @@ const cache = new WeakMap<BuiltLevel, Map<number, Portal[]>>(),
   roomCache = new WeakMap<BuiltLevel, Plan[]>(),
   closetCache = new WeakMap<BuiltLevel, Plan[]>();
 /** Uebergaenge einer Zone ins Freie, aus dem Wegenetz gelesen: Tueren, Tore und offene Durchgaenge. */
-export function portals(L: BuiltLevel, zone: number): Portal[] {
+/** Mit `own` nur die Oeffnungen dieses einen Raums; sonst zaehlt das ganze Haus samt Wohnungen, Laubengang und offenen Fenstern. */
+export function portals(L: BuiltLevel, zone: number, own = false): Portal[] {
   if (zone <= 0) return [];
   let m = cache.get(L);
   if (!m) cache.set(L, (m = new Map()));
-  const had = m.get(zone);
+  const H = own ? 0 : L.b.house(zone),
+    key = own ? -zone : H,
+    had = m.get(key);
   if (had) return had;
   const N = L.nav,
     out: Portal[] = [];
   for (let k = 0; k < N.size; k++) {
-    if (N.zone[k] !== zone) continue;
+    if (own ? N.zone[k] !== zone : N.zone[k] <= 0 || L.b.house(N.zone[k]) !== H) continue;
     N.each(k, (j) => {
       if (N.zone[j] !== 0 || L.sealed[j] || out.some((q) => Math.hypot(q.x - N.x[k], q.z - N.z[k]) < 2.6)) return;
       out.push({ x: N.x[k], y: N.y[k], z: N.z[k], ox: N.x[j], oy: N.y[j], oz: N.z[j] });
     });
   }
-  m.set(zone, out);
+  m.set(key, out);
   return out;
 }
 /** Geeignete Zimmer: Platz zum Ausweichen oder zweiter Ausgang, Wartepunkt neben dem Weg zum Plakat und nie im Eingang. */
@@ -54,7 +57,7 @@ export function rooms(L: BuiltLevel): Plan[] {
       floor: number[] = [];
     for (let k = 0; k < N.size; k++)
       if (N.zone[k] === p.zone && Math.abs(N.y[k] - y) < 1.1 && Math.hypot(N.x[k] - p.x, N.z[k] - p.z) < 16) floor.push(k);
-    const D = portals(L, p.zone),
+    const D = portals(L, p.zone, true),
       area = floor.length * N.cell * N.cell;
     if (!D.length || area < 40 || (area < 60 && D.length < 2)) continue;
     const at = N.nearest(p.x + p.nx, y, p.z + p.nz, 1.6);
@@ -149,7 +152,7 @@ export function closets(L: BuiltLevel): Plan[] {
     );
     if (!other || Math.hypot(f.x - b.exit.x, f.z - b.exit.z) < 14 || Math.hypot(f.x - b.spawn.x, f.z - b.spawn.z) < 12) continue;
     // Auf Treppenabsaetzen ist kein Platz, um auszuweichen
-    if (f.zone && portals(L, f.zone).length < 2 && N.around(f.x, f.y, f.z, 4) < 60) continue;
+    if (f.zone && portals(L, f.zone, true).length < 2 && N.around(f.x, f.y, f.z, 4) < 60) continue;
     R.push({ kind: 'locker', ref: f.id, x: f.x, y: f.y, z: f.z, door: { x: f.x, y: f.y, z: f.z }, zone: f.zone, key: 'locker' + f.id });
   }
   closetCache.set(L, R);

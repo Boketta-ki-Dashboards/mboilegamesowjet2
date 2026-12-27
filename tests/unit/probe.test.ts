@@ -1,6 +1,7 @@
 import type { Kyiv } from '../../src/levels/13-kyiv/mission';
 import { Crowd } from '../../src/gameplay/rules';
 import { describe, expect, it, vi } from 'vitest';
+import { flash } from '../helpers/flash';
 import { beginProbe, probeOpts, PROBES } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -215,7 +216,7 @@ describe('Spieltest-Szenen', () => {
       P.pitch = Math.atan2(E.y + 1.45 - P.eye, Math.hypot(E.x - P.x, E.z - P.z));
     };
     aim();
-    e.tick(DT, { ...NO_INPUT, stun: true });
+    flash(e);
     expect(e.enemy.blind).toBe(true);
     expect(e.enemy.state).not.toBe('STUNNED');
     // Umdrehen: nach dem Plakat und einer halben Drehung geschieht etwas

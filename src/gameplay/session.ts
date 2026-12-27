@@ -5,7 +5,9 @@ import type { DeviceKind, LockerDef, PosterSpot } from '../world/builder';
 import type { Surface } from '../world/collision';
 import { BODY, Militia, type PlayerView } from '../enemies/militia';
 import { Player, SHOCK_TIME, SPRINT, stepNoise } from '../player/player';
+import { Rounds } from './beat';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
+import { BEAM } from './pursuit';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
 import { SIRENS, type Fx, type SirenKind } from './stages';
@@ -114,6 +116,7 @@ export interface SessionEvents {
   };
   lightDenied: { why: 'cooldown' | 'empty' | 'low' };
   stun: { energy: number; half: boolean };
+  /** Der Strahl wird scharf gestellt, trifft (k 0..1) oder verfehlt sein Ziel */ beam: { k: 'on' | 'miss' };
   step: { surface: Surface; sprint: boolean; crouch: boolean };
   enemyStep: { x: number; y: number; z: number; surface: Surface; run: boolean };
   enemy: { e: string; x: number; y: number; z: number };
@@ -208,6 +211,10 @@ export class GameSession {
   /** Alle Gegner. In den zehn Staedten genau einer, in Odessa zwei */ readonly foes: Militia[] = [];
   /** Der fuer den Spieler gerade wichtigste Gegner; bei nur einem immer derselbe */ enemy: Militia;
   readonly rng: Rng;
+  get difficulty(): Difficulty {
+    return this.o.difficulty ?? 'normal';
+  }
+  /** Strategische Streife */ readonly rounds: Rounds;
   state: SessionState = 'playing';
   time = 0;
   collected: Set<string>;
@@ -338,6 +345,7 @@ export class GameSession {
     this.doorOn = b.doors.map(() => false);
     for (const q of b.doors) b.col.boxes[q.box].on = true;
     const officer = (k: number): Militia => {
+      const dice = k ? rng(seed ^ 0x7a31) : this.rng;
       const E: Militia = new Militia(
         {
           col: b.col,
@@ -345,9 +353,14 @@ export class GameSession {
           alarm: () => this.bureau.errors,
           // Ausser im Albtraum bleibt der Sprint immer schneller als die Jagd
           cap: o.difficulty === 'hard' ? undefined : SPRINT * 0.975,
+          top: SPRINT,
+          level: o.difficulty ?? 'normal',
+          plot: () => this.rounds.next(E, dice),
+          left: (q) => this.rounds.left(E, q),
+          covered: (id) => this.homes.covers(id),
           vault: over,
           nav: level.nav,
-          rng: k ? rng(seed ^ 0x7a31) : this.rng,
+          rng: dice,
           lockers: b.lockers,
           watch: b.watch,
           patrol: b.patrol,
@@ -382,6 +395,7 @@ export class GameSession {
     this.enemy = this.foes[0];
     this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
     this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
+    this.rounds = new Rounds(this);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
     this.homes = new Homes(this, seed, o.more?.homes, o.quiet);
@@ -646,7 +660,7 @@ export class GameSession {
     i = this.bureau.filter(dt, i);
     if ((this.state as SessionState) !== 'playing') return;
     this.quoteDue();
-    this.light.update(dt);
+    this.light.update(dt, !!this.beam);
     if (this.lampOut > 0) this.lampOut -= dt;
     this.lookCd = Math.max(0, this.lookCd - dt);
     this.turnRate = damp(this.turnRate, Math.abs(i.lookX) / dt, 7, dt);
@@ -683,6 +697,8 @@ export class GameSession {
     else if (i.interact && !this.bureau.pinned && !this.homes.job && !this.searched) this.interact();
     this.searched = !!this.homes.job;
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
+    this.beaming(dt);
+    this.rounds.update(dt);
     if (i.spare) this.useSpare();
     this.litT -= dt;
     if (this.litT <= 0) {
@@ -1887,19 +1903,14 @@ export class GameSession {
     const aim = this.lit(),
       E = this.light.stunReady ? aim : null;
     if (E) {
-      if (this.light.free > 0) this.homes.spend('capacitor');
-      this.light.stun();
-      this.tally.stuns++;
-      // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich
-      const half = this.stage >= 9 && !E.blind;
-      if (half) E.shield(this.view(E));
-      else E.stun(this.view(E));
-      this.bus.emit('stun', { energy: this.light.energy, half });
-      if (half) this.bus.emit('hint', { key: 'hint.twice', dur: 3 });
-      else this.speak('JAG_03', 'miliz', E);
-      this.bureau.note('stun');
+      if (this.beam || this.refocus > 0) return;
+      // Der Strahl braucht Licht: eine ausgeschaltete Lampe geht dafuer an
+      if (!this.light.on) this.light.toggle();
+      this.beam = { E, v: 0, t: 0 };
+      this.bus.emit('beam', { k: 'on' });
       return;
     }
+    if (this.beam) return;
     if (aim && aim.dangerous && !this.light.locked && this.light.energy > 0) {
       // Zu wenig Ladung fuer den Blitz: klare Rueckmeldung, und die Lampe geht deswegen nicht aus
       this.bus.emit('lightDenied', { why: 'low' });
@@ -1912,6 +1923,43 @@ export class GameSession {
     }
     if (this.light.toggle()) this.bus.emit('light', { on: this.light.on });
     else this.bus.emit('lightDenied', { why: this.light.locked ? 'cooldown' : 'empty' });
+  }
+  /** Scharf gestellter Strahl: v ist die Belichtung 0..1. Erst nach BEAM.full Sekunden im Kegel ist er wirklich geblendet. */
+  beam: { E: Militia; v: number; t: number } | null = null;
+  /** Sekunden bis zum naechsten Versuch nach einem Fehlschlag */ refocus = 0;
+  private beaming(dt: number): void {
+    const B = this.beam;
+    this.refocus = Math.max(0, this.refocus - dt);
+    for (const E of this.foes) if (E !== B?.E && E.exposed) E.expose(0);
+    if (!B) return;
+    const hit = this.lit() === B.E;
+    B.t += dt;
+    B.v = clamp(B.v + (hit ? dt / BEAM.full : -dt / BEAM.fade), 0, 1);
+    B.E.expose(B.v);
+    if (this.hidden >= 0 || this.lampOut > 0 || !this.light.stunReady || !B.E.stunnable || B.t > BEAM.window || (B.v <= 0 && B.t > 0.3)) {
+      // Verfehlt: das kostet keine Energie, nur einen Augenblick, bis der Strahl wieder scharf steht
+      this.refocus = BEAM.miss;
+      B.E.expose(0);
+      this.beam = null;
+      this.bus.emit('beam', { k: 'miss' });
+      return;
+    }
+    if (B.v >= 1) {
+      const E = B.E;
+      this.beam = null;
+      if (this.light.free > 0) this.homes.spend('capacitor');
+      this.light.stun();
+      E.expose(0);
+      this.tally.stuns++;
+      // Auf der Flucht haelt ihn erst der zweite Treffer auf; jeder Verfolger zaehlt fuer sich
+      const half = this.stage >= 9 && !E.blind;
+      if (half) E.shield(this.view(E));
+      else E.stun(this.view(E));
+      this.bus.emit('stun', { energy: this.light.energy, half });
+      if (half) this.bus.emit('hint', { key: 'hint.twice', dur: 3 });
+      else this.speak('JAG_03', 'miliz', E);
+      this.bureau.note('stun');
+    }
   }
   /** Reservebatterie: einmal je Lauf, von Hand, bis zu 25 Punkte. Bei voller Lampe bleibt sie liegen. */
   useSpare(): boolean {
@@ -2062,10 +2110,19 @@ export class GameSession {
       return;
     }
     if (e === 'empty') {
-      this.speak('NEU_04', 'miliz', E);
+      this.speak(this.rng() < 0.5 ? 'NEU_04' : 'JGD_05', 'miliz', E);
       this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
       return;
     }
+    if (e === 'rage') {
+      // Aufnahmen zuerst; die neuen Saetze stehen bis zu ihrer Aufnahme als Untertitel da
+      const k = this.rng();
+      if (k < 0.3) this.say('stoy', 'shout');
+      else if (k < 0.5) this.speak('MILIZ_03', 'miliz', E);
+      else this.speak(k < 0.75 ? 'JGD_01' : 'JGD_02', 'miliz', E);
+      this.sayT = 7;
+    } else if (e === 'doubted') this.speak('JGD_06', 'miliz', E);
+    else if (e === 'closeup' && !E.inspect?.sure && this.rng() < 0.5) this.speak('JGD_04', 'miliz', E);
     if (e === 'peek' && q?.id !== undefined) {
       // Sitzt der Spieler unentdeckt darin, ruettelt er nur am Griff und geht weiter
       if (q.id === this.hidden) e = 'rattle';
