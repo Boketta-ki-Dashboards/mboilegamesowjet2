@@ -80,10 +80,10 @@ export class AudioDirector {
       r = (n: number): number => Math.floor(Math.random() * n);
     if (e.k === 'start') {
       const S: Record<string, [string, number, number]> = {
-        night: ['hinge', 0.4, 1.5],
-        dresser: ['mirror_creak', 0.35, 1.2],
-        desk: ['lever', 0.4, 1.3],
-        kitchen: ['bin_lid', 0.3, 1.4],
+        night: ['drawer_0', 0.7, 1.1],
+        dresser: ['drawer_1', 0.8, 0.95],
+        desk: ['drawer_0', 0.75, 1],
+        kitchen: ['dishes_1', 0.6, 1],
         wardrobe: ['locker_creak', 0.6, 0.9],
         case: ['switch', 0.7, 0.8],
         medicine: ['curtain', 0.4, 1.5],
@@ -93,7 +93,7 @@ export class AudioDirector {
         coats: ['coat_1', 0.8, 1],
         bedbox: ['drape', 0.8, 0.8],
         secret: ['hinge', 0.45, 0.8],
-        key: ['keys', 0.8, 1],
+        key: ['key_ring', 0.8, 1],
         shelf: ['crate', 0.6, 0.7],
       };
       const [id, gain, rate] = S[e.id] ?? ['rustle_0', 0.6, 1];
@@ -158,14 +158,21 @@ export class AudioDirector {
     const J = this.s.homes.job,
       S = this.s.homes.scare;
     if (J && (this.rummage -= dt) <= 0) {
-      this.rummage = 0.38 + Math.random() * 0.3;
+      this.rummage = 0.5 + Math.random() * 0.4;
       const at = J.kind === 'search' ? this.s.homes.front(this.s.homes.defs[J.id]) : this.L.b.doors[J.id];
-      this.A.play(J.kind === 'unlock' ? 'keys' : J.kind === 'shelf' ? 'crate' : 'rustle_' + Math.floor(Math.random() * 3), {
-        ...this.src(at.x, at.y, at.z),
-        gain: J.kind === 'shelf' ? 0.35 : 0.5,
-        rate: 0.85 + Math.random() * 0.35,
-        ref: 1.6,
-      });
+      this.A.play(
+        J.kind === 'unlock'
+          ? 'key_ring'
+          : J.kind === 'shelf'
+            ? 'crate'
+            : ['rummage', 'rustle_0', 'drawer_1', 'rustle_2'][Math.floor(Math.random() * 4)],
+        {
+          ...this.src(at.x, at.y, at.z),
+          gain: J.kind === 'shelf' ? 0.35 : 0.5,
+          rate: 0.85 + Math.random() * 0.35,
+          ref: 1.6,
+        },
+      );
     }
     // Wiederkehrende Laute eines laufenden Schreckmoments
     if (S && (S.k === 'rocker' || S.k === 'scratch' || S.k === 'ring') && (this.slide -= dt) <= 0) {
@@ -437,10 +444,12 @@ export class AudioDirector {
         this.later.push({ t: 0.5, f: () => A.play(snow ? 'fall_snow' : 'fall_stone', { ...q, gain: 1.1, ref: 4 }) });
       } else if (e.e === 'hit') {
         // Stolpern, Atem weg, Aufprall auf dem Boden, der hier wirklich liegt
-        A.play('tug_1', { gain: 0.8, rate: 1.2 });
+        A.play('stumble', { gain: 0.9, dry: true });
         A.play('strain_1', { gain: 0.8, dry: true, rate: 1.15 });
+        // Wer dabeisteht, zieht hoerbar die Luft ein
+        if (s.civ.list.filter((c) => Math.hypot(c.x - P.x, c.z - P.z) < 18).length > 2) A.play('gasp', { ...q, gain: 0.8, ref: 5 });
         this.later.push({ t: 0.34, f: () => A.play(snow ? 'fall_snow' : 'fall_stone', { gain: 1.2, dry: true }) });
-        this.later.push({ t: 0.95, f: () => A.play('mantle_2', { gain: 0.7, dry: true }) });
+        this.later.push({ t: 0.95, f: () => A.play('get_up', { gain: 0.8, dry: true }) });
         this.shaken = Math.max(this.shaken, 3);
         this.cue({ key: 'cue.fell' });
       } else if (e.e === 'up') A.play('breath_run_' + r(3), { gain: 0.6, dry: true });
@@ -588,7 +597,9 @@ export class AudioDirector {
         // Gestaffelt statt nur lauter: trockener Nahimpuls (rund +2,5 dB gegenueber 0.13), raues Einatmen, dumpfer Nachhall.
         // Gesamtpegel und Limiter der Ausgabe bleiben unveraendert, uebersteuern kann dabei nichts
         A.play('gh_hit', { bus: 'enemy', gain: 1.46 * v, limit: 1, id: 'jumpscare', dry: true });
-        A.play('scare_behind', { bus: 'enemy', gain: 0.5 * v, rate: 1.35, limit: 1, dry: true });
+        // Jeder Angriff klingt anders; aus dem Schrank kommt er mit dem Blech
+        if (s.ghost.place === 'closet') A.play('gh_closet', { bus: 'enemy', gain: 0.95 * v, limit: 1, dry: true });
+        else A.play('gh_wail_' + Math.floor(Math.random() * 3), { bus: 'enemy', gain: 0.6 * v, limit: 1, dry: true });
         this.later.push({ t: 0.16, f: () => A.play('gh_inhale', { bus: 'enemy', gain: 1.15 * v, rate: 0.78, limit: 1, dry: true }) });
         this.later.push({ t: 0.5, f: () => A.play('gh_thud', { gain: 0.95 * v, rate: 0.7, limit: 1, echo: 1.2 }) });
         A.hush(0.04, SHOCK.view - 0.6, 1.2);
@@ -633,7 +644,10 @@ export class AudioDirector {
       A.stopLoops([], 0.08);
       A.hush(1, 0, 0.05);
       const g = 1.15 * A.s.scareVol * (A.s.softHorror ? 0.5 : 1);
-      if (e.variant === 'locker') A.play('locker_rip', { gain: 1 });
+      if (e.variant === 'locker') {
+        A.play('locker_burst', { gain: 1 });
+        A.play('locker_rip', { gain: 0.6 });
+      }
       if (e.variant === 'behind') A.play('shoulder', { gain: 1, dry: true });
       A.play('grab', { gain: 1 });
       A.play(e.variant === 'behind' ? 'scare_behind' : e.variant === 'stairs' ? 'scare_stairs' : 'jumpscare', {
@@ -950,7 +964,7 @@ export class AudioDirector {
         break;
       case 'queueGone':
       case 'platformFull':
-        A.play('murmur', { ...q, gain: 0.7, ref: 5 });
+        A.play('crowd_stop', { ...q, gain: 0.9, ref: 6, limit: 1 });
         break;
       case 'posterFace':
         A.play('rustle_1', { ...q, gain: 0.7, rate: 0.7, ref: 3 });
@@ -1021,7 +1035,7 @@ export class AudioDirector {
         A.hush(0, e.dur, 1.2);
         break;
       case 'tickStop':
-        seq(8, 1, (i) => A.play('ui_focus', { ...q, gain: 0.8, rate: i % 2 ? 0.55 : 0.6, ref: 2, id: 'tick', limit: 1 }));
+        seq(8, 1, (i) => A.play('clock_tick', { ...q, gain: 0.8, rate: i % 2 ? 0.94 : 1, ref: 2, id: 'tick', limit: 1 }));
         this.later.push({ t: 8.3, f: () => A.hush(0, 1.4, 1) });
         this.cue({ key: 'cue.tick', dir });
         break;
@@ -1030,7 +1044,7 @@ export class AudioDirector {
         A.play('look_2', { gain: 0.35 * A.s.scareVol, limit: 1, id: 'look' });
         break;
       case 'lockerBang':
-        A.play('door_slam', { ...q, gain: 0.8, rate: 1.5, ref: 3 });
+        A.play('locker_burst', { ...q, gain: 0.7, rate: 0.85, ref: 3 });
         this.cue({ key: 'cue.lockerBang', dir });
         break;
       case 'shadowRun':
@@ -1039,6 +1053,92 @@ export class AudioDirector {
       default:
         break;
     }
+  }
+  private lifeT = 5;
+  private lastLife = '';
+  /**
+   * Das Leben hinter den Tueren (0.16). Jeder Laut hat einen wirklichen Ort: eine bewohnte Wohnung, ein beleuchtetes Fenster, einen
+   * Bahnsteig, eine Strasse. Leere Wohnungen bleiben still. Bei Gefahr schweigt das Haus.
+   */
+  private living(dt: number, inside: boolean, chase: boolean): void {
+    this.lifeT -= dt;
+    if (this.lifeT > 0) return;
+    this.lifeT = 5 + Math.random() * 8;
+    if (chase || this.s.ghosting || this.shaken > 0) return;
+    const { A, s, L } = this,
+      p = s.player,
+      b = L.b,
+      pick = <T>(Q: T[]): T | undefined => Q[Math.floor(Math.random() * Q.length)],
+      play = (id: string, q: { x: number; y: number; z: number }, gain: number, muffle: number, ref: number, cue = ''): void => {
+        if (id === this.lastLife) return;
+        this.lastLife = id;
+        A.play(id, { at: q, muffle, gain, ref, roll: 1.3, bus: 'ambient', limit: 2, id: 'life' });
+        if (cue) this.cue({ key: cue, dir: this.dir(q.x, q.z) });
+      };
+    if (inside) {
+      const here = s.homes.inside,
+        // Hinter welcher Tuer wohnt wirklich jemand?
+        T = s.homes.folk.filter(
+          (q) => q.home !== here && Math.hypot(q.home.in.x - p.x, q.home.in.z - p.z) < 13 && Math.abs(q.home.y - p.y) < 4,
+        ),
+        t = pick(T);
+      if (t && Math.random() < 0.7) {
+        const id = pick(['talk_wall_0', 'talk_wall_1', 'tv_wall', 'dishes_0', 'dishes_1'])!,
+          talk = id.startsWith('talk');
+        play(
+          id,
+          { x: t.home.in.x, y: t.home.y + 1.2, z: t.home.in.z },
+          talk ? 0.8 : 0.7,
+          0.42,
+          2.6,
+          talk ? 'cue.behindDoor' : id === 'tv_wall' ? 'cue.tv' : 'cue.dishes',
+        );
+      } else if (Math.random() < 0.5) play('pipes', { x: p.x + 2.4, y: p.y + 1.6, z: p.z - 1.6 }, 0.55, 0.35, 2.4, 'cue.pipes');
+      else
+        for (let i = 0; i < 5; i++)
+          this.later.push({
+            t: i * 0.62,
+            f: () =>
+              A.play('step_enemy_' + (i % 5), {
+                at: { x: p.x + 1 + i * 0.4, y: p.y + 3.1, z: p.z + 1 },
+                muffle: 0.65,
+                gain: 0.8,
+                ref: 3,
+                bus: 'ambient',
+                id: 'above',
+                limit: 2,
+              }),
+          });
+      return;
+    }
+    const st = b.spots.filter((q) => q.kind === 'platform' && Math.hypot(q.x - p.x, q.z - p.z) < 46),
+      a = pick(st);
+    if (a && Math.random() < 0.7) {
+      const id = pick(['announce_0', 'announce_1', 'suitcase', 'train_brake', 'train_door'])!,
+        big = id.startsWith('announce') || id === 'train_brake';
+      play(
+        id,
+        { x: a.x, y: a.y, z: a.z },
+        big ? 1.1 : 0.8,
+        0.1,
+        big ? 9 : 4,
+        id.startsWith('announce') ? 'cue.announce' : id === 'train_brake' ? 'cue.trainBrake' : id === 'suitcase' ? 'cue.suitcase' : '',
+      );
+      return;
+    }
+    // Beleuchtete Fenster in der Naehe: Fernseher, Geschirr, ein Streit
+    const W = b.windows
+        .map((w, k) => ({ w, k }))
+        .filter(({ w, k }) => Math.abs(w.x - p.x) < 14 && Math.abs(w.z - p.z) < 14 && Math.abs(w.y - p.y) < 6 && s.windowOn(k)),
+      w = W.length ? pick(W) : undefined;
+    if (w && Math.random() < 0.55) {
+      const id = pick(['tv_wall', 'talk_wall_1', 'dishes_0', 'talk_wall_0'])!;
+      play(id, { x: w.w.x, y: w.w.y, z: w.w.z }, 0.6, 0.6, 3, id === 'tv_wall' ? 'cue.tv' : '');
+      return;
+    }
+    const an = Math.random() * 6.283,
+      r = 34 + Math.random() * 20;
+    if (Math.random() < 0.5) play('engine_far', { x: p.x + Math.sin(an) * r, y: 2, z: p.z + Math.cos(an) * r }, 1.3, 0.2, 14, 'cue.motor');
   }
   /** Schritte, die den eigenen nachlaufen: hinter dem Spieler oder aus einem Telefonhoerer */
   private echo: { until: number; from: number; delay: number; at: { x: number; y: number; z: number } | null } | null = null;
@@ -1074,10 +1174,8 @@ export class AudioDirector {
         // Leise genug, um es fuer Einbildung zu halten
         const k = Math.floor(Math.random() * 3);
         if (k === 0) A.play('locker_creak', { ...q, gain: 0.45, rate: 0.7, ref: 1.6 });
-        else if (k === 1)
-          for (let i = 0; i < 3; i++)
-            this.later.push({ t: i * 0.33, f: () => A.play('rustle_' + (i % 3), { ...q, gain: 0.7, rate: 0.6, ref: 1.4 }) });
-        else A.play('gh_inhale', { ...q, bus: 'enemy', gain: 0.4, rate: 0.7, ref: 1.4, limit: 1 });
+        else if (k === 1) A.play('scratch_' + Math.floor(Math.random() * 3), { ...q, gain: 0.75, ref: 1.4 });
+        else A.play('whisp_' + Math.floor(Math.random() * 3), { ...q, bus: 'enemy', gain: 0.6, ref: 1.3, limit: 1 });
         if (k === 1) A.hush(0.35, 0.9, 1);
         this.cue({ key: k === 1 ? 'cue.scratch' : k === 0 ? 'cue.tremble' : 'cue.whisper', dir });
       } else if (e.e === 'open') {
@@ -1231,6 +1329,7 @@ export class AudioDirector {
       const v = this.L.b.spots.find((q) => q.kind === 'steam' && Math.hypot(q.x - p.x, q.z - p.z) < 14);
       if (v) A.play('steam', { ...this.src(v.x, v.y, v.z), bus: 'ambient', gain: 0.9, ref: 2.4, limit: 2 });
     }
+    this.living(dt, inside, chase);
     this.farT -= dt;
     if (this.farT <= 0) {
       this.farT = 11 + Math.random() * 19;

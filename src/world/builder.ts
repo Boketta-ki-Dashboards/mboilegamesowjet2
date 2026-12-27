@@ -323,8 +323,13 @@ export class WorldBuilder {
   /** Beleuchtete Fenster: einzeln schaltbar (Horrorereignisse, Ausfaelle). `k`/`v`: Stapel und erster Eckpunkt. */
   windows: { x: number; y: number; z: number; nx: number; nz: number; w: number; h: number; k: string; v: number; lit: boolean }[] = [];
   /** Klang- und Ereignisquellen: Telefonzelle, Radio, Lautsprecher, Schaukel, Dampf, Werk. */
-  spots: { kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum'; x: number; y: number; z: number; zone: number }[] =
-    [];
+  spots: {
+    kind: 'phone' | 'radio' | 'speaker' | 'swing' | 'steam' | 'plant' | 'hum' | 'platform';
+    x: number;
+    y: number;
+    z: number;
+    zone: number;
+  }[] = [];
   devices: DeviceDef[] = [];
   /** Haeuser mit Wohnungen und ihre festen Vorgaben (levels/types.ts setzt sie vor dem Bau) */ lots: Lot[] = [];
   lotCfg: readonly LotCfg[] = [];

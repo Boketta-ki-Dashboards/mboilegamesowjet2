@@ -184,7 +184,11 @@ export class AudioEngine {
         for (const [k, v] of Object.entries(q)) this.index[k] = [v[0], v[1], i];
       });
       this.ready = true;
-      void this.pack(5, 'sfx6').then(() => this.prefetch(Object.keys(this.lines).map((l) => 'voice/' + l)));
+      // Schluessel, Schloesser und Schubladen gibt es seit 0.16 in jeder Stadt
+      this.extra ??= this.pack(4, 'sfx5');
+      void Promise.all([this.pack(5, 'sfx6'), this.pack(6, 'sfx7'), this.extra]).then(() =>
+        this.prefetch(Object.keys(this.lines).map((l) => 'voice/' + l)),
+      );
       if (this.wantExtra) void this.loadExtra();
     } catch (e) {
       console.warn('Audio nicht verfuegbar', e);
