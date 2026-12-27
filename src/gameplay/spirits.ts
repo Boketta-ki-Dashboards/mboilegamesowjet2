@@ -6,10 +6,11 @@ import type { GameSession } from './session';
 /** Geister 3.0 (0.16): Haeufigkeit, Varianten und Folgen an einer Stelle. */
 export const GHOST = {
   /** Erste leise Erscheinung nach so vielen Sekunden */ first: [25, 48] as [number, number],
-  /** Pause bis zur naechsten wahrnehmbaren Begegnung: frueh, spaet, Zusatznacht */ gap: {
-    early: [35, 58] as [number, number],
-    late: [28, 48] as [number, number],
-    extra: [27, 46] as [number, number],
+  /** Mindestens so lange Ruhe nach einer Begegnung */ breath: 13,
+  /** Von Beginn zu Beginn der wahrnehmbaren Begegnungen: frueh, spaet, Zusatznacht */ gap: {
+    early: [32, 52] as [number, number],
+    late: [26, 44] as [number, number],
+    extra: [18, 33] as [number, number],
   },
   /** Anteil der Pause auf der Flucht */ finale: 0.6,
   /** Ab diesem Fortschritt darf er wirklich zugreifen */ serious: 2,

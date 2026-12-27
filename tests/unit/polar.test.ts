@@ -180,7 +180,9 @@ describe('Geist', () => {
     const s = show();
     s.player.yaw = Math.PI;
     run(s, 4);
-    expect(s.ghost.state).toBe('STAND');
+    // Seit 0.16 geht er nach sechs ungesehenen Sekunden wieder; ausgeloest wird dabei nichts
+    expect(['STAND', 'NONE']).toContain(s.ghost.state);
+    expect([s.daze, s.lampOut <= 0]).toEqual([0, true]);
   });
   it('17 und 18: der Treffer bringt ein russisches Zitat und fuehrt nie zum Tod', () => {
     const s = show(),
@@ -220,23 +222,23 @@ describe('Geist', () => {
     for (let i = 1; i < l.length; i++) expect(l.slice(Math.max(0, i - 10), i)).not.toContain(l[i]);
     expect(new Set(l).size).toBe(QUOTES.length);
   });
-  it('Abstaende seit 0.16: anfangs 35 bis 58 s, spaeter 28 bis 48 s, Zusatznacht 27 bis 46 s, auf der Flucht dichter', () => {
+  it('Abstaende seit 0.16: von Beginn zu Beginn anfangs 32 bis 52 s, spaeter 26 bis 44 s, Zusatznacht 18 bis 33 s, auf der Flucht dichter', () => {
     const d = new HorrorDirector(arena().level, 9);
     for (let i = 0; i < 200; i++) {
       const a = d.ghostGap(3),
         b = d.ghostGap(8);
-      expect(a).toBeGreaterThanOrEqual(35);
-      expect(a).toBeLessThanOrEqual(58);
-      expect(b).toBeGreaterThanOrEqual(28);
-      expect(b).toBeLessThanOrEqual(48);
+      expect(a).toBeGreaterThanOrEqual(32);
+      expect(a).toBeLessThanOrEqual(52);
+      expect(b).toBeGreaterThanOrEqual(26);
+      expect(b).toBeLessThanOrEqual(44);
       d.extra = true;
       const c = d.ghostGap(3);
-      expect(c).toBeGreaterThanOrEqual(27);
-      expect(c).toBeLessThanOrEqual(46);
+      expect(c).toBeGreaterThanOrEqual(18);
+      expect(c).toBeLessThanOrEqual(33);
       // Nach Mischas Tod und auf der Flucht: haeufiger, aber nie ohne Grenze
       d.rate = 1.25;
       d.finale = true;
-      expect(d.ghostGap(9)).toBeGreaterThanOrEqual(12.96);
+      expect(d.ghostGap(9)).toBeGreaterThanOrEqual(13.99);
       Object.assign(d, { extra: false, rate: 1, finale: false });
     }
   });

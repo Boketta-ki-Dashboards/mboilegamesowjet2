@@ -544,7 +544,7 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
     // Hoechstens einmal: er loest sich auf und verschwindet dann
     expect(flips).toBeLessThanOrEqual(2);
   });
-  it('waehrend des Treffers bleiben Blick, Lauf und Sprint beim Spieler', () => {
+  it('waehrend des Treffers bleiben Blick und Gehen beim Spieler; rennen kann er erst nach dem Schock', () => {
     const s = face(0);
     until(s, 'HIT');
     const y = s.player.yaw,
@@ -552,12 +552,12 @@ describe('Geist: Blick, Abwenden, Treffer', () => {
       z = s.player.z;
     s.tick(DT, { ...NO_INPUT, mz: -1, sprint: true, lookX: 0.1 });
     expect(Math.abs(s.player.yaw - y)).toBeCloseTo(0.1, 2);
-    expect(s.player.sprinting).toBe(true);
+    expect(s.player.sprinting).toBe(false);
     run(s, HIT_TIME);
     expect(s.ghost.active).toBe(false);
     run(s, 0.5, () => false, { mz: -1, sprint: true });
-    // Der Schock bremst um ein Fuenftel, haelt ihn aber nicht auf
-    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(1.5);
+    // Seit 0.16 nimmt der Schock den Sprint, nicht das Gehen (spirits.test.ts)
+    expect(Math.hypot(s.player.x - x, s.player.z - z)).toBeGreaterThan(1);
     // Bild und Atem klingen in wenigen Sekunden ab, die Lampe kommt gleich wieder
     run(s, 5);
     expect([s.daze, s.lampOut <= 0]).toEqual([0, true]);

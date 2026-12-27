@@ -199,6 +199,8 @@ export class HorrorDirector {
   /** Die Flucht laeuft */ finale = false;
   /** Sekunden, seit denen eine Erscheinung faellig ist */ private late = 0;
   private probe = 0;
+  /** Spielzeit und Beginn der letzten Erscheinung: Der Abstand zaehlt von Beginn zu Beginn */ private now = 0;
+  private began = -1e9;
   private calm = 0;
   ghosts = 0;
   constructor(
@@ -228,7 +230,7 @@ export class HorrorDirector {
     this.ghostT =
       kind === 'missed'
         ? GHOST.retry[0] + this.r() * (GHOST.retry[1] - GHOST.retry[0])
-        : this.ghostGap(stage) * (kind === 'hit' ? 1.05 : 0.95);
+        : Math.max(GHOST.breath, this.ghostGap(stage) - (this.now - this.began));
     this.calm = Math.max(this.calm, kind === 'missed' ? 0 : 6);
   }
   note(cat: Cat, id: string, t: number): void {
@@ -257,6 +259,7 @@ export class HorrorDirector {
     return null;
   }
   update(dt: number, h: HorrorHost): void {
+    this.now = h.time;
     if (h.hunted) {
       // Kategorie E hat Vorrang; danach bleibt es erst einmal ruhig
       if (this.since('E', h.time) > 5) this.note('E', 'militia', h.time);
@@ -274,6 +277,7 @@ export class HorrorDirector {
       const wait = this.late < 14 && this.ghosts > 0 && (this.calm > 0 || h.searching || this.since('C', h.time) < 5);
       if (!wait && h.summon()) {
         this.ghosts++;
+        this.began = h.time;
         this.late = 0;
         this.ghostT = Infinity;
         this.note('D', 'ghost', h.time);

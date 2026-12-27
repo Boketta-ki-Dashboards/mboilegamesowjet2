@@ -43,7 +43,11 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('Haeufigkeit: gezaehlt wird nur, was der Spieler wirklich wahrnimmt', () => {
-  const night = async (n: number, seeds: number[], stage = 4): Promise<{ first: number; gap: number; kinds: Set<string>; full: number }> => {
+  const night = async (
+    n: number,
+    seeds: number[],
+    stage = 4,
+  ): Promise<{ first: number; gap: number; kinds: Set<string>; full: number }> => {
     const kinds = new Set<string>(),
       first: number[] = [];
     let seen = 0,
@@ -344,7 +348,15 @@ describe('Dynamische Horrorereignisse', () => {
     let k = -1;
     for (let i = 0; i < N.size && k < 0; i++) {
       const d = Math.hypot(N.x[i] - p.x, N.z[i] - p.z);
-      if (!N.zone[i] && d > 12 && d < 18 && N.tight[i] < 1.02 && s.level.b.col.los(p.x, p.eye, p.z, N.x[i], N.y[i] + 1.4, N.z[i])) k = i;
+      if (
+        !N.zone[i] &&
+        d > 12 &&
+        d < 18 &&
+        N.tight[i] < 1.02 &&
+        [0, 1, 2, 3, 4, 5].every((a) => s.level.b.col.clear(N.x[i] + Math.sin(a) * 3.4, N.z[i] + Math.cos(a) * 3.4, 0.4, N.y[i], 1.7).ok) &&
+        s.level.b.col.los(p.x, p.eye, p.z, N.x[i], N.y[i] + 1.4, N.z[i])
+      )
+        k = i;
     }
     for (const id of ['queueGone', 'platformFull', 'manGone'] as const) {
       p.yaw = Math.atan2(-(N.x[k] - p.x), -(N.z[k] - p.z));
@@ -354,7 +366,10 @@ describe('Dynamische Horrorereignisse', () => {
       tick(s, 0.8);
       p.yaw += Math.PI;
       tick(s, 0.5);
-      expect(s.civ.list.filter((c) => c.role === 'shade'), id).toHaveLength(0);
+      expect(
+        s.civ.list.filter((c) => c.role === 'shade'),
+        id,
+      ).toHaveLength(0);
     }
   });
 });

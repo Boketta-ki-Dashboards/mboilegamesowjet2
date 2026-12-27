@@ -331,13 +331,19 @@ export class Phantom {
           this.lost = 0;
           this.set('NOTICE');
           this.w.emit('notice');
-        } else if (!inView && this.t > (this.perceived < 0.25 ? 8 : this.life)) {
+        } else if (!inView && this.t > (this.perceived < 0.25 ? 6 : this.life)) {
           const unseen = this.perceived < 0.25;
           if (unseen) this.misses++;
           this.note(unseen ? (this.hidT > this.t * 0.6 ? 'verdeckt' : 'nie im Bild') : 'nur am Rand', p);
           this.set('NONE');
           this.lamp = -1;
+          // Gesehen, aber nie angesehen: Auch das war eine Begegnung, und die naechste darf kommen
           this.w.emit(unseen ? 'missed' : 'gone');
+          if (!unseen) this.w.emit('escaped');
+        } else if (this.t > this.life + 8) {
+          // Er steht noch am Rand des Bildes: Er loest sich dort auf, statt ewig zu warten
+          this.note('nur am Rand', p);
+          this.fade();
         }
         break;
       }
