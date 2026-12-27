@@ -1265,11 +1265,16 @@ export class LevelView {
       for (const d of this.L.b.zones) if (d.id && Math.hypot(d.x - cam.position.x, d.z - cam.position.z) < d.r + 26) S.zones.add(d.id);
     }
     const out = S.outside;
-    for (const [z, g] of this.zones) g.visible = z ? S.zones.has(z) : out;
+    this.zones.forEach((g, z) => (g.visible = z ? S.zones.has(z) : out));
     this.land.visible = out;
     this.show(out);
     if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
-    for (const d of this.doors) if (d.root) d.root.visible = !d.zones.length || out || d.zones.some((z) => S.zones.has(z));
+    for (const d of this.doors) {
+      if (!d.root) continue;
+      let v = !d.zones.length || out;
+      for (let k = 0; k < d.zones.length && !v; k++) v = S.zones.has(d.zones[k]);
+      d.root.visible = v;
+    }
   }
   /** Filmkamera: ohne Raumbezug, die ganze Stadt */ whole = false;
   /** Nur fuer tools/cull-check.mjs: nichts ausblenden */ everything = false;

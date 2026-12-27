@@ -6,6 +6,7 @@ const D = new THREE.Quaternion(),
   T = new THREE.Quaternion(),
   A = new THREE.Vector3(),
   B = new THREE.Vector3(),
+  RW = new THREE.Quaternion(),
   E = new THREE.Euler();
 interface BoneInfo {
   b: THREE.Bone;
@@ -17,6 +18,7 @@ interface BoneInfo {
   delta: THREE.Quaternion;
   q: THREE.Quaternion;
   len: number;
+  /** Fingerglied */ fine: boolean;
 }
 const CHILD: Record<string, string> = {
   upperarm_l: 'lowerarm_l',
@@ -40,7 +42,9 @@ export type BoneName = string;
 export class Rig {
   private info: BoneInfo[] = [];
   private idx = new Map<string, number>();
-  private ops = new Map<number, { aim?: THREE.Vector3; rot?: THREE.Euler; world?: boolean }>();
+  /** Auftrag je Knochen, fest angelegt: 1 ausrichten, 2 drehen, 0 Ruhe */
+  private ops: { on: 0 | 1 | 2; aim: THREE.Vector3; rot: THREE.Quaternion }[] = [];
+  /** Weit weg: Finger behalten ihre Haltung, niemand saehe die Bewegung */ far = false;
   private pelvis: number;
   readonly offset = new THREE.Vector3();
   private restPelvis = new THREE.Vector3();
@@ -71,7 +75,9 @@ export class Rig {
         delta: new THREE.Quaternion(),
         q: b.quaternion.clone(),
         len: 0.1,
+        fine: /^(thumb|index|middle|ring|pinky)_/.test(b.name),
       });
+      this.ops.push({ on: 0, aim: new THREE.Vector3(), rot: new THREE.Quaternion() });
     }
     for (const i of this.info) {
       const c = this.idx.get(CHILD[i.b.name] ?? '');
@@ -100,47 +106,62 @@ export class Rig {
   aim(n: BoneName, x: number, y: number, z: number): void {
     const i = this.idx.get(n);
     if (i === undefined) return;
-    const o = this.ops.get(i);
-    if (o?.aim) {
-      o.aim.set(x, y, z).normalize();
-      o.rot = undefined;
-    } else this.ops.set(i, { aim: new THREE.Vector3(x, y, z).normalize() });
+    const o = this.ops[i];
+    o.on = 1;
+    o.aim.set(x, y, z).normalize();
   }
   /** Relative Drehung zum Elternknochen um Modellachsen. */
   rot(n: BoneName, x: number, y = 0, z = 0): void {
     const i = this.idx.get(n);
     if (i === undefined) return;
-    this.ops.set(i, { rot: new THREE.Euler(x, y, z, 'YXZ') });
+    const o = this.ops[i];
+    o.on = 2;
+    o.rot.setFromEuler(E.set(x, y, z, 'YXZ'));
   }
   fingers(side: 'l' | 'r', curl: number, spread = 0, thumb = curl * 0.5): void {
-    const s = side === 'l' ? 1 : -1;
-    ['index', 'middle', 'ring', 'pinky'].forEach((f, k) => {
-      for (let j = 1; j <= 3; j++)
-        this.curl(`${f}_0${j}_${side}`, curl * (j === 1 ? 0.8 : 1.1) + (j === 1 ? (k - 1.5) * spread * 0.1 : 0), s);
-    });
-    for (let j = 1; j <= 3; j++) this.curl(`thumb_0${j}_${side}`, thumb * 0.6, s);
-  }
-  private curlAx = new Map<string, THREE.Vector3>();
-  private curl(n: string, a: number, s: number): void {
-    const i = this.idx.get(n);
-    if (i === undefined) return;
-    let ax = this.curlAx.get(n);
-    if (!ax) {
-      const e = n.slice(-1),
-        h = this.restPos('hand_' + e),
-        m = this.restPos('middle_01_' + e),
-        x = this.restPos('index_01_' + e),
-        p = this.restPos('pinky_01_' + e);
-      const f = m.clone().sub(h).normalize(),
-        w = x.clone().sub(p).normalize();
-      const palm = f.clone().cross(w).multiplyScalar(s).normalize();
-      ax = f.clone().cross(palm).normalize();
-      if (n.startsWith('thumb')) ax.lerp(f, -0.6 * s).normalize();
-      this.curlAx.set(n, ax);
+    if (this.far) return;
+    const H = (this.hand[side] ??= this.knuckles(side));
+    for (const h of H) {
+      const o = this.ops[h.i];
+      o.on = 2;
+      o.rot.setFromAxisAngle(h.ax, h.k < 0 ? thumb * 0.6 : curl * (h.j === 1 ? 0.8 : 1.1) + (h.j === 1 ? (h.k - 1.5) * spread * 0.1 : 0));
     }
-    T.setFromAxisAngle(ax, a);
-    E.setFromQuaternion(T, 'YXZ');
-    this.ops.set(i, { rot: E.clone() });
+  }
+  /** Fingerglieder einer Hand mit ihrer Beugeachse; k = Finger (-1 Daumen), j = Glied. */
+  private hand: Partial<Record<'l' | 'r', { i: number; k: number; j: number; ax: THREE.Vector3 }[]>> = {};
+  private knuckles(e: 'l' | 'r'): { i: number; k: number; j: number; ax: THREE.Vector3 }[] {
+    const s = e === 'l' ? 1 : -1,
+      out: { i: number; k: number; j: number; ax: THREE.Vector3 }[] = [];
+    if (['hand_', 'middle_01_', 'index_01_', 'pinky_01_'].some((n) => !this.has(n + e))) return out;
+    const h = this.restPos('hand_' + e),
+      f = this.restPos('middle_01_' + e)
+        .clone()
+        .sub(h)
+        .normalize(),
+      w = this.restPos('index_01_' + e)
+        .clone()
+        .sub(this.restPos('pinky_01_' + e))
+        .normalize(),
+      palm = f.clone().cross(w).multiplyScalar(s).normalize(),
+      ax = f.clone().cross(palm).normalize();
+    ['thumb', 'index', 'middle', 'ring', 'pinky'].forEach((n, k) => {
+      for (let j = 1; j <= 3; j++) {
+        const i = this.idx.get(`${n}_0${j}_${e}`);
+        if (i === undefined) continue;
+        out.push({
+          i,
+          k: k - 1,
+          j,
+          ax: k
+            ? ax
+            : ax
+                .clone()
+                .lerp(f, -0.6 * s)
+                .normalize(),
+        });
+      }
+    });
+    return out;
   }
   /** Zwei-Knochen-IK fuer Arm oder Bein. t = Ziel, pole = Ellbogenrichtung (Modellraum). from = aktuelle Schulterposition. */
   ik(up: string, low: string, from: THREE.Vector3, t: THREE.Vector3, pole: THREE.Vector3): void {
@@ -166,35 +187,35 @@ export class Rig {
     return this.root.worldToLocal(out);
   }
   apply(dt: number, k = 18): void {
-    this.info.forEach((i, n) => {
-      const o = this.ops.get(n),
+    for (let n = 0; n < this.info.length; n++) {
+      const i = this.info[n];
+      if (this.far && i.fine) continue;
+      const o = this.ops[n],
         p = i.parent >= 0 ? this.info[i.parent] : null;
       P.copy(p ? p.delta : D.identity());
-      if (o?.aim) {
+      if (o.on === 1) {
         A.copy(i.dir).applyQuaternion(P);
         T.setFromUnitVectors(A, o.aim);
         i.delta.copy(T).multiply(P);
-      } else if (o?.rot) {
-        T.setFromEuler(o.rot);
-        i.delta.copy(P).multiply(T);
+      } else if (o.on === 2) {
+        i.delta.copy(P).multiply(o.rot);
       } else i.delta.copy(P);
       if (p) D.copy(p.delta).multiply(p.restW).invert();
       else D.identity().copy(i.restW).multiply(T.copy(i.restL).invert()).invert();
       i.q.copy(D).multiply(T.copy(i.delta).multiply(i.restW));
-    });
+    }
     const f = this.first ? 1 : 1 - Math.exp(-k * dt);
     this.first = false;
-    for (const i of this.info) i.b.quaternion.slerp(i.q, f);
+    for (const i of this.info) if (!this.far || !i.fine) i.b.quaternion.slerp(i.q, f);
     const pb = this.info[this.pelvis],
       pp = pb.b.parent!;
     A.copy(this.offset);
     pp.updateWorldMatrix(true, false);
     T.setFromRotationMatrix(pp.matrixWorld).invert();
-    const rw = new THREE.Quaternion().setFromRotationMatrix(this.root.matrixWorld);
-    A.applyQuaternion(T.multiply(rw));
+    A.applyQuaternion(T.multiply(RW.setFromRotationMatrix(this.root.matrixWorld)));
     B.copy(this.restPelvis).add(A);
     pb.b.position.lerp(B, f);
-    this.ops.clear();
+    for (const o of this.ops) o.on = 0;
   }
 }
 const LEG = 0.87;

@@ -111,6 +111,7 @@ export class Character {
   setForm(n: number): void {
     if (n === this.form) return;
     this.form = n;
+    this.rig.far = n === 2;
     for (const [m, g] of this.forms) m.geometry = g[n];
   }
   shadows(v: boolean): void {

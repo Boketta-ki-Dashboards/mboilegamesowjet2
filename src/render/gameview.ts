@@ -806,6 +806,9 @@ export class GameView {
       cull.forEach((o) => (o.frustumCulled = true));
       count.forEach((m) => (m.count = 0));
     }
+    // Und einmal wie im Spiel: der Schattendurchgang waehlt seine Shader nach der Reihenfolge der Koerper
+    this.level.moon.shadow.needsUpdate = true;
+    this.pipe.render(this.scene, this.cam);
   }
   dispose(): void {
     // Alles, was nicht aus dem Modellspeicher stammt, gehoert dieser Szene (Skelette, Niederschlag, Handrequisiten).
