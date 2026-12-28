@@ -137,7 +137,10 @@ export class Input {
     const pl = (): void => {
       if (this.locked) this.free = false;
       else this.unlockedAt = performance.now();
-      this.onLock(this.locked);
+      // Vom Spiel selbst freigegeben: Die Meldung kommt verspaetet und darf ein schon fortgesetztes Spiel nicht wieder anhalten
+      const own = this.freeing;
+      this.freeing = false;
+      if (this.locked || !own) this.onLock(this.locked);
       if (!this.locked) this.release();
     };
     document.addEventListener('pointerlockchange', pl);
@@ -198,6 +201,7 @@ export class Input {
   /** 1 oder 2 ausserhalb eines Gespraechs (Kompass: Fluchtweg waehlen) */ onPick: (i: 0 | 1) => void = () => {};
   private mx = 0.5;
   private unlockedAt = -1e9;
+  private freeing = false;
   private noLock(): void {
     if (this.locked || this.free) return;
     // Direkt nach Esc lehnt Chrome jede neue Sperre gut eine Sekunde lang ab. Das ist kein Verbot: spaeter noch einmal fragen
@@ -212,7 +216,9 @@ export class Input {
     this.onFree();
   }
   unlock(): void {
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (!document.pointerLockElement) return;
+    this.freeing = true;
+    document.exitPointerLock();
   }
   release(): void {
     this.down.clear();

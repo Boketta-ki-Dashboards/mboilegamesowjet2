@@ -1,6 +1,6 @@
 # Produktionsstand
 
-Stand: 27. Dezember 2026 · Version 0.16.0 „Du bist nicht allein“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 28. Dezember 2026 · Version 0.16.0 „Du bist nicht allein“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -109,12 +109,15 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 745, alle grün |
+| Unit-Tests | 954, alle grün |
 | Browser-Tests (Chromium) | 40 von 40 bestanden, darunter die ganze Kampagne, alle fünf Zusatznächte und die Überwachung mit Tastatur, Controller und Touch |
 | GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. In früheren Läufen überschritten einzelne Echtzeit-Tests dort ihre Wartezeit. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
-| Asset-Prüfung | 449 Dateien mit Lizenz, 38,1 MB |
-| Tonprüfung | 220 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
+| Sichtbarkeit | `tools/cull-check.mjs`, alle 15 Städte, 834 Proben: nichts Sichtbares fehlt |
+| Räume | `tools/room-check.ts`: nichts von draußen steht in einem Raum |
+| Speicher | sieben Stadtwechsel ohne Zuwachs |
+| Asset-Prüfung | 451 Dateien mit Lizenz, 40,0 MB (Grenze 40) |
+| Tonprüfung | 282 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
 
 ## Fluchtwege
 

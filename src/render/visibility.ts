@@ -11,11 +11,14 @@ const P = new THREE.Vector4(),
   C = new THREE.Matrix4();
 type Rect = [number, number, number, number];
 /** So nah an der Schwelle steht die Kamera schon halb in der Oeffnung */ const NEAR = 1.5;
+/** Offene Fenster von draussen: ab hier haengt eine dunkle Scheibe davor, erst naeher wird das Zimmer dahinter gezeichnet */
+const VEIL: [number, number] = [12.4, 13.4];
 
 export class Sight {
   private by = new Map<number, PortalDef[]>();
   /** Aussenwelt im Bild? */ outside = true;
   /** Sichtbare Raeume */ readonly zones = new Set<number>();
+  /** Offene Fenster, die gerade nur als dunkle Scheibe zu sehen sind */ readonly veiled = new Set<PortalDef>();
   /** Bildausschnitt, durch den man die Aussenwelt sieht; aus einem Raum heraus nur die Tueroeffnung */ readonly frustum =
     new THREE.Frustum();
   /** Ausschnitt in Bildkoordinaten -1..1 */ private box = [-1, -1, 1, 1];
@@ -29,6 +32,24 @@ export class Sight {
         if (l) l.push(p);
         else this.by.set(z, [p]);
       }
+  }
+  /** Offenes Fenster nach draussen, keine Tuer */
+  static pane(p: PortalDef): boolean {
+    return p.door < 0 && !p.to && p.h < 1.7 && p.w < 1.7;
+  }
+  private readonly cone = new THREE.Frustum();
+  /** Ausschnitt, durch den man den Raum z sieht, oder null, wenn er ganz oder gar nicht zu sehen ist. */
+  cutout(z: number): THREE.Frustum | null {
+    const r = this.seen.get(z);
+    if (!r || (r[0] <= -0.99 && r[1] <= -0.99 && r[2] >= 0.99 && r[3] >= 0.99)) return null;
+    return Sight.narrow(this.cone, r);
+  }
+  /** Dieselbe Kamera, nur mit kleinerem Fenster */
+  private static narrow(out: THREE.Frustum, r: Rect | number[]): THREE.Frustum {
+    const sx = 2 / Math.max(0.001, r[2] - r[0]),
+      sy = 2 / Math.max(0.001, r[3] - r[1]);
+    C.set(sx, 0, 0, (-(r[2] + r[0]) * sx) / 2, 0, sy, 0, (-(r[3] + r[1]) * sy) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    return out.setFromProjectionMatrix(C.multiply(M));
   }
   /** Rechteck der Oeffnung im Bild oder null, wenn sie nicht zu sehen ist. */
   private rect(p: PortalDef, eye: THREE.Vector3, within: Rect): Rect | null {
@@ -112,11 +133,7 @@ export class Sight {
     this.outside = !!o;
     if (!o) return;
     [B[0], B[1], B[2], B[3]] = o;
-    // Bildausschnitt auf die Oeffnung verengen: dieselbe Kamera, nur mit kleinerem Fenster
-    const sx = 2 / Math.max(0.001, B[2] - B[0]),
-      sy = 2 / Math.max(0.001, B[3] - B[1]);
-    C.set(sx, 0, 0, (-(B[2] + B[0]) * sx) / 2, 0, sy, 0, (-(B[3] + B[1]) * sy) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
-    this.frustum.setFromProjectionMatrix(C.multiply(M));
+    Sight.narrow(this.frustum, B);
   }
   /** Blick durch die Oeffnung p in den Raum `to`. side 1 = von der Seite, auf die yaw zeigt; -1 = aus dem Raum heraus. */
   private through(p: PortalDef, to: number, side: 1 | -1, eye: THREE.Vector3, r: Rect): void {
@@ -126,6 +143,12 @@ export class Sight {
     if (p.door >= 0 && this.shut(p.door) && (side > 0 || p.to > 0 || Math.hypot(dx, dz) > 3)) return;
     // Von der falschen Seite sieht man nur die Wand
     if ((dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * side < -0.6) return;
+    if (side > 0 && Sight.pane(p)) {
+      const far = Math.hypot(dx, dz) > VEIL[this.veiled.has(p) ? 0 : 1];
+      if (far) this.veiled.add(p);
+      else this.veiled.delete(p);
+      if (far) return;
+    }
     const q = this.rect(p, eye, r);
     if (q) this.reach(to, q);
   }

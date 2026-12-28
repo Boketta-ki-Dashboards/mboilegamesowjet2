@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (27. Dezember 2026)
+## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (28. Dezember 2026)
 
 Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege/), Stand je Anforderung: [docs/AUFGABEN_0.16.md](docs/AUFGABEN_0.16.md). Messwerte: [docs/messungen/BERICHT_0.16.0.md](docs/messungen/BERICHT_0.16.0.md). Eine Fassung 0.15.0 gab es nicht; was der Nachtrag daraus nennt, steckt hier. Keine Sprachausgabe erzeugt, keine Kosten.
 
@@ -52,6 +52,8 @@ Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege
 - Bei einer Routinekontrolle am Schrank überhörte die Miliz Alarmglocken und Zurufe.
 - Bürger, die von hinten kamen, holten den Spieler nie ein und liefen stumm nebenher.
 - Busse und Bahnen konnten die Straße dauerhaft versperren. Sie hupen und machen Platz.
+- **Aus früheren Fassungen:** Straßenlaternen standen in einer Leningrader Buchhandlung, im Archiv und in der Gießerei von Swerdlowsk, ein Auto ragte in Wladiwostok ins Haus, eine Hausecke in den Werksklub. Alles steht jetzt davor.
+- **Aus früheren Fassungen:** Der Lastwagen in der Garage von Magadan und eine Tür im Milchladen verschwanden, sobald man nicht hinaussah.
 
 ## 0.14.1 – Performance & Pursuit (27. Dezember 2026)
 

@@ -48,7 +48,7 @@ Einzelheiten und Übersicht je Karte: [WOHNUNGEN.md](WOHNUNGEN.md)
 | N4 | Mindestens 25 weitere Horrorereignisse, klein alle 30–60 s in Ruhe, groß selten | Getestet | 30 Ereignisse in `src/gameplay/dread.ts`; `spirits.test.ts` |
 | N5.1 | Klangkulisse: Wohnungstüren, Geschirr, Schritte oben, Koffer, Bremsen, Klopfen, Suchgeräusche | Getestet | 62 neue Geräusche in `sfx7`, Untertitel für alle; `tools/audio-check.py` |
 | N5.2 | Computerstimmen erfassen, Ersatz mit ElevenLabs vorbereiten, nichts erzeugen | Getestet | 147 Zeilen in [RESTSTIMMEN.md](RESTSTIMMEN.md), nur Trockenlauf, nichts gesendet |
-| N6 | Diese Liste mit Endprüfung je Anforderung am Code | In Arbeit |  |
+| N6 | Diese Liste mit Endprüfung je Anforderung am Code | Getestet | Diese Liste, am 27. Dezember 2026 Zeile für Zeile am Code geprüft. Dabei gefunden und behoben: stumme Mitläufer, fehlende Fragen auf der Flucht, fehlender Türgriff der Miliz, eine Mauer im Foyer von Magadan |
 
 ## G – Gameplay
 
@@ -76,7 +76,7 @@ Einzelheiten und Übersicht je Karte: [WOHNUNGEN.md](WOHNUNGEN.md)
 | G19 | Gemeinsame Steuerung aller Gefahren, keine gestapelten Kontrollverluste | Getestet | `src/gameplay/arbiter.ts`; Test „kein Kontrollverlust stapelt sich“, Zähler „unfair“ in der Statistik |
 | G20.1 | Neue Geräusche | Getestet | `sfx7`, `sfx6`; `tools/audio-check.py` |
 | G20.2 | Liste neuer Sprachzeilen mit Verbrauch, nichts erzeugen | Getestet | [RESTSTIMMEN.md](RESTSTIMMEN.md) mit ID, Text, Rolle, Stimmung, Situation, Zeichen |
-| G21 | Leistung vorher/nachher aus denselben Kameras | Offen |  |
+| G21 | Leistung vorher/nachher aus denselben Kameras | Eingeschränkt | [messungen/BERICHT_0.16.0.md](messungen/BERICHT_0.16.0.md): Vergleich aus denselben Kameras in der Cloud. Bilder je Sekunde kann nur der Mac messen |
 | G22 | 30 Testszenen im Kapitelmenü | Getestet | `src/gameplay/probe-016.ts`, im Kapitelmenü oben; `acceptance.test.ts` |
-| G23 | 20 Läufe je Karte mit Begegnungsstatistik, Bericht je Stadt | Offen |  |
-| G25 | Version, Vorschau, Änderungsliste, Werte vorher/nachher, Restfehler, 15-Minuten-Anleitung | Offen |  |
+| G23 | 20 Läufe je Karte mit Begegnungsstatistik, Bericht je Stadt | Getestet | 300 Läufe auf Standard, je 120 auf Erkundung und Albtraum; `tools/statistik.ts`, Bericht je Stadt in [BERICHT_0.16.0.md](messungen/BERICHT_0.16.0.md) |
+| G25 | Version, Vorschau, Änderungsliste, Werte vorher/nachher, Restfehler, 15-Minuten-Anleitung | Getestet | Version im Hauptmenü, [CHANGELOG](../CHANGELOG.md), [Spieltest](SPIELTEST_0.16.md), Restfehler in [PRODUCTION_STATUS.md](PRODUCTION_STATUS.md) |

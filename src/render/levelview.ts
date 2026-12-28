@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Assets } from './assets';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import type { DoorDef, LampDef, LockerDef, SearchPart, SignDef } from '../world/builder';
+import type { DoorDef, LampDef, LockerDef, PortalDef, SearchPart, SignDef } from '../world/builder';
 import type { Quality } from './quality';
 import { MATS, type Mat } from '../world/materials';
 import { bannerTexture, buildSigns, georgian, flagTexture, maskTexture, photoTexture, radial, windowAtlas } from './atlas';
@@ -43,6 +43,17 @@ interface PoolLight {
   l: THREE.PointLight;
   k: number;
   v: number;
+}
+/** Besteht das Netz nur aus kleinen Teilen? Gemessen an der mittleren Flaeche seiner Dreiecke */
+function small(P: number[], I: number[]): boolean {
+  let a = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const [p, q, r] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3],
+      [ux, uy, uz] = [P[q] - P[p], P[q + 1] - P[p + 1], P[q + 2] - P[p + 2]],
+      [vx, vy, vz] = [P[r] - P[p], P[r + 1] - P[p + 1], P[r + 2] - P[p + 2]];
+    a += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+  }
+  return a / (I.length / 3) < 0.012;
 }
 const BALL = new THREE.Sphere(),
   COL = new THREE.Color();
@@ -189,6 +200,7 @@ export class LevelView {
       if (glow.kind === 'far') m.receiveShadow = false;
       this.zone(q.zone).add(m);
       if (!q.zone) this.keep(m);
+      else if (small(q.pos, q.idx)) this.fine(q.zone, m);
       this.stats.tris += q.idx.length / 3;
       this.stats.batches++;
     }
@@ -204,9 +216,18 @@ export class LevelView {
     this.buildDoors();
     this.buildLockers();
     this.buildVaults();
+    this.buildVeils();
     this.buildSearches();
     this.root.add(this.fronts);
-    for (const m of this.rest.seal()) if ((m.parent === this.fronts || m.parent === this.zone(0)) && !m.castShadow) this.keep(m);
+    for (const m of this.rest.seal()) {
+      if (m.castShadow) continue;
+      if (m.parent === this.fronts || m.parent === this.zone(0)) this.keep(m);
+      else {
+        const g = m.geometry,
+          z = [...this.zones].find(([, o]) => o === m.parent)?.[0];
+        if (z && small(g.attributes.position.array as unknown as number[], g.index!.array as unknown as number[])) this.fine(z, m);
+      }
+    }
     this.buildPosters();
     this.buildBatteries();
     this.buildAnimated();
@@ -274,6 +295,29 @@ export class LevelView {
     return false;
   }
   /** Huellkugel merken und die Pruefung selbst uebernehmen. */
+  /** Kleinkram je Raum: Griffe, Geschirr, Leisten. In einem fremden Raum erst aus der Naehe zu erkennen */ private readonly tiny = new Map<
+    number,
+    THREE.Object3D[]
+  >();
+  private fine(zone: number, o: THREE.Object3D): void {
+    const l = this.tiny.get(zone);
+    if (l) l.push(o);
+    else this.tiny.set(zone, [o]);
+  }
+  /** Dunkle Scheiben vor offenen Fenstern, solange man weit weg ist */ private readonly veils = new Map<PortalDef, THREE.Mesh>();
+  private buildVeils(): void {
+    const mat = this.own(new THREE.MeshStandardMaterial({ color: 0x0d0a09, roughness: 1 }));
+    patch(mat, this.shared, { snow: 0 });
+    for (const p of this.L.b.portals) {
+      if (!Sight.pane(p)) continue;
+      const m = new THREE.Mesh(this.own(new THREE.PlaneGeometry(p.w + 0.1, p.h + 0.1)), mat);
+      m.position.set(p.x - Math.sin(p.yaw) * 0.12, p.y, p.z - Math.cos(p.yaw) * 0.12);
+      m.rotation.y = p.yaw;
+      m.visible = false;
+      this.root.add(m);
+      this.veils.set(p, m);
+    }
+  }
   private keep(m: THREE.Mesh): void {
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
     m.frustumCulled = false;
@@ -522,6 +566,10 @@ export class LevelView {
       im.castShadow = im.receiveShadow = true;
       im.computeBoundingSphere();
       this.zone(z).add(im);
+      if (z) {
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        if (geo.boundingSphere!.radius * im.matrixWorld.getMaxScaleOnAxis() * M4.getMaxScaleOnAxis() < 0.45) this.fine(z, im);
+      }
       this.stats.tris += ((geo.index?.count ?? 0) / 3) * list.length;
       this.disposables.push({ dispose: () => im.dispose() });
     });
@@ -1619,6 +1667,13 @@ export class LevelView {
     const out = S.outside;
     this.zones.forEach((g, z) => (g.visible = z ? S.zones.has(z) : out));
     this.land.visible = this.fronts.visible = out;
+    for (const [p, m] of this.veils) m.visible = out && S.veiled.has(p) && !this.everything;
+    for (const [z, l] of this.tiny) {
+      if (!S.zones.has(z)) continue;
+      const d = this.L.b.zones[z],
+        near = z === zone || this.everything || Math.hypot(d.x - cam.position.x, d.z - cam.position.z) < d.r + 3;
+      for (const o of l) o.visible = near;
+    }
     this.show(out);
     if (out) for (const q of this.still) q.o.visible = (this.everything ? this.view : S.frustum).intersectsSphere(q.s);
     for (const d of this.doors) {
@@ -1630,6 +1685,11 @@ export class LevelView {
         else if (S.zones.has(q)) inner = true;
       // Von der Strasse aus steht die geschlossene Haustuer schon im gemeinsamen Netz. Drinnen zeichnet sie sich selbst: Das Netz wird
       // dort nur gegen den Ausschnitt der Fenster geprueft, die Tuer daneben laege ausserhalb.
+      if (inner && !street && !this.everything && d.d && !d.zones.includes(zone)) {
+        // Zimmertuer in einem fremden Raum: nur, wenn sie im Ausschnitt von Tuer oder Fenster liegt
+        const cut = S.cutout(d.zones.find((q) => S.zones.has(q))!);
+        if (cut) inner = cut.intersectsSphere(BALL.set(V.set(d.d.x, d.d.y + d.d.h / 2, d.d.z), d.d.w + 0.6));
+      }
       d.root.visible = (inner || (street && out)) && (d.rest < 0 || !out || (zone > 0 && inner) || this.rest.awake(d.rest));
     }
   }
