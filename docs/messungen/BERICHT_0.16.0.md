@@ -26,6 +26,8 @@ Alles hier stammt aus der Cloud: gerechnete Spielläufe ohne Bild und ein Browse
 | Odessa | 236 s | 12 s | 11,5 | 3,4 | 38 s | 75 % | 0,6 | 2,6 | 18 s | 6 von 15 |
 | Taschkent | 226 s | 9 s | 11,7 | 3,4 | 36 s | 73 % | 0,3 | 2,5 | 14 s | 4 von 15 |
 
+**Stand der Messung:** Die Tabellen entstanden vor den letzten Korrekturen an vier Karten. Diese vier liefen danach noch einmal 20-mal: Leningrad 1 von 15, Swerdlowsk 3 von 15, Magadan 7 von 15, Wladiwostok 1 von 15. Kontakte 8,7 / 8,6 / 7,5 / 9,6 je fünf Minuten, nichts unerreichbar. Bei 15 Versuchen je Karte sind Unterschiede von drei bis vier Läufen Zufall.
+
 **Haupt- gegen Zusatzkarten:** 8,4 zu 11,0 Kontakte je fünf Minuten, also 31 % mehr (Ziel: 25 bis 35 %). Geister im Mittel alle 37 Sekunden auf beiden. Eingriffe auf der Flucht: 1,0 zu 1,3 je Lauf.
 
 **Tbilissi:** erster Kontakt nach rund neun Sekunden, elf je fünf Minuten. Das bemängelte Ausbleiben ist behoben.
@@ -169,7 +171,14 @@ Die erste Messung lag noch bei +25 % draußen und +30 % drinnen. Danach zusammen
 
 `npx tsx tools/tick-times.ts 1,10,13,12 90 137`, je Schritt, Spitze in 82 Sekunden Spiel:
 
-@@TICKS@@
+| Stadt | Mittel je Schritt | Längster Schritt |
+| --- | --- | --- |
+| Workuta | 0,07 → 0,14 ms | 13,1 → 4,7 ms |
+| Moskau | 0,05 → 0,10 ms | 13,6 → 9,7 ms |
+| Kiew | 0,05 → 0,11 ms | 2,8 → 5,9 ms |
+| Tbilissi | 0,04 → 0,10 ms | 4,9 → 2,4 ms |
+
+Die Simulation tut etwa doppelt so viel wie vorher und bleibt im Mittel bei einem Zehntel Millisekunde.
 
 In Tbilissi suchte die Fahrzeugplanung alle fünf Sekunden 22 Haltestellen auf einmal durch, das kostete bis zu 55 ms und wäre als Ruckler zu sehen gewesen. Jetzt prüft sie eine je Schritt. Dasselbe gilt für die Suche nach dem nächsten Passanten.
 

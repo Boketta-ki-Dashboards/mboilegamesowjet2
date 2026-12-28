@@ -45,7 +45,8 @@ Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege
 
 ### Leistung
 
-- Geschlossene Türen, Schränke und Schubladen teilen sich gemeinsame Netze, die Hände bestehen aus wenigen Teilen. Trotz aller neuen Inhalte liegen die Zeichenaufrufe draußen nur rund 5 % über 0.14.1, drinnen gleichauf.
+- Geschlossene Türen, Schränke und Schubladen teilen sich gemeinsame Netze, die Hände bestehen aus wenigen Teilen. Trotz aller neuen Inhalte liegen die Zeichenaufrufe aus festen Kameras draußen nur rund 5 % über 0.14.1, drinnen gleichauf. Die langsamsten Bilder dauern rund 3 % länger.
+- Fahrzeuge und Passanten werden über viele Schritte geplant. Das vermeidet Ruckler, die in Tbilissi alle fünf Sekunden aufgetreten wären.
 
 ### Behoben
 
@@ -53,6 +54,7 @@ Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege
 - Bürger, die von hinten kamen, holten den Spieler nie ein und liefen stumm nebenher.
 - Busse und Bahnen konnten die Straße dauerhaft versperren. Sie hupen und machen Platz.
 - **Aus früheren Fassungen:** Straßenlaternen standen in einer Leningrader Buchhandlung, im Archiv und in der Gießerei von Swerdlowsk, ein Auto ragte in Wladiwostok ins Haus, eine Hausecke in den Werksklub. Alles steht jetzt davor.
+- **Aus früheren Fassungen:** Wer Esc sehr schnell zweimal drückte, blieb in der Pause hängen.
 - **Aus früheren Fassungen:** Der Lastwagen in der Garage von Magadan und eine Tür im Milchladen verschwanden, sobald man nicht hinaussah.
 
 ## 0.14.1 – Performance & Pursuit (27. Dezember 2026)

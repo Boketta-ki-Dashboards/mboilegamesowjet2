@@ -1,13 +1,28 @@
 # Nächster Lauf
 
-## Laufend: 0.16.0 „Du bist nicht allein“
+## Stand 0.16.0 „Du bist nicht allein“
 
-Aufträge wortgetreu in `docs/auftraege/`, Stand je Anforderung in [AUFGABEN_0.16.md](AUFGABEN_0.16.md).
+Aufträge wortgetreu in `docs/auftraege/`, jede Anforderung mit Nachweis in [AUFGABEN_0.16.md](AUFGABEN_0.16.md).
 
-- **Erledigt:** Wohnungen, Miliz, Bevölkerung, Geister, Horrorereignisse, Animationen, Hände, Geräusche, Kiewer Bahnhof, Alltag, Nebenorte, 30 Abnahmeszenen, Versionsanzeige, Druck je Schwierigkeit (`PRESSURE` in `src/gameplay/pursuit.ts`)
-- **Offen:** Schlussstatistik mit 20 Läufen je Karte, Leistungsvergleich, volle Testreihe, Browserprüfung, Berichte, private Vorschau
-- **Werkzeuge:** `npx tsx tools/statistik.ts 1,2,3 20 aus.json normal`, `tools/home-check.ts`, `tools/life-check.ts`, `tools/annex-check.ts`
-- Nichts an ElevenLabs senden. Kein Merge nach main, Pages bleibt aus.
+| | |
+| --- | --- |
+| Zweig | `claude/modest-wozniak-1sgyq0` (kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
+| Abgeschlossen | alle drei Aufträge, Berichte, private Vorschau |
+| Geprüft | 954 Unit-Tests, 40 Browser-Tests, 834 Sichtproben, 540 Simulationsläufe |
+| Vorschau | Fassung 0.16.0 vom 28. Dezember 2026, 488 Dateien mit dem getesteten Build abgeglichen |
+| Stimmen | 147 Zeilen vorbereitet, 4.759 Zeichen, **nichts gesendet**, siehe [RESTSTIMMEN.md](RESTSTIMMEN.md) |
+| Messwerte | [messungen/BERICHT_0.16.0.md](messungen/BERICHT_0.16.0.md) |
+
+### Offen
+
+- Messung und Urteil von Niklas auf dem Mac: [SPIELTEST_0.16.md](SPIELTEST_0.16.md)
+- Bekannte Grenzen stehen in [PRODUCTION_STATUS.md](PRODUCTION_STATUS.md)
+
+### Nächste Schritte
+
+1. Rückmeldung einarbeiten. Härte: `PRESSURE` und `BEAM.breath` (`src/gameplay/pursuit.ts`), `DIFF` (`difficulty.ts`). Häufigkeit: `FOLK`, `CLASH` (`folk.ts`), `GHOST` (`spirits.ts`), `LIFE16` (`everyday.ts`).
+2. Reststimmen erst nach eigener Freigabe.
+3. Nach jeder Kartenänderung laufen lassen: `tools/room-check.ts`, `tools/annex-check.ts`, `tools/home-check.ts`, `tools/cull-check.mjs`.
 
 ---
 
