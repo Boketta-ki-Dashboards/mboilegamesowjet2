@@ -97,6 +97,8 @@ function lanes(s: GameSession, w: number, L: number): { p: [number, number][]; h
     }
   return out;
 }
+/** Fahrspuren je gebauter Karte: einmal beim Laden suchen, nicht mitten im Spiel */
+const LANES = new WeakMap<GameSession['level'], ReturnType<typeof lanes>>();
 export class Everyday {
   live: Live[] = [];
   /** Fahrzeug der Stadt, solange es unterwegs ist */ ride: Shuttle | null = null;
@@ -105,7 +107,12 @@ export class Everyday {
   private wait: number;
   private rideT: number;
   private r: Rng;
-  private tracks: ReturnType<typeof lanes> | null = null;
+  private tracks: ReturnType<typeof lanes> = [];
+  /** Laufende Suche nach einer Haltestelle: je Schritt wird eine geprueft */ private quest: {
+    q: Scene16;
+    C: { t: number; d: number; e: number }[];
+    i: number;
+  } | null = null;
   private coming: Scene16 | null = null;
   private cool = new Map<string, number>();
   constructor(
@@ -117,6 +124,11 @@ export class Everyday {
     this.list = s.level.def.bare ? [] : EVERYDAY.filter((q) => q.city === n);
     this.wait = LIFE16.first;
     this.rideT = LIFE16.ride[0] + this.r() * (LIFE16.ride[1] - LIFE16.ride[0]);
+    const kind = this.list.find((q) => q.ride)?.ride?.kind;
+    if (kind) {
+      this.tracks = LANES.get(s.level) ?? lanes(s, RIDE[kind].w, RIDE[kind].L);
+      LANES.set(s.level, this.tracks);
+    }
   }
   private get b(): WorldBuilder {
     return this.s.level.b;
@@ -286,13 +298,11 @@ export class Everyday {
     L.cast.forEach((a, i) => Object.assign(a, { do: make(i, a.c), i: 0, t: 0, on: false, pre: null, delay: i * 0.5 }));
   }
   // ---------------------------------------------------------------- Fahrzeuge
+  /** Moegliche Haltepunkte sammeln; geprueft werden sie danach einzeln in search(). */
   private arrive(q: Scene16): boolean {
-    const R = q.ride;
-    if (!R || this.ride?.active) return false;
-    const s = this.s,
-      p = s.player,
-      M = RIDE[R.kind];
-    this.tracks ??= lanes(s, M.w, M.L);
+    const R = q.ride,
+      p = this.s.player;
+    if (!R || this.ride?.active || this.quest) return false;
     const C: { t: number; d: number; e: number }[] = [];
     this.tracks.forEach((T, t) => {
       for (let d = 20; d < T.p.length - 9; d += 4) {
@@ -301,30 +311,49 @@ export class Everyday {
       }
     });
     C.sort((a, b) => a.e - b.e);
-    for (const c of C.slice(0, 22)) {
-      const T = this.tracks[c.t],
-        S = new Shuttle(
-          {
-            path: T.p,
-            stop: T.p[c.d],
-            side: 1,
-            tint: R.tint,
-            plate: R.plate,
-            kind: R.kind,
-            stand: R.kind === 'truck' ? 34 : 9,
-            through: R.through,
-          },
-          s.level,
-        );
-      if (!S.clears(p) || !S.start(p)) continue;
-      this.ride = S;
-      this.coming = q;
-      if (R.through) this.shown.push(q.id);
-      const at = S.pose();
-      s.bus.emit('life', { id: q.id, x: at.x, y: 1.2, z: at.z, k: 'ride', v: -1 });
-      return true;
+    this.quest = { q, C: C.slice(0, 22), i: 0 };
+    return true;
+  }
+  /** Sucht ohne Verteilung zu Ende; nur fuer Pruefwerkzeuge und Tests. */
+  settle(): boolean {
+    while (this.quest) this.search();
+    return !!this.ride?.active;
+  }
+  /** Ein Haltepunkt je Schritt: Kommt und geht das Fahrzeug dort ungesehen? */
+  private search(): void {
+    const Q = this.quest;
+    if (!Q) return;
+    const c = Q.C[Q.i++],
+      s = this.s,
+      p = s.player,
+      R = Q.q.ride!;
+    if (!c || this.ride?.active) {
+      // Nichts gefunden: in fuenf Sekunden steht der Spieler woanders
+      this.quest = null;
+      this.rideT = 5;
+      return;
     }
-    return false;
+    const T = this.tracks[c.t],
+      S = new Shuttle(
+        {
+          path: T.p,
+          stop: T.p[c.d],
+          side: 1,
+          tint: R.tint,
+          plate: R.plate,
+          kind: R.kind,
+          stand: R.kind === 'truck' ? 34 : 9,
+          through: R.through,
+        },
+        s.level,
+      );
+    if (!S.clears(p) || !S.start(p)) return;
+    this.quest = null;
+    this.ride = S;
+    this.coming = Q.q;
+    if (R.through) this.shown.push(Q.q.id);
+    const at = S.pose();
+    s.bus.emit('life', { id: Q.q.id, x: at.x, y: 1.2, z: at.z, k: 'ride', v: -1 });
   }
   private drive(dt: number): void {
     const B = this.ride,
@@ -385,6 +414,8 @@ export class Everyday {
     const hunt = s.foes.some((E) => E.visible && (E.state === 'CHASE' || E.state === 'ALERT')),
       calm = !hunt && !s.ghosting && s.stage < 9 && !s.exitOpen;
     this.drive(dt);
+    if (calm) this.search();
+    else this.quest = null;
     this.wait -= dt;
     this.rideT -= dt;
     if (calm && this.wait <= 0) {

@@ -1,7 +1,7 @@
 import { angDiff, clamp } from '../engine/math';
 import type { BuiltLevel } from '../levels/types';
 import type { Pt2 } from './night';
-import { along, RIDE, type RideKind, type RidePose } from './film';
+import { along, locate, RIDE, type RideKind, type RidePose } from './film';
 
 /** Linienbus, der waehrend des Spiels vorfaehrt. `path` in Fahrtrichtung, `stop` = Fahrzeugmitte beim Halt. */
 export interface ShuttleDef {
@@ -41,17 +41,9 @@ export class Shuttle {
     private L: BuiltLevel,
   ) {
     this.R = RIDE[q.kind ?? 'bus'];
-    let best = 1e9,
-      s = 0;
-    for (let d = 0; d < 400; d += 0.25) {
-      const p = along(q.path, d),
-        e = Math.hypot(p.x - q.stop[0], p.z - q.stop[1]);
-      if (e < best) [best, s] = [e, d];
-    }
-    this.stopD = s;
-    let l = 0;
-    while (Math.hypot(along(q.path, l + 1).x - along(q.path, l).x, along(q.path, l + 1).z - along(q.path, l).z) > 0.01 && l < 400) l++;
-    this.endD = l;
+    const W = locate(q.path, q.stop[0], q.stop[1]);
+    this.stopD = W.at;
+    this.endD = Math.min(400, Math.ceil(W.length - 0.01));
   }
   get active(): boolean {
     return this.state !== 'none';

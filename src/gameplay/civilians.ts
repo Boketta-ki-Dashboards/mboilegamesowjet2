@@ -398,9 +398,9 @@ export class Civilians {
    * Jemand kommt des Weges: ausser Sicht, mit einem wirklichen Fussweg von hoechstens `max` Metern bis zum Spieler. Er gehoert zur
    * Besetzung der Nacht und bleibt danach als Bewohner auf der Strasse.
    */
-  visitor(p: P3 & { eye: number }, E: Militia, seen: (x: number, y: number, z: number) => boolean, max = 44): Civilian | null {
+  visitor(p: P3 & { eye: number }, E: Militia, seen: (x: number, y: number, z: number) => boolean, max = 44, tries = 1): Civilian | null {
     const N = this.L.nav;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < tries; i++) {
       const k = this.node(
         p,
         12,

@@ -151,7 +151,27 @@ Dasselbe Programm wie bei 0.14.1. Es kennt alle Wege, blendet und kontert, nutzt
 
 Die erste Messung lag noch bei +25 % draußen und +30 % drinnen. Danach zusammengefasst: Hände (24 sichtbare Teile, jetzt 7), geschlossene Türen, Schränke, Schubladen und Bretter an Überstiegen.
 
-@@ZEITEN@@
+## Bildzeiten
+
+`tools/frame-times.mjs`: dieselbe Kamerafahrt durch beide Fassungen, von der Straße ins Haus, abwechselnd je zehn Bilder, PS1-Filter an. Millisekunden auf einem Rechner ohne Grafikkarte: Nur der Vergleich zählt, **nicht die Höhe**. Rohdaten: [bildzeiten-0.14.1-0.16.0.json](bildzeiten-0.14.1-0.16.0.json).
+
+| Stadt | Bilder | Bildzeit, Mitte | Bildzeit, langsamstes 1 % | Rechenzeit im Hauptfaden, Mitte | Aufrufe, Mitte |
+| --- | --- | --- | --- | --- | --- |
+| Workuta | 280 | 49,3 → 51,1 (+4 %) | 71,5 → 73,9 (+3 %) | 3,1 → 4,0 (+29 %) | 95 → 115 |
+| Moskau | 280 | 55,9 → 64,8 (+16 %) | 92,8 → 96,0 (+3 %) | 3,4 → 4,4 (+29 %) | 166 → 210 |
+| Kiew | 280 | 59,2 → 60,6 (+2 %) | 82,0 → 84,5 (+3 %) | 3,2 → 3,9 (+22 %) | 220 → 224 |
+
+- Das langsamste Hundertstel, also die Ruckler, liegt überall nur rund 3 % höher.
+- Moskau hat zwei Wohnungen mit offenem Fenster direkt am Weg. Beim ersten Durchgang kosteten sie 50 % mehr Aufrufe. Jetzt hängt vor offenen Fenstern ab 13 Metern eine dunkle Scheibe, Zimmertüren und Kleinkram fremder Räume werden erst aus der Nähe gezeichnet.
+- Die Rechenzeit steigt um knapp eine Millisekunde je Bild. Bei 60 Bildern je Sekunde stehen 16,7 zur Verfügung.
+
+## Rechenzeit der Simulation
+
+`npx tsx tools/tick-times.ts 1,10,13,12 90 137`, je Schritt, Spitze in 82 Sekunden Spiel:
+
+@@TICKS@@
+
+In Tbilissi suchte die Fahrzeugplanung alle fünf Sekunden 22 Haltestellen auf einmal durch, das kostete bis zu 55 ms und wäre als Ruckler zu sehen gewesen. Jetzt prüft sie eine je Schritt. Dasselbe gilt für die Suche nach dem nächsten Passanten.
 
 ## Speicher
 

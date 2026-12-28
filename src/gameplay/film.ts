@@ -57,6 +57,25 @@ export function along(P: Pt2[], d: number): { x: number; z: number; h: number } 
   }
   return { x: P[0][0], z: P[0][1], h: 0 };
 }
+/** Stelle des Weges, die dem Punkt am naechsten liegt, und seine ganze Laenge; in einem Durchgang. */
+export function locate(P: Pt2[], x: number, z: number): { at: number; length: number } {
+  const S = sampled(P);
+  let best = 1e18,
+    at = 0,
+    length = 0;
+  for (let i = 1; i < S.length / 3; i++) {
+    const ax = S[i * 3 - 3],
+      az = S[i * 3 - 2],
+      dx = S[i * 3] - ax,
+      dz = S[i * 3 + 1] - az,
+      l = S[i * 3 + 2],
+      u = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))) : 0,
+      e = (ax + dx * u - x) ** 2 + (az + dz * u - z) ** 2;
+    if (e < best) [best, at] = [e, length + l * u];
+    length += l;
+  }
+  return { at, length };
+}
 /** Abgetastete Kurve je Weg [x, z, Laenge des Stuecks]: Strassenbahn und Wolga fragen sie in jedem Schritt mehrfach ab. */
 const curves = new WeakMap<Pt2[], Float64Array>();
 function sampled(P: Pt2[]): Float64Array {

@@ -42,7 +42,7 @@ for (let n = 1; n <= 15; n++) {
         all++;
         s.player.place(N.x[i], N.y[i], N.z[i], 0);
         s.everyday.clear();
-        if (s.everyday.begin(q)) ok++;
+        if (s.everyday.begin(q) && (q.at !== 'road' || s.everyday.settle())) ok++;
       }
       console.log(`${n} ${q.id}: Fahrzeug kommt von ${ok} von ${all} Standorten aus`);
       if (ok < 3) bad++;

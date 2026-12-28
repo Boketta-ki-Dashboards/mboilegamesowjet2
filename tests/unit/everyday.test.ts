@@ -133,7 +133,7 @@ describe('Alltagsszenen', () => {
     for (let i = 97; i < N.size && !ok; i += 1777) {
       if (N.zone[i] || L[5].sealed[i]) continue;
       s.player.place(N.x[i], N.y[i], N.z[i], (i % 6) + 0.2);
-      ok = E.begin(Q);
+      ok = E.begin(Q) && E.settle();
     }
     expect(ok).toBe(true);
     const p = s.player,

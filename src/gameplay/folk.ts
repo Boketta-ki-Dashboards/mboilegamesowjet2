@@ -207,6 +207,8 @@ export class Folk {
   private fresh(c: Civilian): boolean {
     return this.time - (this.met.get(c.persona?.id ?? -1) ?? -999) > FOLK.again;
   }
+  /** In dieser Suche schon versucht */ private readonly asked = new Set<number>();
+  private strangers = 0;
   private seek(): void {
     const s = this.s,
       p = s.player,
@@ -233,10 +235,23 @@ export class Folk {
         })
         .filter((q) => q.d < R && q.d > 2)
         .sort((a, q) => a.w - q.w);
-    for (const { c } of L.slice(0, 4)) if (this.approach(c)) return;
+    // Eine Wegsuche je Schritt: Vier Versuche und fuenf Fremde auf einmal waeren als Ruckler zu sehen
+    const next = L.find(({ c }) => !this.asked.has(c.id));
+    if (next && this.asked.size < 4) {
+      this.asked.add(next.c.id);
+      if (this.approach(next.c)) this.asked.clear();
+      return;
+    }
     // Niemand in der Naehe: Jemand kommt des Weges, ausser Sicht und mit einem wirklichen Fussweg
     const c = s.civ.visitor({ x: p.x, y: p.y, z: p.z, eye: p.eye }, s.enemy, (x, y, z) => s.inView(x, y, z), 30 + 26 * this.late);
-    if (c && this.approach(c)) return;
+    if (c && this.approach(c)) {
+      this.asked.clear();
+      this.strangers = 0;
+      return;
+    }
+    if (++this.strangers < 5) return;
+    this.asked.clear();
+    this.strangers = 0;
     this.pause = FOLK.retry;
   }
   /** Er geht los. Gezaehlt wird erst, wenn er den Spieler wirklich erreicht. */
