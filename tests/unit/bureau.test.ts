@@ -454,9 +454,9 @@ describe('Mischa und Papiere', () => {
 describe('Staedte', () => {
   const L: Record<number, BuiltLevel> = {};
   beforeAll(async () => {
-    for (let n = 1; n <= 15; n++) L[n] = buildLevel(await entry(n)!.load());
+    for (let n = 1; n <= 18; n++) L[n] = buildLevel(await entry(n)!.load());
   }, 60000);
-  it.each(Array.from({ length: 15 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: 18 }, (_, i) => i + 1))(
     'Stadt %i: alle Posten stehen frei auf begehbarem Boden, Engstellen gibt es genug',
     (n) => {
       const s = new GameSession(L[n], { seed: 2 }),

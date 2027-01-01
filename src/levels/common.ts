@@ -501,7 +501,7 @@ export function underpass(
   x: number,
   zc: number,
   half: number,
-  o: { w?: number; depth?: number; run?: number; name?: string } = {},
+  o: { w?: number; depth?: number; run?: number; name?: string; sign?: string } = {},
 ): { zone: number; f: Frame } {
   const w = o.w ?? 4,
     D = o.depth ?? 3.5,
@@ -564,7 +564,7 @@ export function underpass(
     }
     b.box(g, 'graniteW', 0, -0.05, -run / 2 - 0.2, w + 0.8, 1.35, 0.4, { tint: [0.66, 0.62, 0.6] });
     b.solid(g, 0, -run / 2 - 0.2, w + 0.8, 0.4, -0.6, 1.0, { see: true });
-    b.sign(g, 'ПЕРЕХОД', 'street', 0, 0.28, -run / 2 + 0.02, 1.8, 0.36);
+    b.sign(g, o.sign ?? 'ПЕРЕХОД', 'street', 0, 0.28, -run / 2 + 0.02, 1.8, 0.36);
     b.lamp(g, 0, 2.2, -run / 2 + 1, [0.8, 0.94, 1], 9, 9);
     for (const q of [-1, 1]) {
       b.cyl(g, 'metal', q * (w / 2 + 0.2), 0.9, run / 2, 0.05, 0.04, 2.1, 7, [0.25, 0.27, 0.28]);

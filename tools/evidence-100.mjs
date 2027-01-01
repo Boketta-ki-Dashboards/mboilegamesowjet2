@@ -37,7 +37,7 @@ await page.addInitScript(
     warned: true,
     warnedGhost: true,
     archive: [],
-    extra: { completed: [11, 12, 13, 14, 15], stats: {}, checkpoint: null, charm: 0 },
+    extra: { completed: [11, 12, 13, 14, 15, 16, 17, 18], stats: {}, checkpoint: null, charm: 0 },
     stats: { 2: { best: 815, runs: 1, deaths: 1 } },
     settings: { lang: 'de', quality: process.env.QUALITY ?? 'high', difficulty: 'normal', retro: process.env.RETRO !== '0' },
   }),

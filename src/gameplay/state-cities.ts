@@ -269,5 +269,25 @@ const PROFILE: Record<number, StateProfile> = {
     likes: ['radio', 'watcher', 'carWait'],
     car: 1.6,
   },
+  // Werkschutz statt Spitzel: wenige Zivile an der Strasse, dafuer bewachtes Tor und gesperrte Anlagen
+  18: {
+    dense: 0.55,
+    guise: 'staff',
+    closed: /Блок|Архив|Компрессорная/,
+    guarded: [[42, -24, 10]],
+    narrow: [
+      [18, -30, 0, 1],
+      [-28, -30, 0, 1],
+      [-22, 20, 0, 1],
+    ],
+    posts: [
+      { x: -44.6, z: 11, yaw: -1.6, min: 1, check: 5 },
+      { x: -25, z: 4.4, yaw: 1.6, min: 2, far: 28 },
+      { x: 21, z: 5, yaw: -1.6, min: 2 },
+      { x: -56.4, z: -40, yaw: 1.6, min: 3, check: 5.5 },
+    ],
+    likes: ['badge', 'watcher', 'carShadow'],
+    car: 1.2,
+  },
 };
 export const profile = (n: number): StateProfile => PROFILE[n] ?? { dense: 0.5, posts: [], car: 0 };

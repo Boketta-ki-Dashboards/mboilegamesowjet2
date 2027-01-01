@@ -10,7 +10,7 @@ import { GameSession } from '../src/gameplay/session';
 
 let bad = 0;
 const arg = process.argv.slice(2).map(Number);
-for (let n = 1; n <= 15; n++) {
+for (let n = 1; n <= 18; n++) {
   if (arg.length && !arg.includes(n)) continue;
   const L = buildLevel(await entry(n)!.load()),
     { b, nav: N } = L,

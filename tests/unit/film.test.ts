@@ -9,7 +9,9 @@ import { DT } from '../helpers/run';
 const L: BuiltLevel[] = [];
 const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await [...LEVELS, ...EXTRA][i].load()));
 const cities = Array.from({ length: 10 }, (_, i) => i),
-  every = Array.from({ length: 15 }, (_, i) => i);
+  every = Array.from({ length: 18 }, (_, i) => i),
+  /** Jede Abfahrt: Stadt und Ausgang; die drei Staedte seit 0.17 haben zwei */
+  rides: [number, 0 | 1][] = [...every.map((i): [number, 0 | 1] => [i, 0]), [15, 1], [16, 1], [17, 1]];
 describe('Abfahrtsfilm', () => {
   it('mindestens vier verschiedene Abfahrten, jede Stadt mit eigener Zieltafel', async () => {
     const F = await Promise.all(cities.map(async (i) => (await get(i)).def.night.film));
@@ -35,9 +37,9 @@ describe('Abfahrtsfilm', () => {
     // Tuer zu, bevor es losgeht
     for (let t = 0; t < 13; t += 0.05) if (ride(f, t).d > 0.05) expect(ride(f, t).door).toBeLessThan(0.05);
   });
-  it.each(every)('Stadt %i: der Weg ist frei, fuehrt nicht durch Haeuser und nicht uebers Wasser', async (i) => {
+  it.each(rides)('Stadt %i, Ausgang %i: der Weg ist frei, fuehrt nicht durch Haeuser und nicht uebers Wasser', async (i, way) => {
     const B = await get(i),
-      f = B.def.night.film,
+      f = way ? B.def.night.film2! : B.def.night.film,
       R = RIDE[f.kind as RideKind],
       c = B.b.col;
     const own = (x: number, z: number): boolean =>
@@ -64,18 +66,21 @@ describe('Abfahrtsfilm', () => {
     }
     expect(hits.slice(0, 4)).toEqual([]);
     if (f.kind === 'ferry') expect(f.y).toBeLessThan(0);
+    // Gleise auf Schwellen und die Fahrbahn einer Bruecke liegen hoechstens eine Handbreit hoeher als der Boden
+    else if (i >= 15) expect(Math.abs(f.y ?? 0)).toBeLessThan(0.15);
     else expect(f.y).toBeUndefined();
   });
-  it.each(every)('Stadt %i: die Tuer ist vom Ausgang aus zu erreichen, der Film laeuft ohne Fehler durch', async (i) => {
+  it.each(rides)('Stadt %i, Ausgang %i: die Tuer ist vom Ausgang aus zu erreichen, der Film laeuft ohne Fehler durch', async (i, way) => {
     const B = await get(i),
-      f = B.def.night.film,
+      f = way ? B.def.night.film2! : B.def.night.film,
       s = new GameSession(B, {
         seed: 2,
         collected: i < 10 ? levelIds(i + 1) : [],
         quiet: true,
-        mission: i < 10 ? null : { step: i === 11 ? 5 : 4, v: { line: 0, seen: 3 } },
+        mission: i < 10 ? null : i >= 15 ? { step: 40, v: { way } } : { step: i === 11 ? 5 : 4, v: { line: 0, seen: 3 } },
       }),
       e = B.b.exit;
+    expect(s.film).toBe(f);
     expect(s.exitOpen).toBe(true);
     // Mischa ist an seiner Seite; allein und nach seinem Tod prueft ein eigener Fall
     Object.assign(s.friend, { x: e.x + 1.2, y: e.y, z: e.z, phase: 'follow' });
@@ -99,7 +104,7 @@ describe('Abfahrtsfilm', () => {
         foe++;
         expect(t).toBeGreaterThanOrEqual(SHOT.inside - 0.02);
         // In Odessa stehen am Ende beide Beamte am Kai
-        if (i !== 13) expect(t).toBeLessThan(SHOT.out + 0.05);
+        if (i !== 13 && i !== 17) expect(t).toBeLessThan(SHOT.out + 0.05);
       }
     }
     expect(said).toEqual(['BEG_08']);

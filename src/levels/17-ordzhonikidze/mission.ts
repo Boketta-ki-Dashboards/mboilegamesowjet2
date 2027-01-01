@@ -137,10 +137,10 @@ export class Ordzhonikidze extends StationMission {
           this.m.say('ORD_01', 'civ', this.dev('geraet'));
         },
         beat: [
-          [42, -30],
-          [36, -2],
-          [42, 20],
-          [20, 10],
+          [42, 34],
+          [14, 24],
+          [36, 12],
+          [-12, 10],
         ],
       },
       {
@@ -162,10 +162,10 @@ export class Ordzhonikidze extends StationMission {
         wrong: (k) => (C.waves[num(k)] === C.wave ? null : this.stray(C.waves[num(k)])),
         done: () => this.radio(TRACE.radio * 0.7),
         beat: [
-          [42, -24],
-          [36, 4],
-          [48, 24],
-          [42, -46],
+          [42, 12],
+          [14, 8],
+          [48, 38],
+          [18, -6],
         ],
       },
       {
@@ -198,10 +198,10 @@ export class Ordzhonikidze extends StationMission {
           this.m.noise(d.x, 0, d.z, 10);
         },
         beat: [
-          [18, -14],
-          [18, -44],
-          [36, -18],
-          [14, 4],
+          [36, 6],
+          [18, -12],
+          [42, 24],
+          [36, -30],
         ],
       },
       {

@@ -5,6 +5,7 @@ import { findable } from '../story/collection';
 import { away, closetAt, L } from './probe-kit';
 import { STAGES } from './difficulty';
 import { live, node, pick, place, type } from './probe-homes';
+import type { LineTram } from './tramline';
 
 /**
  * Die Testszenen aus Abschnitt 22 des Auftrags 0.17. Sie benutzen dieselben Systeme wie das Spiel; der Spielstand bleibt
@@ -211,5 +212,55 @@ export const PROBES17: Probe[] = [
         path: [],
       });
     },
+  }),
+  T(9, 'prag', {
+    level: 16,
+    posters: 0,
+    at: { x: 4, z: 13.4, yaw: 0.2 },
+    seed: 107,
+    name: L('Prag: die Straßenbahn als Deckung', 'Prague: the tram as cover', 'Прага: трамвай как прикрытие'),
+    todo: L(
+      'Die Streife steht auf der anderen Straßenseite. Warte auf die Bahn, geh auf ihrer Rückseite mit und reich das Päckchen hinein, wenn sie hält.',
+      'The patrol stands across the street. Wait for the tram, walk along on its far side and pass the parcel in when it stops.',
+      'Патруль на другой стороне. Дождись трамвая, иди за ним и передай свёрток, когда он остановится.',
+    ),
+    opts: { mission: { step: 5, v: {} } },
+    setup: (s) => {
+      away(s, 9);
+      const N = s.level.nav,
+        k = N.nearest(0, 0.1, 3, 3);
+      if (k >= 0) Object.assign(s.enemy, { x: N.x[k], y: N.y[k], z: N.z[k], state: 'PATROL', grace: 14, path: [], wait: 16 });
+      // Der Wagen steht schon an der Haltestelle West und faehrt gleich los
+      const g = s.goal as { tram?: LineTram } | null;
+      if (g?.tram) Object.assign(g.tram, { state: 'stand', at: 0, dir: 1, x: g.tram.q.stops[0], t: g.tram.q.dwell - 3 });
+    },
+  }),
+  T(10, 'funk', {
+    level: 17,
+    posters: 0,
+    at: { x: 42.5, z: -19.6, yaw: 0 },
+    seed: 108,
+    name: L('Ordschonikidse: gepeilt werden', 'Ordzhonikidze: being located', 'Орджоникидзе: тебя пеленгуют'),
+    todo: L(
+      'Hör an den drei Empfängern mit. Ist der Balken rot und voll, geht der Ermittler voraus zu deinem nächsten Ziel. Warte oder nimm einen Umweg.',
+      'Listen in on the three receivers. Once the bar is red and full the investigator goes ahead to your next stop. Wait or take a detour.',
+      'Слушай на трёх приёмниках. Когда шкала красная и полная, следователь идёт к твоей следующей цели. Пережди или обойди.',
+    ),
+    opts: { mission: { step: 1, v: {} } },
+    setup: (s) => away(s, 6),
+  }),
+  T(11, 'werk', {
+    level: 18,
+    posters: 0,
+    at: { x: 12.8, z: -12, yaw: 1.57 },
+    seed: 109,
+    name: L('Grosny: Dampf umstellen', 'Grozny: switching the steam', 'Грозный: переключить пар'),
+    todo: L(
+      'Der Tunnel und die Zaunlücke zu Block drei: Einer der Wege steht unter Dampf. Stell am Ventilstand in der Halle um und geh, wenn der Kompressor dröhnt.',
+      'The tunnel and the fence gap to unit three: one of the two is full of steam. Switch over at the valve stand in the hall and go while the compressor roars.',
+      'Тоннель и пролом к третьему блоку: один из путей под паром. Переключи вентиль в цехе и иди, пока гудит компрессор.',
+    ),
+    opts: { mission: { step: 5, v: { st: 2 } } },
+    setup: (s) => away(s, 8),
   }),
 ];

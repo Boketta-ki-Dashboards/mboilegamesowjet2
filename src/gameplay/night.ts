@@ -78,7 +78,8 @@ export interface NightDef {
     w: number;
     h: number;
   }[];
-  /** Zweiter, eigenstaendiger Beamter (Odessa) */ pair?: boolean;
+  /** Zweiter, eigenstaendiger Beamter (Odessa, Grosny) */ pair?: boolean;
+  /** Aussehen des zweiten, falls er anders gekleidet ist */ guise2?: Guise;
   routes: [Route, Route];
   /** Zusatznacht: Ort der letzten Handlung, ab dem die Fluchtwege gezeichnet werden */ from?: { x: number; y?: number; z: number };
   variants: Variant[];

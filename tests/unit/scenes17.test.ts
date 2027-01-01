@@ -3,6 +3,9 @@ import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { beginProbe, PROBES, probeOpts } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
+import type { Prague } from '../../src/levels/16-prague/mission';
+import { TRACE, type Ordzhonikidze } from '../../src/levels/17-ordzhonikidze/mission';
+import type { Grozny } from '../../src/levels/18-grozny/mission';
 
 const built = new Map<number, BuiltLevel>();
 const open = async (id: string): Promise<GameSession> => {
@@ -66,5 +69,26 @@ describe('Testszenen 0.17: jede stellt her, was sie verspricht', () => {
     expect(d).toBeLessThan(6.5);
     expect(q.enemy.state).toBe('CHASE');
     expect(q.enemy.dist(q.player)).toBeGreaterThan(3);
+  });
+  it('09 Prag: die Bahn kommt und stellt sich zwischen Spieler und Streife; 10 Funk; 11 Dampf', async () => {
+    const s = await open('n09prag'),
+      g = s.goal as Prague,
+      E = s.enemy;
+    expect(E.dist(s.player)).toBeLessThan(16);
+    let hid = false;
+    tick(s, 60, () => (hid = g.veil(0, 1.6, 3, s.player.x, 1.6, s.player.z)));
+    expect(hid).toBe(true);
+    const q = await open('n10funk'),
+      o = q.goal as Ordzhonikidze;
+    for (const i of [0, 1, 2]) {
+      const d = q.level.b.devices.find((k) => k.name === 'welle' + i)!;
+      if (o.cfg.waves[i] !== o.cfg.wave) o.use(d);
+    }
+    expect(o.trace).toBeGreaterThanOrEqual(TRACE.hot);
+    const w = await open('n11werk'),
+      r = w.goal as Grozny;
+    expect(r.state).toBe(2);
+    expect(r.task.de).toMatch(/Schaltraum/);
+    expect(w.foes).toHaveLength(2);
   });
 });

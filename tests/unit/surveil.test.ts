@@ -11,7 +11,7 @@ import { DT } from '../helpers/run';
 
 const L: Record<number, BuiltLevel> = {};
 beforeAll(async () => {
-  for (let n = 1; n <= 15; n++) L[n] = buildLevel(await entry(n)!.load());
+  for (let n = 1; n <= 18; n++) L[n] = buildLevel(await entry(n)!.load());
 }, 60000);
 /** Testspieler laeuft herum, jede Sekunde wird versucht, genau dieses Ereignis auszuloesen. */
 const hunt = (id: WatchId, cities: number[], level = 3): WatchEvent | null => {
@@ -63,7 +63,7 @@ describe('Schwarzer Wolga', () => {
       if (!N.zone[i] && !L[n].sealed[i]) r.push({ x: N.x[i], y: N.y[i], z: N.z[i] });
     return r;
   };
-  it.each(Array.from({ length: 15 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: 18 }, (_, i) => i + 1))(
     'Stadt %i: nur auf Strassen, nie im Gebaeude, nie sichtbar aufgetaucht oder verschwunden',
     (n) => {
       const { b } = L[n],

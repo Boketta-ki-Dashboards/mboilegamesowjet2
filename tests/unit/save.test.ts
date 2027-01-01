@@ -232,7 +232,9 @@ describe('Zusatzkampagne im Spielstand', () => {
     expect(st.data.unlocked).toEqual([1]);
     expect(st.data.finished).toBe(false);
     expect(st.data.extra.stats[11]).toMatchObject({ best: 300, runs: 1 });
-    expect(st.complete(15, 200)).toBeNull();
+    // Seit 0.17 gehoeren Prag, Ordschonikidse und Grosny dazu; nach der achtzehnten kommt keine mehr
+    expect(st.complete(15, 200)).toBe(16);
+    expect(st.complete(18, 200)).toBeNull();
     expect(st.wear('charm', 'c13')).toBe(false);
     expect(st.wear('charm', 'c11')).toBe(true);
     const again = new SaveStore({ getItem: (k) => mem.get(k) ?? null, setItem: () => {}, removeItem: () => {} });

@@ -44,8 +44,8 @@ export const night: NightDef = {
     {
       id: 'prospekt',
       first: [
-        [42.5, -6],
-        [36, 10],
+        [42.5, 36],
+        [14, 26],
       ],
       beat: [
         [42, 20],
@@ -59,8 +59,8 @@ export const night: NightDef = {
     {
       id: 'bruecke',
       first: [
-        [12.6, 10],
-        [42, 10],
+        [-12, 10],
+        [42, 30],
       ],
       beat: [
         [-10, 10],
@@ -74,8 +74,8 @@ export const night: NightDef = {
     {
       id: 'ufer',
       first: [
-        [18.4, -20],
-        [36, -12],
+        [13, 20],
+        [-17, 20],
       ],
       beat: [
         [18.4, -38],
@@ -92,15 +92,15 @@ export const night: NightDef = {
     kind: 'car',
     plate: 'СОА 19-76',
     tint: 0x6d7a72,
-    board: [5.2, 55.6, Math.PI],
+    board: [5.2, 58.5, Math.PI],
     side: 1,
     speed: 9,
     y: 0.06,
     path: [
-      [5.2, 55.6],
-      [-12, 56],
-      [-34, 59],
-      [-62, 67],
+      [5.2, 58.5],
+      [-12, 58.5],
+      [-34, 61],
+      [-62, 68],
       [-104, 88],
     ],
     crane: { from: [18, 2.4, 62], to: [34, 20, 40], look: [6, 1, 56], end: [40, 30, -20] },

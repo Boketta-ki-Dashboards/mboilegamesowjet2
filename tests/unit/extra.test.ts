@@ -10,7 +10,7 @@ import { DT, idle } from '../helpers/run';
 
 const L: BuiltLevel[] = [];
 const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await EXTRA[i].load()));
-const nights = [0, 1, 2, 3, 4];
+const nights = [0, 1, 2, 3, 4, 5, 6, 7];
 /** Laeuft mit dem Testspieler; `calm` haelt die Gegner heraus, damit nur die Aufgabe geprueft wird. */
 function run(s: GameSession, until: () => boolean, max = 420, calm = true): void {
   const b = new Bot(s);
@@ -24,16 +24,18 @@ function run(s: GameSession, until: () => boolean, max = 420, calm = true): void
 const make = async (i: number, o: SessionOpts = {}): Promise<GameSession> =>
   new GameSession(await get(i), { seed: 100, quiet: true, ...o });
 
-describe('Fuenf Naechte ausser Plan', () => {
-  it('fuenf Kapitel mit eigener Zaehlung und echten Einheiten statt neun Funden', async () => {
-    expect(EXTRA.map((e) => e.num)).toEqual([11, 12, 13, 14, 15]);
+describe('Acht Naechte ausser Plan', () => {
+  it('acht Kapitel mit eigener Zaehlung und echten Einheiten statt neun Funden', async () => {
+    expect(EXTRA.map((e) => e.num)).toEqual([11, 12, 13, 14, 15, 16, 17, 18]);
     for (const i of nights) {
       const s = await make(i);
       expect(s.goal).not.toBeNull();
       expect(s.level.b.posters).toHaveLength(0);
-      expect(s.goal!.count[1]).toBeLessThanOrEqual(4);
+      // Seit 0.17 zaehlen die neuen Staedte ihre Stationen, mindestens acht
+      if (i < 5) expect(s.goal!.count[1]).toBeLessThanOrEqual(4);
+      else expect(s.goal!.count[1]).toBeGreaterThanOrEqual(8);
       expect(s.goal!.unit.de.length).toBeGreaterThan(2);
-      expect(s.foes).toHaveLength(i === 3 ? 2 : 1);
+      expect(s.foes).toHaveLength(i === 3 || i === 7 ? 2 : 1);
     }
   });
   it.each(nights)('Nacht %i: jeder Bedienpunkt ist erreichbar und liegt frei', async (i) => {

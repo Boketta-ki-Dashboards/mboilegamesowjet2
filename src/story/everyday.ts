@@ -1337,7 +1337,7 @@ export const EVERYDAY: readonly Scene16[] = [
     ],
   },
   {
-    id: 'kohle',
+    id: 'kehrlaub',
     city: 16,
     at: 'front1',
     name: T(
@@ -1385,7 +1385,7 @@ export const EVERYDAY: readonly Scene16[] = [
   },
   // ------------------------------------------------------------------ 17 Ordschonikidse
   {
-    id: 'antenne',
+    id: 'dachantenne',
     city: 17,
     at: 'front0',
     name: T('Zwei Männer richten eine Antenne aus', 'Two men align an aerial', 'Двое настраивают антенну'),

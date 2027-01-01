@@ -934,9 +934,10 @@ export class MissionView {
         const t = p.tint ?? [0.93, 0.9, 0.82],
           light = t[0] + t[1] + t[2] > 1.5,
           ink = light ? '#16181c' : '#f3eee0',
-          [cap, big] = p.text!;
+          old = { t: p.text!.join('|') };
         this.box(o, 'dark', 0, 0, -0.01, W + 0.03, H + 0.03, 0.016);
-        this.face(o, W, H, 0.004, 300 / Math.max(W, H), (c, w, h) => {
+        const F = this.face(o, W, H, 0.004, 300 / Math.max(W, H), (c, w, h) => {
+          const [cap, big] = p.text!;
           c.fillStyle = `rgb(${t.map((v) => Math.round(v * 255)).join()})`;
           c.fillRect(0, 0, w, h);
           c.strokeStyle = ink;
@@ -956,7 +957,12 @@ export class MissionView {
           if (big.startsWith('^')) shape(c, big.slice(1) as Shape, w / 2, top + (h - top) / 2, Math.min(w, h - top) * 0.33);
           else fit(big, (h - top) * 0.78, top + (h - top) * 0.5);
         });
-        return () => {};
+        return (q) => {
+          const t2 = q.text!.join('|');
+          if (t2 === old.t) return;
+          old.t = t2;
+          F.redraw();
+        };
       }
       case 'needle': {
         // Messinstrument: Gehaeuse, Blatt, Zeiger

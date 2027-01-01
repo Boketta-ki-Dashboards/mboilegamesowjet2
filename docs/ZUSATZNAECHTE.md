@@ -53,3 +53,30 @@ npx tsx tools/messung.ts 14 20 normal       # Testspieler mit Wegen und Begegnun
 npx tsx tools/gap-check.ts 14                # Stellen, an denen Figuren haengen koennten
 npm run test:e2e -- extra                    # im Browser: Menue bis Ergebnis
 ```
+
+## Seit 0.17: drei vollständige Missionen
+
+Alle drei bauen auf `gameplay/stations.ts` auf: eine Liste von Stationen, jede mit Aufgabe, Bedienpunkten, möglichem Fehler, eigener Streifenrunde und Zwischenstand. Jede Karte hat zwei Ausgänge (`b.exits`) mit eigener Abfahrt (`film`, `film2`); welcher offen steht, entscheidet die letzte Station.
+
+| | Prag | Ordschonikidse | Grosny |
+| --- | --- | --- | --- |
+| Titel | Die letzte Straßenbahn | Die Stimme der Berge | Das schwarze Feuer |
+| Stationen | 9 | 11 | 10 |
+| Mechanik | Fahrende Bahn: nimmt die Sicht, übertönt Schritte, hält zweimal 15 s | Peilung: Wer funkt, wird gepeilt; der Ermittler geht zum nächsten Ziel voraus | Drei Betriebszustände: Dampf auf Kreis I, Kreis II oder Stillstand |
+| Alternativen | Werkstattfenster statt Schlüssel, Trafikant statt Bahn | eine oder zwei Peilungen, Sendehaus oder Pavillon | Mauer statt Drehkreuz, Zaunlücke statt Tunnel, Mauer statt Schutt |
+| Gegner | Öffentliche Sicherheit (VB) | Ermittler mit Kopfhörer und Peilrahmen | Werkschutz, auf Anruf zusätzlich eine Milizstreife |
+| Ausgänge | letzte Bahn · Kahn am Fluss | Auto über die Südbrücke · Güterzug | Güterzug · Arbeiterbus |
+| Bester Lauf des Testspielers ohne Gegner | 217–251 s | 323–355 s | 229–290 s |
+
+Der Testspieler kennt jede Lösung und läuft den kürzesten Weg. Ein erster Durchgang eines Menschen dauert ein Mehrfaches davon; gemessen ist das nicht.
+
+**Zweite Streife in Grosny.** Sie schläft, bis jemand anruft: nach dem Umlegen des Hebels in Block drei, nach der Akte und beim Öffnen des Fluchtwegs. Nach 85 Sekunden geht sie wieder. Sind beide länger als 2,5 Sekunden zugleich dicht am Spieler, bricht der hintere ab und stellt sich an einen Engpass (`Militia.detour`).
+
+### Historische Prüfung
+
+- **Ordschonikidse** hieß die Stadt 1931–1944 und 1954–1990; 1976 ist der Name richtig. In der Auswahl steht „heute Wladikawkas“. Quellen: [Cyclowiki](https://www.cyclowiki.org/wiki/%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BA%D0%B0%D0%B2%D0%BA%D0%B0%D0%B7), [Znanie Russia](https://znanierussia.ru/articles/%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BA%D0%B0%D0%B2%D0%BA%D0%B0%D0%B7).
+- **Moschee am linken Terekufer** mit zwei Minaretten: in sowjetischer Zeit unter anderem Museum für Heimatkunde. Im Spiel ist sie das Museum. Quelle: [Wikipedia, Mukhtarov Mosque](https://en.wikipedia.org/wiki/Mukhtarov_Mosque).
+- **Prospekt Mira** folgte auf Alexander-, Proletarier- und Stalinprospekt ([T—J](https://t-j.ru/vladikavkaz-one-day/)). Das genaue Jahr der Umbenennung war nicht zu belegen.
+- **Denkmal der Völkerfreundschaft in Grosny** für Gikalo, Scheripow und Achrijew ist belegt ([Traces of War](https://www.tracesofwar.com/sights/127324/Memorial-for-Nikolai-Gikalo-Aslanbek-Sheripov-en-Gapur-Akhriev.htm)); das Jahr 1973 stammt aus vorhandenem Wissen und ließ sich nicht unabhängig bestätigen.
+- **Frei erfunden** sind alle Personen, der Unfall in Block drei, Hausnummern, „Ulica Nábřežní“, „U Mlýna“ und die Uliza Neftjanikow. Keine heutigen Fahrzeuge, Firmen oder Parolen.
+

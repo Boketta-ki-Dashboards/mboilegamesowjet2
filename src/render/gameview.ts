@@ -197,7 +197,7 @@ export class GameView {
         this.level.build(),
         Character.load(this.A, 'citizen', this.level.shared, q),
         Character.load(this.A, look, this.level.shared, q),
-        n.pair ? Character.load(this.A, look, this.level.shared, q) : null,
+        n.pair ? Character.load(this.A, n.guise2 ? GUISE[n.guise2] : look, this.level.shared, q) : null,
         this.haunt.load(this.A),
       ]);
     this.chars = m2 ? [c, m, m2] : [c, m];
@@ -212,7 +212,7 @@ export class GameView {
     this.sack = new SackView(this.level.shared, c.room);
     this.hands.setThing(this.sack.mat);
     this.scene.add(this.sack.root);
-    this.views = this.chars.slice(1).map((k) => new MilitiaView(k, n.guise ?? 'militia'));
+    this.views = this.chars.slice(1).map((k, i) => new MilitiaView(k, (i ? n.guise2 : undefined) ?? n.guise ?? 'militia'));
     this.scene.add(...this.chars.map((k) => k.root));
     // Bewegte Figuren gehoeren nur in den Lampenschatten: Der Mondschatten wird selten erneuert, dort blieben sie stehen
     this.spot.shadow.camera.layers.set(LAYER.lamp);

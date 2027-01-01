@@ -35,7 +35,7 @@ const walk = (L: BuiltLevel, a: { x: number; y: number; z: number }, b: { x: num
   return d;
 };
 describe('Nebenorte und Fluchtwege 0.16', () => {
-  for (let n = 1; n <= 15; n++)
+  for (let n = 1; n <= 18; n++)
     it(`Stadt ${n}: zwei Orte mit zwei Tueren, Fenster, Mauern, Verstecken und Durchsuchbarem`, async () => {
       const def = await entry(n)!.load(),
         L = buildLevel(def),
@@ -86,7 +86,8 @@ describe('Nebenorte und Fluchtwege 0.16', () => {
       expect(more).toBeLessThanOrEqual(8);
       expect(hide).toBeGreaterThanOrEqual(3);
       expect(hide).toBeLessThanOrEqual(6);
-      const [v0, l0] = BEFORE[n - 1];
+      // Die drei Staedte seit 0.17 haben kein Vorher; fuer sie gilt derselbe Zuwachs ueber dem damaligen Mittel
+      const [v0, l0] = BEFORE[n - 1] ?? [4, 15];
       expect(b.vaults.length - v0).toBeGreaterThanOrEqual(6);
       expect(b.lockers.length - l0).toBeGreaterThanOrEqual(6);
       // Alles, was die Miliz ablaeuft, und jedes Plakat bleiben erreichbar
@@ -115,7 +116,7 @@ describe('Nebenorte und Fluchtwege 0.16', () => {
       expect(() => s.homes.start(P.searches[0])).not.toThrow();
     }
   });
-  it.each(Array.from({ length: 15 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: 18 }, (_, i) => i + 1))(
     'Stadt %i: keine Hofmauer laeuft durch einen Raum oder vor eine Haustuer',
     async (n) => {
       const { b } = buildLevel(await entry(n)!.load());

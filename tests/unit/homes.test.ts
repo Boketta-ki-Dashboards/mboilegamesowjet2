@@ -32,7 +32,7 @@ const built = new Map<number, BuiltLevel>(),
   };
 
 describe('Wohnungen: gebaut, begehbar, eingerichtet', () => {
-  it.each(Array.from({ length: 15 }, (_, i) => i + 1))('Stadt %i: jeder Raum, jedes Moebel, jeder Fluchtweg ist erreichbar', async (n) => {
+  it.each(Array.from({ length: 18 }, (_, i) => i + 1))('Stadt %i: jeder Raum, jedes Moebel, jeder Fluchtweg ist erreichbar', async (n) => {
     const L = await level(n),
       { homes, lots, misfit } = L.b;
     expect(misfit).toEqual([]);
@@ -160,7 +160,7 @@ describe('Durchsuchen', () => {
     expect(cleanMore({ order: 1 }).homes.done).toEqual([]);
   });
   it('Dokumente: eines je Stadt, dazu lose Blaetter; Raetsel haben genau eine Loesung', () => {
-    for (let n = 1; n <= 15; n++) expect(DOCS.filter((d) => d.city === n)).toHaveLength(1);
+    for (let n = 1; n <= 18; n++) expect(DOCS.filter((d) => d.city === n)).toHaveLength(1);
     for (const d of DOCS) expect(isSecret(d.id)).toBe(true);
     for (const R of Object.values(RIDDLES)) {
       expect(R.wrong).toHaveLength(3);

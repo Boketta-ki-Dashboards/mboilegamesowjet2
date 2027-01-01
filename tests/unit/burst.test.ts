@@ -9,7 +9,7 @@ import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { FALL, KINDS, TOPPLE } from '../../src/world/topple';
 
 const DT = 1 / 60,
-  ALL = Array.from({ length: 15 }, (_, i) => i + 1),
+  ALL = Array.from({ length: 18 }, (_, i) => i + 1),
   L: Record<number, BuiltLevel> = {};
 beforeAll(async () => {
   for (const n of ALL) L[n] = buildLevel(await entry(n)!.load());

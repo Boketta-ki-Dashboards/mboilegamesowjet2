@@ -48,7 +48,7 @@ export const TYPES: Record<number, HomeType[]> = {
   15: ['babuschka', 'worker', 'rail', 'collector', 'militia', 'functionary', 'empty', 'musician'],
   16: ['musician', 'babuschka', 'informant', 'collector', 'worker', 'empty', 'functionary', 'rail'],
   17: ['worker', 'babuschka', 'rail', 'collector', 'militia', 'musician', 'empty', 'uncanny'],
-  18: ['worker', 'informant', 'babuschka', 'militia', 'empty', 'functionary', 'collector', 'rail'],
+  18: ['informant', 'babuschka', 'militia', 'collector', 'worker', 'rail', 'empty', 'functionary'],
 };
 export const STORIES: readonly Story[] = [
   {

@@ -5,7 +5,7 @@
 import { entry } from '../src/levels';
 import { buildLevel } from '../src/levels/types';
 
-const list = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : Array.from({ length: 15 }, (_, i) => i + 1);
+const list = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : Array.from({ length: 18 }, (_, i) => i + 1);
 for (const n of list) {
   const { b } = buildLevel(await entry(n)!.load()),
     at = new Map<string, { n: number; x: number; y: number; z: number; zone: number; mats: Set<string> }>();

@@ -148,7 +148,7 @@ export const level: LevelDef = {
   civil: 0.6,
   dress: { news: 1, mail: 2, speakers: 2, laundry: 1 },
   terrain: { half: 78, base, drift: 0.12, berm: 0.1, ground: 'gravel', pathSurf: 'stone', roadSurf: 'asphalt' },
-  mods: { sight: 1.08 },
+  mods: { sight: 0.82, hearing: 0.88, speed: 0.96 },
   night,
   mission: (h, n, v, s) => new Ordzhonikidze(h, n, v, s),
   build(b) {
@@ -366,7 +366,7 @@ export const level: LevelDef = {
         [4.9, 0.28],
       ]) {
         b.box(g, 'mpaint', x, 0.95 + h / 2, 0.4, 0.44, h, 0.34, { tint: [0.34, 0.37, 0.36] });
-        b.rod(g, 'glow', x + 0.1, 0.95 + h * 0.6, 0.575, 0.05, 0.05, 0.01, 10, [0.5, 1, 0.6]);
+        b.disc(g, 'glow', x + 0.1, 0.95 + h * 0.6, 0.575, 0.05, 0.01, 10, [0.5, 1, 0.6]);
       }
       toolBoard(b, g, 5.2, 1.9, -4.68, 0, '3');
       workShelf(b, g, 6.3, 0.12, 2.9, -Math.PI / 2, 1);
@@ -441,7 +441,7 @@ export const level: LevelDef = {
     b.solid(P, 0, -1.06, 2.9, 0.4, 0, 1.7, { see: true });
     for (const i of [0, 1, 2]) {
       const x = (i - 1) * 0.94;
-      for (const k of [-0.16, 0, 0.16]) b.rod(P, 'metal', x + k, 1.3, -0.9, 0.035, 0.035, 0.03, 10, [0.16, 0.16, 0.17]);
+      for (const k of [-0.16, 0, 0.16]) b.disc(P, 'metal', x + k, 1.3, -0.9, 0.035, 0.03, 10, [0.16, 0.16, 0.17]);
       b.use('welle' + i, P, x, 1.3, -0.84, 0);
     }
     b.rod(P, 'metal', -1.7, 1.15, 0.4, 0.02, 0.02, 1.9, 6, [0.4, 0.4, 0.4]);
@@ -719,7 +719,7 @@ export const level: LevelDef = {
         b.box(q, 'mgreen', 0, 1.15, 0.3, 1.4, 2.06, 0.6, { tint: [0.4, 0.46, 0.44] });
         b.box(q, 'flat', 0, 1.6, 0.605, 1.16, 0.62, 0.01, { tint: [0.08, 0.1, 0.09] });
         for (const k of [-0.36, 0, 0.36])
-          b.rod(q, i === 2 ? 'glow' : 'enamel', k, 1.6, 0.615, 0.1, 0.1, 0.015, 12, i === 2 ? [1, 0.6, 0.25] : [0.86, 0.84, 0.76]);
+          b.disc(q, i === 2 ? 'glow' : 'enamel', k, 1.6, 0.615, 0.1, 0.015, 12, i === 2 ? [1, 0.6, 0.25] : [0.86, 0.84, 0.76]);
         b.solid(q, 0, 0.3, 1.4, 0.6, 0, 2.2);
         if (i === 2) b.use('sender', q, 0, 1.06, 0.66, 0);
       }

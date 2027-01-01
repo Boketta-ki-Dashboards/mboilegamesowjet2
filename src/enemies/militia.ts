@@ -576,6 +576,18 @@ export class Militia {
     this.w.emit('cut');
     return true;
   }
+  /** Zu zweit auf den Fersen waere kein Spiel: Dieser hier bricht ab und laeuft zu einem Engpass voraus. */
+  detour(q: Node3, p: { x: number; z: number }): boolean {
+    if (this.state !== 'CHASE' && this.state !== 'SEARCH') return false;
+    this.go(q.x, q.y, q.z);
+    if (this.path.length < 2) return false;
+    this.set('AMBUSH');
+    this.guard = Math.atan2(p.x - q.x, p.z - q.z);
+    this.wait = 0;
+    this.haste = 2.1;
+    this.w.emit('cut');
+    return true;
+  }
   private haste = 1.5;
   private get press(): (typeof PRESSURE)['normal'] {
     return PRESSURE[this.w.level ?? 'normal'];

@@ -22,10 +22,13 @@ import { czech } from './czech';
 const H1 = 3.4,
   EDGE = -22.6,
   EAST = 43.6;
-const base = (x: number, z: number): number =>
-  H1 * (1 - smooth(EDGE - 0.6, EDGE + 0.6, z)) * (1 - smooth(EAST, EAST + 0.8, x)) -
-  3 * (1 - smooth(-67, -58.4, x)) * smooth(39, 40.2, z) -
-  5 * smooth(x < -57 ? 55.4 : 53.4, x < -57 ? 56.4 : 54.6, z) * (x < -57 ? 0.4 : 1);
+const base = (x: number, z: number): number => {
+  const h =
+      H1 * (1 - smooth(EDGE - 0.6, EDGE + 0.6, z)) * (1 - smooth(EAST, EAST + 0.8, x)) -
+      3 * (1 - smooth(-67, -58.4, x)) * smooth(39, 40.2, z),
+    k = smooth(x < -57 ? 55.4 : 53.4, x < -57 ? 56.2 : 54.6, z);
+  return h + (-6.4 - h) * k;
+};
 const WALL: RGB = [0.66, 0.6, 0.5],
   LANT: RGB = [1, 0.72, 0.38];
 /** Hauszeichen und rote Strassentafel */
@@ -502,7 +505,7 @@ export const level: LevelDef = {
       for (const i of [0, 1, 2]) {
         const h = g.sub(-1 + i * 1.1, 0, -2.68);
         b.box(h, 'mgreen', 0, 1.1, 0.2, 0.95, 2.2, 0.4, { tint: [0.4, 0.46, 0.44] });
-        b.rod(h, 'enamel', 0, 1.7, 0.4, 0.17, 0.17, 0.02, 14, [0.9, 0.88, 0.8]);
+        b.disc(h, 'enamel', 0, 1.7, 0.4, 0.17, 0.02, 14, [0.9, 0.88, 0.8]);
         b.solid(h, 0, 0.2, 0.95, 0.4, 0, 2.2);
       }
       const h = g.sub(0.1, 0, -2.68);
@@ -538,6 +541,21 @@ export const level: LevelDef = {
       false,
       WALL,
     );
+    for (let x = -96; x < -57.2; x += x < -67 ? 9.6 : 1.94) {
+      const w = x < -67 ? 9.6 : 1.94;
+      retaining(
+        b,
+        [
+          [x, 55.5],
+          [Math.min(-57, x + w), 55.5],
+        ],
+        -6.4,
+        base(x + w / 2, 54),
+        'stone',
+        false,
+        WALL,
+      );
+    }
     water(b, -130, 130, 55.6, 112, -4.6);
     for (const x of [-46, -32, -18, -4, 11, 25, 39]) leafTree(b, x, 41.8 + (x % 3) * 0.3, 7.4 + b.r());
     for (const [x, z] of [
@@ -737,7 +755,7 @@ export const level: LevelDef = {
     for (const [x, z, y, w, h] of [
       [68, 32, -1.4, 30, 15],
       [-86, 24, 1.5, 34, 14],
-      [68, -36, -1.3, 26, 14],
+      [80, -30, -1.45, 30, 14],
     ] as const)
       farBlock(b, x, z, y, w, h, 12, 0.2, [0.44, 0.34, 0.28]);
     // Ferne: Daecher der Kleinseite, darueber Burg und Dom; flussab die steinerne Bruecke

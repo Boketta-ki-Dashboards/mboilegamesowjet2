@@ -4,8 +4,9 @@
 
 Auftrag: [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md). Reihenfolge der Phasen A bis K steht im Auftrag, §21.
 
-- **Abgeschlossen:** A, B (Miliz), C (Tasche, Gegenstände, Durchsuchen), D (Sammlung)
-- **In Arbeit:** E (Passanten, Bewohner, Telefone, Wolga). Klänge der Tasche (`bag_open`, `use_*`, `cracker_*`, `pradio_on`, `fuse_in`, `item_*`) sind verdrahtet, die Aufnahmen entstehen in Phase J
+- **Abgeschlossen:** A bis G (Miliz, Tasche, Sammlung, Bewohner und Telefone, Schrankausbruch und Hindernisse, Prag, Ordschonikidse, Grosny)
+- **Als Nächstes:** H (Atlas und Ladesequenz), I (Hauptmenüszene, Missionsenden), J (Ton, Sprachmanifest, Leistung, Spielstand, Tests), K (Vorschau, Bilder, Bericht)
+- **Für J vorgemerkt:** Noch ohne Aufnahme, aber verdrahtet: `bag_open`, `bag_close`, `use_*`, `item_*`, `cracker_*`, `pradio_on`, `fuse_in`, `phone_rip`, `phone_smash`, `burst_door`, `body_fall`, `top_*`, `kick_wood`, `scrape`. Obergrenze für alle Dateien bleibt 40 MB
 - **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe. Kein Merge nach `main`, kein Force-Push, Pages bleibt aus.
 - **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
 

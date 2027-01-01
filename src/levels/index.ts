@@ -218,6 +218,9 @@ export const EXTRA: LevelEntry[] = [
     ['Wer funkt, wird gefunden.', 'Whoever transmits is found.', 'Кто в эфире, того найдут.'],
     () => import('./17-ordzhonikidze/level').then((m) => m.level),
   ),
+  E(18, '18-grozny', 'Grosny', 'Grozny', 'Грозный', 'steam', ['Der Lärm gehört dir.', 'The noise is yours.', 'Шум на твоей стороне.'], () =>
+    import('./18-grozny/level').then((m) => m.level),
+  ),
 ];
 export const isExtra = (n: number): boolean => n >= EXTRA_FIRST;
 export const entry = (n: number): LevelEntry | undefined => (isExtra(n) ? EXTRA[n - EXTRA_FIRST] : LEVELS[n - 1]);

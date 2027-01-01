@@ -27,17 +27,17 @@ const calm = (n: number, seed = 7): GameSession => {
   return s;
 };
 describe('Alltagsszenen', () => {
-  it('45 Szenen, drei je Stadt, keine gleicht einer anderen', () => {
-    expect(EVERYDAY).toHaveLength(45);
-    for (let n = 1; n <= 15; n++) expect(EVERYDAY.filter((q) => q.city === n)).toHaveLength(3);
-    expect(new Set(EVERYDAY.map((q) => q.id)).size).toBe(45);
+  it('54 Szenen, drei je Stadt, keine gleicht einer anderen', () => {
+    expect(EVERYDAY).toHaveLength(54);
+    for (let n = 1; n <= 18; n++) expect(EVERYDAY.filter((q) => q.city === n)).toHaveLength(3);
+    expect(new Set(EVERYDAY.map((q) => q.id)).size).toBe(54);
     // Auch der Ablauf wiederholt sich nicht: Personen, Taetigkeiten und Dinge zusammen sind ueberall anders
     const print = EVERYDAY.map((q) => JSON.stringify([q.cast, q.things, q.ride?.plate]));
-    expect(new Set(print).size).toBe(45);
+    expect(new Set(print).size).toBe(54);
     for (const q of EVERYDAY) for (const l of ['de', 'en', 'ru'] as const) expect(q.name[l].length, q.id).toBeGreaterThan(8);
   });
   it('jede Stadt hat drei eigene Klaenge der Gegend mit Untertitel', () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= 18; n++) {
       expect(REGION[n]).toHaveLength(3);
       for (const q of REGION[n]) expect(STR).toHaveProperty(['cue.r.' + q[3]]);
     }

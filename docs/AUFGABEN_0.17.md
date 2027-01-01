@@ -74,11 +74,11 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 | Prag: Karte, Mission mit mindestens acht Stationen, fahrende Straßenbahn, zwei Fluchten, tschechische Beschriftung, Sicherheitskräfte | Offen |  |  |  |  |
-| G2 | Ordschonikidse: Karte, Funkmission, Frequenzen, Ermittler, zwei Fluchten | Offen |  |  |  |  |
-| G3 | Grosny: Karte, Industriemission, Maschinenlärm, Dampf, Betriebszustände, Werkschutz, zwei Fluchten | Offen |  |  |  |  |
-| G4 | Je Stadt: Wetter, Licht, Ton, Wahrzeichen, Innenräume, Wohnungen, Leute, Sammlerstücke, Abschluss | Offen |  |  |  |  |
-| G5 | Historische Namen und Beschriftungen für 1976 geprüft | Offen |  |  |  |  |
+| G1 | Prag: Karte, Mission mit mindestens acht Stationen, fahrende Straßenbahn, zwei Fluchten, tschechische Beschriftung, Sicherheitskräfte | Getestet | `src/levels/16-prague`, `gameplay/tramline.ts`, `gameplay/stations.ts`, `world/kit-prague.ts`, `story/czech.ts` | `cities17` (Prag), `film` (beide Ausgänge), `places`, `homes`, Bildreihe | Sonderakte 06/08 · Testszene 0.17 · 09 | Keine tschechischen Aufnahmen: In Prag erscheint Tschechisch als Untertitel, dazu Trillerpfeife und Funkrauschen. Nur Mischa ist zu hören |
+| G2 | Ordschonikidse: Karte, Funkmission, Frequenzen, Ermittler, zwei Fluchten | Getestet | `src/levels/17-ordzhonikidze`, `world/kit-terek.ts` | `cities17` (Ordschonikidse), `film`, `places`, `homes`, Bildreihe | Sonderakte 07/08 · Testszene 0.17 · 10 | — |
+| G3 | Grosny: Karte, Industriemission, Maschinenlärm, Dampf, Betriebszustände, Werkschutz, zwei Fluchten | Getestet | `src/levels/18-grozny`, `world/kit-oil.ts`, `enemies/militia.ts` (`detour`) | `cities17` (Grosny), `film`, `places`, `homes`, Bildreihe | Sonderakte 08/08 · Testszene 0.17 · 11 | — |
+| G4 | Je Stadt: Wetter, Licht, Ton, Wahrzeichen, Innenräume, Wohnungen, Leute, Sammlerstücke, Abschluss | Implementiert | Karten 16–18, `story/cities17.ts`, `story/everyday.ts`, `world/topple-spots.ts`, `world/place-spots.ts`, `levels/*/life.ts` | `everyday`, `burst`, `places`, `homes`, `extra` (Zwischenstände je Station) | Je Stadt: 9/11/10 Stationen, 12/16/12 Wohnungen, 2 Nebenorte, 3 Sammlerstücke, 2 Abfahrten | Eigene Ortsklänge folgen in Phase J |
+| G5 | Historische Namen und Beschriftungen für 1976 geprüft | Geprüft | `docs/ZUSATZNAECHTE.md`, Abschnitt „Historische Prüfung“ | Websuche am 1. Januar 2027 und vorhandenes Wissen | — | Straßennamen der Nebenstraßen sind erfunden; zwei Angaben ohne unabhängige Bestätigung, siehe Abschnitt |
 
 ## H – Atlas und Ladesequenz (§14, §15)
 
