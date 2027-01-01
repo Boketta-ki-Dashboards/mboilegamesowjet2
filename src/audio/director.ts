@@ -1,3 +1,4 @@
+import { czech, line } from '../story/lines';
 import { TOPPLE } from '../world/topple';
 import { REGION } from '../story/everyday';
 import { priority, reach } from '../story/tone';
@@ -41,17 +42,20 @@ export class AudioDirector {
   private desk = new Desk(() => this.A.talkCut());
   private speaker: SessionEvents['line'] | null = null;
   private utter(e: SessionEvents['line']): void {
-    const dur = this.A.lineDur(e.id),
+    // In Prag spricht man Tschechisch: Die russischen Aufnahmen bleiben stumm, nur Mischa hoert man
+    const cz = !!czech(line(e.id), this.L.def.num),
+      dur = cz ? 0 : this.A.lineDur(e.id),
       far = reach(e.id);
     this.speaker = dur ? e : null;
-    this.A.speech(e.id, {
-      ...this.heard(e),
-      bus: e.who === 'miliz' ? 'enemy' : 'voice',
-      gain: { loud: 1.5, normal: 1.15, soft: 0.95 }[far],
-      ref: { loud: 6, normal: 2.6, soft: 1.8 }[far],
-      roll: far === 'loud' ? 1 : 1.3,
-      echo: far === 'loud' ? 1.2 : 0.7,
-    });
+    if (!cz)
+      this.A.speech(e.id, {
+        ...this.heard(e),
+        bus: e.who === 'miliz' ? 'enemy' : 'voice',
+        gain: { loud: 1.5, normal: 1.15, soft: 0.95 }[far],
+        ref: { loud: 6, normal: 2.6, soft: 1.8 }[far],
+        roll: far === 'loud' ? 1 : 1.3,
+        echo: far === 'loud' ? 1.2 : 0.7,
+      });
     this.show(e, dur);
   }
   /** Mund des Sprechers, Mauern und die Schranktuer dazwischen */
@@ -484,7 +488,17 @@ export class AudioDirector {
         v = Math.random() < 0.6 ? 0 : 1;
       // Sein Ruf geht vor: Was sonst gerade gesprochen wird, bricht ab
       if (e.mode === 'shout') this.desk.clear();
-      if (e.mode === 'shout') A.play(`say_${e.id}_${v}`, { ...q, bus: 'enemy', gain: 1.5, ref: 7, roll: 1, limit: 1, id: 'shout' });
+      if (L.def.num === 16)
+        // Keine russischen Rufe in Prag: Trillerpfeife und rauschender Funk, der Wortlaut steht im Untertitel
+        A.play(e.mode === 'shout' ? 'whistle' : 'rad_static_' + Math.floor(Math.random() * 4), {
+          ...q,
+          bus: 'enemy',
+          gain: 1.1,
+          ref: e.mode === 'shout' ? 8 : 4,
+          limit: 1,
+          id: e.mode,
+        });
+      else if (e.mode === 'shout') A.play(`say_${e.id}_${v}`, { ...q, bus: 'enemy', gain: 1.5, ref: 7, roll: 1, limit: 1, id: 'shout' });
       else
         A.play(e.id === 'static' ? 'rad_static_' + Math.floor(Math.random() * 4) : `rad_${e.id}_${v}`, {
           ...q,
@@ -503,7 +517,7 @@ export class AudioDirector {
         id: e.id,
         pri: priority(e.id, s.talk?.line === e.id),
         who: e.q,
-        dur: A.lineDur(e.id),
+        dur: czech(line(e.id), L.def.num) ? 0 : A.lineDur(e.id),
         begin: () => this.utter(e),
       }),
     );
@@ -618,7 +632,7 @@ export class AudioDirector {
           this.cue({ key: 'cue.phone', dir });
           break;
         case 'radio':
-          A.play('radio_far_' + r(2), { ...q, bus: 'enemy', gain: 1, ref: 4 });
+          A.play((L.def.num === 16 ? 'rad_static_' : 'radio_far_') + r(2), { ...q, bus: 'enemy', gain: 1, ref: 4 });
           this.cue({ key: 'cue.radio', dir });
           break;
         case 'badge':
@@ -626,7 +640,7 @@ export class AudioDirector {
           this.later.push({ t: 0.9, f: () => A.play('page_0', { ...q, gain: 0.8, ref: 2 }) });
           break;
         case 'carSeen':
-          A.play('radio_far_' + r(2), { ...q, bus: 'enemy', gain: 0.9, ref: 5 });
+          A.play((L.def.num === 16 ? 'rad_static_' : 'radio_far_') + r(2), { ...q, bus: 'enemy', gain: 0.9, ref: 5 });
           this.cue({ key: 'cue.radio', dir });
           break;
         case 'carCall':

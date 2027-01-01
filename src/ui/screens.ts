@@ -9,12 +9,12 @@ import type { StateTally } from '../gameplay/bureau';
 import type { PaperId } from '../story/ask';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
-import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, numberOf } from '../levels';
+import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, native, numberOf } from '../levels';
 import { piece, PIECES } from '../story/collection';
 import { owns } from '../gameplay/save';
 import { collectionView, drawPiece } from './collection';
 import type { L10n } from '../levels/types';
-import { line } from '../story/lines';
+import { czech, line } from '../story/lines';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
 import { keyLabel } from '../engine/input';
 import { POSTERS, posterById } from '../posters/registry';
@@ -94,7 +94,7 @@ export class Screens {
     l.append(
       mi(t('menu.new'), () => a.show('new')),
       mi(t('menu.chapters'), () => a.show('chapters')),
-      mi(t('menu.extra'), () => a.show('extra'), `${String(d.extra.completed.length).padStart(2, '0')}/05`),
+      mi(t('menu.extra'), () => a.show('extra'), `${String(d.extra.completed.length).padStart(2, '0')}/08`),
       mi(
         t('menu.collection'),
         () => a.show('collection'),
@@ -260,7 +260,7 @@ export class Screens {
         },
         h('div', { class: 'pic', style: pic(n) }),
         h('b', {}, `${n}. ${L.city[lang()]}`),
-        h('i', {}, lang() === 'ru' ? L.city.en : L.city.ru),
+        h('i', {}, lang() === 'ru' ? L.city.en : native(L)),
         h('em', {}, L.motto[lang()]),
         h(
           'div',
@@ -344,7 +344,7 @@ export class Screens {
             },
             h('div', { class: 'pic', style: pic(n) }),
             h('b', {}, `${numberOf(n).replace(' / ', '/')} ${L.city[l]}`),
-            h('i', {}, l === 'ru' ? L.city.en : L.city.ru),
+            h('i', {}, l === 'ru' ? L.city.en : native(L)),
             h('em', {}, L.motto[l]),
             h(
               'div',
@@ -880,7 +880,7 @@ export class Screens {
       h(
         'div',
         { class: 'c' },
-        h('h3', {}, L.city.ru),
+        h('h3', {}, native(L)),
         h('h2', {}, L.city[lang()]),
         h('div', { class: 'motto' }, glyph(L.rule), h('p', {}, L.motto[lang()])),
         h('div', { class: 'bar' }, i),
@@ -992,8 +992,12 @@ export class Screens {
     const e = cur?.querySelector('.filmline');
     if (!e || !this.a.settings.subtitles) return;
     const L = line(id),
-      l = lang();
-    e.replaceChildren(h('span', { lang: 'ru' }, `«${L.ru}»`), ...(l === 'ru' ? [] : [h('small', {}, L[l])]));
+      l = lang(),
+      cz = czech(L, this.a.level);
+    e.replaceChildren(
+      h('span', { lang: cz ? 'cs' : 'ru' }, cz ? `„${cz}“` : `«${L.ru}»`),
+      ...(l === 'ru' && !cz ? [] : [h('small', {}, L[l])]),
+    );
     e.classList.add('on');
     setTimeout(() => e.classList.remove('on'), Math.max(2600, dur * 1000 + 700));
   }
@@ -1037,7 +1041,7 @@ export class Screens {
         'div',
         { class: 'slip' },
         h('header', {}, h('span', { lang: 'ru' }, 'МАРШРУТНЫЙ ЛИСТ'), h('span', {}, `№ ${numberOf(o.level)}`)),
-        h('h2', {}, h('span', { lang: 'ru' }, L.city.ru), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
+        h('h2', {}, h('span', { lang: L.num === 16 ? 'cs' : 'ru' }, native(L)), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
         h(
           'div',
           { class: 'stamp' },

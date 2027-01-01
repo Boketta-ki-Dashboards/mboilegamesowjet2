@@ -231,5 +231,24 @@ const PROFILE: Record<number, StateProfile> = {
     likes: ['hush', 'badge'],
     car: 0.8,
   },
+  // Maenner in Zivil an den Haltestellen und am Ufer; die Volga kommt selten ueber das Pflaster
+  16: {
+    dense: 0.65,
+    windows: true,
+    closed: /Vozovna|Měnírna/,
+    narrow: [
+      [8.8, 28, 0, 1],
+      [-41, -18, 0, 1],
+      [43.4, 28, 0, 1],
+    ],
+    posts: [
+      { x: 2.4, z: 13.6, yaw: 3.1, min: 1 },
+      { x: -40, z: 3.4, yaw: 0, min: 2, check: 5.5 },
+      { x: -2, z: -29.5, yaw: 0, min: 2, far: 26 },
+      { x: 14, z: 47, yaw: 3.1, min: 3, check: 5.5 },
+    ],
+    likes: ['reader', 'booth', 'watcher'],
+    car: 0.7,
+  },
 };
 export const profile = (n: number): StateProfile => PROFILE[n] ?? { dense: 0.5, posts: [], car: 0 };

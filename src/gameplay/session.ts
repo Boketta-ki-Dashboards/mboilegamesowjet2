@@ -43,7 +43,7 @@ import { Everyday, type LifeEvent } from './everyday';
 import type { Volga } from './volga';
 import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
-import { doorAt, RIDE, SHOT } from './film';
+import { doorAt, RIDE, SHOT, type Film } from './film';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent, type HorrorHost } from './horror';
@@ -368,7 +368,7 @@ export class GameSession {
       closed: shut,
       doorOpen: (i) => this.doorOn[i],
       doorLocked: (i) =>
-        (b.doors[i].locked === 'exit' && !this.exitOpen) ||
+        (b.doors[i].locked === 'exit' && !this.leads(i)) ||
         (b.doors[i].locked === 'gate' && !this.doorOn[i]) ||
         this.homes.shut(i) ||
         this.homes.hiddenShelf(i),
@@ -384,6 +384,7 @@ export class GameSession {
     this.lockerOpen = b.lockers.map(() => 0);
     this.doorA = b.doors.map(() => 0);
     this.doorOn = b.doors.map(() => false);
+    b.exit = b.exits[0] ?? b.exit;
     for (const q of b.doors) b.col.boxes[q.box].on = true;
     const officer = (k: number): Militia => {
       const dice = k ? rng(seed ^ 0x7a31) : this.rng;
@@ -408,14 +409,16 @@ export class GameSession {
           lockers: b.lockers,
           watch: b.watch,
           patrol: b.patrol,
-          exit: b.exit,
+          get exit() {
+            return b.exit;
+          },
           lamps: b.lamps.filter((l) => l.kind === 'street'),
           doors: b.doors.filter((q) => !q.locked),
           mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
           doorOpen: (i) => this.doorOn[i],
           // Die Miliz hat Schluessel zu jeder Wohnung; nur von den Regalen weiss sie nichts
           doorLocked: (i) =>
-            (b.doors[i].locked === 'exit' && !this.exitOpen) ||
+            (b.doors[i].locked === 'exit' && !this.leads(i)) ||
             (b.doors[i].locked === 'gate' && !this.doorOn[i]) ||
             this.homes.hiddenShelf(i),
           closed: shut,
@@ -608,10 +611,7 @@ export class GameSession {
     });
     this.player.place(b.spawn.x, b.spawn.y, b.spawn.z, b.spawn.yaw ?? 0);
     if (this.goal ? this.stage >= 9 : exitUnlocked(def.num, this.collected)) {
-      this.exitOpen = true;
-      b.doors.forEach((q) => {
-        if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy');
-      });
+      this.unlock();
     }
     if (this.stage > 0) for (const E of this.foes) E.setStage(this.stage, STAGES[this.stage]);
     this.dir.extra = def.num > 10;
@@ -658,6 +658,23 @@ export class GameSession {
     };
   }
 
+  /** Gewaehlter Ausgang: 0 oder, wenn die Aufgabe ihn freigelegt hat, 1 */ way = 0;
+  /** Abfahrt zu diesem Ausgang */
+  get film(): Film {
+    return (this.way && this.night.film2) || this.night.film;
+  }
+  /** Fuehrt dieses Tor heute hinaus? */
+  private leads(door: number): boolean {
+    return this.exitOpen && (this.level.b.doors[door].way ?? 0) === this.way;
+  }
+  /** Der Weg ist frei. Gibt es zwei Ausgaenge, oeffnet sich nur der, den die Aufgabe vorbereitet hat. */
+  private unlock(): void {
+    const b = this.level.b;
+    this.way = b.exits.length > 1 ? (this.goal?.way ?? 0) : 0;
+    b.exit = b.exits[this.way] ?? b.exit;
+    this.exitOpen = true;
+    for (const q of b.doors) if (q.locked === 'exit' && (q.way ?? 0) === this.way) this.setDoor(q.id, true, 'enemy');
+  }
   /** Geraeusch an alle Gegner. */
   private heard(x: number, y: number, z: number, r: number): void {
     for (const E of this.foes) E.hear(x, y, z, r, this.view(E));
@@ -965,7 +982,7 @@ export class GameSession {
   epilogue(dt: number, t: number): void {
     if (this.state !== 'complete') return;
     const F = this.friend,
-      f = this.night.film,
+      f = this.film,
       R = RIDE[f.kind],
       b = this.level.b,
       base = f.y ?? b.baseH(f.board[0], f.board[1]),
@@ -1009,7 +1026,7 @@ export class GameSession {
     // Der Beamte tritt aus der Tuer und bleibt am Rand des Lichts stehen
     const E = this.enemy,
       e = b.exit,
-      g = b.doors.find((q) => q.locked === 'exit') ?? e,
+      g = b.doors.find((q) => q.locked === 'exit' && (q.way ?? 0) === this.way) ?? e,
       gx = e.x - g.x,
       gz = e.z - g.z,
       gl = Math.hypot(gx, gz) || 1,
@@ -1118,7 +1135,7 @@ export class GameSession {
     for (const q of b.doors) {
       if (q.locked === 'gate' || Math.abs(p.y - q.y) > 1.2 || Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
       const s = this.aim(q.x, q.y + 1.1, q.z, 2.3, 0.85, 'door' + q.id);
-      const locked = q.locked === 'exit' && !this.exitOpen;
+      const locked = q.locked === 'exit' && !this.leads(q.id);
       if (near(s < 0 ? s : s + 0.15))
         best = {
           kind: 'door',
@@ -1925,7 +1942,7 @@ export class GameSession {
   }
   setDoor(id: number, open: boolean, by: Opener): void {
     const q = this.level.b.doors[id];
-    if (this.doorOn[id] === open || q.locked === 'gate' || (q.locked === 'exit' && !this.exitOpen)) return;
+    if (this.doorOn[id] === open || q.locked === 'gate' || (q.locked === 'exit' && !this.leads(id))) return;
     if (!open) {
       const near = (o: { x: number; y: number; z: number }): boolean =>
         Math.hypot(o.x - q.x, o.z - q.z) < 0.65 && Math.abs(o.y - q.y) < 1.5;
@@ -2383,10 +2400,7 @@ export class GameSession {
       else if (fx.type === 'lamp') this.lampOut = fx.dur;
       else if (fx.type === 'routes') this.bus.emit('routes', {});
       else if (fx.type === 'exit') {
-        this.exitOpen = true;
-        this.level.b.doors.forEach((q) => {
-          if (q.locked === 'exit') this.setDoor(q.id, true, 'enemy');
-        });
+        this.unlock();
         this.bus.emit('exitUnlocked', {});
       }
       this.bus.emit('fx', { fx, x, y, z });

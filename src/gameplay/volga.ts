@@ -55,7 +55,7 @@ export class Volga {
     this.r = rng(seed ^ 0x24a7);
     const { b } = L,
       F = L.def.night.film,
-      far = [L.b.exit, { x: F.board[0], z: F.board[1] }];
+      far = [...L.b.exits, { x: F.board[0], z: F.board[1] }];
     b.paths
       .filter((q) => q.kind === 'road')
       .forEach((q, n) => {

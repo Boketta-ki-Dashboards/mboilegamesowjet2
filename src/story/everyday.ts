@@ -1310,6 +1310,233 @@ export const EVERYDAY: readonly Scene16[] = [
       },
     ],
   },
+  // ------------------------------------------------------------------ 16 Prag
+  {
+    id: 'leierkasten',
+    city: 16,
+    at: 'front0',
+    name: T('Zwei Männer spielen Schach unter der Laterne', 'Two men play chess beneath the lamp', 'Двое играют в шахматы под фонарём'),
+    things: [['crates', 1.2, 2.7, 1]],
+    cast: [
+      {
+        k: 'man',
+        p: [0.5, 2.7],
+        do: [
+          ['play', 13, { f: [1.2, 2.7] }],
+          ['smoke', 6, { f: [1.2, 2.7] }],
+        ],
+      },
+      {
+        k: 'worker',
+        p: [1.9, 2.7],
+        do: [
+          ['play', 11, { f: [1.2, 2.7] }],
+          ['drink', 5, { f: [0.5, 2.7], tool: 'cup' }],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'kohle',
+    city: 16,
+    at: 'front1',
+    name: T(
+      'Die Hausmeisterin kehrt Laub und Kohlenstaub',
+      'The concierge sweeps leaves and coal dust',
+      'Дворничиха метёт листья и угольную пыль',
+    ),
+    cast: [
+      {
+        k: 'woman',
+        p: [1.4, 2.6],
+        do: [
+          ['sweep', 11, { f: [0.6, 3.4], tool: 'broom' }],
+          ['go', -1.6, 3],
+          ['sweep', 9, { f: [-0.6, 3.6], tool: 'broom' }],
+          ['go', 1.4, 2.6],
+        ],
+      },
+      {
+        k: 'man',
+        p: [-0.4, 4.4],
+        do: [
+          ['argue', 7, { f: [1.4, 2.6] }],
+          ['listen', 8, { f: [1.4, 2.6] }],
+        ],
+      },
+    ],
+    sound: ['rustle_1', 2],
+  },
+  {
+    id: 'brueckenmaler',
+    city: 16,
+    at: [-12, 47.6, Math.PI],
+    name: T('Ein Mann zeichnet die Brücke im Dunkeln', 'A man draws the bridge in the dark', 'Человек рисует мост в темноте'),
+    cast: [
+      {
+        k: 'man',
+        p: [0, 0],
+        do: [
+          ['write', 16, { f: [0, -4] }],
+          ['look', 7, { f: [5, -6] }],
+        ],
+      },
+    ],
+  },
+  // ------------------------------------------------------------------ 17 Ordschonikidse
+  {
+    id: 'antenne',
+    city: 17,
+    at: 'front0',
+    name: T('Zwei Männer richten eine Antenne aus', 'Two men align an aerial', 'Двое настраивают антенну'),
+    things: [['antenna', 2, 2.6, 1]],
+    cast: [
+      {
+        k: 'worker',
+        p: [2, 3.4],
+        do: [
+          ['repair', 12, { f: [2, 2.6], tool: 'wrench' }],
+          ['look', 5, { f: [3, -4] }],
+        ],
+      },
+      {
+        k: 'man',
+        p: [0.2, 2.8],
+        do: [
+          ['listen', 9, { f: [2, 2.6] }],
+          ['wave', 4, { f: [2, 3.4] }],
+        ],
+      },
+    ],
+    sound: ['rad_static_1', 5],
+  },
+  {
+    id: 'pirogi',
+    city: 17,
+    at: 'front1',
+    name: T('Ossetische Pirogge aus dem Ofen', 'Ossetian pies from the oven', 'Осетинские пироги из печи'),
+    things: [
+      ['loaves', 1.8, 2.4, 3],
+      ['steam', 1.8, 2.4, 1],
+    ],
+    cast: [
+      {
+        k: 'woman',
+        p: [1.8, 3.3],
+        do: [
+          ['wipe', 8, { f: [1.8, 2.4] }],
+          ['deal', 7, { f: [0.4, 3.6] }],
+        ],
+      },
+      {
+        k: 'man',
+        p: [0.4, 3.8],
+        do: [
+          ['wait', 9, { f: [1.8, 3.3] }],
+          ['drink', 7, { f: [1.8, 3.3], tool: 'cup' }],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bergfuehrer',
+    city: 17,
+    at: 'road',
+    name: T('Bergsteiger laden Seile aus einem Lastwagen', 'Climbers unload ropes from a lorry', 'Альпинисты выгружают верёвки'),
+    ride: { kind: 'truck', tint: 0x4a5a48, plate: 'АЛЬПЛАГЕРЬ' },
+    things: [
+      ['sacks', -1.4, 1.3, 4],
+      ['sacks', 2.4, 6, 0],
+    ],
+    cast: [
+      { k: 'man', p: [0, 1], do: haul('rope', [-1.4, 2.1], [2.4, 5.2], 0, 1) },
+      {
+        k: 'worker',
+        p: [1.2, 1.5],
+        do: [
+          ['go', 0.6, 5.3],
+          ['argue', 7, { f: [2.4, 5] }],
+          ['smoke', 8, { f: [2.4, 6] }],
+        ],
+      },
+    ],
+  },
+  // ------------------------------------------------------------------ 18 Grosny
+  {
+    id: 'schichttee',
+    city: 18,
+    at: 'front0',
+    name: T('Die Nachtschicht trinkt Tee auf Kisten', 'The night shift drinks tea on crates', 'Ночная смена пьёт чай на ящиках'),
+    things: [
+      ['crates', 1.6, 2.6, 2],
+      ['steam', 1.6, 2.6, 1],
+    ],
+    cast: [
+      {
+        k: 'worker',
+        p: [0.7, 2.8],
+        do: [
+          ['drink', 11, { f: [1.6, 2.6], tool: 'cup' }],
+          ['argue', 6, { f: [2.5, 2.8] }],
+        ],
+      },
+      {
+        k: 'worker',
+        p: [2.5, 2.8],
+        do: [
+          ['drink', 9, { f: [1.6, 2.6], tool: 'cup' }],
+          ['smoke', 8, { f: [0.7, 2.8] }],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rohrflicken',
+    city: 18,
+    at: 'front1',
+    name: T('Ein Schlosser flickt ein Rohr', 'A fitter patches a pipe', 'Слесарь латает трубу'),
+    things: [['steam', 1.8, 2, 1]],
+    cast: [
+      {
+        k: 'worker',
+        p: [1.8, 2.9],
+        do: [
+          ['hammer', 8, { f: [1.8, 2], tool: 'hammer' }],
+          ['repair', 9, { f: [1.8, 2], tool: 'wrench' }],
+          ['wipe', 4, { f: [0, 4] }],
+        ],
+      },
+    ],
+    loud: 13,
+    sound: ['hammer_0', 1.7],
+  },
+  {
+    id: 'schichtbus',
+    city: 18,
+    at: 'road',
+    name: T('Der Schichtbus bringt müde Männer', 'The works bus brings tired men', 'Вахтовый автобус привозит усталых людей'),
+    ride: { kind: 'bus', tint: 0x8a5a2a, plate: 'ВАХТА' },
+    cast: [
+      {
+        k: 'worker',
+        p: [0.4, 1.2],
+        do: [
+          ['go', 2.6, 5],
+          ['smoke', 10, { f: [0, 6] }],
+          ['wait', 6, { f: [0, 0] }],
+        ],
+      },
+      {
+        k: 'worker',
+        p: [-0.6, 1.2],
+        do: [
+          ['go', 1.4, 5.2],
+          ['argue', 8, { f: [2.6, 5] }],
+          ['smoke', 9, { f: [2.6, 5] }],
+        ],
+      },
+    ],
+  },
 ];
 /** Drei zusaetzliche Klaenge der Gegend je Stadt: Klang, Abstand in Metern, Lautstaerke. Untertitel: cue.<schluessel> */
 export const REGION: Record<number, [string, number, number, string][]> = {
@@ -1387,5 +1614,20 @@ export const REGION: Record<number, [string, number, number, string][]> = {
     ['crickets', 12, 0.8, 'crickets'],
     ['dog_0', 34, 1, 'dogs'],
     ['engine_far', 36, 1.2, 'tractor'],
+  ],
+  16: [
+    ['tram_bell', 26, 0.9, 'trambell'],
+    ['bell_far', 40, 1, 'bell'],
+    ['engine_far', 44, 0.9, 'barge'],
+  ],
+  17: [
+    ['wires', 22, 1.2, 'wires'],
+    ['dog_0', 34, 1.1, 'dogs'],
+    ['rail_far', 40, 1.4, 'freight'],
+  ],
+  18: [
+    ['far_clank_0', 24, 1.1, 'clank'],
+    ['rail_far', 36, 1.4, 'freight'],
+    ['hammer_1', 30, 1, 'forge'],
   ],
 };

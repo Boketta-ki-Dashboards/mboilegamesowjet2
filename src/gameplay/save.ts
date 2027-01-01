@@ -16,7 +16,7 @@ export const SAVE_KEY = 'vorkuta1976.save';
 export const LEVELS_TOTAL = 10;
 /** Zusatzkampagne: Kapitel 11 bis 15 mit eigenem Fortschritt */
 export const EXTRA_FIRST = 11,
-  EXTRA_LAST = 15;
+  EXTRA_LAST = 18;
 const extra = (n: number): boolean => n >= EXTRA_FIRST && n <= EXTRA_LAST;
 export interface LevelStat {
   /** Bestzeit ohne Ausruestung (bis 0.10.0: die einzige) */ best: number;

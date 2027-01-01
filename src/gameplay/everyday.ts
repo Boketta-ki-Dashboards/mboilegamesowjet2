@@ -70,7 +70,7 @@ function lanes(s: GameSession, w: number, L: number): { p: [number, number][]; h
           pz = z - Math.sin(h) * k;
         if (!col.clear(px, pz, w + 0.12, y + 0.15, 1.5).ok || Math.abs(b.baseH(px, pz) - y) > 0.7) return false;
       }
-      return ![b.exit, { x: F.board[0], z: F.board[1] }].some((q) => Math.hypot(q.x - x, q.z - z) < 11);
+      return ![...b.exits, { x: F.board[0], z: F.board[1] }].some((q) => Math.hypot(q.x - x, q.z - z) < 11);
     };
   for (const q of b.paths.filter((v) => v.kind === 'road'))
     for (const dir of [1, -1]) {

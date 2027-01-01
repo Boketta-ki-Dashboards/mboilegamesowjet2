@@ -147,6 +147,15 @@ export const FACTS: Record<string, Fact> = {
   SOC_02: { true_: (k) => !!k.s.goal?.fact('mirror') },
   TAS_02: { true_: (k) => !!k.s.goal?.fact('closing') },
   TAS_03: { true_: (k) => !!k.s.goal?.fact('awning') },
+  PRA_11: { true_: (k) => !!k.s.goal?.fact('tram') },
+  PRA_12: { true_: (k) => !!k.s.goal?.fact('tram') && k.s.foes.some((e) => e.visible) },
+  PRA_13: { true_: always, gesture: 'shake' },
+  ORD_11: { true_: always },
+  ORD_12: { true_: (k) => k.s.foes.some((e) => e.visible), at: foe, gesture: 'point' },
+  ORD_13: { true_: (k) => (k.s.num === 17 ? k.s.player.y < 3 : true) },
+  GRO_11: { true_: (k) => !!k.s.goal?.fact('loud') },
+  GRO_12: { true_: (k) => !!k.s.goal?.fact('steam') },
+  GRO_13: { true_: always, gesture: 'shake' },
   FRAU_02: { true_: always, gesture: 'nod' },
   PENDLER_04: { true_: always, gesture: 'shrug' },
 };
@@ -244,6 +253,21 @@ const CITY: Record<number, Topic[]> = {
   15: [
     { open: 'TAS_01', a: 'friend', b: 'nobody', onA: ['TAS_03', 'TAS_02'], onB: ['TAS_02'] },
     { open: 'TAS_03', a: 'thanks', b: 'go', onA: [], onB: [] },
+  ],
+  16: [
+    { open: 'PRA_11', a: 'yes', b: 'no', onA: ['PRA_12', 'PRA_13'], onB: ['PRA_13'] },
+    { open: 'PRA_12', a: 'thanks', b: 'who', onA: [], onB: ['PRA_13'] },
+    { open: 'PRA_13', a: 'dunno', b: 'thanks', onA: [], onB: [] },
+  ],
+  17: [
+    { open: 'ORD_11', a: 'yes', b: 'no', onA: ['ORD_12', 'ORD_13'], onB: ['ORD_13'] },
+    { open: 'ORD_12', a: 'where', b: 'thanks', onA: ['ORD_13'], onB: [] },
+    { open: 'ORD_13', a: 'thanks', b: 'who', onA: [], onB: ['ORD_12'] },
+  ],
+  18: [
+    { open: 'GRO_11', a: 'yes', b: 'what', onA: ['GRO_12'], onB: ['GRO_13'] },
+    { open: 'GRO_12', a: 'thanks', b: 'where', onA: [], onB: ['GRO_13'] },
+    { open: 'GRO_13', a: 'dunno', b: 'thanks', onA: [], onB: [] },
   ],
 };
 /** Allgemeine Gespraeche fuer jede Stadt. */

@@ -253,6 +253,10 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
       if (g === 'porter') q.color.setRGB(6.2, 6, 5.4);
       else if (g === 'lineman') q.color.setRGB(3.4, 1.7, 0.7);
       else if (g === 'inspector') q.color.setRGB(0.7, 1.05, 2.1);
+      // Oeffentliche Sicherheit der CSSR: gruengrauer Mantel; Ermittler: dunkler Zivilmantel; Werkschutz: blaugraue Jacke
+      else if (g === 'police') q.color.setRGB(1.25, 1.75, 1.15);
+      else if (g === 'tracker') q.color.setRGB(1.5, 1.25, 1);
+      else if (g === 'guard') q.color.setRGB(0.75, 1, 1.45);
       else q.color.setRGB(1.6, 2.1, 1.5);
   });
   // Kopfbedeckung im Raum des Kopfknochens: Lage aus der Ruhehaltung
@@ -272,6 +276,36 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
     cap.add(mesh(new THREE.CylinderGeometry(0.088, 0.103, 0.075, 4, 1).rotateY(0.785), m(0x131417)));
     for (let i = 0; i < 4; i++)
       cap.add(mesh(new THREE.BoxGeometry(0.03, 0.04, 0.006).translate(0, 0, 0.071).rotateY(i * 1.5708), m(0xd8d4c4)));
+  } else if (g === 'police') {
+    // Hohe Tellermuetze mit heller Paspel und rundem Abzeichen
+    const grn = m(0x3a4632),
+      pip = m(0xc9c2a4, 0.5);
+    cap.add(
+      mesh(new THREE.CylinderGeometry(0.142, 0.106, 0.062, 22).rotateX(-0.1), grn),
+      mesh(new THREE.CylinderGeometry(0.143, 0.143, 0.006, 22).rotateX(-0.1).translate(0, 0.03, 0), pip),
+      mesh(new THREE.CylinderGeometry(0.106, 0.106, 0.042, 22).translate(0, -0.05, 0), m(0x20261c)),
+      mesh(new THREE.CylinderGeometry(0.118, 0.126, 0.012, 22, 1, false, -1.15, 2.3).translate(0, -0.074, 0.04), m(0x0b0b0c, 0.22)),
+      mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 14).rotateX(1.5).translate(0, -0.012, 0.118), m(0xc8a552, 0.3, 0.8)),
+    );
+  } else if (g === 'tracker') {
+    // Hut und Kopfhoerer: Er hoert mit
+    const felt = m(0x2b2622),
+      dark = m(0x121214, 0.5);
+    cap.add(
+      mesh(new THREE.CylinderGeometry(0.088, 0.106, 0.1, 20), felt),
+      mesh(new THREE.CylinderGeometry(0.165, 0.168, 0.01, 24).scale(1, 1, 1.12).translate(0, -0.05, 0), felt),
+      mesh(new THREE.CylinderGeometry(0.1075, 0.1075, 0.022, 20).translate(0, -0.034, 0), dark),
+      mesh(new THREE.TorusGeometry(0.108, 0.007, 6, 20, Math.PI).translate(0, -0.1, -0.005), dark),
+    );
+    for (const s of [-1, 1])
+      cap.add(mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 14).rotateZ(Math.PI / 2).translate(s * 0.104, -0.13, -0.005), dark));
+  } else if (g === 'guard') {
+    // Schirmmuetze des Werkschutzes, gruenes Band
+    cap.add(
+      mesh(new THREE.CylinderGeometry(0.128, 0.104, 0.05, 20), m(0x26303a)),
+      mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.04, 20).translate(0, -0.044, 0), m(0x2f5a3c)),
+      mesh(new THREE.CylinderGeometry(0.113, 0.12, 0.012, 20, 1, false, -1.1, 2.2).translate(0, -0.067, 0.036), m(0x0c0c0e, 0.3)),
+    );
   } else if (g === 'lineman')
     cap.add(
       mesh(new THREE.SphereGeometry(0.115, 18, 8, 0, 6.3, 0, 1.5).scale(1, 0.95, 1.12), m(0xd7a52a, 0.45)),
@@ -298,6 +332,17 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
       mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), m(0x8a8f92, 0.4, 0.7)),
       mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 14, 4.6).translate(0, 0.19, 0), m(0x8a8f92, 0.4, 0.7)),
     );
+  else if (g === 'tracker') {
+    // Handpeiler: Kasten mit Ringantenne
+    const bk = m(0x30332c, 0.6),
+      cu = m(0xa8703a, 0.35, 0.8);
+    tool.add(mesh(new THREE.BoxGeometry(0.11, 0.15, 0.055).translate(0, -0.06, 0), bk));
+    tool.add(mesh(new THREE.TorusGeometry(0.1, 0.006, 6, 22).translate(0, 0.13, 0), cu));
+  } else if (g === 'guard') {
+    // Handlampe des Werkschutzes
+    tool.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 10).translate(0, -0.03, 0), m(0x26282a, 0.5, 0.5)));
+    tool.add(mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.05, 12).translate(0, 0.095, 0), m(0x9aa0a4, 0.3, 0.8)));
+  } else if (g === 'police') tool.add(mesh(new THREE.CylinderGeometry(0.013, 0.017, 0.46, 10).translate(0, 0.02, 0), m(0xd8d5c8, 0.5)));
   else tool.add(mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.05, 8).translate(0, -0.3, 0), m(0x5b4024)));
   return tool;
 }

@@ -362,6 +362,36 @@ export const DOCS: readonly Doc[] = [
     ),
   },
   {
+    id: 'N16',
+    city: 16,
+    title: T('Anlage F: Die Linie ohne Nummer', 'Annex F: The line without a number', 'Приложение Е: Маршрут без номера'),
+    text: T(
+      '„Nach dem letzten Wagen fuhr noch einer. Im Dienstbuch steht er nicht. Der Schaffner gab mir eine Karte, entwertet am Tag meiner Geburt.“',
+      '“After the last tram came one more. It is not in the duty book. The conductor gave me a ticket, punched on the day I was born.”',
+      '«После последнего вагона прошёл ещё один. В журнале его нет. Кондуктор дал мне билет, пробитый в день моего рождения»',
+    ),
+  },
+  {
+    id: 'N17',
+    city: 17,
+    title: T('Anlage G: Mitschrift 71,5', 'Annex G: Transcript 71.5', 'Приложение Ж: Запись на 71,5'),
+    text: T(
+      '„Die Stimme nennt Wind, Höhe, Zahl der Seilschaft. Neun. Aufgestiegen waren acht. Gesendet wird von einem Gipfel, auf dem nie eine Station stand.“',
+      '“The voice gives wind, altitude, number on the rope. Nine. Eight went up. The signal comes from a summit that never had a station.”',
+      '«Голос называет ветер, высоту, число людей в связке. Девять. Поднялись восемь. Передача идёт с вершины, где станции никогда не было»',
+    ),
+  },
+  {
+    id: 'N18',
+    city: 18,
+    title: T('Anlage H: Block drei', 'Annex H: Unit three', 'Приложение З: Третий блок'),
+    text: T(
+      '„Keine Verletzten. Neun Spinde bleiben verschlossen. Wer die Fackel nachts ansieht, sieht neun Schatten davor stehen.“',
+      '“No casualties. Nine lockers remain locked. Whoever looks at the flare by night sees nine shadows standing before it.”',
+      '«Пострадавших нет. Девять шкафчиков остаются закрытыми. Кто ночью смотрит на факел, видит перед ним девять теней»',
+    ),
+  },
+  {
     id: 'K01',
     city: 0,
     title: T('Foto von Mischa', 'Photo of Misha', 'Фотография Миши'),
@@ -483,6 +513,9 @@ export const CACHE: Record<number, Cache> = {
   13: 'wallSafe',
   14: 'casket',
   15: 'hollowRadio',
+  16: 'wallSafe',
+  17: 'hollowRadio',
+  18: 'looseBoard',
 };
 /** Zahlenraetsel der Schatullen: Der Hinweis steht im Deckel, die Loesung liegt in der Wohnung und in der Zahl der Nacht */
 export const RIDDLES: Record<number, { clue: L10n; code: string; wrong: string[] }> = {

@@ -9,7 +9,7 @@ import { MapProjection, markers } from '../gameplay/mapmodel';
 import { STUN_LOCK } from '../gameplay/flashlight';
 import { posterById } from '../posters/registry';
 import { drawPoster, starPath } from '../posters/art';
-import { numberOf } from '../levels';
+import { native, numberOf } from '../levels';
 import { paperCard } from './papers';
 import { vnoise } from '../engine/math';
 import { h, time } from './dom';
@@ -18,7 +18,7 @@ import { QuickBar, SatchelView } from './satchel';
 import { trophy } from './collection';
 import { piece } from '../story/collection';
 import { QUOTES } from '../story/quotes';
-import { answer, answerRu, line, type Answer } from '../story/lines';
+import { answer, answerRu, czech, line, type Answer } from '../story/lines';
 import { REPLY, type Reply } from '../story/chat';
 import type { Talk } from '../gameplay/talk';
 import { ruleGlyph } from './glyph';
@@ -211,7 +211,7 @@ export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
   g.fillText('КАРТА РАЙОНА', size * 0.032, top * 0.72);
   g.font = `400 ${size * 0.026}px "PT Serif"`;
   g.textAlign = 'right';
-  g.fillText(`${L.def.city.ru.toUpperCase()} · 1976 · М 1:2000`, size * 0.968, top * 0.7);
+  g.fillText(`${native(L.def).toUpperCase()} · 1976 · ${L.def.num === 16 ? 'M' : 'М'} 1:2000`, size * 0.968, top * 0.7);
   g.textAlign = 'center';
   g.font = `700 ${size * 0.026}px Oswald`;
   const nx = size * 0.925,
@@ -461,7 +461,12 @@ export class Hud {
               'button',
               { type: 'button', tabIndex: -1, class: o.leave ? 'go' : o.show ? 'paper' : '' },
               h('span', { class: 'key' }, dev === 'pad' ? ['✚←', '✚↑', '✚→', '✚↓'][i] : dev === 'touch' ? '●' : String(i + 1)),
-              h('span', {}, o.t[l], l === 'ru' ? null : h('small', { lang: 'ru' }, o.t.ru)),
+              h(
+                'span',
+                {},
+                o.t[l],
+                l === 'ru' || (this.L.def.num === 16 && T.who !== 'friend') ? null : h('small', { lang: 'ru' }, o.t.ru),
+              ),
             );
             e.addEventListener('pointerdown', (q) => {
               q.preventDefault();
@@ -539,11 +544,12 @@ export class Hud {
     const L = line(id),
       who = L.voice === 'mischa' ? 'friend' : L.voice,
       l = lang(),
+      cz = czech(L, this.L.def.num),
       d = dir === undefined ? '' : ' · ' + t(this.where(dir));
     this.voiceEl.replaceChildren(
       h('b', {}, t('who.' + who) + d),
-      h('span', { lang: 'ru' }, `«${L.ru}»`),
-      ...(l === 'ru' ? [] : [h('span', { class: 'tr' }, L[l])]),
+      h('span', { lang: cz ? 'cs' : 'ru' }, cz ? `„${cz}“` : `«${L.ru}»`),
+      ...(l === 'ru' && !cz ? [] : [h('span', { class: 'tr' }, L[l])]),
     );
     this.voiceEl.classList.add('on');
     // Mit Aufnahme bis kurz nach dem letzten Wort, aber nie kuerzer, als man zum Lesen braucht
@@ -731,9 +737,9 @@ export class Hud {
     return this.quoteT > 0;
   }
   /** Ruf oder Funkspruch: russisch mit Uebersetzung. */
-  spoken(key: string, ru: string): void {
+  spoken(key: string, said: string): void {
     if (!this.set.subtitles) return;
-    this.cue.textContent = lang() === 'ru' ? `«${ru}»` : `«${ru}» ${t(key)}`;
+    this.cue.textContent = lang() === 'ru' && this.L.def.num !== 16 ? `«${said}»` : `«${said}» ${t(key)}`;
     this.cue.classList.add('on');
     this.cueT = 2.6;
   }

@@ -27,6 +27,13 @@ export async function loadFonts(): Promise<void> {
 
 /** Georgische Schilder: Schrift nur laden, wenn ein Kapitel sie wirklich zeigt. */
 export async function georgian(texts: string[]): Promise<void> {
+  // Haken und Ringe der tschechischen Schilder liegen in einem eigenen Bogen
+  if (texts.some((t) => /[\u0100-\u017f]/.test(t)))
+    await Promise.all(
+      ['700 20px Oswald', '600 20px Oswald', '500 20px Oswald', '400 20px "PT Serif"', '700 20px "PT Serif"', '400 20px "PT Mono"'].map(
+        (f) => document.fonts.load(f, 'ěščřžůďťň').catch(() => []),
+      ),
+    );
   if (texts.some((t) => /[\u10a0-\u10ff]/.test(t))) await document.fonts.load('600 20px "Noto Sans Georgian"', 'თბილისი').catch(() => []);
 }
 /** 4x4-Atlas beleuchteter bzw. dunkler Fenster mit Gardinen, Lampen, Pflanzen und seltenen Silhouetten. */
@@ -396,6 +403,15 @@ function drawSign(g: C2, d: SignDef, W: number, H: number, seed: number): void {
       g.strokeRect(H * 0.08, H * 0.08, W - H * 0.16, H - H * 0.16);
       put('#e8edf0', 0.84, 0.56);
       noise(W / 3, 0.18);
+      break;
+    case 'praha':
+      g.fillStyle = '#9c1f1c';
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#eee6d8';
+      g.lineWidth = H * 0.045;
+      g.strokeRect(H * 0.07, H * 0.07, W - H * 0.14, H - H * 0.14);
+      put('#f3ede0', 0.86, 0.56);
+      noise(W / 4, 0.14);
       break;
     case 'shop':
       g.fillStyle = '#22302c';

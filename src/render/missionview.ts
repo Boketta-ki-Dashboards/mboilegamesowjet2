@@ -1,3 +1,4 @@
+import { Vehicle } from './vehicle';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameSession } from '../gameplay/session';
@@ -892,6 +893,110 @@ export class MissionView {
           bar.position.y = H - Math.max(0.03, q.v * H) + 0.04;
         };
       }
+      case 'tram': {
+        // Ganzer Wagen; er steht in Weltkoordinaten, die Gruppe bleibt im Ursprung
+        const c = new Vehicle('tram', p.tint ? new THREE.Color(...p.tint).getHex() : 0x9c2f22, p.text?.[0] ?? '', 1, this.S);
+        this.cars.push(c);
+        this.root.add(c.root);
+        let px = p.x,
+          d = 0,
+          u = 0;
+        return (q, dt, t) => {
+          const s = Math.abs(q.x - px) > 5 ? 0 : Math.abs(q.x - px),
+            sp = dt > 0 ? s / dt : 0;
+          px = q.x;
+          d += s;
+          const a = dt > 0 ? (sp - u) / dt : 0;
+          u = sp;
+          o.visible = false;
+          c.root.visible = q.on;
+          c.update(
+            dt,
+            t,
+            { x: q.x, z: q.z, h: q.yaw, d, v: sp, a: Math.max(-2, Math.min(2, a)), steer: 0, door: q.v, light: 1, gate: 0 },
+            () => q.y,
+          );
+        };
+      }
+      case 'plate': {
+        const t = p.tint ?? [0.93, 0.9, 0.82],
+          light = t[0] + t[1] + t[2] > 1.5,
+          ink = light ? '#16181c' : '#f3eee0',
+          [cap, big] = p.text!;
+        this.box(o, 'dark', 0, 0, -0.01, W + 0.03, H + 0.03, 0.016);
+        this.face(o, W, H, 0.004, 300 / Math.max(W, H), (c, w, h) => {
+          c.fillStyle = `rgb(${t.map((v) => Math.round(v * 255)).join()})`;
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = ink;
+          c.lineWidth = Math.min(w, h) * 0.022;
+          c.strokeRect(w * 0.045, w * 0.045, w * 0.91, h - w * 0.09);
+          const top = cap ? h * 0.24 : 0;
+          c.fillStyle = ink;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          const fit = (v: string, max: number, y: number): void => {
+            let k = max;
+            do c.font = `600 ${k}px Oswald, sans-serif`;
+            while (c.measureText(v).width > w * 0.84 && (k *= 0.92) > 8);
+            c.fillText(v, w / 2, y);
+          };
+          if (cap) fit(cap, h * 0.15, h * 0.17);
+          if (big.startsWith('^')) shape(c, big.slice(1) as Shape, w / 2, top + (h - top) / 2, Math.min(w, h - top) * 0.33);
+          else fit(big, (h - top) * 0.78, top + (h - top) * 0.5);
+        });
+        return () => {};
+      }
+      case 'needle': {
+        // Messinstrument: Gehaeuse, Blatt, Zeiger
+        this.cyl(o, 'dark', 0, 0, 0, W * 0.5, W * 0.5, 0.05, 20).rotation.x = Math.PI / 2;
+        this.cyl(o, 'cream', 0, 0, 0.026, W * 0.43, W * 0.43, 0.004, 20).rotation.x = Math.PI / 2;
+        for (let i = 0; i < 7; i++) {
+          const a = -1.05 + i * 0.35,
+            m = this.box(o, i > 4 ? 'red' : 'dark', Math.sin(a) * W * 0.36, Math.cos(a) * W * 0.36, 0.029, 0.007, W * 0.09, 0.002);
+          m.rotation.z = -a;
+        }
+        const n = new THREE.Group();
+        n.position.z = 0.032;
+        o.add(n);
+        this.box(n, 'red', 0, W * 0.17, 0, 0.008, W * 0.36, 0.003);
+        return (q, dt, t) => {
+          v = damp(v, q.v, 3.5, dt);
+          n.rotation.z = 1.05 - v * 2.1 + Math.sin(t * 9) * 0.012 * (0.3 + v);
+        };
+      }
+      case 'jet': {
+        // Dampfstrahl: ein Dutzend Wolken laufen vom Leck weg, werden groesser und lichter
+        if (!this.mist) {
+          const c = document.createElement('canvas');
+          c.width = c.height = 64;
+          const g = c.getContext('2d')!,
+            r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+          r.addColorStop(0, 'rgba(235,235,232,.85)');
+          r.addColorStop(0.5, 'rgba(215,215,212,.35)');
+          r.addColorStop(1, 'rgba(200,200,200,0)');
+          g.fillStyle = r;
+          g.fillRect(0, 0, 64, 64);
+          this.mist = this.own(new THREE.CanvasTexture(c));
+        }
+        const P = Array.from({ length: 12 }, (_, i) => {
+          const s = new THREE.Sprite(
+            this.own(new THREE.SpriteMaterial({ map: this.mist!, transparent: true, depthWrite: false, opacity: 0 })),
+          );
+          s.material.rotation = i * 1.7;
+          o.add(s);
+          return s;
+        });
+        return (q, dt, t) => {
+          v = damp(v, q.v, q.v > v ? 6 : 1.6, dt);
+          P.forEach((s, i) => {
+            const u = (t * 0.85 + i / 12) % 1;
+            s.visible = v > 0.02;
+            s.position.set(Math.sin(i * 2.4 + t) * 0.16 * u, Math.cos(i * 1.9) * 0.14 * u + u * u * 0.35, u * W);
+            s.scale.setScalar(0.35 + u * 1.7);
+            s.material.opacity = v * 0.62 * Math.min(1, u * 6) * (1 - u) ** 0.7;
+          });
+        };
+      }
       case 'weight':
       case 'cabin': {
         const c: [number, number, number] = p.kind === 'cabin' ? [0.62, 0.16, 0.12] : [0.2, 0.36, 0.52];
@@ -937,11 +1042,16 @@ export class MissionView {
       }
     }
   }
+  private cars: Vehicle[] = [];
+  private mist: THREE.Texture | null = null;
   private clear(): void {
+    this.cars.forEach((v) => v.dispose());
+    this.cars = [];
     this.root.clear();
     this.list = [];
     this.res.forEach((r) => r.dispose());
     this.res = [];
+    this.mist = null;
     this.mats.clear();
   }
   dispose(): void {

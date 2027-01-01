@@ -9,6 +9,8 @@ export interface LevelEntry {
   rule: RuleId;
   load: () => Promise<LevelDef>;
 }
+/** Name in der Landessprache: sowjetische Staedte russisch, Prag tschechisch */
+export const native = (q: { num: number; city: L10n }): string => (q.num === 16 ? 'Praha' : q.city.ru);
 const E = (
   num: number,
   slug: string,
@@ -135,7 +137,7 @@ export const LEVELS: LevelEntry[] = [
   ),
 ];
 export const LEVEL_COUNT = 10;
-/** Zusatzkampagne „Fuenf Naechte ausser Plan“: eigene Nummern 11 bis 15, im Spiel 01/05 bis 05/05. */
+/** Zusatzkampagne „Acht Naechte ausser Plan“: eigene Nummern 11 bis 18, im Spiel 01/08 bis 08/08. */
 export const EXTRA_FIRST = 11;
 export const EXTRA: LevelEntry[] = [
   E(
@@ -196,9 +198,19 @@ export const EXTRA: LevelEntry[] = [
     ['Merk dir, welches Gitter schon unten ist.', 'Remember which shutters are already down.', 'Запомни, какие решётки уже опущены.'],
     () => import('./15-tashkent/level').then((m) => m.level),
   ),
+  E(
+    16,
+    '16-prague',
+    'Prag',
+    'Prague',
+    'Прага',
+    'tram',
+    ['Geh, solange die Bahn zwischen euch ist.', 'Go while the tram is between you.', 'Иди, пока между вами трамвай.'],
+    () => import('./16-prague/level').then((m) => m.level),
+  ),
 ];
 export const isExtra = (n: number): boolean => n >= EXTRA_FIRST;
 export const entry = (n: number): LevelEntry | undefined => (isExtra(n) ? EXTRA[n - EXTRA_FIRST] : LEVELS[n - 1]);
 /** Anzeige der Nummer: 3 / 10 oder 02 / 05 */
 export const numberOf = (n: number): string =>
-  isExtra(n) ? `${String(n - EXTRA_FIRST + 1).padStart(2, '0')} / 05` : `${String(n).padStart(2, '0')} / 10`;
+  isExtra(n) ? `${String(n - EXTRA_FIRST + 1).padStart(2, '0')} / 08` : `${String(n).padStart(2, '0')} / 10`;

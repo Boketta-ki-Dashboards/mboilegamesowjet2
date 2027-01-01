@@ -52,7 +52,11 @@ export type PartKind =
   | 'wheel' /* Seilrad mit Marke, v = Vierteldrehungen */
   | 'gate' /* zweifluegeliges Gittertor, v = offen */
   | 'cart' /* Waeschewagen mit Zeichen */
-  | 'coach'; /* Reisezugwagen, w = Laenge */
+  | 'coach' /* Reisezugwagen, w = Laenge */
+  | 'tram' /* fahrende Strassenbahn, v = Tuer, yaw = Fahrtrichtung */
+  | 'needle' /* Zeigerinstrument, v = Ausschlag */
+  | 'plate' /* Emailleschild: Ueberschrift, darunter '^zeichen' oder grosse Schrift; tint = Grund */
+  | 'jet'; /* Dampfstrahl aus einer undichten Leitung, v = Staerke, w = Laenge */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */
 export interface Part {
   id: string;
@@ -118,6 +122,15 @@ export abstract class Mission extends CityRule implements Goal {
   ) {
     super(m, n, v, seed);
   }
+  /** Welcher der beiden Ausgaenge offen steht */ way = 0;
+  /** Satz beim Oeffnen des Ausgangs, falls er vom Verlauf abhaengt */
+  get exitLine(): L10n | null {
+    return null;
+  }
+  /** Schlusssatz der Abfahrt, falls er vom Verlauf abhaengt */
+  get outro(): L10n | null {
+    return null;
+  }
   /** Was gezaehlt wird, in der echten Einheit */ abstract get unit(): L10n;
   abstract get count(): [number, number];
   abstract get stage(): number;
@@ -140,7 +153,7 @@ export abstract class Mission extends CityRule implements Goal {
     return null;
   }
   /** Laufendes Geraeusch einer Maschine (Winde, Kran) mit ihrem Ort */
-  get motor(): { id: 'loop_winch' | 'loop_crane' | 'ride_train'; x: number; y: number; z: number } | null {
+  get motor(): { id: 'loop_winch' | 'loop_crane' | 'ride_train' | 'ride_tram'; x: number; y: number; z: number } | null {
     return null;
   }
   /** Zieltafel des Fahrzeugs, falls das Ziel aus dem Startwert folgt */

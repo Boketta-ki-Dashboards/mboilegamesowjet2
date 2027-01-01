@@ -13,8 +13,9 @@ import { GEAR, geared, type GearId } from './gameplay/gear';
 import type { AwardId } from './gameplay/awards';
 import type { PaperId } from './story/ask';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
-import { entry, isExtra, LEVELS, LEVEL_COUNT } from './levels';
+import { entry, isExtra, LEVELS, LEVEL_COUNT, native } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
+import { SHOUT_CS } from './story/czech';
 import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
 import { GameView, INTRO_TIME } from './render/gameview';
@@ -677,8 +678,8 @@ export class App {
       }
     });
     b.on('exitUnlocked', () => {
-      void this.audio.preload(['ride_' + this.built!.def.night.film.kind]);
-      H.objective(t(s.goal ? 'hint.extraExit' : 'hint.exit'), this.built!.def.exitText[lang()], 7);
+      void this.audio.preload(['ride_' + s.film.kind]);
+      H.objective(t(s.goal ? 'hint.extraExit' : 'hint.exit'), (s.goal?.exitLine ?? this.built!.def.exitText)[lang()], 7);
     });
     b.on('fx', ({ fx }) => {
       if (fx.type === 'voice') this.voice('vo_' + fx.id, fx.id);
@@ -708,7 +709,7 @@ export class App {
       }
     });
     b.on('say', (e) => {
-      if (e.id !== 'static') H.spoken('say.' + e.id, STR[`say.${e.id}`][2]);
+      if (e.id !== 'static') H.spoken('say.' + e.id, this.level === 16 ? SHOUT_CS[e.id] : STR[`say.${e.id}`][2]);
     });
     b.on('talk', (e) => H.talk(e.open, this.input.device));
     // Der Untertitel erscheint, wenn die Zeile wirklich beginnt, und bleibt, solange sie laeuft
@@ -857,7 +858,7 @@ export class App {
           'div',
           { class: 'obj on', style: 'left:6.2vw;transform:none;text-align:left;top:auto;bottom:11vh' },
           h('b', { style: 'font-size:4rem' }, d.city[lang()]),
-          h('span', {}, `${d.city.ru} · ${d.date}`),
+          h('span', {}, `${native(d)} · ${d.date}`),
         ),
         h(
           'div',
@@ -1019,8 +1020,8 @@ export class App {
     this.hud?.toggleInventory(false);
     this.hud?.el.classList.add('off');
     this.audio.stopLoops([d.env.ambience], 1.6);
-    this.cues = [...(RIDE_CUES[d.night.film.kind] ?? RIDE_CUES.bus)];
-    this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], still }, () => this.skipOutro()));
+    this.cues = [...(RIDE_CUES[this.session!.film.kind] ?? RIDE_CUES.bus)];
+    this.swap(this.scr.outro({ level: this.level, outro: (this.session!.goal?.outro ?? d.outro)[lang()], still }, () => this.skipOutro()));
   }
   private result: { next: number | null; newBest: boolean; item: GearId | null; charm: string; pieces: string[]; awards: AwardId[] } = {
     next: null,

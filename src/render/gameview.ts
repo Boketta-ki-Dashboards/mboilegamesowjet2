@@ -39,7 +39,16 @@ export interface ViewSettings {
   gamma: number;
 }
 /** Welche Figur den Gegner spielt; die Kleidung stellt MilitiaView ein. */
-const GUISE = { militia: 'militia', porter: 'man', lineman: 'worker', inspector: 'man', overseer: 'worker' } as const;
+const GUISE = {
+  militia: 'militia',
+  porter: 'man',
+  lineman: 'worker',
+  inspector: 'man',
+  overseer: 'worker',
+  police: 'militia',
+  tracker: 'man',
+  guard: 'worker',
+} as const;
 const F = new THREE.Vector3(),
   V = new THREE.Vector3(),
   W = new THREE.Vector3(),
@@ -98,7 +107,10 @@ export class GameView {
   private left = false;
   private chars: Character[] = [];
   private cookie: THREE.Texture;
-  /** Fahrzeug der Abfahrt */ readonly film: FilmView;
+  /** Fahrzeuge der Abfahrt: eines je Ausgang */ private readonly films: FilmView[];
+  get film(): FilmView {
+    return this.films[this.of?.way ?? 0] ?? this.films[0];
+  }
   t = 0;
   constructor(
     readonly L: BuiltLevel,
@@ -112,8 +124,8 @@ export class GameView {
     this.scene.add(this.level.root, this.spot, this.spot.target, this.fill, this.scareL, this.scareL.target);
     this.haunt = new HauntView(L, this.level, q);
     this.rules = new RuleView(L, this.level, q);
-    this.film = new FilmView(L, this.level);
-    this.scene.add(this.haunt.root, this.rules.root, this.film.root);
+    this.films = [L.def.night.film, ...(L.def.night.film2 ? [L.def.night.film2] : [])].map((f) => new FilmView(L, this.level, f));
+    this.scene.add(this.haunt.root, this.rules.root, ...this.films.map((f) => f.root));
     if (L.def.mission || L.b.devices.some((d) => DAILY_ACT.has(d.kind))) {
       this.mission = new MissionView(this.level);
       this.scene.add(this.mission.root);
@@ -377,7 +389,7 @@ export class GameView {
     this.kick = damp(this.kick, 0, 7, dt);
     this.glitch = damp(this.glitch, 0, 1.5, dt);
     // Das wartende Fahrzeug steht hinter dem Ausgang: weiter weg verdeckt es der Nebel, dann wird es nicht gezeichnet
-    this.film.near(p.x, p.z, this.L.def.env.vis);
+    for (const f of this.films) f.near(p.x, p.z, this.L.def.env.vis);
     if (o.intro > 0 && o.intro < 1) this.body.dangle(this.t, p.speed);
     this.mission?.update(dt, this.t);
     this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
@@ -956,7 +968,7 @@ export class GameView {
     });
     this.chars.forEach((c) => c.dispose());
     this.haunt.dispose();
-    this.film.dispose();
+    this.films.forEach((f) => f.dispose());
     this.mission?.dispose();
     this.mirrors?.dispose();
     this.hands?.dispose();

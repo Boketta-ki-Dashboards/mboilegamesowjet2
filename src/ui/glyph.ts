@@ -186,6 +186,37 @@ export function ruleGlyph(g: G, id: RuleId, x: number, y: number, r: number, ink
       line(-5, -18, 5, -18);
       g.setLineDash([]);
       break;
+    case 'tram':
+      g.strokeRect(-19, -12, 38, 22);
+      for (const x of [-13, -3, 7]) g.strokeRect(x, -7, 7, 8);
+      dot(-10, 13, 3);
+      dot(10, 13, 3);
+      line(-4, -12, 4, -20);
+      g.strokeStyle = red;
+      line(-22, 18, 22, 18);
+      break;
+    case 'waves':
+      line(0, 18, 0, -6);
+      dot(0, -8, 3);
+      g.strokeStyle = red;
+      for (const q of [8, 14, 20])
+        for (const s of [0, Math.PI]) {
+          g.beginPath();
+          g.arc(0, -8, q, s - 0.6, s + 0.6);
+          g.stroke();
+        }
+      break;
+    case 'steam':
+      line(-22, 12, 22, 12);
+      line(-22, 19, 22, 19);
+      g.strokeStyle = red;
+      for (const x of [-12, 0, 12]) {
+        g.beginPath();
+        g.moveTo(x, 8);
+        g.bezierCurveTo(x - 7, 0, x + 7, -8, x, -18);
+        g.stroke();
+      }
+      break;
     case 'shutters':
       line(-18, -18, -18, 18);
       line(18, -18, 18, 18);

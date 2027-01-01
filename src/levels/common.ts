@@ -283,7 +283,7 @@ export function exitGate(
   x: number,
   z: number,
   yaw: number,
-  o: { w?: number; h?: number; title: string; mat?: HallOpt['mat']; tint?: RGB },
+  o: { w?: number; h?: number; title: string; mat?: HallOpt['mat']; tint?: RGB; /** 1 = zweiter Ausgang */ way?: number; star?: boolean },
 ): Frame {
   const f = b.frame(x, z, yaw, b.baseH(x, z)),
     w = o.w ?? 4.4,
@@ -294,11 +294,11 @@ export function exitGate(
     b.box(f, m, s * (w / 2 + 0.55), h / 2, 0, 1.1, h, 1.1, { tint: o.tint });
     b.box(f, 'concrete', s * (w / 2 + 0.55), h + 0.12, 0, 1.4, 0.24, 1.4, { tint: [0.66, 0.66, 0.64] });
     b.solid(f, s * (w / 2 + 0.55), 0, 1.1, 1.1, -1, h);
-    b.star(f, 'enamel', s * (w / 2 + 0.55), h * 0.66, 0.56, 0.36, 0.08, [0.62, 0.06, 0.05]);
+    if (o.star !== false) b.star(f, 'enamel', s * (w / 2 + 0.55), h * 0.66, 0.56, 0.36, 0.08, [0.62, 0.06, 0.05]);
   }
   b.box(f, m, 0, h + 0.55, 0, w + 2.2, 0.9, 0.7, { tint: o.tint });
   b.sign(f, o.title, 'gold', 0, h + 0.55, 0.36, w * 0.95, 0.62);
-  b.door(f, 0, 0, 0, 0, w, 3.0, 'grate', { double: true, locked: 'exit' });
+  b.door(f, 0, 0, 0, 0, w, 3.0, 'grate', { double: true, locked: 'exit', way: o.way });
   b.lamp(f, 0, h - 0.2, 1.4, [1, 0.4, 0.22], 16, 13, { group: 'exit' });
   b.lamp(f, 0, h - 0.2, -2.2, [1, 0.6, 0.35], 14, 12, { group: 'exit' });
   for (const s of [-1, 1])
@@ -319,7 +319,9 @@ export function exitGate(
       6.2832,
       h + 0.24,
     );
-  b.exit = { x: f.px(0, -3.4), y: f.y, z: f.pz(0, -3.4), r: 2.2 };
+  const e = { x: f.px(0, -3.4), y: f.y, z: f.pz(0, -3.4), r: 2.2 };
+  if (o.way) b.exit2 = e;
+  else b.exit = e;
   b.mapRect('stairs', f, 0, 0, w, 0.8);
   return f;
 }

@@ -23,9 +23,13 @@ export type RuleId =
   | 'cabin'
   | 'platform'
   | 'pair'
-  | 'shutters';
+  | 'shutters'
+  // seit 0.17
+  | 'tram'
+  | 'waves'
+  | 'steam';
 /** Gestalt des Gegners: Uniform oder die Arbeitskleidung der Zusatznaechte */
-export type Guise = 'militia' | 'porter' | 'lineman' | 'inspector' | 'overseer';
+export type Guise = 'militia' | 'porter' | 'lineman' | 'inspector' | 'overseer' | 'police' | 'tracker' | 'guard';
 /** Was die Zeugen dieser Nacht tun, falls sie das Abreissen wirklich sehen. Steht fest, bevor man ihnen begegnet. */
 export type Trait = 'report' | 'warn' | 'quiet';
 /** Eine handgepruefte Begegnungsvariante. Welche gilt, bestimmt der Startwert des Versuchs. */
@@ -89,6 +93,7 @@ export interface NightDef {
   /** Mast des Signalhorns (Murmansk) */ horn?: Pt2;
   /** Markierter Handlauf (Magadan) */ rail?: Pt2[];
   /** Abfahrt: Fahrzeug, Weg und Fernsicht */ film: Film;
+  /** Zweiter, eigener Ausgang mit eigener Abfahrt (b.exits[1]) */ film2?: Film;
 }
 /**
  * Zwischenereignisse. Fruehere Fassungen spielten in jeder Stadt nach demselben Plakat dieselbe Folge ab; jetzt hat jede

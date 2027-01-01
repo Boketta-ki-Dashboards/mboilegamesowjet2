@@ -101,7 +101,8 @@ export function buildLevel(def: LevelDef): BuiltLevel {
   }
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;
-  for (const n of [b.exit, ...b.patrol, ...b.watch, ...b.batteries]) {
+  b.exits = b.exit2 ? [b.exit, b.exit2] : [b.exit];
+  for (const n of [...b.exits, ...b.patrol, ...b.watch, ...b.batteries]) {
     const q = b.col.ground(n.x, n.z, n.y + 0.7, 0.9);
     n.y = q.y;
   }

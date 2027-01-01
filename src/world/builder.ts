@@ -34,6 +34,8 @@ export interface LampDef {
 }
 export type SignStyle =
   | 'street'
+  /** Strassenschild in Prag: rotes Email, weisse Schrift */
+  | 'praha'
   | 'shop'
   | 'plate'
   | 'slogan'
@@ -113,6 +115,7 @@ export interface DoorDef {
   double: boolean;
   box: number;
   /** exit: bis zur Flucht zu; gate: oeffnet und schliesst nur die Aufgabe */ locked: 'exit' | 'gate' | false;
+  /** Zu welchem der beiden Ausgaenge das Tor gehoert; fehlt = 0 */ way?: number;
   zone: number;
 }
 /**
@@ -317,7 +320,10 @@ export class WorldBuilder {
   roofs: { x: number; z: number; hx: number; hz: number; c: number; s: number; y: number }[] = [];
   flats: { x: number; z: number; hx: number; hz: number; c: number; s: number; y: number; m: number }[] = [];
   spawn: Node3 = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** Ausgang dieser Nacht. Gibt es zwei, setzt die Sitzung den gewaehlten ein; `exits` behaelt beide. */
   exit = { x: 0, y: 0, z: 0, r: 2.4 };
+  exit2: { x: number; y: number; z: number; r: number } | null = null;
+  exits: { x: number; y: number; z: number; r: number }[] = [];
   patrol: Node3[] = [];
   batteries: Node3[] = [];
   watch: Node3[] = [];
@@ -381,7 +387,7 @@ export class WorldBuilder {
   // ---------------------------------------------------------------- Zonen / Innenraeume
   room(name: string, f: Frame, lx: number, lz: number, r: number, h: number): number {
     const id = this.zones.length;
-    this.zones.push({ id, name, x: f.px(lx, lz), z: f.pz(lx, lz), r, y0: f.y - 1, y1: f.y + h });
+    this.zones.push({ id, name: this.tongue ? this.tongue(name) : name, x: f.px(lx, lz), z: f.pz(lx, lz), r, y0: f.y - 1, y1: f.y + h });
     return id;
   }
   /** Ruft fn auf, ohne dass etwas entsteht: haelt die Zufallsfolge gleich, wenn eine Oeffnung ersetzt wird. */
@@ -806,7 +812,10 @@ export class WorldBuilder {
       ...o,
     });
   }
+  /** Uebersetzt fest eingebaute Aufschriften der Bausteine (Prag): russischer Text -> Landessprache */ tongue:
+    ((t: string) => string) | null = null;
   sign(f: Frame, text: string, style: SignStyle, x: number, y: number, z: number, w: number, h: number, ry = 0): void {
+    if (this.tongue) text = this.tongue(text);
     this.signs.push({ text, style, w, h, m: mat4(f.sub(x, y, z, ry)), zone: this.zone });
   }
   prop(
@@ -854,7 +863,7 @@ export class WorldBuilder {
     w: number,
     h: number,
     style: DoorDef['style'] = 'wood',
-    o: { double?: boolean; locked?: 'exit' } = {},
+    o: { double?: boolean; locked?: 'exit'; way?: number } = {},
   ): number {
     const g = f.sub(x, y, z, ry),
       id = this.doors.length,
@@ -871,6 +880,7 @@ export class WorldBuilder {
       double: !!o.double,
       box,
       locked: o.locked ?? false,
+      ...(o.way ? { way: o.way } : {}),
       zone: this.zone,
     });
     return id;
