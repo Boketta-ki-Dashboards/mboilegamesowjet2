@@ -1,6 +1,5 @@
 import { FilmView } from './film';
 import { MissionView } from './missionview';
-import { charmOf } from '../gameplay/charm';
 import { DAILY_ACT } from '../gameplay/things';
 import { Mirrors } from './mirror';
 import { RIDE, SHOT } from '../gameplay/film';
@@ -31,7 +30,8 @@ export interface ViewSettings {
   glitch: number;
   scare: number;
   /** 0 = aus */ grain: number;
-  /** Andenken an der Lampe: Kapitelnummer oder 0 */ charm: number;
+  /** Anhaenger an der Lampe und Handschuhe; leer = nichts */ charm: string;
+  glove: string;
   /** Weniger Lichtblitze */ calm: boolean;
   vignette: boolean;
   bloom: boolean;
@@ -261,11 +261,16 @@ export class GameView {
       for (const [o, w] of M) [o.x, o.y, o.z] = w;
     }
   }
+  /** Anhaenger und Handschuhe nach den Einstellungen; auch mitten im Spiel */
+  outfit(): void {
+    this.body.charm(this.set.charm);
+    this.hands.charm(this.set.charm);
+    this.hands.glove(this.set.glove);
+  }
   attach(s: GameSession): void {
     this.of = s;
     this.level.whole = false;
-    this.body.charm(charmOf(this.set.charm) ?? null);
-    this.hands.charm(charmOf(this.set.charm) ?? null);
+    this.outfit();
     this.mission?.attach(s);
     const to = s.goal?.plate;
     if (to) this.film.attach(to);

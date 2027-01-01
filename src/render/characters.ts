@@ -8,7 +8,8 @@ import { idle, locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
 import type { Guise } from '../gameplay/night';
 import { RAGE } from '../gameplay/pursuit';
-import type { Charm } from '../gameplay/charm';
+import { charmGeo } from './charmkit';
+import { partsMaterial } from './parts';
 import type { CaptureVariant } from '../gameplay/session';
 import { angDiff, damp, smooth, clamp } from '../engine/math';
 
@@ -222,56 +223,10 @@ export function makeTorch(): { g: THREE.Group; lens: THREE.MeshBasicMaterial } {
 }
 
 /** Andenken einer Zusatznacht: haengt an einer kurzen Kette am Ring der Lampe und schwingt mit. */
-export function makeCharm(c: Charm): THREE.Group {
+export function makeCharm(id: string, mat: THREE.Material): THREE.Group {
   const g = new THREE.Group(),
-    m = new THREE.MeshStandardMaterial({
-      color: c.tint,
-      roughness: c.shape === 'tile' ? 0.25 : 0.4,
-      metalness: c.shape === 'tile' || c.shape === 'leaf' ? 0.15 : 0.75,
-      side: THREE.DoubleSide,
-    }),
-    st = new THREE.MeshStandardMaterial({ color: 0x8b9094, metalness: 0.85, roughness: 0.4 }),
-    add = (q: THREE.BufferGeometry, mt: THREE.Material = m): void => void g.add(new THREE.Mesh(q, mt));
-  for (let i = 0; i < 5; i++)
-    add(new THREE.TorusGeometry(0.0032, 0.0008, 5, 9).rotateY(i % 2 ? 1.57 : 0).translate(0, -0.004 - i * 0.0052, 0), st);
-  const y = -0.045;
-  if (c.shape === 'tag') {
-    const s = new THREE.Shape([
-      new THREE.Vector2(-0.011, -0.017),
-      new THREE.Vector2(0.011, -0.017),
-      new THREE.Vector2(0.011, 0.01),
-      new THREE.Vector2(0.004, 0.017),
-      new THREE.Vector2(-0.004, 0.017),
-      new THREE.Vector2(-0.011, 0.01),
-    ]);
-    add(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }).translate(0, y, -0.001));
-  } else if (c.shape === 'bell') {
-    const P = [
-      [0.001, 0.014],
-      [0.006, 0.013],
-      [0.009, 0.004],
-      [0.011, -0.008],
-      [0.015, -0.013],
-    ].map(([r, h]) => new THREE.Vector2(r, h));
-    add(new THREE.LatheGeometry(P, 16).translate(0, y, 0));
-  } else if (c.shape === 'leaf')
-    for (let i = 0; i < 5; i++) {
-      const s = new THREE.Shape();
-      s.moveTo(0, 0);
-      s.quadraticCurveTo(0.006, 0.012, 0, 0.022);
-      s.quadraticCurveTo(-0.006, 0.012, 0, 0);
-      add(new THREE.ShapeGeometry(s).rotateZ((i - 2) * 0.62 + Math.PI).translate(0, y + 0.014, i * 0.0003));
-    }
-  else if (c.shape === 'anchor') {
-    add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.03, 7).translate(0, y, 0));
-    add(new THREE.CylinderGeometry(0.0015, 0.0015, 0.016, 7).rotateZ(1.57).translate(0, y + 0.009, 0));
-    add(new THREE.TorusGeometry(0.012, 0.002, 6, 14, 2.7).rotateZ(-2.92).translate(0, y - 0.003, 0));
-  } else {
-    add(new THREE.BoxGeometry(0.024, 0.024, 0.004).translate(0, y, 0));
-    const w = new THREE.MeshStandardMaterial({ color: 0xe8e6dc, roughness: 0.3 });
-    for (const r of [0, 0.785]) add(new THREE.BoxGeometry(0.011, 0.011, 0.0052).rotateZ(r).translate(0, y, 0), w);
-  }
-  g.position.set(0, -0.011, 0.112);
+    geo = charmGeo(id);
+  if (geo) g.add(new THREE.Mesh(geo, mat));
   return g;
 }
 const V1 = new THREE.Vector3(),
@@ -743,18 +698,15 @@ export class MilitiaView {
 export class PlayerBody {
   readonly torch = makeTorch();
   private charmO: THREE.Group | null = null;
+  private readonly charmM = partsMaterial();
   private swing = 0;
-  /** Andenken wechseln; null = keins. */
-  charm(c: Charm | null): void {
-    this.charmO?.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
-    });
+  /** Anhaenger wechseln; leer = keiner. */
+  charm(id: string): void {
     this.charmO?.removeFromParent();
-    this.charmO = c ? makeCharm(c) : null;
-    if (this.charmO) this.torch.g.add(this.charmO);
+    this.charmO = id ? makeCharm(id, this.charmM) : null;
+    if (!this.charmO) return;
+    this.charmO.position.set(0, -0.011, 0.112);
+    this.torch.g.add(this.charmO);
   }
   /** Haengt immer nach unten, egal wie die Lampe liegt, und pendelt beim Gehen. */
   dangle(t: number, speed: number): void {

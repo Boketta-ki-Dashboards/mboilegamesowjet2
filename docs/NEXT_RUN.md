@@ -4,8 +4,8 @@
 
 Auftrag: [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md). Reihenfolge der Phasen A bis K steht im Auftrag, §21.
 
-- **Abgeschlossen:** A, B (Miliz), C (Tasche, Gegenstände, Durchsuchen)
-- **In Arbeit:** D (Sammlung). Klänge der Tasche (`bag_open`, `use_*`, `cracker_*`, `pradio_on`, `fuse_in`, `item_*`) sind verdrahtet, die Aufnahmen entstehen in Phase J
+- **Abgeschlossen:** A, B (Miliz), C (Tasche, Gegenstände, Durchsuchen), D (Sammlung)
+- **In Arbeit:** E (Passanten, Bewohner, Telefone, Wolga). Klänge der Tasche (`bag_open`, `use_*`, `cracker_*`, `pradio_on`, `fuse_in`, `item_*`) sind verdrahtet, die Aufnahmen entstehen in Phase J
 - **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe. Kein Merge nach `main`, kein Force-Push, Pages bleibt aus.
 - **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
 

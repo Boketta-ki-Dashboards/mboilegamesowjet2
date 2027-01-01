@@ -41,13 +41,13 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Hauptmenüpunkt Sammlung mit Anhängern und Handschuhen | Offen |  |  |  |  |
-| D2 | Fünf freie Anhänger und „Kein Anhänger“, fünf freie Handschuhe | Offen |  |  |  |  |
-| D3 | Mindestens zwölf weitere Anhänger und zwölf weitere Handschuhe, im Spiel zu finden | Offen |  |  |  |  |
-| D4 | Jede der 18 Städte hat ein eigenes Sammlerstück | Offen |  |  |  |  |
-| D5 | Handschuhe am Handmodell, Anhänger pendelt gedämpft an der Lampe | Offen |  |  |  |  |
-| D6 | Vorschau drehbar, Fundhinweis, Seltenheit, Beschreibung, Fortschritt, Ausrüsten, „neu“ | Offen |  |  |  |  |
-| D7 | Bleibt dauerhaft, rein kosmetisch, keine Käufe | Offen |  |  |  |  |
+| D1 | Hauptmenüpunkt Sammlung mit Anhängern und Handschuhen | Fertig | `ui/collection.ts`, `screens.ts` | `collection.test.ts`, Bildprobe | Hauptmenü → Sammlung |  |
+| D2 | Fünf freie Anhänger und „Kein Anhänger“, fünf freie Handschuhe | Fertig | `story/collection.ts` | `collection.test.ts` | Sammlung | Dazu „Bloße Hände“ für das bisherige Aussehen |
+| D3 | Mindestens zwölf weitere Anhänger und zwölf weitere Handschuhe, im Spiel zu finden | Fertig | `story/collection.ts`, `render/charmkit.ts`, `render/gloves.ts` | `collection.test.ts` | Wohnungen durchsuchen | 23 Anhänger und 14 Handschuhe zu finden, 8 Andenken für Zusatznächte |
+| D4 | Jede der 18 Städte hat ein eigenes Sammlerstück | Fertig | `homes.ts` `collectibles` | `collection.test.ts` | In jeder Stadt Schubladen, Dosen, Taschen durchsuchen | Fehlt das Stück der Stadt noch, liegt es in jeder Nacht aus |
+| D5 | Handschuhe am Handmodell, Anhänger pendelt gedämpft an der Lampe | Fertig | `hands.ts` `glove`, `dangle` | `collection.test.ts`, Bildprobe | Ausrüsten und rennen | Spielerkörper im Vorspann trägt den Anhänger, aber keine Handschuhe |
+| D6 | Vorschau drehbar, Fundhinweis, Seltenheit, Beschreibung, Fortschritt, Ausrüsten, „neu“ | Fertig | `ui/collection.ts` | Bildprobe | Vorschau mit der Maus drehen |  |
+| D7 | Bleibt dauerhaft, rein kosmetisch, keine Käufe | Fertig | `save.ts` `CollectionSave` | `collection.test.ts` | Browser schließen und neu öffnen |  |
 
 ## E – Passanten, Bewohner, Telefone, Wolga (§7–§10)
 

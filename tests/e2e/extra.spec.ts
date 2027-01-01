@@ -4,9 +4,9 @@ import { botUntil, expect, open, skipOutro, state, step, test, waitPlaying } fro
 /** Zusatzkampagne ueber die echten Schaltflaechen: eigene Aufgaben, eigener Fortschritt, eigener Zwischenstand. */
 type Saved = {
   completed: number[];
+  collection: { charm: string };
   extra: {
     completed: number[];
-    charm: number;
     checkpoint: { level: number; stage: number } | null;
     stats: Record<string, { best: number }>;
   };
@@ -21,7 +21,7 @@ const start = (page: Page, done: number[]): Promise<void> =>
       completed: [1],
       current: 2,
       warned: true,
-      extra: { completed: done, stats: {}, checkpoint: null, charm: 0 },
+      extra: { completed: done, stats: {}, checkpoint: null },
       settings: { lang: 'de', difficulty: 'easy', quality: 'low' },
     },
   });
@@ -65,11 +65,9 @@ for (const [from, to] of [
     }
     await page.evaluate(() => window.__game.app.toMenu());
     await page.getByRole('button', { name: /außer Plan/ }).click();
-    await page
-      .locator('.charms .btn')
-      .nth(to - 10)
-      .click();
-    expect((await saved(page)).extra.charm).toBe(to);
+    await page.locator('.charms .btn').click();
+    await page.locator(`.piece[data-p="c${to}"]`).click();
+    expect((await saved(page)).collection.charm).toBe('c' + to);
     expect((await state(page)).mem.geometries).toBeLessThan(260);
   });
 

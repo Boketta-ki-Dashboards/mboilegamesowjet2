@@ -1,8 +1,9 @@
+import { dress, GLOVES } from './gloves';
+import { partsMaterial } from './parts';
 import { itemGeo } from './itemkit';
 import type { ItemId } from '../story/items';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Charm } from '../gameplay/charm';
 import { clamp, damp, lerp, smooth } from '../engine/math';
 import { makeCharm, makeTorch } from './characters';
 import { patch, type Shared } from './material';
@@ -12,6 +13,9 @@ import { patch, type Shared } from './material';
  * unten herum, der Daumen oben am Schalter. Die linke hat bewegliche Glieder und kommt nur ins Bild, wenn sie etwas tut.
  * Alle Masse in Metern; die Lampe zeigt nach -z, der Schalter nach +y.
  */
+const W1 = new THREE.Vector3(),
+  W2 = new THREE.Vector3(),
+  Q1 = new THREE.Quaternion();
 const V3 = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z),
   SKIN = new THREE.Color(0xb08873),
   RED = new THREE.Color(0xa85f4e),
@@ -512,6 +516,49 @@ function openHand(K: Kit): { g: THREE.Group; fingers: Finger[]; thumb: THREE.Gro
   );
   return { g, fingers, thumb };
 }
+let model: { skin: THREE.BufferGeometry; cuff: THREE.BufferGeometry; coat: THREE.BufferGeometry } | null = null;
+/** Linke Hand in leichter Ruhe mit einem bestimmten Handschuh, ohne Gelenke: fuer die Ansicht in der Sammlung */
+export function handShape(glove: string): THREE.Group {
+  if (!model) {
+    const K: Kit = {
+        skin: new THREE.MeshStandardMaterial({ vertexColors: true }),
+        coat: new THREE.MeshStandardMaterial({ vertexColors: true }),
+        cuff: new THREE.MeshStandardMaterial({ vertexColors: true }),
+        own: () => {},
+      },
+      H = openHand(K);
+    H.fingers.forEach((f, i) => {
+      const u = 0.24 + i * 0.03;
+      f.j[0].rotation.set(-u * 0.8, 0, f.spread * 0.7);
+      f.j[1].rotation.x = -u;
+      f.j[2].rotation.x = -u * 0.7;
+    });
+    H.thumb[0].rotation.set(-0.3, 0.2, -0.62);
+    H.g.updateMatrixWorld(true);
+    const inv = H.g.matrixWorld.clone().invert(),
+      by = (m: THREE.Material): THREE.BufferGeometry => {
+        const L: THREE.BufferGeometry[] = [];
+        H.g.traverse((o) => {
+          const q = o as THREE.Mesh;
+          if (q.isMesh && q.material === m) L.push(q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld)));
+        });
+        return mergeGeometries(L)!;
+      };
+    model = { skin: by(K.skin), cuff: by(K.cuff), coat: by(K.coat) };
+    // Vom Aermel nur der Ansatz: es geht um den Handschuh
+    const P = model.coat.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < P.count; i++) P.setY(i, Math.max(P.getY(i), -0.07));
+  }
+  const g = new THREE.Group(),
+    skin = model.skin.clone(),
+    add = (q: THREE.BufferGeometry, c: number): void =>
+      void g.add(new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, color: c })));
+  dress(skin, glove, V3(0, 1, 0), V3(0, 0, 1));
+  add(skin, 0xffffff);
+  add(model.cuff, GLOVES[glove]?.cuff ?? 0x5a4a38);
+  add(model.coat, 0x3b3f35);
+  return g;
+}
 /** Haltung einer Hand im Kameraraum: Ort in Metern, Drehung in Bogenmass */
 type Pose = [number, number, number, number, number, number];
 const add = (a: Pose, b: Pose, k: number): Pose => a.map((v, i) => v + (b[i] - v) * k) as Pose;
@@ -575,7 +622,11 @@ export class FpHands {
   private readonly lthumb: THREE.Group[];
   private readonly res: { dispose(): void }[] = [];
   private charmO: THREE.Group | null = null;
-  private swing = 0;
+  private readonly charmM = partsMaterial();
+  private readonly kit: Kit;
+  private readonly bare: { g: THREE.BufferGeometry; along: THREE.Vector3; back: THREE.Vector3; off: number }[] = [];
+  /** Pendel: Ausschlag und Tempo um zwei Achsen, letzter Aufhaengepunkt in der Welt */
+  private readonly pend = { on: false, a: [0, 0], w: [0, 0], at: new THREE.Vector3(), v: new THREE.Vector3() };
   private press = 0;
   private empty = 0;
   private curl = 0.3;
@@ -605,21 +656,39 @@ export class FpHands {
     weld(R.g, [R.thumb], own);
     weld(L.g, [...L.fingers.flatMap((q) => q.j), ...L.thumb], own);
     this.torch.g.traverse((o) => (o.frustumCulled = false));
+    this.kit = K;
+    for (const [g, along, back, off] of [
+      [L.g, V3(0, 1, 0), V3(0, 0, 1), 0],
+      [R.g, V3(0, 0, -1), V3(1, 0, 0), 0.087],
+    ] as const)
+      g.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.material === K.skin) this.bare.push({ g: m.geometry, along, back, off });
+      });
+    patch(this.charmM, S, { snow: 0, room });
+    own(this.charmM);
     this.root.add(this.right, this.left);
   }
-  charm(c: Charm | null): void {
-    this.charmO?.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
-    });
+  /** Anhaenger am Lampenring; leer = keiner */
+  charm(id: string): void {
     this.charmO?.removeFromParent();
-    this.charmO = c ? makeCharm(c) : null;
-    if (this.charmO) {
-      this.charmO.position.set(0, -0.011, 0.114);
-      this.torch.g.add(this.charmO);
-    }
+    this.charmO = id ? makeCharm(id, this.charmM) : null;
+    this.pend.on = false;
+    if (!this.charmO) return;
+    // Am Hals der Lampe, links unter dem Kopf: dort sieht man ihn, und die Finger sind weit genug weg
+    this.charmO.position.set(-0.012, -0.015, -0.074);
+    this.charmO.traverse((o) => (o.frustumCulled = false));
+    this.torch.g.add(this.charmO);
+  }
+  private worn = '';
+  /** Handschuhe anziehen; leer = blosse Haende. Nur bei einem Wechsel wird umgefaerbt. */
+  glove(id: string): void {
+    if (id === this.worn) return;
+    this.worn = id;
+    for (const q of this.bare) dress(q.g, id, q.along, q.back, q.off);
+    const G = GLOVES[id];
+    this.kit.skin.roughness = G?.rough ?? 0.62;
+    this.kit.cuff.color.set(G?.cuff ?? 0x5a4a38);
   }
   /** Der Daumen drueckt den Schalter. */
   click(): void {
@@ -713,14 +782,43 @@ export class FpHands {
     this.lthumb[2].rotation.set(-this.curl * 0.4, 0, 0.1 + this.curl * 0.4);
     this.torch.lens.color.set(h.lit ? 0xfff0cc : 0x1c1a14).multiplyScalar(h.lit ? 3 : 1);
     this.root.updateMatrixWorld(true);
-    const o = this.charmO;
-    if (o) {
-      // Das Andenken haengt nach unten, egal wie die Lampe liegt
-      this.swing += (Math.min(1, h.speed / 3) - this.swing) * 0.05;
-      this.torch.g.getWorldQuaternion(this.q).invert();
-      this.e.set(Math.sin(t * 7) * 0.35 * this.swing, Math.sin(t * 1.1) * 0.5, Math.sin(t * 5.3 + 1) * 0.25 * this.swing);
-      o.quaternion.copy(this.q).multiply(new THREE.Quaternion().setFromEuler(this.e));
+    if (this.charmO) this.dangle(dt, cam, this.charmO, h.calm);
+  }
+  /**
+   * Gedaempftes Pendel. Angetrieben wird es nur von der wirklichen Bewegung des Lampenrings: Gehen, Rennen, Drehen, Uebersteigen. Im
+   * Stand kommt es in gut einer Sekunde zur Ruhe. Der Ausschlag ist begrenzt, damit nichts durch die Hand schlaegt.
+   */
+  private dangle(dt: number, cam: THREE.Camera, o: THREE.Group, calm: boolean): void {
+    const P = this.pend;
+    o.getWorldPosition(W1);
+    if (!P.on || dt <= 0 || W1.distanceTo(P.at) > 1.2) {
+      P.on = true;
+      P.a = [0, 0];
+      P.w = [0, 0];
+      P.v.set(0, 0, 0);
+    } else {
+      W2.copy(W1).sub(P.at).divideScalar(dt);
+      const ax = clamp((W2.x - P.v.x) / dt, -14, 14),
+        az = clamp((W2.z - P.v.z) / dt, -14, 14),
+        k = Math.min(1, dt * 9);
+      P.v.lerp(W2, k);
+      // Kleine Schritte, damit es auch bei wenigen Bildern je Sekunde ruhig bleibt
+      for (let t = dt; t > 1e-5; t -= 1 / 120) {
+        const s = Math.min(t, 1 / 120);
+        [ax, az].forEach((f, i) => {
+          P.w[i] += (-88 * P.a[i] - 4.6 * P.w[i] - f * 5.2 * k) * s;
+          P.a[i] = clamp(P.a[i] + P.w[i] * s, -0.55, 0.55);
+        });
+      }
     }
+    P.at.copy(W1);
+    // Haengt nach unten, egal wie die Lampe liegt; die Schauseite folgt dem Blick
+    this.torch.g.getWorldQuaternion(this.q).invert();
+    cam.getWorldDirection(W2);
+    const q = calm ? 0.4 : 1;
+    this.e.set(P.a[1] * q, Math.atan2(-W2.x, -W2.z) + 0.35, -P.a[0] * q, 'XZY');
+    o.quaternion.copy(this.q).multiply(Q1.setFromEuler(this.e));
+    this.e.order = 'YXZ';
   }
   /** Gegenstand in der linken Hand; liegt zwischen Daumen und Fingern */ private readonly thing = new THREE.Mesh();
   private useK = 0;
@@ -782,7 +880,7 @@ export class FpHands {
   }
   dispose(): void {
     this.thing.removeFromParent();
-    this.charm(null);
+    this.charm('');
     this.res.forEach((q) => q.dispose());
     this.torch.g.traverse((o) => {
       const m = o as THREE.Mesh;

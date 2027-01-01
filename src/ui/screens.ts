@@ -10,7 +10,9 @@ import type { PaperId } from '../story/ask';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, numberOf } from '../levels';
-import { CHARMS, charmOf } from '../gameplay/charm';
+import { piece, PIECES } from '../story/collection';
+import { owns } from '../gameplay/save';
+import { collectionView, drawPiece } from './collection';
 import type { L10n } from '../levels/types';
 import { line } from '../story/lines';
 import { cleanSettings, DEFAULTS, GROUPS, keyConflicts, RANGE, type Action, type GroupName, type Settings } from '../engine/settings';
@@ -93,6 +95,11 @@ export class Screens {
       mi(t('menu.new'), () => a.show('new')),
       mi(t('menu.chapters'), () => a.show('chapters')),
       mi(t('menu.extra'), () => a.show('extra'), `${String(d.extra.completed.length).padStart(2, '0')}/05`),
+      mi(
+        t('menu.collection'),
+        () => a.show('collection'),
+        `${PIECES.filter((p) => owns(d, p.id)).length}/${PIECES.length}${d.collection.fresh.length ? ' · ' + t('col.new') : ''}`,
+      ),
       mi(t('menu.archive'), () => a.show('archive'), `${d.archive.length}/90`),
       mi(t('menu.settings'), () => a.show('settings')),
       mi(t('menu.controls'), () => a.show('controls')),
@@ -350,29 +357,11 @@ export class Screens {
         ),
       );
     }
-    const box = h('div', { class: 'charms' }),
-      draw = (): void => {
-        const own = CHARMS.filter((c) => X.completed.includes(c.level));
-        box.replaceChildren(
-          h('h3', {}, t('x.charm')),
-          h(
-            'div',
-            { class: 'row' },
-            ...[0, ...own.map((c) => c.level)].map((n) =>
-              btn(
-                n ? charmOf(n)!.name[l] : t('x.charmNone'),
-                () => {
-                  a.save.charm(n);
-                  draw();
-                },
-                'btn' + (X.charm === n ? ' main' : ''),
-              ),
-            ),
-          ),
-          h('p', {}, X.charm ? charmOf(X.charm)!.note[l] : ''),
-        );
-      };
-    draw();
+    const box = h(
+      'div',
+      { class: 'charms' },
+      btn(t('menu.collection'), () => a.show('collection')),
+    );
     return this.file(t('x.title'), h('div', {}, h('p', { class: 'txt', style: 'margin-bottom:1rem' }, t('x.about')), g, box));
   }
   private tab: GroupName | 'lang' = 'gameplay';
@@ -622,6 +611,9 @@ export class Screens {
         h('div', {}, ks, h('p', { class: 'txt', style: 'margin-top:1.6rem;color:var(--dim)' }, t('help.fiction'))),
       ),
     );
+  }
+  collection(): HTMLElement {
+    return this.file(t('menu.collection'), collectionView(this.a));
   }
   archive(): HTMLElement {
     const a = this.a,
@@ -1024,7 +1016,8 @@ export class Screens {
     feat: number;
     misha: 'with' | 'behind' | 'away' | 'alone' | 'dead';
     /** Zusatznacht: letzte Aufgabe mit ihrer Einheit */ goal?: { unit: L10n; count: [number, number]; note?: L10n | null };
-    charm?: number;
+    charm?: string;
+    /** Neue Sammlerstuecke dieses Laufs */ pieces?: string[];
     /** Geheimnisse aus Wohnungen: gefunden und vorhanden */ secrets?: [number, number];
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;
     awards: AwardId[];
@@ -1128,11 +1121,25 @@ export class Screens {
                 'div',
                 { class: 'gift' },
                 h('small', {}, t('x.gift')),
-                h('b', {}, charmOf(o.charm)!.name[l]),
-                h('span', {}, charmOf(o.charm)!.note[l]),
+                h('b', {}, piece(o.charm)!.name[l]),
+                h('span', {}, piece(o.charm)!.text[l]),
                 h('i', { lang: 'ru' }, 'НА ПАМЯТЬ'),
               )
             : null,
+        ...(o.pieces ?? []).map((id) => {
+          const p = piece(id)!,
+            c = h('canvas', { width: 96, height: 96 });
+          drawPiece(c, p);
+          return h(
+            'div',
+            { class: 'gift piecegift' },
+            c,
+            h('small', {}, t('col.found')),
+            h('b', {}, p.name[l]),
+            h('span', {}, p.text[l]),
+            h('i', { lang: 'ru' }, 'НАЙДЕНО'),
+          );
+        }),
         h(
           'div',
           { class: 'row' },

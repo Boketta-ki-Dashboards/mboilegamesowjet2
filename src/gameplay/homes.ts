@@ -1,3 +1,4 @@
+import { findable } from '../story/collection';
 import { FX, type ItemId } from '../story/items';
 import type { GameSession, InputFrame } from './session';
 import type { Civilian, CivKind } from './civilians';
@@ -131,6 +132,8 @@ interface P3 {
   y: number;
   z: number;
 }
+/** Wo jemand etwas Kleines aufhebt */
+const HIDES: SearchDef['kind'][] = ['tin', 'night', 'desk', 'dresser', 'case', 'bedbox', 'books', 'pouch', 'medicine'];
 /** Alltaegliches und Seltenes fuer die Tasche */
 const STAPLE: LootId[] = ['cell', 'food'],
   SUPPLY: LootId[] = ['tonic', 'cracker', 'felt', 'thermos', 'protein', 'pradio', 'fuse'];
@@ -219,6 +222,7 @@ export class Homes {
     this.loot = b.searches.map(() => []);
     this.scareT = 9 + this.r() * 12;
     this.deal();
+    for (const g of this.gems) this.loot[g.at].push({ id: 'piece', doc: g.doc });
     this.lock();
     for (const h of this.list) {
       const K = TENANTS[h.type],
@@ -284,6 +288,7 @@ export class Homes {
         else if (u < 0.45) this.loot[i].push({ id: fit(K, u < 0.25 ? STAPLE : SUPPLY, q) });
       });
     }
+    this.collectibles();
     const r = this.r,
       H = this.list,
       num = this.s.level.def.num,
@@ -353,6 +358,30 @@ export class Homes {
       else this.loot[C.search] = [{ id: 'doc', doc: small.splice(Math.floor(r() * small.length), 1)[0] }, { id: weigh(rares) }];
     }
   }
+  /**
+   * Sammlerstuecke: Was dieser Stadt gehoert und noch fehlt, liegt in jeder Nacht irgendwo; dazu oft eines, das es ueberall gibt. Eigener
+   * Zufall, damit die uebrigen Funde davon unberuehrt bleiben.
+   */
+  private collectibles(): void {
+    const own = this.s.o.owned;
+    if (!own) return;
+    const q = rng(this.s.seed ^ 0x5c01),
+      L = findable(this.s.level.def.num).filter((p) => !own.includes(p.id)),
+      any = L.filter((p) => !p.city),
+      put = L.filter((p) => p.city);
+    if (any.length && q() < 0.55) put.push(any[Math.floor(q() * any.length)]);
+    const taken = new Set<number>();
+    for (const p of put) {
+      const C = this.defs.filter((d) => d.kind !== 'secret' && !taken.has(d.id)),
+        W = C.map((d) => (HIDES.includes(d.kind) ? 3 : 0.6));
+      let u = q() * W.reduce((a, w) => a + w, 0);
+      const d = C.find((_, i) => (u -= W[i]) <= 0);
+      if (!d) continue;
+      taken.add(d.id);
+      this.gems.push({ at: d.id, doc: p.id });
+    }
+  }
+  private readonly gems: { at: number; doc: string }[] = [];
   /** Zahl der Geheimnisse, die heute zu finden sind (ohne Zettel) */
   get secrets(): number {
     return this.loot.reduce((a, L) => a + L.filter((q) => q.id === 'doc').length, 0) + this.docs.filter((d) => d[0] !== 'Z').length;
@@ -507,7 +536,9 @@ export class Homes {
     const item = ITEM_OF[id];
     // Was man brauchen kann, wandert in die Tasche; wann es wirkt, entscheidet der Spieler
     if (item) s.sack.find(item);
-    else if (id === 'note' || id === 'doc') {
+    else if (id === 'piece') {
+      // Gehoert nicht in die Tasche dieser Nacht, sondern fuer immer dem Spieler; gespeichert wird in der Anwendung
+    } else if (id === 'note' || id === 'doc') {
       if (doc && !this.docs.includes(doc)) this.docs.push(doc);
     } else {
       const max = id === 'forged' || id === 'calm' ? 2 : 1;

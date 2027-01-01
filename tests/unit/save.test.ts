@@ -220,7 +220,7 @@ describe('Zusatzkampagne im Spielstand', () => {
   it('alte Staende ohne Zusatznaechte bleiben gueltig; die erste Nacht ist sofort offen', () => {
     const { st } = store(JSON.stringify({ schemaVersion: 3, unlocked: [1, 2], completed: [1], current: 2 }));
     expect(st.status).toBe('ok');
-    expect(st.data.extra).toEqual({ completed: [], stats: {}, checkpoint: null, charm: 0 });
+    expect(st.data.extra).toEqual({ completed: [], stats: {}, checkpoint: null });
     expect([11, 12].map((n) => st.open(n))).toEqual([true, false]);
     expect(st.data.completed).toEqual([1]);
   });
@@ -233,11 +233,11 @@ describe('Zusatzkampagne im Spielstand', () => {
     expect(st.data.finished).toBe(false);
     expect(st.data.extra.stats[11]).toMatchObject({ best: 300, runs: 1 });
     expect(st.complete(15, 200)).toBeNull();
-    st.charm(13);
-    expect(st.data.extra.charm).toBe(0);
-    st.charm(11);
+    expect(st.wear('charm', 'c13')).toBe(false);
+    expect(st.wear('charm', 'c11')).toBe(true);
     const again = new SaveStore({ getItem: (k) => mem.get(k) ?? null, setItem: () => {}, removeItem: () => {} });
     expect(again.data.extra).toEqual(st.data.extra);
+    expect(again.data.collection.charm).toBe('c11');
   });
   it('getrennte Zwischenstaende: eine Nacht ueberschreibt den Kontrollpunkt der Kampagne nicht', () => {
     const { st, mem } = store(),
@@ -274,7 +274,7 @@ describe('Zusatzkampagne im Spielstand', () => {
       }),
     ).data;
     expect(d.extra.completed).toEqual([11]);
-    expect(d.extra.charm).toBe(0);
+    expect(d.collection.charm).toBe('');
     expect(Object.keys(d.extra.stats)).toEqual(['11']);
     expect(d.extra.checkpoint).toBeNull();
   });

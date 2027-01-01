@@ -119,6 +119,8 @@ export type LootId =
   | 'felt'
   | 'thermos'
   | 'fuse'
+  /** Sammlerstueck: Kennung in collection.ts */
+  | 'piece'
   /** Dokument: Nummer in DOCS */
   | 'doc';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -218,6 +220,12 @@ export const LOOT: Record<LootId, LootDef> = {
   felt: { rarity: ITEM.felt.rarity, w: 2, name: ITEM.felt.name, effect: ITEM.felt.effect },
   thermos: { rarity: ITEM.thermos.rarity, w: 2, name: ITEM.thermos.name, effect: ITEM.thermos.effect },
   fuse: { rarity: ITEM.fuse.rarity, w: 2, name: ITEM.fuse.name, effect: ITEM.fuse.effect },
+  piece: {
+    rarity: 'epic',
+    w: 0,
+    name: T('Sammlerstück', 'Collectible', 'Находка'),
+    effect: T('Bleibt für immer in der Sammlung', 'Stays in your collection for good', 'Навсегда в коллекции'),
+  },
   doc: {
     rarity: 'rare',
     w: 0,

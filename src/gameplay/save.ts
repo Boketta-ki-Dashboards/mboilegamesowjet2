@@ -1,4 +1,5 @@
 import { isSecret } from '../story/archive';
+import { piece, type PieceKind } from '../story/collection';
 import { cleanMore, type MoreSave } from './more';
 import { cleanSettings, DEFAULTS, type Settings } from '../engine/settings';
 import { levelIds, sanitize } from './progress';
@@ -46,7 +47,13 @@ export interface ExtraSave {
   completed: number[];
   stats: Record<number, LevelStat>;
   checkpoint: Checkpoint | null;
-  /** Angehaengtes Andenken: Kapitelnummer oder 0 */ charm: number;
+}
+/** Sammlung (seit 0.17): dauerhaft, rein kosmetisch. */
+export interface CollectionSave {
+  /** Gefundene Stuecke; freie und verdiente ergeben sich von selbst */ own: string[];
+  /** Noch nicht angesehen */ fresh: string[];
+  /** Angehaengt bzw. angezogen; leer = nichts */ charm: string;
+  glove: string;
 }
 /** Akte der Ueberwachung ueber alle Kapitel hinweg (seit 0.13). */
 export interface Dossier {
@@ -71,6 +78,7 @@ export interface SaveData {
   /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
   /** Zusatzkampagne (seit 0.12) */ extra: ExtraSave;
   /** Ueberwachungsakte (seit 0.13) */ dossier: Dossier;
+  /** Anhaenger und Handschuhe (seit 0.17) */ collection: CollectionSave;
   /** Gefundene Dokumente und Zettel aus Wohnungen (seit 0.16) */ secrets: string[];
   settings: Settings;
 }
@@ -93,11 +101,17 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   warnedGhost: false,
   ambush: {},
   gear: { ...NONE },
-  extra: { completed: [], stats: {}, checkpoint: null, charm: 0 },
+  extra: { completed: [], stats: {}, checkpoint: null },
+  collection: { own: [], fresh: [], charm: '', glove: '' },
   dossier: { awards: {}, tough: 0, papers: [], carry: null },
   secrets: [],
   settings,
 });
+/** Gehoert dieses Stueck dem Spieler? Freie immer, verdiente nach ihrer Nacht, alle anderen nach dem Fund. */
+export const owns = (d: SaveData, id: string): boolean => {
+  const p = piece(id);
+  return !!p && (p.rarity === 'free' || (p.rarity === 'mission' ? d.extra.completed.includes(p.city) : d.collection.own.includes(id)));
+};
 const num = (v: unknown, a: number, b: number, d: number): number =>
   typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
 const lvls = (v: unknown): number[] =>
@@ -227,13 +241,23 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
     const done = Array.isArray(x.completed) ? x.completed.filter((q): q is number => Number.isInteger(q) && extra(q as number)) : [];
     d.extra.completed = [...new Set(done)].sort((p, q) => p - q);
     d.extra.stats = stats(x.stats, EXTRA_FIRST, EXTRA_LAST);
-    d.extra.charm = d.extra.completed.includes(x.charm as number) ? (x.charm as number) : 0;
     const k = x.checkpoint as Record<string, unknown> | null | undefined,
       m = k && typeof k === 'object' ? cleanMission(k.mission) : null,
       l = num(k?.level, 0, EXTRA_LAST, 0);
     if (k && m && extra(l) && (l === EXTRA_FIRST || d.extra.completed.includes(l - 1) || d.extra.completed.includes(l)))
       d.extra.checkpoint = { ...common(k, d.completed), level: l, collected: [], mission: m };
   }
+  const g = o.collection && typeof o.collection === 'object' ? (o.collection as Record<string, unknown>) : null,
+    found = (v: unknown): string[] =>
+      Array.isArray(v)
+        ? [...new Set(v.filter((q): q is string => typeof q === 'string' && ['rare', 'epic'].includes(piece(q)?.rarity ?? '')))]
+        : [],
+    worn = (v: unknown, kind: PieceKind): string => (typeof v === 'string' && piece(v)?.kind === kind && owns(d, v) ? v : '');
+  d.collection.own = found(g?.own);
+  d.collection.fresh = found(g?.fresh).filter((q) => d.collection.own.includes(q));
+  d.collection.glove = worn(g?.glove, 'glove');
+  // Bis 0.16 stand das Andenken als Kapitelnummer bei den Zusatznaechten
+  d.collection.charm = worn(g ? g.charm : typeof x?.charm === 'number' ? 'c' + x.charm : '', 'charm');
   return { data: d, status: ver === SCHEMA ? 'ok' : 'migrated' };
 }
 /** Speicher mit In-Memory-Rueckfall, wenn localStorage blockiert oder voll ist. */
@@ -313,8 +337,29 @@ export class SaveStore {
     const c = this.data.extra.completed;
     return n === EXTRA_FIRST || c.includes(n) || c.includes(n - 1);
   }
-  charm(n: number): void {
-    this.data.extra.charm = n === 0 || this.data.extra.completed.includes(n) ? n : 0;
+  /** Sammlerstueck gefunden: sofort gespeichert. false, wenn es schon da war; doppelt gibt es nichts. */
+  piece(id: string): boolean {
+    const C = this.data.collection,
+      p = piece(id);
+    if (!p || p.rarity === 'free' || p.rarity === 'mission' || C.own.includes(id)) return false;
+    C.own.push(id);
+    C.fresh.push(id);
+    this.write();
+    return true;
+  }
+  /** Anhaengen oder anziehen; leer = ablegen. Nur was einem gehoert. */
+  wear(kind: PieceKind, id: string): boolean {
+    if (id && (piece(id)?.kind !== kind || !owns(this.data, id))) return false;
+    this.data.collection[kind] = id;
+    this.write();
+    return true;
+  }
+  /** Angesehen: kein „neu“ mehr */
+  seen(id: string): void {
+    const C = this.data.collection,
+      i = C.fresh.indexOf(id);
+    if (i < 0) return;
+    C.fresh.splice(i, 1);
     this.write();
   }
   death(n: number, time: number): void {
@@ -380,8 +425,10 @@ export class SaveStore {
     const s = this.data.settings,
       w = this.data.warned,
       x = this.data.extra,
-      q = this.data.dossier;
+      q = this.data.dossier,
+      c = this.data.collection;
     this.data = freshSave(s);
+    this.data.collection = c;
     // Auszeichnungen und gefundene Papiere sind dauerhaft
     this.data.dossier = q;
     // Die Zusatznaechte sind ein eigenes Buch und bleiben bestehen

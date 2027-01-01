@@ -15,6 +15,8 @@ import { vnoise } from '../engine/math';
 import { h, time } from './dom';
 import { lang, t } from '../i18n/strings';
 import { QuickBar, SatchelView } from './satchel';
+import { trophy } from './collection';
+import { piece } from '../story/collection';
 import { QUOTES } from '../story/quotes';
 import { answer, answerRu, line, type Answer } from '../story/lines';
 import { REPLY, type Reply } from '../story/chat';
@@ -632,6 +634,15 @@ export class Hud {
   private findEl: HTMLElement | null = null;
   private findT = 0;
   /** Fund in einer Wohnung: Name, Wirkung, Seltenheit. Ein Dokument liegt zusaetzlich lesbar am Rand. */
+  private cup: { el: HTMLElement; draw: (t: number) => void; t: number } | null = null;
+  /** Neues Sammlerstueck: dreht sich einige Sekunden im Bild */
+  trophy(id: string): void {
+    const p = piece(id);
+    if (!p) return;
+    this.cup?.el.remove();
+    this.cup = { ...trophy(p), t: 0 };
+    this.el.append(this.cup.el);
+  }
   found(id: LootId, docId?: string): void {
     const L = LOOT[id],
       l = lang(),
@@ -830,6 +841,13 @@ export class Hud {
     }
     if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
+    if (this.cup) {
+      this.cup.draw((this.cup.t += dt));
+      if (this.cup.t > 5.5) {
+        this.cup.el.remove();
+        this.cup = null;
+      }
+    }
     if (this.inv) this.refreshInv();
     this.sack?.update(dt);
     this.quick.update();

@@ -200,6 +200,7 @@ export interface SessionOpts {
   /** Stand der Aufgabe (Zusatzkampagne) */ mission?: MissionSave | null;
   /** Papiere, die von Anfang an in der Tasche stecken */ papers?: readonly PaperId[];
   /** Verdacht, Aussagen und Gedaechtnis eines geladenen Versuchs (seit 0.13) */ state?: Partial<BureauSave> | null;
+  /** Was schon in der Sammlung liegt; fehlt die Angabe, liegt heute kein Sammlerstueck aus */ owned?: readonly string[];
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
 /** Gemessene Werte eines Versuchs fuer den Dienstschein. */

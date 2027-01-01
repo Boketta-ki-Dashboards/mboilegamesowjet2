@@ -67,7 +67,8 @@ const DOORS: Cue[] = [
       [3.8, 'ride_car', 0.85, true],
     ],
   };
-type Page = 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'extra' | 'pause';
+type Page =
+  'collection' | 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'extra' | 'pause';
 const STEP = 1 / 60;
 const MENU_CAM = { x: -30.5, y: 2.35, z: 40, lx: -33.5, ly: 5.4, lz: 58 };
 /** localStorage kann fehlen oder gesperrt sein (privater Modus): dann Spielstand nur im Speicher. */
@@ -318,7 +319,8 @@ export class App {
     scare: number;
     grain: number;
     calm: boolean;
-    charm: number;
+    charm: string;
+    glove: string;
     vignette: boolean;
     bloom: boolean;
     retro: boolean;
@@ -331,7 +333,8 @@ export class App {
       shake: s.shake * (s.calmCam ? 0.2 : 1),
       glitch: s.glitch * (s.calmFlash ? 0.4 : 1),
       calm: s.calmFlash,
-      charm: this.save.data.extra.charm,
+      charm: this.save.data.collection.charm,
+      glove: this.save.data.collection.glove,
       scare: s.softHorror ? Math.min(s.scare, 0.6) : s.scare,
       grain: s.grain ? s.grainAmt : 0,
       vignette: s.vignette,
@@ -391,6 +394,7 @@ export class App {
         listen: () => S.listen(),
         gear: () => S.gear(),
         extra: () => S.extra(),
+        collection: () => S.collection(),
         pause: () => S.pause(),
       };
     this.swap(page[p]());
@@ -583,17 +587,25 @@ export class App {
     const p = PROBES.find((q) => q.id === id);
     if (p) void this.start(p.level, false, p);
   }
+  /** In diesem Lauf gefundene Sammlerstuecke */ private pieces: string[] = [];
+  /** Anhaenger oder Handschuhe gewechselt: im laufenden Spiel sofort zu sehen */
+  worn(): void {
+    this.applySettings();
+    this.view?.outfit();
+  }
   private newSession(cp: Checkpoint | null): void {
+    this.pieces = [];
     const P = this.scene,
       s = new GameSession(
         this.built!,
         P
-          ? { difficulty: this.settings.difficulty, ...probeOpts(P) }
+          ? { difficulty: this.settings.difficulty, owned: [], ...probeOpts(P) }
           : {
               difficulty: this.settings.difficulty,
               // Ein geladener Stand behaelt seinen Startwert, ein neuer Versuch bekommt einen neuen
               seed: cp?.seed ?? (this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff),
               collected: cp?.collected,
+              owned: this.save.data.collection.own,
               batteries: cp?.batteries,
               energy: cp?.energy,
               misha: cp?.misha,
@@ -713,6 +725,14 @@ export class App {
     });
     b.on('home', (e) => {
       if (e.k === 'loot') {
+        if (e.id === 'piece') {
+          // Sofort gespeichert: Wer danach stirbt oder den Browser schliesst, behaelt es
+          if (e.doc && !this.scene && this.save.piece(e.doc)) this.pieces.push(e.doc);
+          H.trophy(e.doc!);
+          this.audio.play('stamp', { gain: 0.5, dry: true });
+          this.input.rumble(0.5, 220);
+          return;
+        }
         H.found(e.id as LootId, e.doc);
         this.input.rumble(LOOT[e.id as LootId].rarity === 'common' ? 0.2 : 0.5, 120);
         if (e.doc && !this.scene) this.save.filed(e.doc);
@@ -962,12 +982,13 @@ export class App {
       next,
       newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
       item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
-      charm: !this.scene && !had && isExtra(this.level) ? this.level : 0,
+      charm: !this.scene && !had && isExtra(this.level) ? 'c' + this.level : '',
+      pieces: this.pieces,
       awards: this.scene ? [] : [...this.early, ...this.save.file(this.level, s.bureau.tally, s.bureau.susp.level)],
     };
     this.early = [];
     // Das erste Andenken haengt sofort an der Lampe
-    if (this.result.charm && !this.save.data.extra.charm) this.save.charm(this.level);
+    if (this.result.charm && !this.save.data.collection.charm) this.save.wear('charm', this.result.charm);
     this.state = 'OUTRO';
     this.finishes++;
     this.outroT = 0;
@@ -982,11 +1003,12 @@ export class App {
     this.cues = [...(RIDE_CUES[d.night.film.kind] ?? RIDE_CUES.bus)];
     this.swap(this.scr.outro({ level: this.level, outro: d.outro[lang()], still }, () => this.skipOutro()));
   }
-  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: number; awards: AwardId[] } = {
+  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: string; pieces: string[]; awards: AwardId[] } = {
     next: null,
     newBest: false,
     item: null,
-    charm: 0,
+    charm: '',
+    pieces: [],
     awards: [],
   };
   /** Schon waehrend des Laufs verdient, auf dem Ergebnisschein noch zu zeigen */ private early: AwardId[] = [];
@@ -1008,7 +1030,7 @@ export class App {
     if (this.state !== 'OUTRO') return;
     const s = this.session!,
       d = this.built!.def,
-      { next, newBest, item, charm, awards } = this.result,
+      { next, newBest, item, charm, pieces, awards } = this.result,
       st = this.save.book(this.level).stats[this.level],
       kit = geared(s.gear);
     this.guard = performance.now() + 650;
@@ -1043,6 +1065,7 @@ export class App {
         probe: !!this.scene,
         goal: s.goal ? { unit: s.goal.unit, count: s.goal.count, note: s.goal.result() } : undefined,
         charm,
+        pieces,
         state: { ...s.bureau.tally },
         secrets: [s.homes.secretsFound, s.homes.secrets],
         errors: s.bureau.errors,
