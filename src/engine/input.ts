@@ -1,4 +1,5 @@
 import type { InputFrame } from '../gameplay/session';
+import type { BagCmd } from '../ui/satchel';
 import type { Action, Settings } from './settings';
 export type Device = 'kb' | 'pad' | 'touch';
 export type Nav = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'pause';
@@ -11,7 +12,10 @@ const PAD: Partial<Record<Action, number[]>> = {
   sprint: [10, 5],
   crouch: [1],
   stun: [7],
-  spare: [13],
+  quick1: [14],
+  quick2: [15],
+  quick3: [13],
+  route: [11],
   shove: [4],
   ally: [6],
 };
@@ -33,6 +37,8 @@ export class Input {
   onLock: (v: boolean) => void = () => {};
   onBlur: () => void = () => {};
   capture: ((code: string) => void) | null = null;
+  /** Offene Umhaengetasche: nimmt Zeiger, Pfeile und Steuerkreuz; Laufen bleibt moeglich, die Kamera ruht */ bag:
+    ((c: BagCmd) => void) | null = null;
   game = false;
   /** Blickbewegung, die noch kein Simulationsschritt verarbeitet hat. */
   get pendingLook(): readonly [number, number] {
@@ -88,6 +94,7 @@ export class Input {
       if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || e.code === this.s.keys.map)
         e.preventDefault();
       this.dev('kb');
+      if (this.bag && this.bagKey(e)) return;
       if (e.repeat || this.down.has(e.code)) return;
       this.down.add(e.code);
       this.press(e.code);
@@ -101,7 +108,7 @@ export class Input {
         c('Mouse' + e.button);
         return;
       }
-      if (!this.game) return;
+      if (!this.game || this.bag) return;
       if (!this.locked && e.target === this.el) this.lock();
       const c = 'Mouse' + e.button;
       if (this.down.has(c)) return;
@@ -110,7 +117,7 @@ export class Input {
     });
     on('mouseup', (e) => this.down.delete('Mouse' + e.button));
     on('mousemove', (e) => {
-      if (!this.game || !(this.locked || this.free)) return;
+      if (!this.game || this.bag || !(this.locked || this.free)) return;
       if (this.free) this.mx = e.clientX / Math.max(1, innerWidth);
       const m = 220;
       const dx = Math.max(-m, Math.min(m, e.movementX || 0)),
@@ -167,7 +174,6 @@ export class Input {
     }
   }
   private press(code: string): void {
-    if (!this.talking && /^(Digit|Numpad)[12]$/.test(code)) this.onPick(code.endsWith('1') ? 0 : 1);
     if (this.talking && /^(Digit|Numpad)[1-4]$/.test(code)) {
       const k = Number(code.slice(-1));
       if (k <= this.choices) this.ans = k as 1 | 2 | 3 | 4;
@@ -177,8 +183,49 @@ export class Input {
     if (code === 'ControlLeft' && this.s.keys.crouch !== code) this.edge.add('crouch');
   }
   fire(a: Action): void {
-    if (a === 'map' || a === 'inventory' || a === 'pause') this.onAction(a);
+    if (a === 'route') this.onRoute();
+    else if (a === 'map' || a === 'inventory' || a === 'pause') this.onAction(a);
+    else if (this.talking && a.startsWith('quick')) return;
     else this.edge.add(a);
+  }
+  /** Tasten bei offener Tasche; true = verbraucht */
+  private bagKey(e: KeyboardEvent): boolean {
+    const K = this.s.keys,
+      c = e.code,
+      say = (q: BagCmd): true => {
+        e.preventDefault();
+        if (!e.repeat || q === 'left' || q === 'right') this.bag?.(q);
+        return true;
+      };
+    // Ein Gespraech hat Vorrang auf den Zahlentasten
+    if (this.talking && /^(Digit|Numpad)[1-4]$/.test(c)) return false;
+    if (c === 'Escape' || c === 'Tab' || c === K.inventory || c === K.interact) return say('close');
+    if (c === 'ArrowLeft') return say('left');
+    if (c === 'ArrowRight') return say('right');
+    if (c === 'ArrowUp') return say('up');
+    if (c === 'ArrowDown') return say('down');
+    if (c === 'Enter' || c === 'NumpadEnter') return say('use');
+    if (c === 'Backspace' || c === 'Delete') return say('drop');
+    if (c === 'Space') return say('move');
+    for (const i of [1, 2, 3] as const) if (c === K[`quick${i}`]) return say(`q${i}`);
+    return false;
+  }
+  /** Tasche auf: Zeiger frei, Kamera still, nichts bleibt haengen */
+  openBag(f: (c: BagCmd) => void): void {
+    this.bag = f;
+    this.unlock();
+    this.release();
+  }
+  /** Tasche zu: Zeiger wieder sperren. Was zum Schliessen gedrueckt wurde, loest im Spiel nichts aus. */
+  closeBag(): void {
+    if (!this.bag) return;
+    this.bag = null;
+    this.release();
+    this.padPrev = this.padPrev.map(() => true);
+    if (!this.game || this.device !== 'kb') return;
+    // Lehnt der Browser ab (Esc zaehlt nicht als Geste), wird gleich noch einmal gefragt, statt in den freien Zeiger zu fallen
+    this.unlockedAt = performance.now();
+    this.lock();
   }
   private held(a: Action): boolean {
     return this.down.has(this.s.keys[a]);
@@ -198,7 +245,7 @@ export class Input {
   /** Der Browser verweigert die Maussperre (eingebettete Seite, Richtlinie): dann lenkt der freie Zeiger den Blick. */
   free = false;
   onFree: () => void = () => {};
-  /** 1 oder 2 ausserhalb eines Gespraechs (Kompass: Fluchtweg waehlen) */ onPick: (i: 0 | 1) => void = () => {};
+  /** Kompass: den anderen Fluchtweg anzeigen */ onRoute: () => void = () => {};
   private mx = 0.5;
   private unlockedAt = -1e9;
   private freeing = false;
@@ -257,7 +304,26 @@ export class Input {
       [rx, ry] = deadzone(g.axes[2] ?? 0, g.axes[3] ?? 0, this.s.deadzone);
     if (b.some(Boolean) || mx || mz || rx || ry) this.dev('pad');
     const hit = (i: number): boolean => !!b[i] && !this.padPrev[i];
-    if (this.game) {
+    if (this.game && this.bag) {
+      o.mx = mx;
+      o.mz = mz;
+      const B: [number, BagCmd][] = [
+        [0, 'use'],
+        [1, 'close'],
+        [3, 'close'],
+        [2, 'drop'],
+        [4, 'move'],
+        [5, 'bind'],
+        [12, 'up'],
+        [13, 'down'],
+        [14, 'left'],
+        [15, 'right'],
+      ];
+      if (this.talking) {
+        const k = PAD_CHOICE.findIndex(hit);
+        if (k >= 0 && k < this.choices) this.ans = (k + 1) as 1 | 2 | 3 | 4;
+      } else for (const [i, q] of B) if (hit(i)) this.bag?.(q);
+    } else if (this.game) {
       o.mx = mx;
       o.mz = mz;
       const c = (v: number): number => v * Math.abs(v) * 0.55 + v * 0.45;
@@ -272,10 +338,10 @@ export class Input {
         if (k >= 0 && k < this.choices) this.ans = (k + 1) as 1 | 2 | 3 | 4;
       } else if (hit(14) || hit(15)) {
         if (this.talking) this.ans = hit(14) ? 1 : 2;
-        else this.onPick(hit(14) ? 0 : 1);
       }
       // Bei vier Antworten gehoert das ganze Steuerkreuz dem Gespraech
-      for (const [a, l] of Object.entries(PAD) as [Action, number[]][]) if (l.some((i) => hit(i) && !(four && i >= 12))) this.fire(a);
+      for (const [a, l] of Object.entries(PAD) as [Action, number[]][])
+        if (l.some((i) => hit(i) && !(this.talking && (four ? i >= 12 : i >= 14)))) this.fire(a);
       if (this.gripped && hit(0)) this.edge.add('shove');
       o.shove = !!(b[4] || (this.gripped && b[0]));
     } else {
@@ -324,7 +390,7 @@ export class Input {
         assist: this.s.mashHold,
       };
     // Freier Zeiger am Bildrand: weiterdrehen, sonst endete jede Drehung an der Fensterkante
-    if (this.free && !this.locked && this.device === 'kb') {
+    if (this.free && !this.locked && !this.bag && this.device === 'kb') {
       const e = this.mx < 0.06 ? -(0.06 - this.mx) / 0.06 : this.mx > 0.94 ? (this.mx - 0.94) / 0.06 : 0;
       this.lx += e * 0.036 * this.s.sens;
     }
@@ -336,6 +402,7 @@ export class Input {
       f.light = this.edge.has('light');
       f.stun = this.edge.has('stun');
       f.spare = this.edge.has('spare');
+      f.quick = this.edge.has('quick1') ? 1 : this.edge.has('quick2') ? 2 : this.edge.has('quick3') ? 3 : 0;
       f.mash = this.edge.has('shove');
       f.ally = this.edge.has('ally');
       if (this.ans) f.answer = this.ans;
@@ -383,7 +450,11 @@ const PADN: Record<Action, string> = {
   interact: 'A / ✕',
   light: 'X / □',
   stun: 'RT / R2',
-  spare: '✚↓',
+  spare: '–',
+  quick1: '✚←',
+  quick2: '✚→',
+  quick3: '✚↓',
+  route: 'R3',
   shove: 'LB / L1',
   ally: 'LT / L2',
   map: 'View / ✚↑',

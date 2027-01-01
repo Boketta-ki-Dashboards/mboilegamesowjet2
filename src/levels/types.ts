@@ -5,6 +5,7 @@ import { NavGrid } from '../world/navgrid';
 import { daily } from '../world/daily';
 import { homes } from '../world/homes';
 import { LOTS } from '../world/home-lots';
+import { fuseBoxes } from '../world/fuses';
 import { places, placeGround } from '../world/places';
 import type { RGB } from '../world/materials';
 import type { NightDef, Variant } from '../gameplay/night';
@@ -92,7 +93,10 @@ export function buildLevel(def: LevelDef): BuiltLevel {
   );
   daily(b, def.num, def.seed);
   homes(b, def.num, def.seed);
-  if (!def.bare) places(b, def.num, def.seed);
+  if (!def.bare) {
+    places(b, def.num, def.seed);
+    fuseBoxes(b);
+  }
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;
   for (const n of [b.exit, ...b.patrol, ...b.watch, ...b.batteries]) {

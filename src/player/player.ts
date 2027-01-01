@@ -24,7 +24,7 @@ export class Player {
   crouch = 0;
   sprinting = false;
   stamina = 1;
-  /** Proviant: Laufen kostet eine Weile weniger */ fed = false;
+  /** Voruebergehende Wirkungen aus der Tasche (satchel.ts); 1 = keine */ boost = { walk: 1, sprint: 1, regen: 1, drain: 1 };
   exhausted = false;
   bob = 0;
   moved = 0;
@@ -79,12 +79,21 @@ export class Player {
     this.rest = this.sprinting ? Math.max(0, REST - this.gait.regen) : Math.max(0, this.rest - dt);
     this.stamina = clamp(
       this.stamina +
-        (this.sprinting ? -dt / (8.5 * this.staminaMul * (this.fed ? 1.5 : 1)) : this.rest > 0 ? 0 : dt / (moving ? 8.4 : 5.6)),
+        (this.sprinting
+          ? (-dt * this.boost.drain) / (8.5 * this.staminaMul)
+          : this.rest > 0
+            ? 0
+            : (dt * this.boost.regen) / (moving ? 8.4 : 5.6)),
       0,
       1,
     );
     this.shock = Math.max(0, this.shock - dt);
-    const sp = this.crouch > 0.4 ? CROUCH : this.sprinting ? SPRINT * this.gait.sprint : WALK * this.gait.walk,
+    const sp =
+        this.crouch > 0.4
+          ? CROUCH
+          : this.sprinting
+            ? SPRINT * this.gait.sprint * this.boost.sprint
+            : WALK * this.gait.walk * this.boost.walk,
       s = Math.sin(this.yaw),
       c = Math.cos(this.yaw),
       back = mz > 0.3 ? 0.8 : 1,

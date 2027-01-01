@@ -14,6 +14,7 @@ import { paperCard } from './papers';
 import { vnoise } from '../engine/math';
 import { h, time } from './dom';
 import { lang, t } from '../i18n/strings';
+import { QuickBar, SatchelView } from './satchel';
 import { QUOTES } from '../story/quotes';
 import { answer, answerRu, line, type Answer } from '../story/lines';
 import { REPLY, type Reply } from '../story/chat';
@@ -305,6 +306,7 @@ export class Hud {
   /** Fluchtwege: Punkte (x, z, Hoehe) am wirklichen Wegenetz; `ride` = Stueck, das man faehrt statt geht. */
   private ways: Way[] = [];
   private wayKey = '';
+  private readonly quick: QuickBar;
   private quoteEl: HTMLElement;
   private quoteT = 0;
   private capT = 0;
@@ -373,6 +375,7 @@ export class Hud {
     this.cv = h('canvas', { width: this.base.width, height: this.base.height });
     this.map = h('div', { class: 'map', role: 'img', 'aria-label': t('map.title') }, this.cv);
     this.touch = this.buildTouch();
+    this.quick = new QuickBar(s, input, set);
     this.el = h(
       'div',
       { class: 'hud' },
@@ -399,6 +402,7 @@ export class Hud {
       this.stam,
       this.prm,
       this.obj,
+      this.quick.el,
       h('div', { class: 'dlg' }, this.talkEl, this.voiceEl, this.cap, this.cue),
       this.fps,
     );
@@ -793,7 +797,7 @@ export class Hud {
         y = Math.min(80, Math.max(20, (-this.v.y * 0.5 + 0.5) * 100 + 9));
       this.prompt(
         f.ok ? keyLabel('interact', set, dev) : '–',
-        (f.text ? f.text[lang()] : t(f.key)) +
+        (f.kind === 'item' ? `${t(f.key)}: ${f.text![lang()]}` : f.text ? f.text[lang()] : t(f.key)) +
           (f.kind === 'civ' && s.bureau.blocks(f.id) ? `  ·  ${keyLabel('shove', set, dev)} ${t('a.shove')}` : ''),
         f.ok,
         x,
@@ -827,6 +831,10 @@ export class Hud {
     if (this.talkBar && s.talk) this.talkBar.style.width = `${Math.max(0, 1 - s.talk.t / s.talk.dur) * 100}%`;
     if (this.mapOpen) this.drawMap(dt);
     if (this.inv) this.refreshInv();
+    this.sack?.update(dt);
+    this.quick.update();
+    // Ein Griff, ein Verhoer oder ein Hieb: dafuer braucht er die Haende
+    if (this.sack && (s.bureau.pinned || s.folk.clash || s.state !== 'playing')) this.onBag();
     if (this.paperT > 0) {
       this.paperT -= dt;
       if (this.paperT <= 0 || this.mapOpen || this.inv) {
@@ -1124,7 +1132,7 @@ export class Hud {
     const left = Math.hypot(to[0] - p.x, to[1] - p.z, to[2] - p.y) + Hud.span(W, Math.min(w.length - 1, k + 2));
     const a = Math.atan2(-(to[0] - p.x), -(to[1] - p.z)) - p.yaw;
     (this.compassEl.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`;
-    const tx = `${this.way ? 'Б' : 'А'} · ${Math.round(left)} m${dev === 'kb' ? ' · 1/2' : ''}`,
+    const tx = `${this.way ? 'Б' : 'А'} · ${Math.round(left)} m${dev === 'kb' ? ' · ' + keyLabel('route', this.set, dev) : dev === 'pad' ? ' · R3' : ''}`,
       e = this.compassEl.lastElementChild as HTMLElement;
     if (e.textContent !== tx) e.textContent = tx;
   }
@@ -1209,10 +1217,18 @@ export class Hud {
     }
     return best;
   }
-  toggleInventory(v = !this.inv, dev: Device = 'kb'): boolean {
+  /** Offene Umhaengetasche */ private sack: SatchelView | null = null;
+  /** Schliessen per Zeiger, Taste oder Knopf laeuft ueber die Anwendung (Klang) */ onBag: () => void = () => this.toggleInventory(false);
+  /** Warum etwas nicht geht: in der offenen Tasche auf ihrem Zettel, sonst als Zeile */
+  refuse(key: string): void {
+    if (this.sack) this.sack.refuse(key);
+    else this.caption(t(key), 2.4);
+  }
+  toggleInventory(v = !this.inv, dev: Device = 'kb', swap = -1): boolean {
     if (this.inv) {
-      this.inv.remove();
-      this.inv = this.iv = null;
+      this.sack?.dispose();
+      this.sack = this.inv = this.iv = null;
+      this.input.closeBag();
     }
     if (!v) return false;
     if (this.mapOpen) this.toggleMap(false);
@@ -1234,19 +1250,20 @@ export class Hud {
     this.inv = h(
       'div',
       { class: 'inv' },
-      h('h3', {}, t('inv.title')),
+      h('h3', {}, t('bag.task')),
       h('div', { class: 'tl' }, tl, h('div', {}, h('b', {}, t('inv.torch')), iv.lamp)),
       h('p', { style: 'margin-top:.6rem' }, t('inv.torchD', k)),
       iv.bat,
       iv.gear,
-      this.s.mods.spare ? h('button', { class: 'btn', type: 'button', onclick: () => this.input.tap('spare') }, t('a.spare')) : null,
       iv.cnt,
       iv.none,
       iv.pp,
       iv.stat,
     );
     this.refreshInv();
-    this.el.append(this.inv);
+    this.sack = new SatchelView(this.s, this.input, this.set, this.inv, swap, () => this.onBag());
+    this.el.append(this.sack.el);
+    this.input.openBag((c) => this.sack?.cmd(c));
     return true;
   }
   /** Jedes Bild: schreibt nur, was sich geaendert hat. Neue Plakate erscheinen, waehrend die Taschen offen sind. */
@@ -1257,21 +1274,10 @@ export class Hud {
         .filter((q) => q !== null)
         .map((id) => {
           const g = gear(id),
-            x =
-              id === 'reserve'
-                ? s.spent.spare
-                  ? ` (${t('gear.used')})`
-                  : ` (${keyLabel('spare', this.set, this.input.device)})`
-                : id === 'weste' && s.spent.vest
-                  ? ` (${t('gear.damaged')})`
-                  : '';
+            x = id === 'weste' && s.spent.vest ? ` (${t('gear.damaged')})` : '';
           return g.name[l] + x;
         });
-    const B = [...s.homes.bag]
-        .filter(([, n]) => n > 0)
-        .map(
-          ([k, n]) => LOOT[k].name[l] + (n > 1 ? ` ×${n}` : k === 'spare' ? ` (${keyLabel('spare', this.set, this.input.device)})` : ''),
-        ),
+    const B = [...s.homes.bag].filter(([, n]) => n > 0).map(([k, n]) => LOOT[k].name[l] + (n > 1 ? ` ×${n}` : '')),
       S = s.homes.secrets,
       own = B.length || S ? ` — ${t('bag.title')}: ${B.join(' · ') || '–'} · ${t('bag.secrets')} ${s.homes.secretsFound}/${S}` : '';
     return `${t('gear.title')}: ${P.join(' · ') || t('gear.none')}${own}`;
@@ -1429,6 +1435,7 @@ export class Hud {
         },
       )),
       btn('МИ', 'calc(4vw + 18vmin)', '55vh', () => I.tap('ally')),
+      btn('▣', 'calc(4vw + 36vmin)', '66vh', () => I.tap('inventory')),
       btn(t('a.crouch'), 'calc(4vw + 18vmin)', '37vh', (e) => {
         I.touch.crouch = !I.touch.crouch;
         e.classList.toggle('on', I.touch.crouch);

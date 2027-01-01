@@ -16,7 +16,11 @@ export type Action =
   | 'pause'
   | 'spare'
   | 'shove'
-  | 'ally';
+  | 'ally'
+  | 'quick1'
+  | 'quick2'
+  | 'quick3'
+  | 'route';
 export interface Settings {
   v: number;
   lang: Lang;
@@ -81,6 +85,10 @@ export const DEFAULT_KEYS: Record<Action, string> = {
   spare: 'KeyB',
   shove: 'Space',
   ally: 'KeyQ',
+  quick1: 'Digit1',
+  quick2: 'Digit2',
+  quick3: 'Digit3',
+  route: 'KeyR',
 };
 export const DEFAULTS: Settings = {
   v: 1,

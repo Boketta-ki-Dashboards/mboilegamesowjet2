@@ -1,3 +1,5 @@
+import { itemGeo } from './itemkit';
+import type { ItemId } from '../story/items';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Charm } from '../gameplay/charm';
@@ -524,7 +526,10 @@ export const RIGHT: Record<'rest' | 'run' | 'aim' | 'low' | 'fall' | 'guard' | '
   push: [0.2, -0.17, -0.5, 0.25, 0.42, 0.1],
 };
 /** Linke Hand; ausserhalb des Bildes ist ihre Ruhe */
-export const LEFT: Record<'off' | 'run' | 'push' | 'guard' | 'fall' | 'plant' | 'handle' | 'take' | 'map', Pose> = {
+export const LEFT: Record<
+  'off' | 'run' | 'push' | 'guard' | 'fall' | 'plant' | 'handle' | 'take' | 'map' | 'item' | 'mouth' | 'cell' | 'wind' | 'toss' | 'feet',
+  Pose
+> = {
   off: [-0.3, -0.62, -0.28, -0.6, 0.2, 0.2],
   run: [-0.23, -0.37, -0.36, -0.75, 0.35, -0.35],
   push: [-0.1, -0.225, -0.48, -0.12, -0.1, 0.06],
@@ -534,6 +539,12 @@ export const LEFT: Record<'off' | 'run' | 'push' | 'guard' | 'fall' | 'plant' | 
   handle: [-0.05, -0.235, -0.48, -0.35, -0.25, -0.75],
   take: [-0.04, -0.23, -0.5, -0.25, -0.2, -0.15],
   map: [-0.24, -0.3, -0.38, -0.5, 0.35, -0.2],
+  item: [-0.13, -0.17, -0.4, 0.15, -0.55, 1.35],
+  mouth: [-0.075, -0.13, -0.27, 0.35, -0.85, 1.5],
+  cell: [-0.02, -0.17, -0.37, 0.1, -0.85, 1.2],
+  wind: [-0.2, -0.05, -0.33, 0.85, -0.35, 1.0],
+  toss: [-0.07, -0.13, -0.6, -0.6, -0.3, 0.7],
+  feet: [-0.1, -0.44, -0.36, -1.1, 0.1, 0.1],
 };
 export interface HandState {
   bob: number;
@@ -549,6 +560,7 @@ export interface HandState {
   handle: number;
   map: number;
   shock: number;
+  /** Gegenstand aus der Tasche, 0..1 durch die Handlung */ use: { id: ItemId; k: number } | null;
   /** Abstand zur Wand vor der Kamera */ near: number;
   lit: boolean;
   calm: boolean;
@@ -672,6 +684,7 @@ export class FpHands {
     let L = add(LEFT.off, LEFT.run, run * 0.9);
     L = add(L, LEFT.map, map);
     L = add(L, LEFT.take, take);
+    L = this.using(L, R, h, dt, t);
     L = add(L, LEFT.handle, handle);
     L = add(L, LEFT.plant, low);
     L = add(L, LEFT.guard, grip);
@@ -684,9 +697,9 @@ export class FpHands {
     );
     this.e.set(L[3] - s * 0.16 * run * A, L[4], L[5] + h.tug * 0.2 * grip + Math.sin(t * 5.3) * 0.05 * grip);
     this.left.quaternion.setFromEuler(this.e);
-    const hidden = Math.max(run, map, take, handle, low, grip, thrust, fall) < 0.03;
+    const hidden = Math.max(run, map, take, handle, low, grip, thrust, fall, this.useK) < 0.03;
     this.left.visible = !hidden;
-    const w = Math.max(run * 1.15, handle * 1.25, grip * 1.05, take * 0.55, map * 0.5);
+    const w = Math.max(run * 1.15, handle * 1.25, grip * 1.05, take * 0.55, map * 0.5, this.useK * 0.9);
     this.curl = damp(this.curl, thrust > 0.2 || fall > 0.2 || low > 0.3 ? 0.12 : w || 0.4, 16, dt);
     const open = Math.max(thrust, fall, low * 0.7);
     this.fingers.forEach((f, i) => {
@@ -709,6 +722,58 @@ export class FpHands {
       o.quaternion.copy(this.q).multiply(new THREE.Quaternion().setFromEuler(this.e));
     }
   }
+  /** Gegenstand in der linken Hand; liegt zwischen Daumen und Fingern */ private readonly thing = new THREE.Mesh();
+  private useK = 0;
+  private lastUse: { id: ItemId; k: number } | null = null;
+  setThing(m: THREE.Material): void {
+    this.thing.material = m;
+    this.thing.frustumCulled = false;
+    this.thing.visible = false;
+    this.left.add(this.thing);
+  }
+  /** Hervorholen, benutzen, wegstecken. Jede Art hat ihren eigenen Weg; bricht die Handlung ab, sinkt die Hand einfach. */
+  private using(L: Pose, R: Pose, h: HandState, dt: number, t: number): Pose {
+    if (h.use) this.lastUse = { ...h.use };
+    this.useK = damp(this.useK, h.use ? 1 : 0, h.use ? 15 : 9, dt);
+    const U = this.lastUse;
+    this.thing.visible = this.useK > 0.05 && !!U;
+    if (!U || this.useK < 0.01) return L;
+    const k = U.k,
+      up = smooth(0, 0.24, k),
+      id = U.id;
+    let P = add(LEFT.off, LEFT.item, up);
+    if (id === 'battery' || id === 'cell50') {
+      // Der Zapfen der Lampe geht auf, die Batterie hinein, ein Dreh
+      const a = smooth(0.24, 0.55, k) * (1 - smooth(0.88, 1, k));
+      P = add(P, LEFT.cell, a);
+      P[5] += Math.sin(Math.max(0, k - 0.6) * 22) * 0.35 * a;
+      R[0] -= 0.05 * a;
+      R[2] += 0.05 * a;
+      R[3] += 0.4 * a;
+      R[4] += 0.35 * a;
+      if (k > 0.62) this.thing.visible = false;
+    } else if (id === 'cracker') P = add(add(P, LEFT.wind, smooth(0.1, 0.55, k)), LEFT.toss, smooth(0.6, 0.95, k));
+    else if (id === 'pradio' || id === 'felt') P = add(P, LEFT.feet, smooth(0.3, 0.6, k) * (1 - smooth(0.9, 1, k) * 0.3));
+    else {
+      const a = smooth(0.26, 0.42, k) * (1 - smooth(0.86, 1, k)),
+        eat = id === 'ration';
+      P = add(P, LEFT.mouth, a);
+      P[1] += eat ? Math.sin(t * 15) * 0.006 * a : 0;
+      // Zum Trinken kippt die Flasche, je leerer, desto mehr
+      P[3] += eat ? Math.sin(t * 15) * 0.05 * a : a * smooth(0.4, 0.8, k) * 0.45;
+    }
+    const g = itemGeo(id);
+    if (this.thing.geometry !== g) this.thing.geometry = g;
+    // Er liegt quer in der Handflaeche: die Laengsachse folgt dem Daumen, Kuppen und Daumen schliessen sich darum
+    const flat = id === 'battery' || id === 'cell50' || id === 'ration' || id === 'pradio' || id === 'felt';
+    this.thing.position.set(
+      flat ? 0.008 : 0.016,
+      { battery: 0.018, cell50: 0.01, cracker: 0.025, fuse: 0.022, thermos: 0 }[id as string] ?? 0.006,
+      flat ? -0.083 : -0.072,
+    );
+    this.thing.rotation.set(0, flat ? Math.PI / 2 : 0, -Math.PI / 2, 'ZYX');
+    return add(L, P, this.useK);
+  }
   lens(out: THREE.Vector3): THREE.Vector3 {
     return out.set(0, 0, -0.13).applyMatrix4(this.torch.g.matrixWorld);
   }
@@ -716,6 +781,7 @@ export class FpHands {
     this.root.visible = v;
   }
   dispose(): void {
+    this.thing.removeFromParent();
     this.charm(null);
     this.res.forEach((q) => q.dispose());
     this.torch.g.traverse((o) => {

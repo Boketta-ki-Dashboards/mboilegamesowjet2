@@ -40,7 +40,7 @@ export const GEAR: readonly Gear[] = [
     level: 3,
     slot: 'kit',
     name: T('Reservebatterie', 'Spare battery', 'Запасная батарейка'),
-    effect: T('Einmal je Lauf bis zu +25 % einlegen', 'Insert once per run, up to +25%', 'Один раз за забег: до +25 %'),
+    effect: T('Eine Ersatzbatterie mehr zu Beginn', 'One more spare battery at the start', 'Ещё одна запасная батарейка в начале'),
   },
   {
     id: 'sohlen',

@@ -20,22 +20,22 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| C1 | E öffnet die Tasche, wenn nichts Wichtigeres da ist; eigene Taste (Tab oder I) frei belegbar | Offen |  |  |  |  |
-| C2 | Öffnen: Maus frei, eigener Zeiger, Kamera aus, Maus, Tastatur, Controller, Touch | Offen |  |  |  |  |
-| C3 | Schließen: nichts hängt, keine Lampe, keine Interaktion, keine Pause durch Mauswechsel; Spielwelt läuft weiter | Offen |  |  |  |  |
-| C4 | Aussehen: abgenutzte sowjetische Umhängetasche 1976, eigener Zeiger mit rotem Akzent | Offen |  |  |  |  |
-| C5 | Acht Plätze, Stapelgrenzen, aufnehmen, untersuchen, benutzen, verschieben, ablegen, tauschen | Offen |  |  |  |  |
-| C6 | Anzahl, Wirkungsdauer, Beschreibung, Rückmeldung bei voller Tasche; Aufgabenfach getrennt | Offen |  |  |  |  |
-| C7 | Drei Schnellzugriffe ohne Konflikt mit Antworten; Gespräch und Griff haben Vorrang | Offen |  |  |  |  |
-| C8 | Ersatzbatterie: eine zu Beginn, 35–40 Punkte, Stapel 3, Wechselbewegung, nicht bei voller Lampe | Offen |  |  |  |  |
-| C9 | Feldration: Ausdauer sofort, 25 s besser | Offen |  |  |  |  |
-| C10 | Tonisches Getränk: +12 % Sprint, 12–15 s | Offen |  |  |  |  |
-| C11 | Sportnahrung: +10 % Tempo und Ausdauer, 8–10 s, selten | Offen |  |  |  |  |
-| C12 | Knallkörper: Wurf, Verzögerung, räumlicher Knall, Licht, Rauch; Miliz und Leute reagieren abgestuft, Wiederholung wirkt schwächer | Offen |  |  |  |  |
-| C13 | Drei weitere: Taschenradio, Filzsohlen, Thermoskanne, dazu Sicherung | Offen |  |  |  |  |
-| C14 | Balance: Grenzen, Erneuern statt Addieren, kein Farmen, keine Duplikate, Verbrauch gilt je Durchlauf | Offen |  |  |  |  |
-| C15 | Wohnungen: Kühlschrank, Koffer, Medizinschrank, Werkzeugkasten, Taschen, Metallkiste, Wandregal, Geheimfach | Offen |  |  |  |  |
-| C16 | Funde passen zum Ort; Bewohner reagieren; Öffnungszustand bleibt; kleine Geschichten | Offen |  |  |  |  |
+| C1 | E öffnet die Tasche, wenn nichts Wichtigeres da ist; eigene Taste (Tab oder I) frei belegbar | Fertig | `session.ts` `interact`, `settings.ts` | `gear.test.ts`, Browser | E ins Leere, oder I | Taste unter Einstellungen → Steuerung belegbar |
+| C2 | Öffnen: Maus frei, eigener Zeiger, Kamera aus, Maus, Tastatur, Controller, Touch | Fertig | `ui/satchel.ts`, `engine/input.ts` `openBag` | Bildprobe; Browser-Test in Phase J | I drücken, Maus bewegen |  |
+| C3 | Schließen: nichts hängt, keine Lampe, keine Interaktion, keine Pause durch Mauswechsel; Spielwelt läuft weiter | Fertig | `input.ts` `closeBag` | Browser-Test in Phase J | Tasche auf und zu beim Laufen | Nach Esc fragt der Browser die Maussperre bis zu 1,5 s später an |
+| C4 | Aussehen: abgenutzte sowjetische Umhängetasche 1976, eigener Zeiger mit rotem Akzent | Fertig | `style.css` `.sack`, `ui/paint3d.ts` | Bildprobe | I |  |
+| C5 | Acht Plätze, Stapelgrenzen, aufnehmen, untersuchen, benutzen, verschieben, ablegen, tauschen | Fertig | `gameplay/satchel.ts` | `satchel.test.ts` | Ziehen, Entf, Leertaste |  |
+| C6 | Anzahl, Wirkungsdauer, Beschreibung, Rückmeldung bei voller Tasche; Aufgabenfach getrennt | Fertig | `ui/satchel.ts` | `satchel.test.ts` |  | Plakate, Papiere, Schlüssel und Getragenes belegen nie einen Platz |
+| C7 | Drei Schnellzugriffe ohne Konflikt mit Antworten; Gespräch und Griff haben Vorrang | Fertig | `input.ts`, `ui/satchel.ts` `QuickBar` | `satchel.test.ts` | 1, 2, 3; Steuerkreuz | Kompass wechselt jetzt mit R statt 1/2 |
+| C8 | Ersatzbatterie: eine zu Beginn, 35–40 Punkte, Stapel 3, Wechselbewegung, nicht bei voller Lampe | Fertig | `items.ts` `FX.battery`, `hands.ts` `using` | `satchel.test.ts`, `gear.test.ts` | 1 | Erkundung 40, Standard 38, Albtraum 35 Punkte |
+| C9 | Feldration: Ausdauer sofort, 25 s besser | Fertig | `items.ts` | `satchel.test.ts` | 2 |  |
+| C10 | Tonisches Getränk: +12 % Sprint, 12–15 s | Fertig | `items.ts` | `satchel.test.ts` |  |  |
+| C11 | Sportnahrung: +10 % Tempo und Ausdauer, 8–10 s, selten | Fertig | `items.ts` | `satchel.test.ts` |  |  |
+| C12 | Knallkörper: Wurf, Verzögerung, räumlicher Knall, Licht, Rauch; Miliz und Leute reagieren abgestuft, Wiederholung wirkt schwächer | Fertig | `satchel.ts` `throw`, `bang`; `militia.ts` `decoy`; `folk.ts` `startle` | `satchel.test.ts` | 3 |  |
+| C13 | Drei weitere: Taschenradio, Filzsohlen, Thermoskanne, dazu Sicherung | Fertig | `items.ts`, `world/fuses.ts`, `homes.ts` `powered` | `satchel.test.ts` |  | Drei Sicherungskästen je Stadt |
+| C14 | Balance: Grenzen, Erneuern statt Addieren, kein Farmen, keine Duplikate, Verbrauch gilt je Durchlauf | Fertig | `items.ts` `FX.cap`, `more.ts` `sack` | `satchel.test.ts` |  | Zusammen nie mehr als +18 % Tempo |
+| C15 | Wohnungen: Kühlschrank, Koffer, Medizinschrank, Werkzeugkasten, Taschen, Metallkiste, Wandregal, Geheimfach | Fertig | `kit-home.ts` (neu: Tasche am Haken, Blechkassette) | `homes.test.ts`, `home-check.ts` | Wohnung betreten | 15 Arten, 1.233 Möbel |
+| C16 | Funde passen zum Ort; Bewohner reagieren; Öffnungszustand bleibt; kleine Geschichten | Fertig | `homes.ts` `SUITS` | `satchel.test.ts` |  |  |
 
 ## D – Sammlung (§6)
 

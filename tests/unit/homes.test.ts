@@ -118,11 +118,14 @@ describe('Durchsuchen', () => {
     const L = await level(4),
       s = new GameSession(L, { seed: 3, quiet: true }),
       p = { x: 0, y: 0, z: 0 };
+    // Seit 0.17 wandern Batterien und Essen in die Tasche; wann sie wirken, entscheidet der Spieler
     s.light.energy = 20;
     s.homes.give('cell', p);
-    expect(s.light.energy).toBe(45);
+    s.homes.give('spare', p);
     s.homes.give('cell50', p);
-    expect(s.light.energy).toBe(95);
+    s.homes.give('food', p);
+    expect(s.light.energy).toBe(20);
+    expect([s.sack.count('battery'), s.sack.count('cell50'), s.sack.count('ration')]).toEqual([3, 1, 1]);
     s.homes.give('shoes', p);
     expect(s.player.gait.sprint).toBeCloseTo(1.1);
     s.homes.give('shoes', p);
@@ -151,7 +154,7 @@ describe('Durchsuchen', () => {
       t = new GameSession(L, { seed: 8, quiet: true, more: save });
     expect(t.homes.done.has(id)).toBe(true);
     expect(t.homes.open[id]).toBe(1);
-    expect(t.homes.bag.get('spare')).toBe(1);
+    expect(t.sack.count('battery')).toBe(2);
     expect(t.homes.docs).toEqual(['N02']);
     // Ein alter Spielstand kennt keine Wohnungen
     expect(cleanMore({ order: 1 }).homes.done).toEqual([]);

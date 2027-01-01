@@ -18,6 +18,7 @@ import { Character, MilitiaView, PlayerBody } from './characters';
 import { castLayers, LAYER, LevelView } from './levelview';
 import { HauntView } from './haunt';
 import { RuleView } from './effects';
+import { SackView } from './sackview';
 import { trackLife } from '../gameplay/rules';
 import type { Pipeline } from './pipeline';
 import { radial } from './atlas';
@@ -82,6 +83,7 @@ export class GameView {
   private gripK = 0;
   private shoveK = 0;
   /** Haende und Lampe der Ich-Sicht */ hands!: FpHands;
+  /** Abgelegtes, Geworfenes, Knall */ private sack!: SackView;
   private handsWere = false;
   /** Griff an Tuer oder Schrank, klingt ab */ private handle = 0;
   /** Freier Raum vor der Kamera */ private nearD = 9;
@@ -195,6 +197,9 @@ export class GameView {
     this.hands = new FpHands(this.level.shared, c.room);
     this.hands.visible = false;
     this.scene.add(this.hands.root);
+    this.sack = new SackView(this.level.shared, c.room);
+    this.hands.setThing(this.sack.mat);
+    this.scene.add(this.sack.root);
     this.views = this.chars.slice(1).map((k) => new MilitiaView(k, n.guise ?? 'militia'));
     this.scene.add(...this.chars.map((k) => k.root));
     // Bewegte Figuren gehoeren nur in den Lampenschatten: Der Mondschatten wird selten erneuert, dort blieben sie stehen
@@ -301,6 +306,7 @@ export class GameView {
     s.bus.on('collect', () => {
       this.reach = 1;
     });
+    this.sack.attach(s);
     s.bus.on('light', () => this.hands.click());
     s.bus.on('beam', (e) => e.k === 'on' && this.hands.click());
     s.bus.on('lightDenied', (e) => (e.why === 'empty' || e.why === 'low') && this.hands.rattle());
@@ -495,6 +501,7 @@ export class GameView {
           take: Math.max(this.reach, s.homes.job || s.hold ? 0.9 : 0),
           handle: Math.max(this.handle, s.spirits.closet && s.spirits.closet.t < CLOSET_GHOST.open + 0.15 ? 1 : 0, s.hidden >= 0 ? 1 : 0),
           map: o.map ? 1 : 0,
+          use: s.sack.act ? { id: s.sack.act.id, k: s.sack.act.t / s.sack.act.dur } : null,
           shock: this.shock,
           near: this.nearD,
           lit,
@@ -506,6 +513,7 @@ export class GameView {
         v.update(dt, e, this.t, this.level.reachOf(cam, e.x, e.y, e.z));
       });
     }
+    this.sack.update(dt, this.t, s, cam.position);
     cam.fov = damp(cam.fov, fov, 8, dt);
     cam.near = s.hidden >= 0 ? 0.03 : 0.055;
     cam.updateProjectionMatrix();
@@ -938,6 +946,7 @@ export class GameView {
     this.mission?.dispose();
     this.mirrors?.dispose();
     this.hands?.dispose();
+    this.sack?.dispose();
     this.rules.dispose();
     this.level.dispose();
     this.cookie.dispose();

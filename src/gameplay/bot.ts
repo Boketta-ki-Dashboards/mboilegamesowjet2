@@ -155,6 +155,7 @@ export class Bot {
     if (this.press > 0) this.press--;
     if (s.canSee) this.foe = { x: s.enemy.x, z: s.enemy.z, t: s.time };
     if (this.social(f)) return f;
+    this.pocket(f);
     const word = f.answer,
       shove = f.mash,
       g = this.walkOn(f, p, N, b);
@@ -171,7 +172,20 @@ export class Bot {
       this.around--;
       g.mx = this.side;
     }
-    return { ...g, answer: word, mash: shove };
+    return { ...g, answer: word, mash: shove, item: f.item };
+  }
+  /** Aus der Tasche: Batterie, wenn die Lampe kaum noch fuer einen Blitz reicht; Essen und Trinken, wenn er fliehen muss */
+  private pocket(f: InputFrame): void {
+    const s = this.s,
+      S = s.sack;
+    if (!this.fight || S.act || !S.free) return;
+    const e = s.light.energy,
+      near = s.enemy.visible && s.enemy.state === 'CHASE',
+      d = s.enemy.dist(s.player);
+    if (e < 42 && (!near || d > 9)) f.item = S.count('battery') ? 'battery' : S.count('cell50') && e < 38 ? 'cell50' : undefined;
+    if (f.item || !near) return;
+    if (s.player.stamina < 0.3 && d > 7) f.item = (['ration', 'thermos'] as const).find((k) => S.count(k));
+    else if (d > 5 && d < 14 && !S.fx.size) f.item = (['tonic', 'protein'] as const).find((k) => S.count(k));
   }
   private walkOn(f: InputFrame, p: GameSession['player'], N: BuiltLevel['nav'], b: BuiltLevel['b']): InputFrame {
     const s = this.s;

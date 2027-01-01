@@ -1,3 +1,4 @@
+import { FX, type ItemId } from '../story/items';
 import type { GameSession, InputFrame } from './session';
 import type { Civilian, CivKind } from './civilians';
 import type { Home } from '../world/homes';
@@ -34,6 +35,8 @@ export const HOMES = {
     fridge: 1.3,
     case: 1.6,
     tools: 1.6,
+    pouch: 1.3,
+    tin: 1.4,
     kitchen: 1.9,
     dresser: 2.1,
     wardrobe: 2.2,
@@ -55,7 +58,7 @@ export const HOMES = {
   /** Anruf bei der Miliz: so lange dauert er, bis die Meldung draussen ist */ call: 5,
   /** Funkgeraet und Einsatzakte in Sekunden */ radio: 20,
   plan: 60,
-  /** Nach dem Proviant haelt die Ausdauer laenger */ fed: 20,
+  /** Nuetzliches fuer die Tasche je Wohnung */ supply: 0.6,
   /** Dienstmantel: so viel des Verdachts bleibt */ coat: 0.6,
   /** Abstand der Schreckmomente in Wohnungen */ scare: [26, 48] as [number, number],
 };
@@ -128,6 +131,47 @@ interface P3 {
   y: number;
   z: number;
 }
+/** Alltaegliches und Seltenes fuer die Tasche */
+const STAPLE: LootId[] = ['cell', 'food'],
+  SUPPLY: LootId[] = ['tonic', 'cracker', 'felt', 'thermos', 'protein', 'pradio', 'fuse'];
+/** Was man in welchem Moebel erwartet (Auftrag 0.17, §5): passt es, liegt es dort viermal so oft, sonst nur ausnahmsweise. */
+const SUITS: Partial<Record<SearchDef['kind'], LootId[]>> = {
+  kitchen: ['food', 'tonic', 'thermos'],
+  fridge: ['food', 'tonic', 'protein'],
+  tools: ['cell', 'fuse', 'cracker'],
+  night: ['cell', 'pradio'],
+  medicine: ['protein', 'thermos'],
+  desk: ['cell', 'cracker', 'pradio'],
+  dresser: ['felt', 'cell', 'cracker'],
+  wardrobe: ['felt', 'tonic'],
+  coats: ['cracker', 'cell', 'tonic'],
+  case: ['food', 'felt', 'thermos'],
+  bedbox: ['cracker', 'felt', 'tonic'],
+  books: ['pradio', 'cell'],
+  pouch: ['food', 'tonic', 'cracker'],
+  tin: ['cell', 'fuse', 'cell50'],
+};
+export const suits = (kind: SearchDef['kind'], id: LootId): number => (SUITS[kind] ? (SUITS[kind].includes(id) ? 4 : 0.5) : 1);
+const fit = (kind: SearchDef['kind'], L: LootId[], r: Rng): LootId => {
+  const w = L.map((id) => LOOT[id].w * suits(kind, id));
+  let u = r() * w.reduce((a, q) => a + q, 0);
+  for (let i = 0; i < L.length; i++) if ((u -= w[i]) <= 0) return L[i];
+  return L[L.length - 1];
+};
+/** Funde, die in die Tasche gehoeren */
+export const ITEM_OF: Partial<Record<LootId, ItemId>> = {
+  cell: 'battery',
+  spare: 'battery',
+  cell50: 'cell50',
+  food: 'ration',
+  tonic: 'tonic',
+  protein: 'protein',
+  cracker: 'cracker',
+  pradio: 'pradio',
+  felt: 'felt',
+  thermos: 'thermos',
+  fuse: 'fuse',
+};
 export class Homes {
   readonly list: readonly Home[];
   readonly defs: readonly SearchDef[];
@@ -142,7 +186,6 @@ export class Homes {
   /** Buecherregale, hinter denen schon jemand war */ readonly found = new Set<number>();
   /** Restzeit der Ortung und der Karte */ radio = 0;
   plan = 0;
-  fed = 0;
   /** Wohnung, deren Schaukelstuhl sich gerade bewegt */ rocking = -1;
   /** Laufender Schreckmoment */ scare: {
     k: ScareKind;
@@ -198,7 +241,8 @@ export class Homes {
     }
     // Dunkle Wohnungen bleiben dunkel, bis etwas darin das Licht anmacht
     for (const h of this.list) if (!h.lit) for (const l of h.lamps) this.lamp.set(l, 0);
-    for (const id of save.done)
+    // Vor 0.17 standen die Moebel in anderer Reihenfolge; lieber einmal zu viel suchen als vor leeren Schraenken stehen
+    for (const id of s.o.more && !s.o.more.sack ? [] : save.done)
       if (id < this.open.length) {
         this.done.add(id);
         this.open[id] = 1;
@@ -235,8 +279,9 @@ export class Homes {
       const S = [...P.searches].sort(() => q() - 0.5);
       S.forEach((i, k) => {
         const u = q();
-        if (k === 0) this.loot[i].push({ id: u < 0.45 ? 'cell' : u < 0.72 ? 'food' : u < 0.88 ? 'spare' : 'calm' });
-        else if (u < 0.4) this.loot[i].push({ id: u < 0.22 ? 'cell' : 'food' });
+        const K = this.defs[i].kind;
+        if (k === 0) this.loot[i].push({ id: u < 0.12 ? 'calm' : fit(K, u < 0.72 ? STAPLE : SUPPLY, q) });
+        else if (u < 0.45) this.loot[i].push({ id: fit(K, u < 0.25 ? STAPLE : SUPPLY, q) });
       });
     }
     const r = this.r,
@@ -253,8 +298,10 @@ export class Homes {
     if (!H.length) return;
     // Jede Wohnung: ein sicherer brauchbarer Fund und der Zettel ihrer Geschichte
     for (const h of H) {
-      const a = pick(free(h));
-      if (a !== undefined) this.loot[a].push({ id: weigh(['cell', 'food'], h.type) });
+      // Das Sichere liegt in einem Moebel, in dem man es erwartet
+      const F = free(h),
+        a = pick(F.filter((i) => STAPLE.some((id) => suits(this.defs[i].kind, id) > 1))) ?? pick(F);
+      if (a !== undefined) this.loot[a].push({ id: fit(this.defs[a].kind, STAPLE, r) });
       const n = pick(free(h));
       if (n !== undefined) this.loot[n].push({ id: 'note', doc: 'Z' + h.story });
     }
@@ -284,10 +331,22 @@ export class Homes {
       if (rares.length > 2) rares.splice(rares.indexOf(id), 1);
       put(id);
     }
+    // Nuetzliches fuer die Tasche: liegt dort, wo man es suchen wuerde. Knallkoerper und Sicherung gibt es in jeder Nacht
+    const kit: LootId[] = ['cracker', 'fuse'];
+    while (kit.length < Math.max(4, Math.round(H.length * HOMES.supply))) kit.push(weigh(SUPPLY));
+    for (const id of kit) {
+      const C = H.flatMap(free),
+        W = C.map((i) => suits(this.defs[i].kind, id));
+      let u = r() * W.reduce((a, q) => a + q, 0);
+      const i = C.find((_, k) => (u -= W[k]) <= 0);
+      if (i !== undefined) this.loot[i].push({ id });
+    }
     const small = DOCS.filter((d) => !d.city).map((d) => d.id);
     for (let k = 0; k < Math.min(HOMES.docs, H.length); k++) put('doc', small.splice(Math.floor(r() * small.length), 1)[0]);
     for (const h of H) {
-      for (const i of free(h)) if (r() < HOMES.extra) this.loot[i].push({ id: weigh(['cell', 'food'], h.type) });
+      for (const i of free(h))
+        if (r() < HOMES.extra * (STAPLE.some((id) => suits(this.defs[i].kind, id) > 1) ? 1.25 : 0.4))
+          this.loot[i].push({ id: fit(this.defs[i].kind, STAPLE, r) });
       const C = h.cache;
       if (!C || C.search < 0) continue;
       if (C.main) this.loot[C.search] = [{ id: 'doc', doc: cityDoc(num).id }, { id: weigh(epics.length ? epics : ['cell50']) }];
@@ -437,9 +496,7 @@ export class Homes {
   }
   /** Gegenstand uebergeben und sofort wirken lassen, was sofort wirkt. */
   give(id: LootId, p: P3, doc?: string): void {
-    const s = this.s,
-      E = s.light;
-    if ((id === 'cell' || id === 'cell50') && E.energy > 97) id = 'spare';
+    const s = this.s;
     // Dauerhaftes gibt es nur einmal: ein zweites Paar Schuhe wird zu etwas Brauchbarem
     if (
       (id === 'shoes' && (s.mods.sprint > 1 || this.bag.get('shoes'))) ||
@@ -447,13 +504,13 @@ export class Homes {
       (id === 'vest' && this.vest)
     )
       id = 'cell50';
-    if (id === 'cell') E.recharge(25);
-    else if (id === 'cell50') E.recharge(50);
-    else if (id === 'food') this.feed();
+    const item = ITEM_OF[id];
+    // Was man brauchen kann, wandert in die Tasche; wann es wirkt, entscheidet der Spieler
+    if (item) s.sack.find(item);
     else if (id === 'note' || id === 'doc') {
       if (doc && !this.docs.includes(doc)) this.docs.push(doc);
     } else {
-      const max = id === 'spare' || id === 'forged' || id === 'calm' ? 2 : 1;
+      const max = id === 'forged' || id === 'calm' ? 2 : 1;
       this.bag.set(id, Math.min(max, (this.bag.get(id) ?? 0) + (id === 'forged' ? 2 : 1)));
       this.wear(id);
     }
@@ -463,7 +520,7 @@ export class Homes {
     const p = this.s.player;
     p.stamina = 1;
     p.exhausted = false;
-    this.fed = HOMES.fed;
+    this.s.sack.fx.set('ration', FX.ration.t);
   }
   private wear(id: LootId): void {
     const s = this.s;
@@ -475,6 +532,19 @@ export class Homes {
       this.plan = HOMES.plan;
       this.bag.delete('plan');
     }
+  }
+  /** Strom im Haus: Die naechste verschlossene Wohnung springt auf. */
+  powered(d: P3): void {
+    const L = [...this.locked].map((i) => ({
+        i,
+        d: Math.hypot(this.s.level.b.doors[this.list[i].door].x - d.x, this.s.level.b.doors[this.list[i].door].z - d.z),
+      })),
+      q = L.sort((a, b) => a.d - b.d)[0];
+    if (!q || q.d > 24) return;
+    this.locked.delete(q.i);
+    this.unlocked.add(q.i);
+    const t = this.s.level.b.doors[this.list[q.i].door];
+    this.emit('unlock', 'fuse', { x: t.x, y: t.y + 1, z: t.z });
   }
   get vest(): boolean {
     return (this.bag.get('vest') ?? 0) > 0 || (this.s.mods.vest && !this.s.spent.vest);
@@ -898,8 +968,6 @@ export class Homes {
   }
   update(dt: number, i: InputFrame): void {
     this.riddleCd = Math.max(0, this.riddleCd - dt);
-    if (this.fed > 0) this.fed -= dt;
-    this.s.player.fed = this.fed > 0;
     if (this.plan > 0) this.plan -= dt;
     this.work(dt, i);
     if (!this.list.length) return;

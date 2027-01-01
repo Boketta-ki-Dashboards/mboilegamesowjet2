@@ -500,6 +500,39 @@ export class Militia {
     this.w.emit('told');
     return true;
   }
+  /**
+   * Ablenkung: Knall oder Radio. `k` ist die Wirkung (1 = frisch, faellt mit jeder Wiederholung an derselben Stelle). Wer den Spieler
+   * deutlich sieht, zuckt nur; wer ihn kaum noch sieht, zoegert; wer ihn nicht sieht, geht nachsehen.
+   */
+  decoy(x: number, y: number, z: number, r: number, k: number, loud: boolean): 'gone' | 'jolt' | 'none' {
+    if (this.stage < 1 || !this.visible || this.state === 'STUNNED' || this.state === 'CAPTURE' || this.lurking) return 'none';
+    const d = Math.hypot(x - this.x, z - this.z);
+    if (d > r * Math.min(1.25, this.p.hearing * this.w.mods.hearing) || (loud && this.w.rng() > k)) return 'none';
+    if (this.state === 'CHASE' && this.sinceSeen < 0.8) {
+      if (!loud) return 'none';
+      const clear = this.gap < 10 && this.dazzle <= 0;
+      this.jolt = Math.max(this.jolt, clear ? 0.35 : 1.1);
+      // Nur ein Schemen in der Ferne: Der Knall ist die bessere Spur
+      if (clear || this.w.rng() > 0.6 * k) return 'jolt';
+      this.sinceSeen = 0.8;
+    }
+    if (this.state === 'LOCKER_INVESTIGATE' && !loud) return 'none';
+    this.inspect = null;
+    this.lockerId = -1;
+    this.hint = { x, y, z, age: 0, src: 'sound' };
+    Object.assign(this, { lx: x, ly: y, lz: z });
+    this.track = null;
+    this.legs = [{ x, y, z }];
+    this.lead = 'sound';
+    this.knelt = false;
+    this.gesture = '';
+    this.pause = loud ? 0.45 : 0.25;
+    if (this.state !== 'FOLLOW') this.set('FOLLOW');
+    this.path = [];
+    this.w.emit('told');
+    return 'gone';
+  }
+  /** Zusammengezuckt: fuer diesen Moment fast auf der Stelle */ jolt = 0;
   /** Er bleibt stehen und horcht. */
   listen(sec: number): void {
     if (this.state !== 'PATROL' && this.state !== 'SEARCH') return;
@@ -1637,6 +1670,7 @@ export class Militia {
     this.cool = Math.max(0, this.cool - dt);
     this.grace = Math.max(0, this.grace - dt);
     this.flinch = Math.max(0, this.flinch - dt);
+    this.jolt = Math.max(0, this.jolt - dt);
     this.hot = this.state === 'CHASE' ? HOT : Math.max(0, this.hot - dt);
     this.rage = Math.max(0, this.rage - dt);
     this.knob = Math.max(0, this.knob - dt * 3);
@@ -2330,7 +2364,7 @@ export class Militia {
       ];
       this.pi = 1;
     }
-    this.walk(this.full * (this.winded && this.rage <= 0 ? 0.7 : 1) * (this.flinch > 0 ? FLINCH_PACE : 1), dt);
+    this.walk(this.full * (this.winded && this.rage <= 0 ? 0.7 : 1) * (this.flinch > 0 ? FLINCH_PACE : 1) * (this.jolt > 0 ? 0.25 : 1), dt);
     // Nur in der Erkundung: die erste Jagd ist kurz, ausser Atem laesst er ab und verschwindet
     if (this.stage < 3 && this.d.gentle && this.winded && d > 4) {
       this.cool = 6;

@@ -102,13 +102,13 @@ const BASE: Record<RoomKind, Want[]> = {
     'clock',
     'sillPlants',
   ],
-  kitchen: ['kitchen', 'stove', 'sink', 'kTable', 'chair:kTable', 'fridge', 'stool', 'jars', 'calendar', 'sacks'],
+  kitchen: ['kitchen', 'stove', 'sink', 'kTable', 'chair:kTable', 'fridge', 'tinShelf', 'stool', 'jars', 'calendar', 'sacks'],
   bed: ['bed', 'hide', 'night', 'wardrobe', 'dresser', 'patchRug', 'portrait', 'mirror', 'clothes', 'sillPlants'],
   kid: ['cot', 'hide', 'night', 'dresser', 'patchRug', 'photos', 'stool'],
   bath: ['bath', 'washline', 'basin', 'toilet', 'geyser', 'towels', 'washer'],
-  hall: ['coatRack', 'phone', 'shoes', 'mirror', 'umbrella', 'runner', 'switch', 'broom'],
-  store: ['toolbox', 'sacks', 'ladder', 'jars', 'broom', 'bicycle'],
-  study: ['desk', 'chair:desk', 'bookcase', 'armchair', 'rug', 'globe', 'hide', 'photos'],
+  hall: ['coatRack', 'phone', 'satchel', 'shoes', 'mirror', 'umbrella', 'runner', 'switch', 'broom'],
+  store: ['toolbox', 'tinShelf', 'sacks', 'ladder', 'jars', 'broom', 'bicycle'],
+  study: ['desk', 'chair:desk', 'tinShelf', 'bookcase', 'armchair', 'rug', 'globe', 'hide', 'photos'],
   niche: [],
 };
 const EMPTY_BASE: Partial<Record<RoomKind, Want[]>> = {
@@ -325,6 +325,13 @@ export class Fitting {
         if (!this.linked([q], [...this.fronts, ...(front ? [l] : [])])) continue;
         this.solid.push(q);
         if (front) this.fronts.push(l);
+      } else if (front) {
+        // Was an der Wand haengt und sich oeffnen laesst, braucht davor einen freien Platz, auch spaeter noch
+        const g = W.f(t, 0),
+          l = this.local(g.x + g.s * (it.d + 0.42), g.z + g.c * (it.d + 0.42)),
+          R0 = { x0: l.x - 0.3, x1: l.x + 0.3, z0: l.z - 0.3, z1: l.z + 0.3 };
+        if (this.solid.some((k) => hit(R0, k)) || !this.linked([], [...this.fronts, l])) continue;
+        this.fronts.push(l);
       }
       W.use.push([t - it.w / 2, t + it.w / 2, lo, hi]);
       const f = W.f(t, 0);

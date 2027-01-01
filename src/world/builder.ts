@@ -147,7 +147,8 @@ export interface PortalDef {
   /** Raum auf der anderen Seite; 0 = draussen */ to: number;
 }
 /** Bedienbares Geraet einer Stadtregel. */
-export type DeviceKind = 'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio' | 'hatch' | 'push';
+export type DeviceKind =
+  'valve' | 'bell' | 'clock' | 'phone' | 'plan' | 'sheet' | 'use' | 'water' | 'arrow' | 'radio' | 'hatch' | 'push' | 'fusebox';
 export interface DeviceDef {
   id: number;
   kind: DeviceKind;

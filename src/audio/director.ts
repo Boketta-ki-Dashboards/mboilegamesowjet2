@@ -89,6 +89,8 @@ export class AudioDirector {
         case: ['switch', 0.7, 0.8],
         medicine: ['curtain', 0.4, 1.5],
         tools: ['gear_1', 0.8, 0.8],
+        pouch: ['bag_open', 0.8, 1],
+        tin: ['gear_1', 0.6, 1.3],
         books: ['page_0', 0.7, 0.9],
         fridge: ['door_fold', 0.4, 1.2],
         coats: ['coat_1', 0.8, 1],
@@ -106,10 +108,17 @@ export class AudioDirector {
     else if (e.k === 'empty') A.play('drape', { ...q, gain: 0.35, rate: 1.2 });
     else if (e.k === 'loot') {
       const S: Record<string, string> = {
-        cell: 'battery',
-        cell50: 'battery',
-        spare: 'battery',
+        cell: 'item_pick',
+        cell50: 'item_pick',
+        spare: 'item_pick',
         food: 'paper_wrap',
+        tonic: 'item_pick',
+        protein: 'item_pick',
+        cracker: 'paper_wrap',
+        pradio: 'item_pick',
+        felt: 'rustle_1',
+        thermos: 'item_pick',
+        fuse: 'coin',
         note: 'page_1',
         doc: 'folder',
         key: 'keys',
@@ -310,6 +319,23 @@ export class AudioDirector {
       } else A.play('handle', { ...q, gain: 0.5 });
     });
     b.on('battery', () => A.play('battery', { gain: 0.6 }));
+    b.on('sack', (e) => {
+      if (!('x' in e)) return;
+      const q = { at: { x: e.x, y: e.y + 0.1, z: e.z } },
+        dir = this.dir(e.x, e.z);
+      if (e.k === 'land') A.play('cracker_land', { ...q, gain: 0.6, ref: 2 });
+      else if (e.k === 'bang') {
+        A.play('cracker_bang', { ...q, gain: 1.9, ref: 9, roll: 0.8 });
+        this.cue({ key: 'cue.bang', dir });
+      } else if (e.k === 'radio') {
+        A.play('pradio_on', { ...q, gain: 1.1, ref: 4, roll: 0.9, limit: 1, id: 'pradio' });
+        this.cue({ key: 'cue.pradio', dir });
+      } else if (e.k === 'radioOff') A.play('switch', { ...q, gain: 0.7 });
+      else if (e.k === 'power') {
+        A.play('fuse_in', { ...q, gain: 1, ref: 3 });
+        this.cue({ key: 'cue.power', dir });
+      }
+    });
     b.on('home', (e) => this.home(e));
     b.on('life', (e) => this.life(e));
     b.on('doorLocked', () => A.play('handle', { gain: 0.7 }));

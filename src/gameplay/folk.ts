@@ -152,6 +152,17 @@ export class Folk {
     this.extra = s.num > 10;
     this.due = this.span(FOLK.first);
   }
+  /** Ein Knall: Wer nah steht, laeuft weg; wer weiter steht, sieht hin. Wer fuer den Staat arbeitet, merkt sich, wer da gerade war. */
+  startle(x: number, y: number, z: number): void {
+    for (const c of this.s.civ.list) {
+      const d = Math.hypot(c.x - x, c.z - z);
+      if (d > 20 || Math.abs(c.y - y) > 5 || c.ctl || c.role === 'shade' || c.role === 'agent') continue;
+      c.glance = 2.6;
+      if (c.act !== 'none') continue;
+      if (d < 8 && this.r() < 0.7) this.s.civ.start(c, 'away');
+      else c.yaw = Math.atan2(x - c.x, z - c.z);
+    }
+  }
   private span(q: Span): number {
     const [a, b] = q[this.extra ? 'extra' : 'main'];
     return a + this.r() * (b - a);

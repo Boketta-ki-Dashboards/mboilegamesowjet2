@@ -1,3 +1,5 @@
+import { ITEM, type ItemId } from './story/items';
+import type { SackEvent } from './gameplay/satchel';
 import * as THREE from 'three';
 import { AudioEngine } from './audio/audio';
 import { AudioDirector } from './audio/director';
@@ -148,8 +150,8 @@ export class App {
       if (!v && this.state === 'INTRO' && this.input.device === 'kb') this.introT = INTRO_TIME;
       if (!v && this.state === 'PLAYING' && this.input.device === 'kb' && !this.test) this.pause();
     };
-    this.input.onPick = (i) => {
-      if (this.hud && this.session?.mods.compass) this.hud.way = i;
+    this.input.onRoute = () => {
+      if (this.hud && this.session?.mods.compass) this.hud.way = this.hud.way === 1 ? 0 : 1;
     };
     this.input.onFree = () => this.hud?.note(t('hint.freeMouse'), 14);
     this.input.onBlur = () => {
@@ -625,7 +627,8 @@ export class App {
     this.tut = this.level === 1 && !cp ? 1 : 0;
     this.tutT = 0;
     b.on('hint', (e) => H.caption(e.key === 'friend.tip' ? d.night.tip[lang()] : t(e.key), e.dur ?? 3.5));
-    b.on('inventory', () => this.inventory());
+    b.on('inventory', (e) => this.inventory(e.swap));
+    b.on('sack', (e) => this.sack(e));
     b.on('collect', (e) => {
       if (!this.scene) this.save.collect(e.id);
       this.input.rumble(0.25, 90);
@@ -702,10 +705,6 @@ export class App {
     b.on('enemy', (e) => {
       if ((e.e === 'startle' || e.e === 'burst') && !this.scene) this.save.ambushed(this.level, s.ambushed);
       if (e.e === 'burst') this.input.rumble(0.9, 260);
-    });
-    b.on('spare', (e) => {
-      H.caption(t('hint.spare', { n: e.gain }), 3.5);
-      this.audio.play('battery', { gain: 0.65 });
     });
     b.on('vest', () => {
       H.caption(t('hint.vest'), 4);
@@ -900,10 +899,33 @@ export class App {
     this.last = performance.now();
     this.acc = 0;
   }
-  private inventory(): void {
+  private inventory(swap = -1): void {
     if (!this.hud) return;
-    const v = this.hud.toggleInventory(undefined, this.input.device);
-    this.audio.play(v ? 'map_open' : 'map_close', { gain: 0.35, dry: true });
+    // Im Griff oder im Verhoer hat niemand eine Hand fuer die Tasche frei
+    if (this.session!.bureau.pinned) return;
+    const v = this.hud.toggleInventory(undefined, this.input.device, swap);
+    this.audio.play(v ? 'bag_open' : 'bag_close', { gain: 0.6, dry: true });
+  }
+  /** Was die Tasche meldet: kurze Zeile, Klang und Handgefuehl */
+  private sack(e: SackEvent): void {
+    const H = this.hud!,
+      A = this.audio,
+      n = 'id' in e && e.id in ITEM ? ITEM[e.id as ItemId].name[lang()] : '';
+    if (e.k === 'got') {
+      H.caption(t('sack.got', { n: n + (e.n > 1 ? ' ×' + e.n : '') }), 2.6);
+      A.play('item_pick', { gain: 0.55, dry: true });
+    } else if (e.k === 'full') H.caption(t('sack.full', { n }), 3.2);
+    else if (e.k === 'refuse') {
+      H.refuse('sack.no.' + e.why);
+      A.play('item_no', { gain: 0.4, dry: true });
+    } else if (e.k === 'use') A.play('use_' + e.id, { gain: 0.75, dry: true, id: 'use' });
+    else if (e.k === 'stop') H.caption(t('sack.stop'), 1.8);
+    else if (e.k === 'done') {
+      // Geworfenes und Hingestelltes meldet sich selbst
+      if (e.id !== 'cracker' && e.id !== 'pradio') H.caption(ITEM[e.id].effect[lang()], 3);
+      if (e.id === 'battery' || e.id === 'cell50') this.input.rumble(0.2, 90);
+    } else if (e.k === 'drop') A.play('item_drop', { gain: 0.5, dry: true });
+    else if (e.k === 'power') H.caption(t('sack.power'), 4);
   }
   private gameOver(): void {
     const s = this.session!;

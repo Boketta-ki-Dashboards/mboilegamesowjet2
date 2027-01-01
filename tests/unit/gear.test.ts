@@ -1,3 +1,4 @@
+import { ITEM } from '../../src/story/items';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arena, arenaWith, have, setEnemy } from '../helpers/arena';
@@ -139,29 +140,25 @@ describe('Ausruestung', () => {
     expect(a).toBeCloseTo(0.9, 1);
     expect(time(L(null, 'handschuhe')) / a).toBeCloseTo(0.8, 1);
   });
-  it('Reservebatterie: einmal, bis +25, nie bei voller Lampe, uebersteht das Laden', () => {
+  it('Reservebatterie: seit 0.17 eine Ersatzbatterie mehr zu Beginn, nie bei voller Lampe, uebersteht das Laden ohne Verdopplung', () => {
     const s = calm(L(null, 'reserve'));
+    expect(s.sack.count('battery')).toBe(2);
+    expect(calm(L(null, null)).sack.count('battery')).toBe(1);
     s.light.energy = 100;
     s.tick(DT, { ...NO_INPUT, spare: true });
-    expect(s.spent.spare).toBe(false);
-    s.light.energy = 40;
-    s.tick(DT, { ...NO_INPUT, spare: true });
-    expect([Math.round(s.light.energy), s.spent.spare]).toEqual([65, true]);
-    s.tick(DT, { ...NO_INPUT, spare: true });
-    expect(Math.round(s.light.energy)).toBe(65);
+    expect(s.sack.act).toBeNull();
+    s.light.energy = 20;
+    for (let k = 0; k < 2; k++) {
+      s.tick(DT, { ...NO_INPUT, spare: true });
+      for (let t = 0; t < ITEM.battery.use + 0.1; t += DT) s.tick(DT, NO_INPUT);
+    }
+    expect(s.light.energy).toBeGreaterThan(90);
+    expect(s.sack.count('battery')).toBe(0);
     const q = s.snapshot()!,
       cp = parseSave(JSON.stringify({ ...freshSave(), completed: [1, 2, 3], checkpoint: { level: 1, ...q, time: 5, difficulty: 'easy' } }))
         .data.checkpoint!,
       t = arena({ ...cp, seed: cp.seed!, quiet: true });
-    expect([t.gear.kit, t.spent.spare]).toEqual(['reserve', true]);
-    t.light.energy = 10;
-    t.tick(DT, { ...NO_INPUT, spare: true });
-    expect(t.light.energy).toBeLessThan(11);
-    // Ohne den Gegenstand geschieht nichts
-    const n = calm(NONE);
-    n.light.energy = 10;
-    n.tick(DT, { ...NO_INPUT, spare: true });
-    expect(n.light.energy).toBeLessThan(11);
+    expect([t.gear.kit, t.sack.count('battery')]).toEqual(['reserve', 0]);
   });
   it('Schutzweste: ein Griff geht ins Leere, drei Sekunden Luft, der zweite zaehlt; im Schrank hilft sie nicht', () => {
     const s = arena({ collected: have(5), quiet: true, gear: L(null, 'weste') });

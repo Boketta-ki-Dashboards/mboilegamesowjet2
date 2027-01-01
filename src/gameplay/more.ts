@@ -1,3 +1,4 @@
+import { cleanSack, type SackSave } from './satchel';
 /**
  * Zustaende, die mit 0.14 dazugekommen sind und einen Zwischenstand ueberleben. Fehlt etwas oder ist es beschaedigt, gilt der
  * getestete Standardwert; der Rest des Spielstands bleibt davon unberuehrt.
@@ -10,6 +11,7 @@ export interface MoreSave {
   spot: [number, number, number] | null;
   /** 0 = nichts geschehen, 1 = einmal gerettet, 2 = tot */ fate: number;
   /** aktive Spielzeit in Sekunden (ohne Stillstand und Menues) */ active: number;
+  /** Umhaengetasche (0.17); null = Stand aus einer aelteren Fassung */ sack: SackSave | null;
   /** Wohnungen (0.16): durchsuchte Moebel, Taschen, Funde, Haltung der Bewohner */ homes: HomesSave;
 }
 export interface HomesSave {
@@ -28,6 +30,7 @@ export const freshMore = (): MoreSave => ({
   spot: null,
   fate: 0,
   active: 0,
+  sack: null,
   homes: freshHomes(),
 });
 const num = (v: unknown, lo: number, hi: number, d = 0): number =>
@@ -48,6 +51,7 @@ export function cleanMore(v: unknown): MoreSave {
     r.spot = [o.spot[0], o.spot[1], o.spot[2]] as [number, number, number];
   r.fate = Math.round(num(o.fate, 0, 2));
   r.active = num(o.active, 0, 1e5);
+  r.sack = o.sack && typeof o.sack === 'object' ? cleanSack(o.sack) : null;
   const H = o.homes && typeof o.homes === 'object' ? (o.homes as Record<string, unknown>) : {},
     ints = (q: unknown, hi: number): number[] =>
       Array.isArray(q) ? [...new Set(q.filter((k): k is number => Number.isInteger(k) && k >= 0 && k <= hi))].slice(0, 400) : [],

@@ -11,6 +11,8 @@ import { Folk } from './folk';
 import { GHOST, SHOCK, Spirits, type SpiritEvent } from './spirits';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
 import { BEAM, LANDING } from './pursuit';
+import { freshSack, Satchel, type SackEvent } from './satchel';
+import { ITEM, type ItemId } from '../story/items';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
 import { SIRENS, type Fx, type SirenKind } from './stages';
@@ -56,7 +58,9 @@ export interface InputFrame {
   light: boolean;
   stun: boolean;
   /** E bzw. A wird gehalten */ holding?: boolean;
-  /** Reservebatterie einlegen */ spare?: boolean;
+  /** Ersatzbatterie einlegen */ spare?: boolean;
+  /** Schnellgriff 1 bis 3 */ quick?: 0 | 1 | 2 | 3;
+  /** Gegenstand aus der offenen Tasche benutzen */ item?: ItemId;
   /** Antwort auf eine Ansprache: 1 bis 4, 0 oder fehlend = keine */ answer?: 0 | 1 | 2 | 3 | 4;
   /** Einzelner Druck auf Leertaste, A oder die Schaltflaeche: losreissen oder beiseiteschieben */ mash?: boolean;
   /** Mischa rufen: Auftragsmenue in Hoerweite */ ally?: boolean;
@@ -79,7 +83,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search' | 'item';
   id: number;
   key: string;
   /** Eigene Beschriftung statt eines Textschluessels */ text?: L10n;
@@ -100,7 +104,7 @@ export interface SessionEvents {
   mapUpdated: { active: string[] };
   exitUnlocked: object;
   hint: { key: string; dur?: number };
-  inventory: object;
+  inventory: { swap?: number };
   light: { on: boolean };
   /** Ueberstieg: go = er setzt an, land = drueben, jam = klemmt jetzt, free = wieder frei, no = geht gerade nicht */ vault: {
     e: 'go' | 'land' | 'jam' | 'free' | 'no';
@@ -160,7 +164,7 @@ export interface SessionEvents {
     /** Wer spricht: laeuft er, laeuft die Stimme mit */ q: Spot;
   };
   /** Wohnungen: Suche, Funde, Bewohner, Schreckmomente (homes.ts) */ home: HomeEvent;
-  /** Reservebatterie eingelegt */ spare: { gain: number };
+  /** Umhaengetasche: aufgenommen, benutzt, geworfen, geknallt */ sack: SackEvent;
   /** Die Schutzweste hat einen Griff abgefangen */ vest: { x: number; y: number; z: number };
   /** Mischas Batterie angenommen */ helped: { gain: number; which: 1 | 2 };
   /** Abdruck eines Vorfuehrenden im Schnee */ track: { x: number; y: number; z: number; yaw: number; left: boolean };
@@ -245,6 +249,7 @@ export class GameSession {
   lockerFrom = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
   doorA: number[];
   doorOn: boolean[];
+  /** Umhaengetasche */ readonly sack: Satchel;
   batteriesTaken = new Set<number>();
   threat = 0;
   canSee = false;
@@ -263,7 +268,6 @@ export class GameSession {
   /** Mischas seltenes Schicksal */ readonly fate: Fate;
   /** Umdrehplan dieser Nacht */ readonly turn: TurnWatch;
   /** Wer hat den Einstieg in den Schrank gesehen? */ readonly hide: HideWatch;
-  /** Ladung einer gefundenen Batterie */ private readonly cell: number;
   /** Fenster und niedrige Mauern */ readonly vaults: Vaults;
   /** Laufender Ueberstieg des Spielers */ leap: Leap | null = null;
   /** Kante vor dem Spieler, sofern er sie jetzt nehmen koennte */ edge:
@@ -309,7 +313,6 @@ export class GameSession {
     const self = this,
       { b, def } = level,
       d = DIFF[o.difficulty ?? 'normal'];
-    this.cell = d.cell;
     this.rng = rng((o.seed ?? def.seed) ^ 0x51f15e);
     this.gear = { ...(o.gear ?? NONE) };
     const G = (this.mods = mods(this.gear));
@@ -420,6 +423,13 @@ export class GameSession {
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
     this.homes = new Homes(this, seed, o.more?.homes, o.quiet);
+    this.sack = new Satchel(this, o.more?.sack ?? freshSack());
+    if (!o.more?.sack) {
+      // Ausruestung „Reservebatterie“ und Staende von vor 0.17: Was damals lose Batterie war, liegt jetzt in der Tasche
+      const n = (this.mods.spare && !this.spent.spare ? 1 : 0) + (this.homes.bag.get('spare') ?? 0);
+      if (n) this.sack.add('battery', n, true);
+      this.homes.bag.delete('spare');
+    }
     this.bureau.errors = this.warned = o.more?.errors ?? 0;
     this.folk = new Folk(this, this.bureau, seed);
     this.spirits = new Spirits(this, seed);
@@ -719,7 +729,8 @@ export class GameSession {
       else if (this.goal?.carry(dt, i)) {
         // Die Kabine bewegt ihn; Laufen und Schritte ruhen
       } else if (p.update(dt, i, b.col)) {
-        const r = stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps * this.everyday.hush(p.x, p.z);
+        const r =
+          stepNoise(p.surface, p.sprinting, p.crouch) * this.rule.noise() * this.mods.steps * this.sack.hush * this.everyday.hush(p.x, p.z);
         this.bus.emit('step', { surface: p.surface, sprint: p.sprinting, crouch: p.crouch > 0.4 });
         this.rule.step(p.surface, p.sprinting);
         if (r > 6.5) this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
@@ -745,7 +756,8 @@ export class GameSession {
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
     this.beaming(dt);
     this.rounds.update(dt);
-    if (i.spare) this.useSpare();
+    if (i.spare) this.sack.use(this.sack.count('battery') || !this.sack.count('cell50') ? 'battery' : 'cell50');
+    this.sack.update(dt, i);
     this.litT -= dt;
     if (this.litT <= 0) {
       this.litT = 0.25;
@@ -1161,6 +1173,14 @@ export class GameSession {
     for (const q of b.devices) {
       if (Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
       if (Math.abs(p.y - q.y) > 2.4 || (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < 0.05) continue;
+      if (q.kind === 'fusebox') {
+        if (this.sack.power.has(q.id)) continue;
+        const have = this.sack.count('fuse') > 0,
+          v = this.aim(q.x + Math.sin(q.yaw) * 0.12, q.y, q.z + Math.cos(q.yaw) * 0.12, 2.2, 0.5);
+        if (near(v < 0 ? v : v + 0.3))
+          best = { kind: 'device', id: q.id, key: have ? 'prompt.fusebox' : 'prompt.fuseNone', ok: have, x: q.x, y: q.y, z: q.z };
+        continue;
+      }
       if (DAILY_ACT.has(q.kind)) {
         // Alltagsdinge gehen allem anderen nach
         const k = this.small.prompt(q),
@@ -1213,6 +1233,10 @@ export class GameSession {
             y: q.y + 0.2,
             z: q.z,
           };
+    });
+    this.sack.ground.forEach((q, k) => {
+      if (Math.abs(q.y - p.y) < 1.5 && near(this.aim(q.x, q.y + 0.1, q.z, 2.4, 0.6)))
+        best = { kind: 'item', id: k, key: 'prompt.item', text: ITEM[q.id].name, ok: true, x: q.x, y: q.y + 0.2, z: q.z };
     });
     return best;
   }
@@ -1322,6 +1346,10 @@ export class GameSession {
       const D = this.level.b.devices[f.id],
         need = f.ok ? (this.goal?.hold(D) ?? HOLD[D.kind] ?? 0) * this.mods.hold : 0;
       if (this.goal && !f.ok) return;
+      if (D.kind === 'fusebox') {
+        this.sack.plug(D.id);
+        return;
+      }
       if (DAILY_ACT.has(D.kind)) {
         this.small.use(D);
         return;
@@ -1354,9 +1382,17 @@ export class GameSession {
       this.bureau.reading = 26;
       this.light.on = false;
       this.bus.emit('state', { k: 'paper', x: f.x, y: f.y, z: f.z, n: 0, id: 'news' });
+    } else if (f.kind === 'item') {
+      // Volle Tasche: die Anwendung oeffnet sie zum Tauschen
+      if (this.sack.ground[f.id] && !this.sack.fits(this.sack.ground[f.id].id)) this.bus.emit('inventory', { swap: f.id });
+      else this.sack.lift(f.id);
     } else {
+      if (!this.sack.fits('battery')) {
+        this.bus.emit('sack', { k: 'full', id: 'battery' });
+        return;
+      }
       this.batteriesTaken.add(f.id);
-      this.light.recharge(this.cell);
+      this.sack.add('battery');
       this.bus.emit('battery', { id: f.id });
     }
   }
@@ -2025,21 +2061,6 @@ export class GameSession {
       this.bureau.note('stun');
     }
   }
-  /** Reservebatterie: einmal je Lauf, von Hand, bis zu 25 Punkte. Bei voller Lampe bleibt sie liegen. */
-  useSpare(): boolean {
-    const g = gain(this.light.energy);
-    const own = this.mods.spare && !this.spent.spare;
-    if ((!own && !this.homes.bag.get('spare')) || this.state !== 'playing') return false;
-    if (g <= 0) {
-      this.bus.emit('hint', { key: 'hint.spareFull', dur: 2.5 });
-      return false;
-    }
-    if (own) this.spent.spare = true;
-    else this.homes.spend('spare');
-    this.light.energy = Math.min(100, this.light.energy + g);
-    this.bus.emit('spare', { gain: g });
-    return true;
-  }
   /** Schutzweste: ein gewoehnlicher Griff geht ins Leere. Er taumelt zurueck, drei Sekunden lang greift er nicht noch einmal zu. */
   private vestHolds(kind: 'touch' | 'locker'): boolean {
     const own = this.mods.vest && !this.spent.vest;
@@ -2316,7 +2337,8 @@ export class GameSession {
       blind: this.covered || !!this.talk,
     };
     // Rangfolge: Zugriff und Jagd vor Gespraech vor Geist. Optionales zieht sich zurueck, statt um die Kamera zu streiten
-    if (G.state === 'STAND' && (hunted || this.hidden >= 0 || this.talk)) {
+    // Im Notlicht eines versorgten Sicherungskastens haelt es keine Gestalt aus
+    if (G.state === 'STAND' && (hunted || this.hidden >= 0 || this.talk || this.sack.lit(G.x, G.y, G.z))) {
       G.clear();
       this.dir.ghostDone('missed', this.stage);
     }
@@ -2500,7 +2522,7 @@ export class GameSession {
     else if (e === 'hit') {
       // Nicht toedlich, aber teuer: Die Lampe erlischt und bleibt genau zwei Sekunden tot, so lange gibt es keinen Sprint, und die
       // Sicht kehrt erst nach und nach zurueck. Alles laeuft in Spielzeit; Karte, Taschen und Pause aendern nichts daran
-      const calm = this.homes.soothe();
+      const calm = this.homes.soothe() * this.sack.brave;
       this.daze = SHOCK.view * calm;
       this.light.on = false;
       this.beam = null;
@@ -2602,6 +2624,7 @@ export class GameSession {
       fate: this.fate.danger ? 1 : this.fate.done,
       active: Math.round(this.fate.active),
       homes: this.homes.pack(),
+      sack: this.sack.pack(),
       errors: this.bureau.errors,
       vaults: this.vaults.save(),
       blind: this.foes.map((E) => (E.blind ? 1 : 0)),

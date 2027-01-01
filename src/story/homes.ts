@@ -1,3 +1,4 @@
+import { ITEM } from './items';
 import type { L10n } from '../levels/types';
 import type { HomeType } from '../world/home-stories';
 import type { Opt } from './ask';
@@ -111,6 +112,13 @@ export type LootId =
   | 'capacitor'
   | 'vest'
   | 'plan'
+  | 'tonic'
+  | 'protein'
+  | 'cracker'
+  | 'pradio'
+  | 'felt'
+  | 'thermos'
+  | 'fuse'
   /** Dokument: Nummer in DOCS */
   | 'doc';
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -122,38 +130,16 @@ export interface LootDef {
   /** Wo es haeufiger liegt */ likes?: HomeType[];
 }
 export const LOOT: Record<LootId, LootDef> = {
-  cell: { rarity: 'common', w: 4, name: T('Batterie', 'Battery', 'Батарейка'), effect: T('Lampe +25 %', 'Torch +25%', 'Фонарь +25 %') },
-  food: {
-    rarity: 'common',
-    w: 3,
-    name: T('Proviant', 'Provisions', 'Провизия'),
-    effect: T(
-      'Ausdauer voll, 20 s lang hält sie länger',
-      'Stamina full, lasts longer for 20 s',
-      'Выносливость полная, 20 с расходуется медленнее',
-    ),
-    likes: ['babuschka', 'worker'],
-  },
+  cell: { rarity: ITEM.battery.rarity, w: 4, name: ITEM.battery.name, effect: ITEM.battery.effect },
+  food: { rarity: ITEM.ration.rarity, w: 3, name: ITEM.ration.name, effect: ITEM.ration.effect },
   note: {
     rarity: 'common',
     w: 2,
     name: T('Zettel', 'Note', 'Записка'),
     effect: T('Etwas über die Bewohner', 'Something about who lived here', 'Кое-что о жильцах'),
   },
-  cell50: {
-    rarity: 'rare',
-    w: 3,
-    name: T('Militärbatterie', 'Military battery', 'Армейская батарея'),
-    effect: T('Lampe +50 %', 'Torch +50%', 'Фонарь +50 %'),
-    likes: ['militia', 'collector', 'rail'],
-  },
-  spare: {
-    rarity: 'rare',
-    w: 3,
-    name: T('Reservebatterie', 'Spare battery', 'Запасная батарейка'),
-    effect: T('Einmal einlegen: bis zu +25 %', 'Insert once: up to +25%', 'Вставить один раз: до +25 %'),
-    likes: ['worker', 'rail'],
-  },
+  cell50: { rarity: ITEM.cell50.rarity, w: 3, name: ITEM.cell50.name, effect: ITEM.cell50.effect, likes: ['militia', 'collector', 'rail'] },
+  spare: { rarity: ITEM.battery.rarity, w: 3, name: ITEM.battery.name, effect: ITEM.battery.effect, likes: ['worker', 'rail'] },
   key: {
     rarity: 'rare',
     w: 2,
@@ -225,6 +211,13 @@ export const LOOT: Record<LootId, LootDef> = {
     effect: T('Seine Streife steht 60 s lang auf der Karte', 'His patrol shows on the map for 60 s', 'Его маршрут 60 с виден на карте'),
     likes: ['functionary', 'militia', 'informant'],
   },
+  tonic: { rarity: ITEM.tonic.rarity, w: 3, name: ITEM.tonic.name, effect: ITEM.tonic.effect },
+  protein: { rarity: ITEM.protein.rarity, w: 1, name: ITEM.protein.name, effect: ITEM.protein.effect },
+  cracker: { rarity: ITEM.cracker.rarity, w: 3, name: ITEM.cracker.name, effect: ITEM.cracker.effect },
+  pradio: { rarity: ITEM.pradio.rarity, w: 2, name: ITEM.pradio.name, effect: ITEM.pradio.effect },
+  felt: { rarity: ITEM.felt.rarity, w: 2, name: ITEM.felt.name, effect: ITEM.felt.effect },
+  thermos: { rarity: ITEM.thermos.rarity, w: 2, name: ITEM.thermos.name, effect: ITEM.thermos.effect },
+  fuse: { rarity: ITEM.fuse.rarity, w: 2, name: ITEM.fuse.name, effect: ITEM.fuse.effect },
   doc: {
     rarity: 'rare',
     w: 0,

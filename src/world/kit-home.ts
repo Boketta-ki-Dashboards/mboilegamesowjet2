@@ -31,6 +31,8 @@ export type SearchKind =
   | 'fridge'
   | 'coats'
   | 'bedbox'
+  | 'pouch'
+  | 'tin'
   | 'secret';
 /** Farben einer Wohnung */
 export interface Look {
@@ -1727,6 +1729,39 @@ export const HOME = {
       ].slice(1) as SearchPart[];
     },
     { search: ['tools', 0.3] },
+  ),
+  /** Aktentasche am Garderobenhaken */
+  satchel: M(
+    0.42,
+    0.18,
+    0.5,
+    (b, f, _r, c) => {
+      const C: RGB = c.k < 0.5 ? [0.46, 0.28, 0.17] : [0.24, 0.2, 0.17];
+      bx(b, f, 'woodD', 0, 0.44, 0.015, 0.3, 0.07, 0.03, [0.7, 0.52, 0.36], { skip: 'k' });
+      bx(b, f, 'metal', 0, 0.42, 0.05, 0.02, 0.02, 0.07, BRASS);
+      for (const s of [-1, 1]) bx(b, f, 'leather', s * 0.1, 0.33, 0.07, 0.014, 0.2, 0.012, C, { rz: s * 0.5 });
+      bx(b, f, 'leather', 0, 0.08, 0.075, 0.38, 0.28, 0.12, C, { skip: 't' });
+      bx(b, f, 'leather', 0, 0.1, 0.075, 0.36, 0.2, 0.1, dim(C, 0.45));
+      return [{ how: 'lid', x: 0, y: 0.225, z: 0.075, w: 0.385, h: 0.02, d: 0.13, mat: 'leather', tint: dim(C, 1.15), to: 1.9 }];
+    },
+    { hang: 1.05, search: ['pouch', 0.15] },
+  ),
+  /** Wandbord mit Blechkassette */
+  tinShelf: M(
+    0.56,
+    0.24,
+    0.3,
+    (b, f, _r, c) => {
+      const C: RGB = c.k < 0.34 ? [0.5, 0.16, 0.12] : c.k < 0.67 ? [0.22, 0.32, 0.42] : [0.42, 0.44, 0.38];
+      bx(b, f, 'woodD', 0, 0, 0.12, 0.56, 0.03, 0.23, [0.72, 0.54, 0.38], { skip: 'k' });
+      for (const s of [-1, 1]) bx(b, f, 'metal', s * 0.2, -0.07, 0.07, 0.02, 0.12, 0.02, IRON, { rx: 0.6 });
+      bx(b, f, 'mpaint', 0.06, 0.085, 0.12, 0.3, 0.14, 0.19, C, { skip: 't' });
+      bx(b, f, 'cloth', 0.06, 0.07, 0.12, 0.28, 0.02, 0.17, DARK);
+      bx(b, f, 'chrome', 0.06, 0.11, 0.218, 0.04, 0.05, 0.01, BRASS);
+      bx(b, f, 'cloth', -0.19, 0.05, 0.12, 0.11, 0.07, 0.15, PAPER);
+      return [{ how: 'lid', x: 0.06, y: 0.165, z: 0.12, w: 0.305, h: 0.025, d: 0.195, mat: 'mpaint', tint: dim(C, 1.1), to: 1.5 }];
+    },
+    { hang: 1.3, search: ['tin', 0.15] },
   ),
   ladder: M(0.5, 0.2, 2.0, (b, f) => {
     for (const s of [-1, 1]) bx(b, f, 'woodG', s * 0.2, 0.98, 0.1, 0.045, 1.98, 0.03, [0.9, 0.75, 0.55], { rx: 0.06 });
