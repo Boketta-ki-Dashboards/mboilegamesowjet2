@@ -5,6 +5,7 @@ import type { GameSession, SessionOpts } from './session';
 import { Crowd } from './rules';
 import { HOME_PROBES } from './probe-homes';
 import { PROBES16 } from './probe-016';
+import { PROBES17 } from './probe-017';
 import { away, closetAt, folk, L, lurk, man, stand, told } from './probe-kit';
 
 /**
@@ -23,6 +24,7 @@ export interface Probe {
   opts?: Partial<SessionOpts>;
   setup?: (s: GameSession) => void;
   /** Abnahmeszene der Fassung 0.16 mit ihrer Nummer aus dem Auftrag, Abschnitt 22 */ no?: number;
+  /** Testszene der Fassung 0.17, ebenfalls Abschnitt 22 */ no17?: number;
 }
 export const PROBES: Probe[] = [
   {
@@ -796,6 +798,7 @@ export const PROBES: Probe[] = [
   },
   ...HOME_PROBES,
   ...PROBES16,
+  ...PROBES17,
 ];
 export const probeOpts = (p: Probe): SessionOpts => ({
   seed: p.seed,

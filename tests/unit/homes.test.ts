@@ -206,10 +206,14 @@ describe('Bewohner', () => {
       expect(s.talk?.who).toBe('home');
       expect(s.talk!.opts).toHaveLength(4);
       seen.add(s.talk!.opts!.map((o) => o.t.de).join());
-      s.tick(1 / 60, I({ answer: 1 }));
-      run(s, 0.3);
+      // Seit 0.17 dauert ein Gespraech zwei bis vier Stufen; danach steht fest, wie er sich verhaelt
+      for (let n = 0; n < 4 && !T.fate; n++) {
+        if (s.talk) s.tick(1 / 60, I({ answer: 1 }));
+        run(s, 1.4);
+      }
       expect(T.asked).toBe(true);
-      expect(T.mood).not.toBe(0);
+      expect(T.fate).not.toBe('');
+      expect(T.steps).toBeLessThanOrEqual(4);
     }
     expect(seen.size).toBeGreaterThan(1);
   });

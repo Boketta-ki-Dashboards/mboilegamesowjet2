@@ -25,7 +25,9 @@ export type WatchId =
   | 'carShadow' // 12 Wagen faehrt parallel
   | 'check' // 13 zwei Beamte kontrollieren jemanden
   | 'badge' // 14 Passant zieht einen Ausweis
-  | 'again'; // 15 bekannter Informant erkennt ihn wieder
+  | 'again' // 15 bekannter Informant erkennt ihn wieder
+  | 'carCall' // der Wagen ist nach einem Anruf unterwegs (0.17)
+  | 'carSeen'; // der haltende Wagen hat etwas gemeldet (0.17)
 export interface WatchEvent {
   id: WatchId;
   x: number;
@@ -162,6 +164,8 @@ export class Surveil {
       for (const c of [...s.civ.list, s.friend, ...s.foes.filter((e) => e.visible)]) this.car.push(c, 0.32, slip);
       if ((s.exitOpen || s.stage >= 9) && s.foes.some((e) => e.dangerous)) this.car.leave();
     }
+    if (this.due && s.time >= this.due.t) this.arrive();
+    this.spying(dt);
     for (const [k, t] of this.cracks) {
       if (t <= dt) this.cracks.delete(k);
       else this.cracks.set(k, t - dt);
@@ -244,11 +248,78 @@ export class Surveil {
       L = this.B.susp.level;
     this.carGap = s.time + 9;
     if (!this.begun || s.player.zone > 0) return;
-    const mode = L >= 3 && this.B.agents.length < 3 && this.r() < 0.55 ? 'drop' : this.r() < 0.45 ? 'shadow' : 'wait';
+    // Ein gutes Drittel der Begegnungen bleibt folgenlos; anzusehen ist es dem Wagen nicht
+    const u = this.r(),
+      mode = L >= 3 && this.B.agents.length < 3 && this.r() < 0.5 ? 'drop' : u < 0.38 ? 'wait' : u < 0.74 ? 'watch' : 'shadow';
     if (!this.bring(mode)) return;
     this.carGap = s.time + (330 / this.B.prof.car) * (0.7 + this.r() * 0.6) * (L >= 4 ? 0.7 : 1);
   }
-  bring(mode: 'wait' | 'shadow' | 'drop'): boolean {
+  /** Meldung aus einer Wohnung: Der Wagen macht sich auf den Weg zu diesem Haus. */
+  summon(at: { x: number; y: number; z: number }): void {
+    if (this.B.prof.car <= 0 || this.due) return;
+    this.due = { t: this.s.time + 12 + this.r() * 9, until: this.s.time + 55, at };
+  }
+  private due: { t: number; until: number; at: { x: number; y: number; z: number } } | null = null;
+  /** Ziel der laufenden Anfahrt nach einem Anruf */ private call: { x: number; y: number; z: number; yaw: number } | null = null;
+  private arrive(): void {
+    const D = this.due!,
+      s = this.s,
+      p = s.player;
+    if (s.time > D.until || s.exitOpen) {
+      this.due = null;
+      return;
+    }
+    D.t = s.time + 2.5;
+    if (this.car.active) return;
+    // Der Hauseingang, zu dem die Wohnung gehoert
+    const q = [...s.level.b.portals]
+      .filter((k) => k.door >= 0 && !k.to)
+      .sort((a, b) => Math.hypot(a.x - D.at.x, a.z - D.at.z) - Math.hypot(b.x - D.at.x, b.z - D.at.z))[0];
+    if (!q) return;
+    const V = { x: q.x + Math.sin(q.yaw) * 2, y: 0, z: q.z + Math.cos(q.yaw) * 2, yaw: q.yaw + Math.PI };
+    V.y = s.level.b.baseH(V.x, V.z);
+    if (!this.car.start({ x: p.x, z: p.z, eye: p.eye, vx: p.vx, vz: p.vz }, 'visit', V)) return;
+    this.call = V;
+    this.due = null;
+    this.carGap = Math.max(this.carGap, s.time + 120);
+    const c = this.car.pose();
+    this.emit('carCall', { x: c.x, y: p.y + 0.6, z: c.z }, 30);
+  }
+  /**
+   * Der haltende Wagen sieht wirklich hin. Gemeldet wird nur, was auffaellt: Rennen, Blenden, Klettern, ein Knall, ein abgerissenes
+   * Plakat. Je Halt hoechstens einmal, und der Beamte erfaehrt die Stelle, nicht den weiteren Weg.
+   */
+  private spying(dt: number): void {
+    const C = this.car,
+      s = this.s,
+      p = s.player;
+    this.lookT -= dt;
+    if (C.mode !== 'watch' || C.told || this.lookT > 0) return;
+    this.lookT = 0.2;
+    if (s.hidden >= 0 || p.zone > 0 || this.B.reading > 0) return;
+    const odd = p.sprinting || !!s.beam || !!s.leap || s.sack.banged(p.x, p.z) || this.B.scene.poster;
+    if (!odd || !C.spies(p)) {
+      this.eyed = Math.max(0, this.eyed - 0.1);
+      return;
+    }
+    if ((this.eyed += 0.2) < 1.1) return;
+    this.eyed = 0;
+    C.told = true;
+    C.blink = 1.1;
+    const q = C.pose(),
+      at = { x: p.x, y: p.y, z: p.z };
+    s.speak('KGB_62', 'miliz', { x: q.x, y: p.y + 1, z: q.z });
+    this.B.susp.add('linger', s.time);
+    this.B.tally.reports++;
+    this.emit('carSeen', { x: q.x, y: p.y + 1, z: q.z }, 5);
+    s.later(2.4, () => {
+      const E = [...s.foes].filter((e) => e.visible && !e.dangerous).sort((a, b) => a.dist(at) - b.dist(at))[0];
+      if (s.stage >= 1) E?.tell('radio', at.x, at.y, at.z);
+    });
+  }
+  private lookT = 0;
+  private eyed = 0;
+  bring(mode: 'wait' | 'watch' | 'shadow' | 'drop'): boolean {
     const p = this.s.player;
     if (!this.car.start({ x: p.x, z: p.z, eye: p.eye, vx: p.vx, vz: p.vz }, mode)) return false;
     const q = this.car.pose();
@@ -265,6 +336,8 @@ export class Surveil {
     a.c.act = 'emerge';
     a.c.actT = 0;
     a.goal = { x: s.player.x, y: s.player.y, z: s.player.z };
+    if (this.car.mode === 'visit' && this.call) a.visit = this.call;
+    this.call = null;
   }
   // ------------------------------------------------ Szenen, die weiterlaufen
   private pairing(dt: number): void {

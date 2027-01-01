@@ -7,7 +7,11 @@ import { along, type RidePose } from './film';
  * Er taucht nie im Blick auf und verschwindet nie im Blick: Anfang und Ende jeder Fahrt liegen im Nebel oder hinter Haeusern.
  */
 export const CAR = { L: 4.74, w: 0.9, axle: 1.4, r: 0.335 };
-export type CarMode = 'wait' | 'shadow' | 'drop';
+/**
+ * wait: haelt nur, harmlos. watch: haelt und beobachtet wirklich. shadow: faehrt im Schritt mit. drop: ein Ermittler steigt aus.
+ * visit: kommt nach einem Anruf zu einem gemeldeten Haus.
+ */
+export type CarMode = 'wait' | 'watch' | 'shadow' | 'drop' | 'visit';
 export type CarState = 'none' | 'in' | 'stand' | 'follow' | 'out';
 interface Pt {
   x: number;
@@ -34,6 +38,8 @@ export class Volga {
   /** Tuer des Beifahrers, 0 zu bis 1 offen */ door = 0;
   /** Beifahrer sitzt noch im Wagen */ mate = true;
   /** Fenster einen Spalt offen, Glut einer Zigarette */ ember = 0;
+  /** Zweimal kurz aufgeblendet: Er hat etwas gesehen und gemeldet */ blink = 0;
+  /** Dieser Halt hat schon etwas gemeldet */ told = false;
   private lane: Lane | null = null;
   private a = 0;
   private t = 0;
@@ -126,13 +132,20 @@ export class Volga {
     return Math.hypot(q.x - x, q.z - z) < r;
   }
   /** Losfahren zu einem Halt in Sichtweite des Spielers. false = heute nicht, er kaeme aus dem Nichts. */
-  start(p: Eye, mode: CarMode): boolean {
+  start(p: Eye, mode: CarMode, near?: Who): boolean {
     if (this.active) return false;
     const C: { l: Lane; s: number; e: number }[] = [];
     for (const l of this.lanes)
       for (let d = l.a + 12; d <= l.b - 4; d += 3) {
         const q = this.at(l, d),
           e = Math.hypot(q.x - p.x, q.z - p.z);
+        if (near) {
+          // Zu einem Haus gerufen: so nah an den Eingang, wie die Strasse es hergibt, aber nie vor die Fuesse des Spielers
+          const n = Math.hypot(q.x - near.x, q.z - near.z);
+          if (n > 120 || e < 13) continue;
+          C.push({ l, s: d, e: n + this.r() * 4 });
+          continue;
+        }
         if (e < (mode === 'drop' ? 11 : 9) || e > 27) continue;
         C.push({ l, s: d, e: e + this.r() * 9 });
       }
@@ -140,8 +153,23 @@ export class Volga {
     for (const c of C.slice(0, 24))
       for (let d = c.s - 10; d >= c.l.a; d -= 4)
         if (this.hiddenAt(c.l, d, p)) {
-          Object.assign(this, { state: 'in', mode, lane: c.l, d, stopD: c.s, v: 4, a: 0, t: 0, door: 0, mate: true, gone: false });
-          this.stay = mode === 'wait' ? 16 + this.r() * 16 : mode === 'drop' ? 13 : 0;
+          Object.assign(this, {
+            state: 'in',
+            mode,
+            lane: c.l,
+            d,
+            stopD: c.s,
+            v: 4,
+            a: 0,
+            t: 0,
+            door: 0,
+            mate: true,
+            gone: false,
+            told: false,
+            blink: 0,
+          });
+          this.stay =
+            mode === 'wait' ? 14 + this.r() * 14 : mode === 'watch' ? 20 + this.r() * 14 : mode === 'drop' ? 13 : mode === 'visit' ? 34 : 0;
           return true;
         }
     return false;
@@ -155,6 +183,7 @@ export class Volga {
     const l = this.lane;
     if (this.state === 'none' || !l) return null;
     this.t += dt;
+    this.blink = Math.max(0, this.blink - dt);
     let want = 0,
       ev: 'open' | null = null;
     if (this.state === 'in') {
@@ -174,7 +203,7 @@ export class Volga {
       want = Math.hypot(p.vx, p.vz) < 0.4 && best < 24 ? 0 : clamp(lead * 0.6, 0, 3.6);
       if (this.t > 26 || best > 30 || this.d > l.b - 6) Object.assign(this, { state: 'out', t: 0 });
     } else if (this.state === 'stand') {
-      if (this.mode === 'drop') {
+      if (this.mode === 'drop' || this.mode === 'visit') {
         const was = this.door;
         // Oeffnen, warten, zuziehen
         this.door = this.t < 5 ? clamp((this.t - 1.6) / 0.9, 0, 1) : 1 - clamp((this.t - 5) / 0.6, 0, 1);
@@ -245,6 +274,20 @@ export class Volga {
     w.z = q.z - nf * s + nl * c;
     return true;
   }
+  /**
+   * Sieht jemand im Wagen diesen Punkt? Nach vorn und zu den Seiten, durch keine Wand, hoechstens dreissig Meter. Schraeg hinter dem
+   * Wagen ist man sicher.
+   */
+  spies(p: Eye & { y: number }): boolean {
+    if (this.state !== 'stand' && this.state !== 'follow') return false;
+    const q = this.pose(),
+      dx = p.x - q.x,
+      dz = p.z - q.z,
+      d = Math.hypot(dx, dz);
+    if (d > 30 || d < 0.5) return false;
+    if ((dx * Math.cos(q.h) - dz * Math.sin(q.h)) / d < -0.35) return false;
+    return this.L.b.col.los(q.x, this.L.b.baseH(q.x, q.z) + 1.25, q.z, p.x, p.y + 1.2, p.z);
+  }
   /** Platz neben der Beifahrertuer (rechts) */
   get exit(): { x: number; z: number; yaw: number } {
     const q = this.pose(),
@@ -268,7 +311,7 @@ export class Volga {
       a: this.a,
       steer: clamp(angDiff(p.h, f.h) * 1.4, -0.5, 0.5),
       door: this.door,
-      light: 1,
+      light: this.blink > 0 && Math.sin(this.blink * 13) > 0 ? 2.4 : 1,
       gate: 0,
       mate: this.mate,
       ember: this.ember,

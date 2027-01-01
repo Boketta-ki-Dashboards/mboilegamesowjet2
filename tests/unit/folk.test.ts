@@ -18,7 +18,20 @@ const built = new Map<number, Promise<BuiltLevel>>(),
     if (!built.has(n)) built.set(n, entry(n)!.load().then(buildLevel));
     return built.get(n)!;
   };
-const SCENE = { torch: false, ran: false, poster: false, file: [], papers: [], city: 1 };
+const SCENE = {
+  torch: false,
+  ran: false,
+  poster: false,
+  file: [],
+  papers: [],
+  city: 1,
+  known: [],
+  chased: false,
+  visited: false,
+  misha: false,
+  banged: false,
+  late: false,
+};
 const make = async (n: number, o: SessionOpts = {}): Promise<GameSession> => {
   const s = new GameSession(await level(n), { seed: 7, ...(n <= 10 ? { collected: [1, 2, 3].map((k) => posterId(n, k)) } : {}), ...o });
   return s;

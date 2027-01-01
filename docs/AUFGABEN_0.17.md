@@ -53,13 +53,13 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 60 Einstiege, 120 Antworten, 50 Folgefragen, 40 Reaktionen, dazu stadteigene; passend zu Ort, Zeit, Handlung | Offen |  |  |  |  |
-| E2 | Wiederholungsschutz: letzte zwölf, Busfrage höchstens einmal je Lauf, Antwortplätze wechseln | Offen |  |  |  |  |
-| E3 | Spätere Rückbezüge mit glaubwürdigem Grund; keine unfairen Gesprächsketten | Offen |  |  |  |  |
-| E4 | Bewohner: acht Persönlichkeiten, zwei bis vier Stufen | Offen |  |  |  |  |
-| E5 | Folgen: verstecken, Essen, Batterie, Ausgang, Tür, Warnung, rauswerfen, beobachten, rufen, anrufen, falscher Hinweis, Wiedersehen | Offen |  |  |  |  |
-| E6 | Telefon: sechs Schritte bis zur Meldung, vorher eingreifen; zerstören mit Halten, sichtbar kaputt, laut, Folgen nur bei Zeugen | Offen |  |  |  |  |
-| E7 | Wolga: Überwachung, Kontrolle mit Ermittler, Ankunft nach Anruf, harmlose Variante; nie zweiter Verfolger | Offen |  |  |  |  |
+| E1 | 60 Einstiege, 120 Antworten, 50 Folgefragen, 40 Reaktionen, dazu stadteigene; passend zu Ort, Zeit, Handlung | Getestet | `src/story/street17.ts`, `ask.ts` | `talks17.test.ts` (Umfang, Fairness, Texte in drei Sprachen) | Passanten in jeder Stadt ansprechen | Neue Zeilen sind stumm untertitelt, bis Sprachaufnahmen freigegeben sind |
+| E2 | Wiederholungsschutz: letzte zwölf, Busfrage höchstens einmal je Lauf, Antwortplätze wechseln | Getestet | `ask.ts` TALKS, `bureau.ts` past, Spielstand `talked` | `talks17.test.ts` (40 Nächte mit je bis zu 26 Gesprächen) | Mehrere Gespräche hintereinander führen |  |
+| E3 | Spätere Rückbezüge mit glaubwürdigem Grund; keine unfairen Gesprächsketten | Getestet | `bureau.ts` sceneOf, overheard | `talks17.test.ts` (Mithören nur mit Sichtlinie, Rückfragen nur mit Wissen) | Neben einer zweiten Person antworten |  |
+| E4 | Bewohner: acht Persönlichkeiten, zwei bis vier Stufen | Getestet | `src/story/tenants17.ts`, `homes.ts` | `talks17.test.ts` (zehn Wesen, 140 Gespräche) | Testszene 03 |  |
+| E5 | Folgen: verstecken, Essen, Batterie, Ausgang, Tür, Warnung, rauswerfen, beobachten, rufen, anrufen, falscher Hinweis, Wiedersehen | Getestet | `homes.ts` outcome, lookout, Spielstand `trust` | `talks17.test.ts`, `homes.test.ts` | Wohnungen mit Licht besuchen, später wiederkommen |  |
+| E6 | Telefon: sechs Schritte bis zur Meldung, vorher eingreifen; zerstören mit Halten, sichtbar kaputt, laut, Folgen nur bei Zeugen | Getestet | `src/gameplay/calls.ts`, `homes.ts` smash, `sackview.ts`, `itemkit.ts` phoneGeo | `talks17.test.ts` (Zerstören in jeder Phase, alle Sitzplätze), Bilder im Browser | Testszene 04 |  |
+| E7 | Wolga: Überwachung, Kontrolle mit Ermittler, Ankunft nach Anruf, harmlose Variante; nie zweiter Verfolger | Getestet | `volga.ts` watch/visit/spies, `surveil.ts` summon/spying, `bureau.ts` inspect | `talks17.test.ts`, `scenes17.test.ts`, `surveil.test.ts` | Testszene 02 | In Sotschi und Kiew hält der Wagen rund 100 m vom Haus; der Ermittler kommt von dort zu Fuß |
 
 ## F – Schrankausbruch und Hindernisse (§11, §12)
 

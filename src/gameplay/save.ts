@@ -80,6 +80,7 @@ export interface SaveData {
   /** Ueberwachungsakte (seit 0.13) */ dossier: Dossier;
   /** Anhaenger und Handschuhe (seit 0.17) */ collection: CollectionSave;
   /** Gefundene Dokumente und Zettel aus Wohnungen (seit 0.16) */ secrets: string[];
+  /** Zuletzt gehoerte Gespraechseinstiege (seit 0.17) */ talked: string[];
   settings: Settings;
 }
 export interface StorageLike {
@@ -105,6 +106,7 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   collection: { own: [], fresh: [], charm: '', glove: '' },
   dossier: { awards: {}, tough: 0, papers: [], carry: null },
   secrets: [],
+  talked: [],
   settings,
 });
 /** Gehoert dieses Stueck dem Spieler? Freie immer, verdiente nach ihrer Nacht, alle anderen nach dem Fund. */
@@ -236,6 +238,7 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
     d.dossier.carry = isPaper(q.carry) && d.dossier.papers.includes(q.carry) ? q.carry : null;
   }
   if (Array.isArray(o.secrets)) d.secrets = [...new Set(o.secrets.filter(isSecret))];
+  if (Array.isArray(o.talked)) d.talked = o.talked.filter((q): q is string => typeof q === 'string' && q.length < 12).slice(-12);
   const x = o.extra && typeof o.extra === 'object' ? (o.extra as Record<string, unknown>) : null;
   if (x) {
     const done = Array.isArray(x.completed) ? x.completed.filter((q): q is number => Number.isInteger(q) && extra(q as number)) : [];

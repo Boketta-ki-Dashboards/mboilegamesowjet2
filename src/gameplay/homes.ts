@@ -1,3 +1,17 @@
+import {
+  BASE,
+  GREET,
+  OUTCOME,
+  PROBE,
+  SAYS17,
+  STAGES17,
+  tier,
+  type Fate17,
+  type StageId,
+  type TAnswer,
+  type Want,
+} from '../story/tenants17';
+import { CALL, Calls, type Calling } from './calls';
 import { findable } from '../story/collection';
 import { FX, type ItemId } from '../story/items';
 import type { GameSession, InputFrame } from './session';
@@ -12,15 +26,12 @@ import {
   DOCS,
   FEMALE,
   LOOT,
-  PLEAS,
-  REACT,
   RIDDLES,
   SAYS,
   SILENTLY,
   TENANTS,
   type Fate7,
   type LootId,
-  type Plea,
   type TenantKind,
 } from '../story/homes';
 import { STORIES } from '../world/home-stories';
@@ -56,7 +67,7 @@ export const HOMES = {
   /** Anteil der Haeuser mit einer verschlossenen Wohnung, sofern man sie auch anders erreicht */ locked: 0.45,
   /** Sekunden, die man nach der Aufforderung zu gehen noch hat */ leave: 16,
   /** So lange deckt ein Bewohner den Versteckten */ cover: 50,
-  /** Anruf bei der Miliz: so lange dauert er, bis die Meldung draussen ist */ call: 5,
+  /** Anruf bei der Miliz: so lange dauert er, bis die Meldung draussen ist */ call: 18,
   /** Funkgeraet und Einsatzakte in Sekunden */ radio: 20,
   plan: 60,
   /** Nuetzliches fuer die Tasche je Wohnung */ supply: 0.6,
@@ -77,7 +88,13 @@ export type HomeEventKind =
   | 'called'
   | 'scare'
   | 'gift'
-  | 'spent';
+  | 'spent'
+  /** Hoerer abgehoben, Waehlscheibe, Apparat zerstoert, Ausgang gezeigt, jemand haelt Wache */
+  | 'lift'
+  | 'tick'
+  | 'smash'
+  | 'exit'
+  | 'lookout';
 export interface HomeEvent {
   k: HomeEventKind;
   /** Fund, Moebelart, Schreckart */ id: string;
@@ -96,7 +113,16 @@ export interface Tenant {
   /** Sekunden, die er den Fremden schon bemerkt hat */ aware: number;
   /** Zaehler der laufenden Stimmung */ t: number;
   thefts: number;
-  call: number;
+  /** Vertrauen, das die Antworten gebracht oder gekostet haben */ trust: number;
+  /** Gespraechsstufen bisher */ steps: number;
+  want: Want;
+  /** Wie das Gespraech ausging */ fate: string;
+  /** Auf dem Weg zum Telefon oder schon daran */ calling: Calling | null;
+  /** Ruft er schon wieder? Ruhezeit */ cried: number;
+  /** War der Fremde seit dem Gespraech draussen? */ away: boolean;
+  /** Naechste Stufe und wann sie kommt */ next: { id: StageId; at: number } | null;
+  /** Stufen, die es schon gab */ said: StageId[];
+  warned: boolean;
   /** wurde diese Suche schon von der Miliz befragt */ quizzed: number;
   c: Civilian | null;
 }
@@ -126,6 +152,8 @@ const KIND: Record<TenantKind, CivKind> = {
   informant: 'man',
   nervous: 'clerk',
   helper: 'miner',
+  idle: 'man',
+  loyal: 'clerk',
 };
 interface P3 {
   x: number;
@@ -181,10 +209,11 @@ export class Homes {
   /** Wie weit jedes Moebel offen steht, 0..1 */ readonly open: number[];
   readonly done = new Set<number>();
   /** Inhalt je Moebel, steht vor dem ersten Schritt fest */ readonly loot: { id: LootId; doc?: string }[][];
-  /** Laufende Suche */ job: { id: number; t: number; need: number; kind: 'search' | 'shelf' | 'unlock' } | null = null;
+  /** Laufende Suche */ job: { id: number; t: number; need: number; kind: 'search' | 'shelf' | 'unlock' | 'phone' } | null = null;
   readonly bag = new Map<LootId, number>();
   /** Zettel und Geheimnisse dieses Laufs */ docs: string[] = [];
   readonly folk: Tenant[] = [];
+  /** Telefone aller Wohnungen */ readonly calls: Calls;
   /** Verschlossene Wohnungen (Nummer in list) */ readonly locked = new Set<number>();
   /** Buecherregale, hinter denen schon jemand war */ readonly found = new Set<number>();
   /** Restzeit der Ortung und der Karte */ radio = 0;
@@ -221,6 +250,7 @@ export class Homes {
     this.open = b.searches.map(() => 0);
     this.loot = b.searches.map(() => []);
     this.scareT = 9 + this.r() * 12;
+    this.calls = new Calls(s, this.list, save.phones);
     this.deal();
     for (const g of this.gems) this.loot[g.at].push({ id: 'piece', doc: g.doc });
     this.lock();
@@ -238,7 +268,16 @@ export class Homes {
           aware: 0,
           t: 0,
           thefts: 0,
-          call: 0,
+          trust: 0,
+          steps: 0,
+          want: null,
+          fate: '',
+          calling: null,
+          cried: 0,
+          away: false,
+          next: null,
+          said: [],
+          warned: false,
           quizzed: 0,
           c: null,
         });
@@ -256,7 +295,11 @@ export class Homes {
     for (const [k, n] of save.bag) if (k in LOOT) this.bag.set(k as LootId, n);
     for (const [i, m] of save.folk) {
       const T = this.folk.find((q) => q.home.id === i);
-      if (T) Object.assign(T, { mood: m, asked: m > 0 });
+      if (T) Object.assign(T, { mood: m, asked: m > 0, away: true });
+    }
+    for (const [i, v] of save.trust) {
+      const T = this.folk.find((q) => q.home.id === i);
+      if (T) T.trust = v - 10;
     }
     for (const i of save.keys) this.locked.delete(i);
     if (this.bag.get('shoes')) this.wear('shoes');
@@ -271,6 +314,8 @@ export class Homes {
       bag: [...this.bag].filter(([, n]) => n > 0),
       folk: this.folk.filter((T) => T.mood > 0).map((T) => [T.home.id, T.mood === 4 ? 1 : T.mood]),
       keys: this.list.filter((h) => this.unlocked.has(h.id)).map((h) => h.id),
+      phones: [...this.calls.broken],
+      trust: this.folk.filter((T) => T.trust).map((T) => [T.home.id, Math.max(0, Math.min(20, Math.round(T.trust) + 10))]),
     };
   }
   private readonly unlocked = new Set<number>();
@@ -470,18 +515,79 @@ export class Homes {
     const J = this.job;
     if (!J) return;
     this.job = null;
-    const p = J.kind === 'search' ? this.front(this.defs[J.id]) : this.s.level.b.doors[J.id];
+    const p = this.spot(J);
     if (J.kind === 'search') this.open[J.id] = 0;
     this.emit('stop', J.kind, p);
+  }
+  private spot(J: { id: number; kind: string }): P3 {
+    return J.kind === 'search' ? this.front(this.defs[J.id]) : J.kind === 'phone' ? this.calls.phones[J.id] : this.s.level.b.doors[J.id];
+  }
+  /** Telefon aus der Wand reissen: halten, laut, endgueltig */
+  smash(id: number): void {
+    if (this.calls.broken.has(id) || !this.calls.phones[id]) return;
+    this.job = { id, t: 0, need: CALL.rip * this.s.mods.hold, kind: 'phone' };
+    this.emit('start', 'phone', this.calls.phones[id]);
+  }
+  private smashed(id: number): void {
+    const q = this.calls.phones[id];
+    this.calls.broken.add(id);
+    this.emit('smash', 'phone', q);
+    this.noise({ x: q.x, y: q.y, z: q.z }, CALL.loud);
+    // Folgen hat es nur, wenn es jemand mitbekommt. Ein Anruf, der schon durch ist, bleibt durch
+    for (const T of this.folk) {
+      const c = T.c;
+      if (!c) continue;
+      const d = Math.hypot(c.x - q.x, c.z - q.z);
+      if (T.calling?.phone === id || (T.home === q.home && d < 9)) this.upset(T);
+    }
+  }
+  private upset(T: Tenant): void {
+    const s = this.s;
+    T.calling = null;
+    T.asked = true;
+    T.trust -= 4;
+    if (T.c) s.civ.start(T.c, 'none');
+    if (s.talk?.who === 'home') s.endTalk('left');
+    this.say(T, this.line17(T, 'mine'));
+    s.bureau.susp.add('odd', s.time);
+    const stern = ['loyal', 'offduty', 'pensioner', 'informant', 'janitor'].includes(T.kind);
+    this.mood(T, 2);
+    if (stern || T.kind === 'nervous' || T.kind === 'worker')
+      s.later(1.9, () => {
+        if (!T.c || T.calling) return;
+        // Der Nachbar hat auch ein Telefon; sonst bleibt nur die Stimme
+        const k = stern ? this.calls.next(T.home, T.c) : -1;
+        if (k >= 0) this.ring(T, k);
+        else this.shout(T);
+      });
+  }
+  /** Laut um Hilfe rufen: Wer in der Naehe Dienst hat, kommt nachsehen. */
+  private shout(T: Tenant): void {
+    if (!T.c || T.cried > 0) return;
+    T.cried = 20;
+    T.fate = 'shout';
+    if (T.mood !== 3) this.mood(T, 2);
+    this.say(T, this.line17(T, 'shout'));
+    this.s.clatter(T.c.x, T.c.y, T.c.z, CALL.shout);
+  }
+  private line17(T: Tenant, k: keyof typeof SAYS17): string {
+    return SAYS17[k][FEMALE[T.kind] ? 0 : 1];
   }
   private work(dt: number, i: InputFrame): void {
     const J = this.job;
     if (!J) return;
     const p = this.s.player,
-      at = J.kind === 'search' ? this.front(this.defs[J.id]) : this.s.level.b.doors[J.id],
+      at = this.spot(J),
       far = Math.hypot(at.x - p.x, at.z - p.z) > HOMES.reach + 0.5 || Math.abs(at.y - p.y) > 2.2;
     // Weggehen, umdrehen oder Gefahr am Koerper bricht ab
-    if (far || Math.hypot(i.mx, i.mz) > 0.35 || this.s.hidden >= 0 || this.s.bureau.pinned || this.s.leap || (i.interact && J.t > 0.15)) {
+    if (
+      far ||
+      Math.hypot(i.mx, i.mz) > 0.35 ||
+      this.s.hidden >= 0 ||
+      this.s.bureau.pinned ||
+      this.s.leap ||
+      (J.kind === 'phone' ? i.holding === false : i.interact && J.t > 0.15)
+    ) {
       this.stop();
       return;
     }
@@ -489,6 +595,10 @@ export class Homes {
     if (J.kind === 'search') this.open[J.id] = clamp(J.t / (J.need * 0.55), 0, 1);
     if (J.t < J.need) return;
     this.job = null;
+    if (J.kind === 'phone') {
+      this.smashed(J.id);
+      return;
+    }
     if (J.kind === 'unlock') {
       const h = this.list.find((q) => q.door === J.id)!;
       this.locked.delete(h.id);
@@ -617,6 +727,7 @@ export class Homes {
   greet(c: Civilian): void {
     const T = this.folk.find((q) => q.c === c);
     if (!T || T.mood === 3 || this.s.talk) return;
+    if (T.calling) return;
     if (!T.asked) this.question(T);
     else this.say(T, T.mood === 2 ? this.line(T, 'leave') : FEMALE[T.kind] ? 'HEIM_10' : 'HEIM_11');
   }
@@ -648,7 +759,9 @@ export class Homes {
       sees = d < 9 && this.s.level.b.col.los(c.x, c.y + 1.3, c.z, p.x, p.eye, p.z);
     if (!sees && d > 4) return;
     T.thefts++;
+    T.trust -= 2;
     T.asked = true;
+    T.next = null;
     if (this.s.talk?.who === 'home') this.s.endTalk('left');
     this.say(T, this.line(T, 'steal'));
     this.s.bureau.susp.add('odd', this.s.time);
@@ -660,12 +773,42 @@ export class Homes {
     T.mood = m;
     T.t = 0;
   }
+  /** Ruft jetzt die Miliz (Testszenen) */
+  alarm(T: Tenant): void {
+    this.phone(T);
+  }
+  /** Er will melden. Ohne heilen Apparat geht er zum Nachbarn, und wenn es dort keinen gibt, ruft er laut. */
   private phone(T: Tenant): void {
+    if (T.calling) return;
+    const own = this.calls.of(T.home),
+      k = own >= 0 ? own : T.c ? this.calls.next(T.home, T.c) : -1;
     this.mood(T, 3);
-    T.call = HOMES.call;
-    if (T.c) {
-      this.s.civ.start(T.c, 'phone');
-      this.emit('phone', T.kind, T.c);
+    if (k < 0) {
+      this.shout(T);
+      return;
+    }
+    this.ring(T, k);
+  }
+  private ring(T: Tenant, k: number): void {
+    if (!T.c) this.appear(T);
+    this.mood(T, 3);
+    T.calling = this.calls.begin(k);
+    if (this.calls.phones[k].home !== T.home) this.say(T, this.line17(T, 'next'));
+    this.emit('phone', T.kind, T.c!);
+  }
+  private dialing(T: Tenant, dt: number): void {
+    const C = T.calling!,
+      q = this.calls.phones[C.phone],
+      e = this.calls.step(C, T.c!, dt);
+    if (e === 'lift' || e === 'tick') this.emit(e, 'phone', q);
+    else if (e === 'speak') this.say(T, this.line17(T, 'line'));
+    else if (e === 'done') {
+      T.calling = null;
+      this.reported(T);
+    } else if (e === 'cut') this.upset(T);
+    else if (e === 'lost') {
+      T.calling = null;
+      this.shout(T);
     }
   }
   /** Antwort auf die Frage des Bewohners oder auf das Zahlenschloss. -1 = geschwiegen oder gegangen */
@@ -689,51 +832,91 @@ export class Homes {
     this.asking = null;
     if (!T) return;
     T.asked = true;
-    const plea = this.pleas[i];
-    if (!plea) {
+    const o = this.shown[i];
+    if (!o) {
       // Schweigen oder wortlos gehen: er wartet, dass der Fremde verschwindet
-      this.outcome(T, T.kind === 'offduty' ? 'call' : 'leave');
+      T.trust -= 1;
+      this.outcome(T, T.kind === 'offduty' || T.kind === 'loyal' ? 'call' : T.kind === 'idle' ? 'let' : 'leave');
       return;
     }
-    const R = REACT[T.kind][plea][s.bureau.susp.level >= 3 ? 1 : 0];
-    this.outcome(T, R[Math.floor(this.r() * R.length)]);
+    T.trust += typeof o.v === 'number' ? o.v : (o.v[T.kind] ?? 0);
+    if (o.want) T.want = o.want;
+    if (o.deny && (T.thefts > 0 || T.home.searches.some((k) => this.done.has(k)))) T.trust -= 2;
+    if (o.say) s.bureau.claims.say({ t: o.t, say: o.say }, 1000 + T.home.id, T.kind === 'informant' || T.kind === 'offduty', s.time);
+    // Zwei bis vier Stufen: Wer misstraut, fragt nach, auch wenn die Antwort genuegt haette
+    const more: StageId | null = T.kind === 'idle' ? null : (o.then ?? (T.steps < 3 && this.r() < PROBE[T.kind] ? 'trust' : null));
+    if (!o.go && more && T.steps < 4 && !T.said.includes(more) && (T.steps < 2 || this.r() < 0.35 + PROBE[T.kind] * 0.6)) {
+      T.next = { id: more, at: s.time + 0.9 };
+      return;
+    }
+    this.decide(T, !!o.go);
+  }
+  /** Was er tut, folgt aus Wesen und Vertrauen; worum er gebeten wurde, gibt den Ausschlag, wenn er helfen will. */
+  private decide(T: Tenant, go: boolean): void {
+    const s = this.s,
+      v = BASE[T.kind] + T.trust - (s.bureau.susp.level >= 3 ? 1 : 0) - T.thefts * 2,
+      F = OUTCOME[T.kind][tier(v)],
+      wish = T.want === 'cell' ? 'gift' : T.want === 'food' ? 'tea' : T.want === 'exit' ? 'exit' : T.want === 'hide' ? 'hide' : null;
+    if (go && v >= -2) this.outcome(T, T.kind === 'informant' ? 'let' : 'leave');
+    else if (wish && tier(v) === 0 && T.kind !== 'loyal' && T.kind !== 'offduty' && T.kind !== 'informant') this.outcome(T, wish);
+    else this.outcome(T, F[Math.floor(this.r() * F.length)]);
   }
   private asking: Tenant | null = null;
-  private pleas: (Plea | null)[] = [];
+  private shown: TAnswer[] = [];
   private offered: Opt[] = [];
   /** Merkt sich die gezeigten Antworten des Zahlenschlosses (openTalk ruft das auf) */
   note(o: Opt[]): void {
     this.offered = o;
   }
   private question(T: Tenant): void {
-    const D: (Plea | null)[] = ['wrong', 'friend', 'hide'];
+    // Hat der Fremde hier schon gewuehlt, geht es zuerst darum
+    const mess = T.home.searches.some((i) => this.done.has(i)) && T.kind !== 'idle',
+      A = [...(GREET[T.kind] ?? []), ...ASKS[T.kind]];
+    this.stage(T, mess ? 'mess' : 'door', mess ? undefined : A[Math.floor(this.r() * A.length)]);
+  }
+  private stage(T: Tenant, id: StageId, line?: string): void {
+    const S = STAGES17[id],
+      O = [...S.o],
+      w = FEMALE[T.kind] ? S.f : S.m;
     // Die Plaetze wechseln: auswendig gelernte Tasten helfen nicht
-    for (let i = 2; i > 0; i--) {
+    for (let i = O.length - 1; i > 0; i--) {
       const k = Math.floor(this.r() * (i + 1));
-      [D[i], D[k]] = [D[k], D[i]];
+      [O[i], O[k]] = [O[k], O[i]];
     }
-    this.pleas = [...D, null];
+    T.steps++;
+    T.said.push(id);
+    T.next = null;
+    this.shown = O;
     this.asking = T;
-    const A = ASKS[T.kind];
     this.s.openTalk({
       who: 'home',
       id: T.c!.id,
-      line: A[Math.floor(this.r() * A.length)],
+      line: line ?? w[Math.floor(this.r() * w.length)],
       a: null,
       b: null,
-      opts: [...D.map((k): Opt => ({ t: PLEAS[k!][Math.floor(this.r() * PLEAS[k!].length)] })), SILENTLY],
+      opts: [...O.map((o): Opt => ({ t: o.t })), ...(O.length < 4 ? [SILENTLY] : [])],
     });
   }
-  private outcome(T: Tenant, f: Fate7): void {
+  private outcome(T: Tenant, f: Fate7 | Fate17): void {
     const s = this.s,
       c = T.c,
-      pass = T.home.outs.find((o) => o.kind === 'pass');
-    if (f === 'open' && !(pass && !this.found.has(pass.id))) f = 'hide';
+      pass = T.home.outs.find((o) => o.kind === 'pass'),
+      shelf = pass && !this.found.has(pass.id);
+    if (f === 'open' && !shelf) f = 'exit';
+    if (f === 'exit' && shelf) f = 'open';
+    const way = f === 'exit' ? this.wayOut(T.home) : null;
+    if (f === 'exit' && !way) f = 'hide';
     if (f === 'hint' && !(T.home.cache && T.home.cache.search >= 0 && !this.done.has(T.home.cache.search))) f = 'tea';
-    this.say(T, this.line(T, f));
+    T.fate = f;
+    if (f === 'shout') {
+      this.shout(T);
+      s.bureau.tally.free++;
+      return;
+    }
+    this.say(T, f in SAYS17 ? this.line17(T, f as Fate17) : this.line(T, f as Fate7));
     s.bureau.tally.free++;
-    if (f === 'let') this.mood(T, 1);
-    else if (f === 'hide') this.mood(T, 4);
+    if (f === 'let' || f === 'watch') this.mood(T, 1);
+    else if (f === 'hide' || f === 'warn') this.mood(T, 4);
     else if (f === 'gift') {
       this.mood(T, 1);
       this.give('cell', c ?? s.player);
@@ -743,7 +926,16 @@ export class Homes {
       this.emit('gift', 'tea', c ?? s.player);
     } else if (f === 'leave') this.mood(T, 2);
     else if (f === 'call') this.phone(T);
-    else if (f === 'open') {
+    else if (f === 'exit') {
+      this.mood(T, 1);
+      this.emit('exit', 'way', way!);
+      if (c) Object.assign(c, { gesture: 'point', at: { x: way!.x, z: way!.z } });
+    } else if (f === 'false') {
+      // Er zeigt auf den Hof. Ob dort wirklich niemand ist, weiss er besser als er sagt
+      this.mood(T, 1);
+      const d = s.level.b.doors[T.home.door];
+      if (c) Object.assign(c, { gesture: 'point', at: { x: d.x, z: d.z } });
+    } else if (f === 'open') {
       this.mood(T, 1);
       this.reveal(pass!.id);
       s.setDoor(pass!.id, true, 'friend');
@@ -756,6 +948,21 @@ export class Homes {
       this.told2.add(q.id);
       if (c) Object.assign(c, { gesture: 'point', at: { x: q.x, z: q.z } });
     }
+  }
+  /** Fenster oder Balkon dieser Wohnung, durch die man hinauskommt */
+  private wayOut(h: Home): P3 | null {
+    const b = this.s.level.b;
+    for (const o of h.outs) {
+      if (o.kind === 'pass') continue;
+      const v = o.kind === 'window' ? b.vaults[o.id] : undefined,
+        d = v ?? b.doors[o.id];
+      if (d) return { x: d.x, y: d.y + 1, z: d.z };
+    }
+    return null;
+  }
+  /** Geht gerade zum Telefon oder spricht schon hinein: Mit dem redet man nicht mehr */
+  onPhone(c: Civilian): boolean {
+    return this.folk.some((T) => T.c === c && !!T.calling);
   }
   /** Geheimfaecher, auf die jemand hingewiesen hat: Die Anzeige nennt sie beim Namen */ readonly told2 = new Set<number>();
   /** Wohnung, in der der Spieler gerade steht */
@@ -796,7 +1003,7 @@ export class Homes {
         else continue;
       }
       const c = T.c!;
-      if (!inside && (d > 26 || !p.zone) && !T.call) {
+      if (!inside && (d > 26 || !p.zone) && !T.calling) {
         s.civ.remove(c);
         T.c = null;
         continue;
@@ -810,15 +1017,41 @@ export class Homes {
       const to = angDiff(c.yaw, Math.atan2(p.x - c.x, p.z - c.z));
       c.actT += dt;
       c.head = damp(c.head, sees ? clamp(to, -1.2, 1.2) : 0, 5, dt);
-      if (c.pose !== 'sit' && sees && Math.abs(to) > 0.9) c.yaw += to * (1 - Math.exp(-3 * dt));
-      if (T.call > 0) {
-        T.call -= dt;
-        if (T.call <= 0) this.reported(T);
+      if (c.pose !== 'sit' && sees && !T.calling && Math.abs(to) > 0.9) c.yaw += to * (1 - Math.exp(-3 * dt));
+      T.cried = Math.max(0, T.cried - dt);
+      if (T.calling) {
+        this.dialing(T, dt);
         continue;
       }
+      if (T.asked && !inside && T.t > 1) T.away = true;
+      if (T.next) {
+        // Die Nachfrage faellt aus, wenn der Fremde geht oder die Lage ernst wird
+        if (!inside || s.danger || s.hidden >= 0 || (s.talk && s.talk.who !== 'home')) {
+          T.next = null;
+          this.decide(T, !inside);
+        } else if (s.time >= T.next.at && !s.talk) this.stage(T, T.next.id);
+        continue;
+      }
+      this.lookout(T, inside);
       const foe = s.foes.find((E) => E.visible && this.zoneOf(E) === h.zone && E.state !== 'STUNNED' && E.state !== 'CHASE');
       if (foe && T.quizzed <= 0 && Math.hypot(foe.x - c.x, foe.z - c.z) < 7) this.quiz(T, foe);
       T.quizzed = Math.max(0, T.quizzed - dt);
+      // Ein Wiedersehen: Er weiss noch, wie das letzte Mal ausging
+      if (T.away && sees && !s.talk && T.mood !== 3) {
+        T.away = false;
+        const v = tier(BASE[T.kind] + T.trust);
+        if (v === 2 || (T.thefts > 1 && T.kind !== 'helper')) {
+          this.say(T, this.line17(T, 'again'));
+          this.phone(T);
+          continue;
+        }
+        if (v === 0) {
+          this.say(T, this.line17(T, 'back'));
+          this.mood(T, 4);
+        }
+      }
+      // Wer ihn im Auge behaelt, verliert nach einer halben Minute die Geduld
+      if (T.fate === 'watch' && inside && T.mood === 1 && T.t > 30) this.phone(T);
       if (!T.asked && T.aware > 0.8 && sees && !s.talk && !s.danger && !this.job) {
         this.question(T);
         continue;
@@ -829,6 +1062,20 @@ export class Homes {
       // Der Informant wartet, bis der Fremde ihn nicht mehr sieht
       if (T.kind === 'informant' && T.asked && T.mood !== 3 && T.t > 7 && !sees && (inside || d < 14)) this.phone(T);
     }
+  }
+  /** Wache am Fenster: Einmal je Besuch sagt er Bescheid, wenn die Streife ans Haus kommt. */
+  private lookout(T: Tenant, inside: boolean): void {
+    if (T.fate !== 'warn' || !T.c) return;
+    if (!inside) {
+      T.warned = false;
+      return;
+    }
+    const d = this.s.level.b.doors[T.home.door],
+      E = T.warned ? null : this.s.foes.find((q) => q.visible && q.state !== 'STUNNED' && Math.hypot(q.x - d.x, q.z - d.z) < 17);
+    if (!E) return;
+    T.warned = true;
+    this.say(T, this.line17(T, 'coming'));
+    this.emit('lookout', 'foe', E);
   }
   private zoneOf(E: Militia): number {
     return this.s.level.b.col.ground(E.x, E.z, E.y + 0.3).zone;
@@ -844,6 +1091,8 @@ export class Homes {
     const at = p.zone === T.home.zone ? p : T.home.in;
     this.emit('called', T.kind, at);
     s.bus.emit('witness', { x: at.x, y: T.home.y, z: at.z });
+    // Der Anruf geht an die Wache und von dort an den schwarzen Wagen
+    s.surveil.summon({ x: at.x, y: T.home.y, z: at.z });
     if (s.stage < 1) return;
     const E = [...s.foes].filter((q) => q.visible).sort((a, b) => a.dist(at) - b.dist(at))[0];
     E?.tell('witness', at.x, T.home.y, at.z);
@@ -873,6 +1122,8 @@ export class Homes {
   // ---------------------------------------------------------------- Schreckmomente
   /** Beginnt einen Schreckmoment; ohne Angabe einen, der hier noch nicht vorkam und zur Wohnung passt. */
   haunt(k?: ScareKind): boolean {
+    // Waehrend jemand telefoniert, gehoert die Aufmerksamkeit ihm
+    if (this.folk.some((q) => q.calling)) return false;
     const s = this.s,
       p = s.player,
       h = this.here;
@@ -897,7 +1148,7 @@ export class Homes {
         case 'rocker':
           return th('rocker') ?? th('cradle') ?? null;
         case 'ring':
-          return th('phone') ?? null;
+          return this.calls.of(h) >= 0 ? (th('phone') ?? null) : null;
         case 'tap':
           return th('tap') ?? null;
         case 'whisper': {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GameSession } from '../gameplay/session';
 import { ITEM } from '../story/items';
-import { itemGeo } from './itemkit';
+import { itemGeo, phoneGeo } from './itemkit';
 import { partsMaterial } from './parts';
 import { patch, type Shared } from './material';
 
@@ -94,6 +94,19 @@ export class SackView {
         m.rotation.set(q.down ? Math.PI / 2 : q.t * 13, q.t * 4, 0);
         lit = { x: q.x, y: q.y + 0.04, z: q.z };
       } else m.rotation.set(0, q.x * 3 + Math.sin(t * 38) * 0.02, 0);
+    }
+    // Wohnungstelefone: nur die in der Naehe, im selben Stockwerk
+    const K = s.homes.calls;
+    for (const q of K.phones) {
+      if (Math.abs(q.x - cam.x) > 15 || Math.abs(q.z - cam.z) > 15 || Math.abs(q.y + 0.6 - cam.y) > 2.2) continue;
+      const m = this.take();
+      m.geometry = phoneGeo(K.broken.has(q.id) ? 'broken' : K.lifted(q.id) ? 'off' : 'on', q.id % 2 === 1);
+      // Der Ankerpunkt liegt 24 cm vor der Wand
+      m.position.set(q.x - Math.sin(q.yaw) * 0.24, q.y, q.z - Math.cos(q.yaw) * 0.24);
+      const J = s.homes.job;
+      const shake = J?.kind === 'phone' && J.id === q.id ? Math.sin(t * 47) * 0.05 * Math.min(1, J.t * 2) : 0;
+      m.rotation.set(0, q.yaw + shake, shake * 0.6);
+      m.scale.setScalar(1);
     }
     for (let i = this.used; i < this.pool.length; i++) this.pool[i].visible = false;
     this.spark.visible = !!lit;

@@ -1,8 +1,11 @@
 import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
+import { line } from '../story/lines';
+import { REACT17 } from '../story/street17';
 import type { Militia } from '../enemies/militia';
 import {
   ask,
   CHECK,
+  TALKS,
   Claims,
   judge,
   options,
@@ -58,6 +61,7 @@ export type AgentState =
   | 'rise'
   | 'stand'
   | 'leave'
+  | /* sieht an einem gemeldeten Haus nach dem Rechten */ 'inspect'
   | /* oeffnet einen Schrank, gefuehrt von hide.ts */ 'pry';
 export interface Agent {
   c: Civilian;
@@ -71,6 +75,8 @@ export interface Agent {
   /** Sekunden ohne Sicht auf dem Weg zum Spieler */ lost: number;
   re: number;
   /** Sekunden, die er schon dasteht, ohne sprechen zu koennen */ mute?: number;
+  /** Gemeldeter Hauseingang, zu dem er geschickt wurde */ visit?: P3 & { yaw?: number };
+  /** So lange darf der Weg dorthin dauern */ walk?: number;
   /** Wohin er sucht, solange er den Spieler nicht sieht */ goal?: P3;
   /** Fruehester naechster Ruf nach einer Wiedererkennung */ shout: number;
   /** Kein Beamter: ein Buerger, der zugepackt hat (folk.ts) */ civ?: true;
@@ -273,6 +279,8 @@ export const DOWN = 4.6,
   SHOVE = 0.8;
 const EYE = 1.55;
 
+/** Schlusssaetze, die an einer bestimmten Antwort haengen (`re`), kommen nie von allein */
+const LINKED = new Set(['R17_01', 'R17_02', 'R17_05', 'R17_08', 'R17_09', 'R17_10', 'R17_13', 'R17_14', 'R17_16', 'R17_17', 'R17_18']);
 export class Bureau {
   readonly susp: Suspicion;
   readonly cast: Cast;
@@ -324,6 +332,8 @@ export class Bureau {
     readonly difficulty: Difficulty,
     save?: Partial<BureauSave> | null,
   ) {
+    this.past.push(...(this.s.o.talked ?? []).filter((id) => ask(id)).slice(-TALKS.last));
+    this.old = this.past.length;
     const d = difficulty;
     this.prof = profile(s.num);
     this.r = rng(seed ^ 0x6d21);
@@ -372,8 +382,19 @@ export class Bureau {
     return !!this.control || !!this.grab;
   }
   get scene(): Scene {
-    const s = this.s;
+    return this.sceneOf(null);
+  }
+  /** Lage aus der Sicht eines bestimmten Menschen: was er selbst gehoert hat, kommt dazu */
+  sceneOf(ear: number | null): Scene {
+    const s = this.s,
+      p = s.player;
     return {
+      known: ear === null ? [] : this.claims.known(ear, false).map((c) => `${c.slot}:${c.value}`),
+      chased: s.time - this.huntedAt < 90,
+      visited: s.time - this.insideAt < 70 && s.time - this.insideAt > 2,
+      misha: s.friend.following && s.friend.dist(p) < 9,
+      banged: s.sack.banged(p.x, p.z),
+      late: s.stage >= 6,
       torch: s.light.on && s.lampOut <= 0,
       ran: this.ranT > 0,
       poster: this.posterT > 0,
@@ -384,6 +405,22 @@ export class Bureau {
   }
   private ranT = 0;
   private posterT = 0;
+  /** Letzte Jagd, letzter Aufenthalt in einer Wohnung */ private huntedAt = -999;
+  private insideAt = -999;
+  /** Einstiege, aeltester zuerst; der Anfang stammt aus der vorigen Nacht */ readonly past: string[] = [];
+  private old = 0;
+  /** Schon gehoerte Schlusssaetze */ private readonly replies: string[] = [];
+  /** Schlusssatz nach dem Ausgang; `re` der Antwort geht vor */
+  private retort(c: Civilian, v: 'good' | 'odd' | 'contradiction' | 'silent', o: Opt | null): string {
+    const k = v === 'odd' && o?.tone === 'rude' ? 'rude' : v,
+      P = REACT17[k][womanly(c.kind) ? 'f' : 'm'].filter((id) => this.s.num !== 16 || !!line(id).cs),
+      F = P.filter((id) => !this.replies.includes(id)),
+      // Saetze, die nur als Erwiderung auf eine bestimmte Antwort Sinn ergeben, kommen nicht von allein
+      G = (F.length ? F : P).filter((id) => !LINKED.has(id)),
+      id = o?.re && (this.s.num !== 16 || line(o.re).cs) ? o.re : (G[Math.floor(this.r() * G.length)] ?? P[0]);
+    this.replies.push(id);
+    return id;
+  }
   private sight(): Sight {
     const p = this.s.player;
     return { x: p.x, y: p.y, z: p.z, dx: p.vx, dz: p.vz, t: this.time };
@@ -522,6 +559,8 @@ export class Bureau {
     const s = this.s,
       p = s.player;
     this.ranT = Math.max(0, this.ranT - dt);
+    if (this.s.foes.some((E) => E.state === 'CHASE')) this.huntedAt = this.time;
+    if (this.s.homes.inside) this.insideAt = this.time;
     this.posterT = Math.max(0, this.posterT - dt);
     if (p.sprinting && this.watched) this.ranT = 25;
     this.lookT -= dt;
@@ -1178,7 +1217,7 @@ export class Bureau {
       case 'emerge':
         idle();
         if (a.t > 1.3) {
-          a.st = 'seek';
+          a.st = a.visit ? 'inspect' : 'seek';
           a.t = 0;
           c.act = 'none';
           this.nextControl = Math.min(this.nextControl, this.time);
@@ -1321,6 +1360,33 @@ export class Bureau {
           c.act = 'none';
         }
         break;
+      case 'inspect': {
+        // Nach einem Anruf: zum gemeldeten Eingang, umsehen, lauschen, wieder fort. Wer ihm dabei auffaellt, wird angesprochen
+        const V = a.visit!,
+          far = Math.hypot(V.x - c.x, V.z - c.z);
+        if (!peril && !s.talk && s.hidden < 0 && d < 15 && this.sees(c, 17) && this.susp.level >= 2 && s.arbiter.can('dialog')) {
+          a.st = 'approach';
+          a.t = a.lost = 0;
+          break;
+        }
+        const walk = (a.walk ??= 14 + far / 1.3);
+        if (far > 1.3 && a.t < walk) {
+          if (a.re <= 0) {
+            a.re = 2.5;
+            s.civ.send(c, V, true);
+          }
+          s.civ.lead(c, dt, far > 25 ? 2 : 1.6);
+          break;
+        }
+        if (a.t < walk) a.t = walk;
+        const at = a.t - walk;
+        idle();
+        c.head = damp(c.head, Math.sin(at * 0.9) * 1.1, 3, dt);
+        this.face(c, V.x + Math.sin(V.yaw ?? 0), V.z + Math.cos(V.yaw ?? 0), dt, 1.5);
+        if (at > 3 && at - dt <= 3) s.speak('KGB_61', 'civ', c);
+        if (at > 12) this.leave(a);
+        break;
+      }
       case 'leave': {
         c.act = c.act === 'radio' ? c.act : 'none';
         const there = s.civ.lead(c, dt, 1.25);
@@ -2141,13 +2207,27 @@ export class Bureau {
       force = 'NEU_10';
     const a = force
       ? ask(force)
-      : (pick(STREETS, q.voice, this.scene, block ? [] : q.asked, this.r, !!block, this.claims, q.type) ??
-        // Alles schon gefragt: nach einer Weile darf sich etwas wiederholen
-        (block || n > 1 ? null : pick(STREETS, q.voice, this.scene, q.asked.slice(-3), this.r, false, this.claims, q.type)));
+      : (pick(
+          this.talks,
+          q.voice,
+          this.sceneOf(q.id),
+          block ? [] : q.asked,
+          this.r,
+          !!block,
+          this.claims,
+          q.type,
+          block ? [] : this.past,
+          this.old,
+        ) ??
+        // Alles schon gefragt: nach einer Weile darf sich etwas wiederholen, aber nicht das eben Gehoerte
+        (block || n > 1
+          ? null
+          : pick(this.talks, q.voice, this.sceneOf(q.id), q.asked.slice(-3), this.r, false, this.claims, q.type, this.past.slice(-5))));
     if (!a) return false;
     if (!block) {
       s.civ.start(c, 'chat');
       q.asked.push(a.id);
+      if (n === 1) this.past.push(a.id);
     }
     if (n === 1) {
       q.met++;
@@ -2190,7 +2270,10 @@ export class Bureau {
     else this.chain.abgelehnt++;
     const agent = this.agents.find((a) => a.c === c);
     const v = o ? judge(o, this.claims, q.id, false, this.scene) : how === 'left' ? 'leave' : 'silent';
-    if (o && v !== 'leave') this.claims.say(o, q.id, false, this.time);
+    if (o && v !== 'leave') {
+      this.claims.say(o, q.id, false, this.time);
+      this.overheard(c, o);
+    }
     if (o?.show) this.usePaper(o.show);
     this.emit('answer', c, v === 'good' ? 1 : v === 'silent' ? 0 : -1);
     if (state) {
@@ -2222,11 +2305,24 @@ export class Bureau {
     if (v !== 'leave' && s.folk.more(c, O.n, v, o?.then)) return;
     if (s.folk.settle(c, v, O.q)) return;
     // Die Reaktion klingt bei allen gleich beilaeufig; nur ein Widerspruch wird ausgesprochen
-    if (v === 'contradiction')
-      s.tellCiv(c, w === 'informant' ? 'INF_21' : w === 'informantin' ? 'INW_21' : w === 'frau' ? 'FRA_10' : 'BUE_10');
-    else if (v !== 'leave') {
-      const hint = v === 'good' && q.duty === 'helpful' ? s.honest(c) : null;
-      s.tellCiv(c, hint ?? (w === 'informant' ? 'INF_20' : w === 'informantin' ? 'INW_20' : w === 'frau' ? 'FRAU_02' : 'PENDLER_02'));
+    if (v !== 'leave') {
+      const hint = v === 'good' && q.duty === 'helpful' && !o?.re ? s.honest(c) : null;
+      s.tellCiv(c, hint ?? this.retort(c, v, o));
+    }
+  }
+  /** In Prag wird Tschechisch gesprochen: dort fragt nur, wer eine eigene Fassung hat. */
+  private get talks(): readonly Ask[] {
+    if (this.s.num !== 16) return STREETS;
+    return (this.czech ??= STREETS.filter((a) => !!line(a.id).cs));
+  }
+  private czech: Ask[] | null = null;
+  /** Wer daneben steht, hoert mit. Darauf kann er spaeter zurueckkommen, und nur deshalb weiss er davon. */
+  private overheard(c: Civilian, o: Opt): void {
+    if (!o.say) return;
+    for (const k of this.s.civ.list) {
+      const q = k.persona;
+      if (!q || k === c || k.flee || Math.abs(k.y - c.y) > 2 || Math.hypot(k.x - c.x, k.z - c.z) > 9) continue;
+      if (this.s.level.b.col.los(c.x, c.y + 1.5, c.z, k.x, k.y + 1.5, k.z)) this.claims.say(o, q.id, false, this.time);
     }
   }
   /** Der Spieler spricht jemanden an, der im Weg steht. */

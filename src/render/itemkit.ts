@@ -98,3 +98,60 @@ export function itemGeo(id: ItemId): THREE.BufferGeometry {
   if (!g) cache.set(id, (g = GEO[id](new Parts()).done()));
   return g;
 }
+
+const phones = new Map<string, THREE.BufferGeometry>();
+/** Waehlscheibentelefon; Ursprung = Mitte der Wandkante des Bretts */
+export function phoneGeo(state: 'on' | 'off' | 'broken', red: boolean): THREE.BufferGeometry {
+  const key = state + red,
+    have = phones.get(key);
+  if (have) return have;
+  const p = new Parts(),
+    C = red ? 0xb4382c : 0x35353a,
+    K = red ? 0xc8493a : 0x46464c;
+  if (state === 'broken') {
+    // Gehaeuse aufgeschlagen, Scheibe abgesprungen, Hoerer baumelt an der Schnur
+    p.box(DARK, 0.02, 0.04, 0.12, 0.19, 0.05, 0.16, 0, 0.35, 0.05)
+      .box(C, -0.055, 0.07, 0.14, 0.09, 0.06, 0.15, 0.12, 0.55, 0.5)
+      .box(C, 0.085, 0.045, 0.13, 0.07, 0.05, 0.14, 0, -0.4, -0.35)
+      .rod(TIN, 0.055, 0.035, 0.23, 0.05, 0.05, 0.008, 0.25, 0, 0.15, 11)
+      .rod(BRASS, 0.01, 0.075, 0.1, 0.02, 0.026, 0.024, 0.3, 0, 0.5, 9)
+      .box(BRASS, 0.05, 0.072, 0.08, 0.05, 0.006, 0.03, 0.2, 0.3, 0.4)
+      .rod(0xb4382c, -0.02, 0.085, 0.17, 0.003, 0.003, 0.09, 0.7, 0, 0.9, 4)
+      .rod(0x3f6fa8, 0.0, 0.09, 0.16, 0.003, 0.003, 0.08, -0.5, 0, -0.8, 4)
+      .rod(DARK, -0.15, -0.14, 0.2, 0.005, 0.005, 0.32, 0.05, 0, 0.06, 4)
+      .box(K, -0.165, -0.4, 0.2, 0.036, 0.19, 0.04, 0, 0.3, 0.12)
+      .box(K, -0.15, -0.31, 0.222, 0.05, 0.045, 0.05, 0, 0.3, 0.12)
+      .box(K, -0.175, -0.49, 0.222, 0.05, 0.045, 0.05, 0, 0.3, 0.12);
+    // Splitter am Boden
+    for (let i = 0; i < 5; i++)
+      p.box(C, Math.sin(i * 2.3) * 0.2, -0.935, 0.24 + Math.cos(i * 1.7) * 0.14, 0.05 + (i % 3) * 0.015, 0.012, 0.035, 0, i * 1.1, 0.12);
+  } else {
+    p.box(C, 0, 0.055, 0.13, 0.2, 0.08, 0.17)
+      .box(C, 0, 0.1, 0.1, 0.15, 0.03, 0.1, -0.15)
+      .rod(TIN, 0, 0.1, 0.17, 0.055, 0.055, 0.014, 0.45, 0, 0, 12)
+      .rod(CREAM, 0, 0.106, 0.173, 0.044, 0.044, 0.014, 0.45, 0, 0, 12)
+      .rod(C, 0, 0.112, 0.176, 0.02, 0.02, 0.014, 0.45, 0, 0, 9);
+    for (let i = 0; i < 8; i++) {
+      const a = 0.6 + i * 0.6;
+      p.rod(
+        DARK,
+        Math.sin(a) * 0.033,
+        0.1135 - Math.cos(a) * 0.033 * 0.43,
+        0.177 + Math.cos(a) * 0.033 * 0.9,
+        0.006,
+        0.006,
+        0.006,
+        0.45,
+        0,
+        0,
+        6,
+      );
+    }
+    if (state === 'on')
+      p.box(K, 0, 0.142, 0.09, 0.2, 0.028, 0.036).box(K, -0.1, 0.13, 0.09, 0.05, 0.05, 0.055).box(K, 0.1, 0.13, 0.09, 0.05, 0.05, 0.055);
+    else p.box(TIN, -0.06, 0.122, 0.09, 0.012, 0.03, 0.03).box(TIN, 0.06, 0.122, 0.09, 0.012, 0.03, 0.03);
+  }
+  const g = p.done();
+  phones.set(key, g);
+  return g;
+}

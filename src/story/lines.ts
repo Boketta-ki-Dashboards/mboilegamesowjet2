@@ -2,6 +2,8 @@ import data from './lines.json';
 import type { Lang } from '../levels/types';
 import { SILENT } from './silent';
 import { SILENT16 } from './silent16';
+import { LINES17 } from './street17';
+import { HOME17 } from './tenants17';
 
 /**
  * Sprachmanifest: einzige Quelle fuer Untertitel, Klangdateien und den Export (tools/voice/export.mjs).
@@ -13,9 +15,10 @@ export interface Line {
   ru: string;
   de: string;
   en: string;
+  /** Tschechische Fassung fuer Prag */ cs?: string;
 }
 export const LINES: readonly Line[] = data.lines;
-const byId = new Map([...LINES, ...SILENT, ...SILENT16].map((l) => [l.id, l]));
+const byId = new Map([...LINES, ...SILENT, ...SILENT16, ...LINES17, ...HOME17].map((l) => [l.id, l]));
 export const line = (id: string): Line => {
   const l = byId.get(id);
   if (!l) throw new Error('Unbekannte Sprachzeile ' + id);

@@ -5,7 +5,20 @@ import { Suspicion } from '../../src/gameplay/suspicion';
 import { ask, CHECK, Claims, judge, options, pick, POOL, STREET, type Opt, type Scene, type Slot } from '../../src/story/ask';
 import { line, LINES } from '../../src/story/lines';
 
-const S: Scene = { torch: false, ran: false, poster: false, file: [], papers: [], city: 1 };
+const S: Scene = {
+  torch: false,
+  ran: false,
+  poster: false,
+  file: [],
+  papers: [],
+  city: 1,
+  known: [],
+  chased: false,
+  visited: false,
+  misha: false,
+  banged: false,
+  late: false,
+};
 
 describe('Verdacht', () => {
   it('Grundwerte des Auftrags, Grenzen 0 bis 100 und fuenf Stufen', () => {

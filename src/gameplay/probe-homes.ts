@@ -8,10 +8,10 @@ import type { LootId, TenantKind } from '../story/homes';
 
 const L = (de: string, en: string, ru: string): L10n => ({ de, en, ru }),
   AT = { x: 0, z: 0, yaw: 0 };
-const pick = (s: GameSession, ok: (h: Home) => boolean): Home => s.homes.list.find(ok) ?? s.homes.list[0],
+export const pick = (s: GameSession, ok: (h: Home) => boolean): Home => s.homes.list.find(ok) ?? s.homes.list[0],
   type = (t: HomeType) => (h: Home) => h.type === t;
 /** Knoten in der Wohnung, der einem Punkt am naechsten liegt */
-function node(s: GameSession, h: Home, x: number, z: number, min = 0): { x: number; y: number; z: number } {
+export function node(s: GameSession, h: Home, x: number, z: number, min = 0): { x: number; y: number; z: number } {
   const N = s.level.nav;
   let b = -1,
     bd = 1e9;
@@ -25,24 +25,44 @@ function node(s: GameSession, h: Home, x: number, z: number, min = 0): { x: numb
   }
   return b < 0 ? h.in : { x: N.x[b], y: N.y[b], z: N.z[b] };
 }
-const place = (s: GameSession, p: { x: number; y: number; z: number }, to: { x: number; z: number }): void => {
+export const place = (s: GameSession, p: { x: number; y: number; z: number }, to: { x: number; z: number }): void => {
   s.player.place(p.x, p.y, p.z, Math.atan2(-(to.x - p.x), -(to.z - p.z)));
   s.player.zone = s.level.b.col.ground(p.x, p.z, p.y + 0.1).zone;
   s.clock.left = 0;
 };
 /** Auf dem Podest vor der Wohnungstuer, mit Blick darauf */
-function landing(s: GameSession, h: Home, back = 1.3): { x: number; y: number; z: number } {
+export function landing(s: GameSession, h: Home, back = 1.3): { x: number; y: number; z: number } {
   const d = s.level.b.doors[h.door],
     k = h.side === 'r' ? -1 : 1,
     q = s.level.b.col.resolve(d.x + Math.sin(d.yaw) * back * k, d.z + Math.cos(d.yaw) * back * k, 0.3, h.y);
   return { x: q.x, y: h.y, z: q.z };
 }
-function live(s: GameSession, h: Home, kind: TenantKind | null): Tenant | null {
+export function live(s: GameSession, h: Home, kind: TenantKind | null): Tenant | null {
   const F = s.homes.folk,
     i = F.findIndex((T) => T.home === h);
   if (i >= 0) F.splice(i, 1);
   if (!kind) return null;
-  const T: Tenant = { home: h, kind, mood: 0, asked: false, aware: 0, t: 0, thefts: 0, call: 0, quizzed: 0, c: null };
+  const T: Tenant = {
+    home: h,
+    kind,
+    mood: 0,
+    asked: false,
+    aware: 0,
+    t: 0,
+    thefts: 0,
+    trust: 0,
+    steps: 0,
+    want: null,
+    fate: '',
+    calling: null,
+    cried: 0,
+    away: false,
+    warned: false,
+    next: null,
+    said: [],
+    quizzed: 0,
+    c: null,
+  };
   F.push(T);
   return T;
 }

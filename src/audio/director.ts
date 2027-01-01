@@ -98,6 +98,7 @@ export class AudioDirector {
         secret: ['hinge', 0.45, 0.8],
         key: ['key_ring', 0.8, 1],
         shelf: ['crate', 0.6, 0.7],
+        phone: ['phone_rip', 0.9, 1],
       };
       const [id, gain, rate] = S[e.id] ?? ['rustle_0', 0.6, 1];
       A.play(id, { ...q, gain, rate });
@@ -138,7 +139,9 @@ export class AudioDirector {
     else if (e.k === 'shelf') A.play('door_heavy', { ...q, gain: 0.55, rate: 0.8 });
     else if (e.k === 'riddle') A.play('dial', { ...q, gain: 0.5 });
     else if (e.k === 'wrong') A.play('lever', { ...q, gain: 0.9, rate: 0.8 });
-    else if (e.k === 'phone') A.play('dial', { ...q, gain: 0.9, ref: 3 });
+    else if (e.k === 'lift') A.play('receiver', { ...q, gain: 0.9, ref: 3 });
+    else if (e.k === 'tick') A.play('dial', { ...q, gain: 0.9, ref: 3, rate: 0.95 + r(3) * 0.05 });
+    else if (e.k === 'smash') A.play('phone_smash', { ...q, gain: 1.2, ref: 4 });
     else if (e.k === 'called') A.play('receiver', { ...q, gain: 0.8, ref: 3 });
     else if (e.k === 'spent') A.play(e.id === 'radio' ? 'radio_tune' : 'rustle_0', { gain: 0.5, dry: true });
     else if (e.k === 'scare') {
@@ -581,6 +584,11 @@ export class AudioDirector {
           A.play('mantle_2', { ...q, gain: 0.9, ref: 2 });
           this.later.push({ t: 0.9, f: () => A.play('page_0', { ...q, gain: 0.8, ref: 2 }) });
           break;
+        case 'carSeen':
+          A.play('radio_far_' + r(2), { ...q, bus: 'enemy', gain: 0.9, ref: 5 });
+          this.cue({ key: 'cue.radio', dir });
+          break;
+        case 'carCall':
         case 'carWait':
         case 'carShadow':
           this.cue({ key: 'cue.engine', dir });

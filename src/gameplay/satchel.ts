@@ -84,6 +84,12 @@ export class Satchel {
   /** Laufende Benutzung; so lange sind die Haende beschaeftigt */ act: { id: ItemId; t: number; dur: number } | null = null;
   /** Wo es in dieser Nacht schon geknallt hat */ private bangs: { x: number; z: number }[] = [];
   private beatT = 0;
+  private bangT = -999;
+  /** Hat es hier in der letzten halben Minute geknallt? */
+  banged(x: number, z: number): boolean {
+    const q = this.bangs[this.bangs.length - 1];
+    return !!q && this.s.time - this.bangT < 35 && Math.hypot(q.x - x, q.z - z) < 30;
+  }
   constructor(
     private s: GameSession,
     save: SackSave,
@@ -416,6 +422,7 @@ export class Satchel {
     this.emit({ k: 'bang', x: q.x, y: q.y, z: q.z });
     this.lure(q, FX.cracker.loud, true);
     this.bangs.push({ x: q.x, z: q.z });
+    this.bangT = this.s.time;
     this.s.folk.startle(q.x, q.y, q.z);
   }
   /** Beamte in Hoerweite. Dieselbe Stelle wirkt von Mal zu Mal schlechter. */

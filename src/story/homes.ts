@@ -5,17 +5,18 @@ import type { Opt } from './ask';
 
 const T = (de: string, en: string, ru: string): L10n => ({ de, en, ru });
 /** Wer in einer Wohnung lebt. Bestimmt Aussehen, Stimme und vor allem, was auf eine Antwort folgt. */
-export type TenantKind = 'babuschka' | 'worker' | 'pensioner' | 'janitor' | 'offduty' | 'informant' | 'nervous' | 'helper';
+export type TenantKind =
+  'babuschka' | 'worker' | 'pensioner' | 'janitor' | 'offduty' | 'informant' | 'nervous' | 'helper' | 'idle' | 'loyal';
 export const TENANTS: Record<HomeType, TenantKind[]> = {
   babuschka: ['babuschka', 'babuschka', 'pensioner'],
-  worker: ['worker', 'nervous', 'helper'],
-  militia: ['offduty'],
+  worker: ['worker', 'nervous', 'helper', 'idle', 'loyal'],
+  militia: ['offduty', 'loyal'],
   informant: ['informant'],
   empty: [],
   rail: ['worker', 'janitor', 'helper'],
-  collector: ['pensioner', 'nervous', 'helper'],
-  musician: ['helper', 'nervous', 'pensioner'],
-  functionary: ['informant', 'pensioner'],
+  collector: ['pensioner', 'nervous', 'helper', 'idle'],
+  musician: ['helper', 'nervous', 'pensioner', 'idle'],
+  functionary: ['informant', 'pensioner', 'loyal'],
   uncanny: [],
 };
 export const FEMALE: Record<TenantKind, boolean> = {
@@ -27,6 +28,8 @@ export const FEMALE: Record<TenantKind, boolean> = {
   informant: false,
   nervous: true,
   helper: false,
+  idle: false,
+  loyal: false,
 };
 /** Womit er den Fremden anspricht */
 export const ASKS: Record<TenantKind, string[]> = {
@@ -38,49 +41,11 @@ export const ASKS: Record<TenantKind, string[]> = {
   informant: ['HEIM_04'],
   nervous: ['HEIM_01'],
   helper: ['HEIM_02'],
-};
-export type Plea = 'wrong' | 'friend' | 'hide';
-export const PLEAS: Record<Plea, L10n[]> = {
-  wrong: [
-    T('Entschuldigung, ich bin im falschen Stockwerk.', "Sorry, I'm on the wrong floor.", 'Простите, я ошибся этажом.'),
-    T('Verzeihung. Die Tür war offen.', 'Forgive me. The door was open.', 'Извините. Дверь была открыта.'),
-  ],
-  friend: [
-    T('Ich suche einen Freund.', "I'm looking for a friend.", 'Я ищу друга.'),
-    T('Wohnt hier nicht Mischa?', "Doesn't Misha live here?", 'Разве здесь не Миша живёт?'),
-  ],
-  hide: [
-    T('Ich muss mich kurz verstecken.', 'I need to hide for a moment.', 'Мне нужно ненадолго спрятаться.'),
-    T('Bitte. Nur eine Minute.', 'Please. Just one minute.', 'Прошу вас. Одну минуту.'),
-  ],
+  idle: ['HEIM_02'],
+  loyal: ['HEIM_05'],
 };
 export const SILENTLY: Opt = { t: T('Wortlos gehen', 'Leave without a word', 'Молча уйти'), leave: true };
 export type Fate7 = 'let' | 'hide' | 'gift' | 'tea' | 'leave' | 'call' | 'open' | 'hint';
-/**
- * Was auf eine Antwort folgt: [bei geringem Verdacht, bei hohem]. Mehrere Moeglichkeiten werden je Nacht ausgelost, damit
- * derselbe Bewohner nicht jedes Mal gleich reagiert, aber zu seinem Wesen passt.
- */
-export const REACT: Record<TenantKind, Record<Plea, [Fate7[], Fate7[]]>> = {
-  babuschka: {
-    wrong: [['let', 'tea'], ['let']],
-    friend: [
-      ['tea', 'hint', 'gift'],
-      ['let', 'leave'],
-    ],
-    hide: [
-      ['hide', 'gift'],
-      ['hide', 'leave'],
-    ],
-  },
-  worker: { wrong: [['let'], ['leave']], friend: [['gift', 'let'], ['leave']], hide: [['hide', 'open'], ['leave']] },
-  pensioner: { wrong: [['let', 'tea'], ['leave']], friend: [['leave'], ['call']], hide: [['hide', 'leave'], ['call']] },
-  janitor: { wrong: [['leave'], ['call']], friend: [['open'], ['leave']], hide: [['open', 'hide'], ['leave']] },
-  offduty: { wrong: [['leave'], ['call']], friend: [['call'], ['call']], hide: [['call'], ['call']] },
-  // Bleibt hoeflich. Telefoniert wird trotzdem, sobald der Fremde aus dem Zimmer ist
-  informant: { wrong: [['let'], ['let']], friend: [['hint'], ['let']], hide: [['hide'], ['hide']] },
-  nervous: { wrong: [['let'], ['leave']], friend: [['leave'], ['call']], hide: [['hide', 'call'], ['call']] },
-  helper: { wrong: [['gift', 'let'], ['let']], friend: [['open', 'hint'], ['hint']], hide: [['hide'], ['hide']] },
-};
 /** Satz zur Folge: [Frau, Mann] */
 export const SAYS: Record<Fate7 | 'steal' | 'cover' | 'betray', [string, string]> = {
   let: ['HEIM_10', 'HEIM_11'],

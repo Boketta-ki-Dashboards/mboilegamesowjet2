@@ -20,8 +20,10 @@ export interface HomesSave {
   /** Gegenstaende mit Anzahl */ bag: [string, number][];
   /** Bewohner: [Wohnung, Stimmung] */ folk: [number, number][];
   /** aufgeschlossene Wohnungstueren (Nummer der Wohnung) */ keys: number[];
+  /** zerstoerte Telefone (0.17) */ phones: number[];
+  /** Vertrauen der Bewohner, um zehn verschoben: [Wohnung, 0 bis 20] */ trust: [number, number][];
 }
-export const freshHomes = (): HomesSave => ({ done: [], docs: [], bag: [], folk: [], keys: [] });
+export const freshHomes = (): HomesSave => ({ done: [], docs: [], bag: [], folk: [], keys: [], phones: [], trust: [] });
 export const freshMore = (): MoreSave => ({
   blind: [],
   errors: 0,
@@ -71,6 +73,10 @@ export function cleanMore(v: unknown): MoreSave {
       .filter((k): k is [number, number] => Number.isInteger(k[0]))
       .map(([k, n]) => [k, Math.min(9, Math.max(0, n))]),
     keys: ints(H.keys, 99),
+    phones: ints(H.phones, 99),
+    trust: pairs(H.trust)
+      .filter((k): k is [number, number] => Number.isInteger(k[0]))
+      .map(([k, n]) => [k, Math.min(20, Math.max(0, n))]),
   };
   return r;
 }

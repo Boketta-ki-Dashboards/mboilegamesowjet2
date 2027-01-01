@@ -593,7 +593,14 @@ export class App {
     this.applySettings();
     this.view?.outfit();
   }
+  /** Was heute Nacht gefragt wurde, fragt morgen nicht gleich der Erste wieder */
+  private overheard(): void {
+    if (!this.session || this.scene) return;
+    this.save.data.talked = this.session.bureau.past.slice(-12);
+    this.save.write();
+  }
   private newSession(cp: Checkpoint | null): void {
+    this.overheard();
     this.pieces = [];
     const P = this.scene,
       s = new GameSession(
@@ -606,6 +613,7 @@ export class App {
               seed: cp?.seed ?? (this.test ? (this.seed ?? this.built!.def.seed) + this.attempt : Date.now() & 0xffffff),
               collected: cp?.collected,
               owned: this.save.data.collection.own,
+              talked: this.save.data.talked,
               batteries: cp?.batteries,
               energy: cp?.energy,
               misha: cp?.misha,
@@ -743,7 +751,11 @@ export class App {
       else if (e.k === 'wrong') H.caption(t('find.wrong'), 3);
       else if (e.k === 'phone') H.notice('find.phone', 4);
       else if (e.k === 'called') H.notice('find.called', 4);
-      else if (e.k === 'gift') H.caption(t('find.tea'), 3);
+      else if (e.k === 'lookout') H.notice('find.lookout', 3.5);
+      else if (e.k === 'smash') {
+        H.caption(t('find.smash'), 2.5);
+        this.input.rumble(0.9, 260);
+      } else if (e.k === 'gift') H.caption(t('find.tea'), 3);
     });
     b.on('witness', () => H.sound('hint.witness'));
     b.on('routes', () => {

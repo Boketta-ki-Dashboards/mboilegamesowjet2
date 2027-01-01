@@ -83,7 +83,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search' | 'item';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search' | 'item' | 'phone';
   id: number;
   key: string;
   /** Eigene Beschriftung statt eines Textschluessels */ text?: L10n;
@@ -200,6 +200,7 @@ export interface SessionOpts {
   /** Stand der Aufgabe (Zusatzkampagne) */ mission?: MissionSave | null;
   /** Papiere, die von Anfang an in der Tasche stecken */ papers?: readonly PaperId[];
   /** Verdacht, Aussagen und Gedaechtnis eines geladenen Versuchs (seit 0.13) */ state?: Partial<BureauSave> | null;
+  /** Gespraechseinstiege der vorigen Nacht; sie kommen nicht gleich wieder */ talked?: readonly string[];
   /** Was schon in der Sammlung liegt; fehlt die Angabe, liegt heute kein Sammlerstueck aus */ owned?: readonly string[];
   /** Nur fuer Tests: Regie, Geist oder Bewohner abschalten */ quiet?: boolean;
 }
@@ -1138,6 +1139,12 @@ export class GameSession {
           z: at.z,
         };
     }
+    // Wohnungstelefon: laesst sich aus der Wand reissen
+    for (const q of this.homes.calls.phones) {
+      if (q.home.zone !== p.zone || this.homes.calls.broken.has(q.id) || Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
+      const v = this.aim(q.x + Math.sin(q.yaw) * 0.1, Math.max(q.y, p.eye - 0.6), q.z + Math.cos(q.yaw) * 0.1, 2.1, 0.55, '', true);
+      if (near(v < 0 ? v : v + 0.15)) best = { kind: 'phone', id: q.id, key: 'prompt.smash', ok: true, x: q.x, y: q.y, z: q.z };
+    }
     const F = this.friend;
     // Unterwegs nur, wenn er noch etwas hat; Plakat, Tuer und Schrank gehen immer vor
     if (!this.talk && !F.dead && Math.abs(p.y - F.y) < 1.5) {
@@ -1162,6 +1169,7 @@ export class GameSession {
           c.role === 'commuter' ||
           c.role === 'agent' ||
           c.role === 'shade' ||
+          (c.role === 'tenant' && this.homes.onPhone(c)) ||
           c.delay > 0 ||
           Math.abs(p.y - c.y) > 1.5
         )
@@ -1337,6 +1345,10 @@ export class GameSession {
     }
     if (f.kind === 'search') {
       this.homes.start(f.id);
+      return;
+    }
+    if (f.kind === 'phone') {
+      this.homes.smash(f.id);
       return;
     }
     if (f.kind === 'civ') {

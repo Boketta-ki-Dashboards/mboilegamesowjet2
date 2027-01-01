@@ -3,6 +3,7 @@ import type { VoiceId } from '../gameplay/cast';
 import type { Rng } from '../engine/math';
 import { MIND, odd, ok, rude, T } from './opt';
 import { HASTE, STREET16, type FolkType } from './street';
+import { STREET17, type Topic } from './street17';
 export { MIND };
 
 /**
@@ -21,6 +22,7 @@ export interface Opt {
   /** Legt etwas vor */ show?: PaperId;
   leave?: true;
   /** Diese Antwort zieht genau diese Nachfrage nach sich */ then?: string;
+  /** Passende Reaktion, falls das Gespraech damit endet */ re?: string;
 }
 export interface Claim {
   slot: Slot;
@@ -130,10 +132,17 @@ export interface Scene {
   /** Was in der Akte steht: Themen („home“) und Aussagen („home:here“) */ file: string[];
   papers: PaperId[];
   city: number;
+  /** Was dieser Mensch vom Spieler schon gehoert hat, selbst oder im Vorbeigehen */ known: string[];
+  /** In den letzten anderthalb Minuten gejagt worden */ chased: boolean;
+  /** War in einer Wohnung und ist es erst seit Kurzem nicht mehr */ visited: boolean;
+  /** Mischa geht mit */ misha: boolean;
+  /** In der Naehe hat es eben geknallt */ banged: boolean;
+  /** Die Nacht ist weit fortgeschritten */ late: boolean;
 }
 export interface Ask {
   id: string;
   voice: VoiceId;
+  /** Gegenstand des Gespraechs; zweimal hintereinander dasselbe Thema gibt es nicht */ topic?: Topic;
   /** Offene Frage zu einem Thema: Antworten kommen aus POOL */ slot?: Slot;
   /** Feste Antworten; die Reihenfolge wird bei jeder Begegnung gemischt */ o?: Opt[];
   when?: (s: Scene) => boolean;
@@ -456,7 +465,31 @@ export const CHECK: readonly Ask[] = [
   },
 ];
 /** Alle Fragen der Strasse, alte und neue */
-export const STREETS: readonly Ask[] = [...STREET, ...STREET16];
+export const STREETS: readonly Ask[] = [...STREET, ...STREET16, ...STREET17];
+/** Themen der aelteren Fragen; „bus“ kommt je Nacht hoechstens einmal vor */
+const OLD: Record<string, Topic> = {
+  BUE_03: 'bus',
+  BUE_02: 'time',
+  BUE_04: 'torch',
+  BUE_05: 'run',
+  BUE_06: 'home',
+  BUE_01: 'work',
+  INF_03: 'work',
+  INF_04: 'home',
+  INF_07: 'torch',
+  INF_08: 'poster',
+  INW_04: 'home',
+  INW_05: 'home',
+  INW_07: 'missing',
+  FRA_01: 'kin',
+  FRA_03: 'home',
+  FRA_05: 'door',
+  INF_05: 'kin',
+  INW_02: 'kin',
+};
+export const topicOf = (id: string): Topic | undefined => OLD[id] ?? ask(id)?.topic;
+/** Gespraechsverlauf einer Nacht (0.17): die letzten zwoelf Einstiege kommen nicht wieder, der Bus hoechstens einmal. */
+export const TALKS = { last: 12, topics: 3, once: ['bus'] as readonly Topic[] };
 const byId = new Map([...STREETS, ...HASTE, ...CHECK].map((a) => [a.id, a]));
 export const ask = (id: string): Ask => byId.get(id)!;
 
@@ -540,7 +573,15 @@ export function pick(
   block = false,
   C?: Claims,
   type?: FolkType,
+  /** Bisherige Einstiege, aeltester zuerst */ past: readonly string[] = [],
+  /** So viele davon stammen aus der vorigen Nacht */ old = 0,
 ): Ask | null {
+  const recent = past.slice(-TALKS.last),
+    themes = past.slice(-TALKS.topics).map(topicOf),
+    once = past
+      .slice(old)
+      .map(topicOf)
+      .filter((q) => q && TALKS.once.includes(q));
   const F = L.filter(
     (a) =>
       a.voice === voice &&
@@ -548,6 +589,8 @@ export function pick(
       (!a.type || (!!type && a.type.includes(type))) &&
       !!a.block === block &&
       !asked.includes(a.id) &&
+      !recent.includes(a.id) &&
+      !(topicOf(a.id) && (themes.includes(topicOf(a.id)) || once.includes(topicOf(a.id)))) &&
       (!a.when || a.when(s)) &&
       (!C || fair(a, C, s)),
   );

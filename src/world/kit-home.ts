@@ -1562,19 +1562,15 @@ export const HOME = {
     rod(b, f, 'cloth', 0.02, 0.45, 0.14, 0.03, 0.014, 0.7, 6, DARK, 0.1, 0.06);
     rod(b, f, 'woodD', -0.03, 0.45, 0.13, 0.014, 0.014, 0.85, 5, [0.5, 0.32, 0.2], 0.06, -0.08);
   }),
-  /** Waehlscheibentelefon auf einem Brett */
+  /** Brett, Merkblock und Zuleitung. Den Apparat selbst zeichnet sackview.ts: Er laesst sich abheben und zerstoeren (0.17). */
   phone: M(
     0.4,
     0.26,
     0.4,
     (b, f, r) => {
       bx(b, f, 'woodD', 0, 0, 0.13, 0.4, 0.03, 0.26, [0.5, 0.36, 0.25]);
-      const C: RGB = r() < 0.5 ? [0.05, 0.05, 0.055] : [0.45, 0.08, 0.07];
-      bx(b, f, 'enamel', 0, 0.06, 0.13, 0.2, 0.08, 0.17, C);
-      rod(b, f, 'chrome', 0, 0.1, 0.16, 0.055, 0.055, 0.02, 11, WHITE, 0.4);
-      rod(b, f, 'enamel', 0, 0.112, 0.165, 0.03, 0.03, 0.02, 9, C, 0.4);
-      bx(b, f, 'enamel', 0, 0.135, 0.09, 0.24, 0.035, 0.045, C);
-      for (const s of [-1, 1]) bx(b, f, 'enamel', s * 0.1, 0.12, 0.09, 0.05, 0.05, 0.055, C);
+      // Die Zufallszahl bleibt, sonst stuende in jeder Wohnung alles Weitere anders
+      r();
       b.tube(
         f,
         'flat',
