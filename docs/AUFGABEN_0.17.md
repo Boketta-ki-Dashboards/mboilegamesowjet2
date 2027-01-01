@@ -1,0 +1,126 @@
+# Anforderungsmatrix 0.17.0 „Die letzte Chance“
+
+Auftrag vom 1. Januar 2027, wortgetreu in [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Ausgangspunkt: 0.16.0, Commit `8a38045`.
+
+Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft), **Eingeschränkt** (mit Grund). Fertig heißt nie nur vorbereitet oder nur dokumentiert.
+
+## B – Miliz (Auftrag §2)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| B1 | Ursache des Odessa-Falls am Kran im Code finden und beheben | Offen |  |  |  |  |
+| B2 | Anti-Camping: 6–12 s am Ziel, dann 15–30 m weg, variable Rückkehr, andere Zugänge prüfen; Ausnahme bei Sicht oder glaubwürdigem Hinweis | Offen |  |  |  |  |
+| B3 | Zustände Patrouille, Verdacht, Nachsehen, Jagd, Betäubung, letzte bekannte Position, Suche, Rückkehr | Offen |  |  |  |  |
+| B4 | Sichtverlust: 4–7 s Nachverfolgung, 7–14 s örtliche Suche, dann Rückkehr; je Schwierigkeit anders, Finale länger, Entkommen möglich | Offen |  |  |  |  |
+| B5 | Suche: Ecke, Fluchtwege, Schrank, Nachbarraum, Schritte, Abkürzung; nie Wissen über den wirklichen Ort | Offen |  |  |  |  |
+| B6 | Blendung: Reaktion, Hand vor dem Gesicht, letzte Position prüfen, kurzer Schub; hinter mehreren Hindernissen verliert er die Spur | Offen |  |  |  |  |
+| B7 | Erlernbar: Haltung, Kopf, Schritte, Funk, Musik unterscheiden sieht / verloren / sucht / andere Richtung / aufgegeben | Offen |  |  |  |  |
+
+## C – Inventar und Gegenstände (§3, §4, §5)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | E öffnet die Tasche, wenn nichts Wichtigeres da ist; eigene Taste (Tab oder I) frei belegbar | Offen |  |  |  |  |
+| C2 | Öffnen: Maus frei, eigener Zeiger, Kamera aus, Maus, Tastatur, Controller, Touch | Offen |  |  |  |  |
+| C3 | Schließen: nichts hängt, keine Lampe, keine Interaktion, keine Pause durch Mauswechsel; Spielwelt läuft weiter | Offen |  |  |  |  |
+| C4 | Aussehen: abgenutzte sowjetische Umhängetasche 1976, eigener Zeiger mit rotem Akzent | Offen |  |  |  |  |
+| C5 | Acht Plätze, Stapelgrenzen, aufnehmen, untersuchen, benutzen, verschieben, ablegen, tauschen | Offen |  |  |  |  |
+| C6 | Anzahl, Wirkungsdauer, Beschreibung, Rückmeldung bei voller Tasche; Aufgabenfach getrennt | Offen |  |  |  |  |
+| C7 | Drei Schnellzugriffe ohne Konflikt mit Antworten; Gespräch und Griff haben Vorrang | Offen |  |  |  |  |
+| C8 | Ersatzbatterie: eine zu Beginn, 35–40 Punkte, Stapel 3, Wechselbewegung, nicht bei voller Lampe | Offen |  |  |  |  |
+| C9 | Feldration: Ausdauer sofort, 25 s besser | Offen |  |  |  |  |
+| C10 | Tonisches Getränk: +12 % Sprint, 12–15 s | Offen |  |  |  |  |
+| C11 | Sportnahrung: +10 % Tempo und Ausdauer, 8–10 s, selten | Offen |  |  |  |  |
+| C12 | Knallkörper: Wurf, Verzögerung, räumlicher Knall, Licht, Rauch; Miliz und Leute reagieren abgestuft, Wiederholung wirkt schwächer | Offen |  |  |  |  |
+| C13 | Drei weitere: Taschenradio, Filzsohlen, Thermoskanne, dazu Sicherung | Offen |  |  |  |  |
+| C14 | Balance: Grenzen, Erneuern statt Addieren, kein Farmen, keine Duplikate, Verbrauch gilt je Durchlauf | Offen |  |  |  |  |
+| C15 | Wohnungen: Kühlschrank, Koffer, Medizinschrank, Werkzeugkasten, Taschen, Metallkiste, Wandregal, Geheimfach | Offen |  |  |  |  |
+| C16 | Funde passen zum Ort; Bewohner reagieren; Öffnungszustand bleibt; kleine Geschichten | Offen |  |  |  |  |
+
+## D – Sammlung (§6)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 | Hauptmenüpunkt Sammlung mit Anhängern und Handschuhen | Offen |  |  |  |  |
+| D2 | Fünf freie Anhänger und „Kein Anhänger“, fünf freie Handschuhe | Offen |  |  |  |  |
+| D3 | Mindestens zwölf weitere Anhänger und zwölf weitere Handschuhe, im Spiel zu finden | Offen |  |  |  |  |
+| D4 | Jede der 18 Städte hat ein eigenes Sammlerstück | Offen |  |  |  |  |
+| D5 | Handschuhe am Handmodell, Anhänger pendelt gedämpft an der Lampe | Offen |  |  |  |  |
+| D6 | Vorschau drehbar, Fundhinweis, Seltenheit, Beschreibung, Fortschritt, Ausrüsten, „neu“ | Offen |  |  |  |  |
+| D7 | Bleibt dauerhaft, rein kosmetisch, keine Käufe | Offen |  |  |  |  |
+
+## E – Passanten, Bewohner, Telefone, Wolga (§7–§10)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| E1 | 60 Einstiege, 120 Antworten, 50 Folgefragen, 40 Reaktionen, dazu stadteigene; passend zu Ort, Zeit, Handlung | Offen |  |  |  |  |
+| E2 | Wiederholungsschutz: letzte zwölf, Busfrage höchstens einmal je Lauf, Antwortplätze wechseln | Offen |  |  |  |  |
+| E3 | Spätere Rückbezüge mit glaubwürdigem Grund; keine unfairen Gesprächsketten | Offen |  |  |  |  |
+| E4 | Bewohner: acht Persönlichkeiten, zwei bis vier Stufen | Offen |  |  |  |  |
+| E5 | Folgen: verstecken, Essen, Batterie, Ausgang, Tür, Warnung, rauswerfen, beobachten, rufen, anrufen, falscher Hinweis, Wiedersehen | Offen |  |  |  |  |
+| E6 | Telefon: sechs Schritte bis zur Meldung, vorher eingreifen; zerstören mit Halten, sichtbar kaputt, laut, Folgen nur bei Zeugen | Offen |  |  |  |  |
+| E7 | Wolga: Überwachung, Kontrolle mit Ermittler, Ankunft nach Anruf, harmlose Variante; nie zweiter Verfolger | Offen |  |  |  |  |
+
+## F – Schrankausbruch und Hindernisse (§11, §12)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | Umschalt+E: Tür trifft nur im Schwenkbereich, Sturz, 2,5–3,5 s; schlechtes Timing ist laut und ohne Betäubung | Offen |  |  |  |  |
+| F2 | Je Schrank einmal, Tür sichtbar ausgehängt, Controller und Touch, keine Überschneidung | Offen |  |  |  |  |
+| F3 | Hindernisse: Hauptkarten 5–9, Zusatz 4–8, [E] umwerfen, Fall, Geräusch, Kollision, Navigation | Offen |  |  |  |  |
+| F4 | Miliz zerstört, schiebt, umgeht oder taumelt (1,5–4 s); nichts wird unlösbar, Mischa und Leute kommen durch | Offen |  |  |  |  |
+
+## G – Neue Städte (§13)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| G1 | Prag: Karte, Mission mit mindestens acht Stationen, fahrende Straßenbahn, zwei Fluchten, tschechische Beschriftung, Sicherheitskräfte | Offen |  |  |  |  |
+| G2 | Ordschonikidse: Karte, Funkmission, Frequenzen, Ermittler, zwei Fluchten | Offen |  |  |  |  |
+| G3 | Grosny: Karte, Industriemission, Maschinenlärm, Dampf, Betriebszustände, Werkschutz, zwei Fluchten | Offen |  |  |  |  |
+| G4 | Je Stadt: Wetter, Licht, Ton, Wahrzeichen, Innenräume, Wohnungen, Leute, Sammlerstücke, Abschluss | Offen |  |  |  |  |
+| G5 | Historische Namen und Beschriftungen für 1976 geprüft | Offen |  |  |  |  |
+
+## H – Atlas und Ladesequenz (§14, §15)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 | Umschalter Kapitel / Karte, Wahl bleibt gespeichert, alte Ansicht unverändert | Offen |  |  |  |  |
+| H2 | Karte: 18 Städte am richtigen Ort, verschieben, zoomen, Touch, Controller, Zustände, weiche Fahrt | Offen |  |  |  |  |
+| H3 | Missionsakte mit allen neun Angaben | Offen |  |  |  |  |
+| H4 | Zielerfassung in drei Stufen bis zum Stadtgrundriss aus echten Kartendaten | Offen |  |  |  |  |
+| H5 | Beobachtungsfenster mit echtem Spielbild, öffnet sich auf die volle Fläche | Offen |  |  |  |  |
+| H6 | Eigene Kamerafahrt je Stadt, nicht durch Wände; ruhige Schleife bis zur Bestätigung | Offen |  |  |  |  |
+| H7 | Übergang in die Ich-Perspektive; vorher läuft nichts | Offen |  |  |  |  |
+| H8 | Überspringbar, Schnellstart bei erneutem Versuch, reduzierte Bewegung, keine künstliche Wartezeit | Offen |  |  |  |  |
+
+## I – Hauptmenü und Missionsende (§16, §17)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| I1 | Hauptmenüszene: Wolga, zwei Männer, Treppenhauslicht, Wohnung; 60 s, sauberer Übergang | Offen |  |  |  |  |
+| I2 | Mehrere Varianten; Menü jederzeit bedienbar, keine Last im Spiel | Offen |  |  |  |  |
+| I3 | Abschlussszenen aufgewertet, passend zu Stadt und Fluchtweg, Mischa dabei, Miliz zu spät | Offen |  |  |  |  |
+| I4 | Rückkehr zur Karte, Stempel, Missionsakte | Offen |  |  |  |  |
+| I5 | Ergebnisbildschirm mit allen Werten und vier Knöpfen; Fundanimation | Offen |  |  |  |  |
+| I6 | Gespeichert vor dem Überspringen, keine doppelte Belohnung | Offen |  |  |  |  |
+
+## J – Ton, Leistung, Spielstand, Tests (§18–§22)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| J1 | Neue Zeilen mit IDs, Rollen, Untertiteln; tschechische Zeilen; Manifest, Zeichen, Credits, Trockenlauf; nichts erzeugt | Offen |  |  |  |  |
+| J2 | Neue Geräusche nach Liste | Offen |  |  |  |  |
+| J3 | Leistung gegen 0.16.0 gemessen, kein Rückschritt, kein Speicherleck | Offen |  |  |  |  |
+| J4 | Spielstand: sichere Migration, dauerhaft und je Lauf getrennt | Offen |  |  |  |  |
+| J5 | 23 automatische Tests aus §22 | Offen |  |  |  |  |
+| J6 | 13 Spieltest-Szenen aus §22 | Offen |  |  |  |  |
+| J7 | Prüfwerkzeuge für alle 18 Karten | Offen |  |  |  |  |
+
+## K – Auslieferung (§23, §24)
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| K1 | Private Vorschau mit 0.17.0 | Offen |  |  |  |  |
+| K2 | Dokumentation, Änderungsprotokoll, 15-Minuten-Spieltest | Offen |  |  |  |  |
+| K3 | Vergleichsbilder der zwölf Neuerungen | Offen |  |  |  |  |
+| K4 | Abschlussbericht, 13 Punkte | Offen |  |  |  |  |

@@ -1,0 +1,2229 @@
+VORKUTA 1976 — THE NINE POSTERS
+
+GROSSES GAMEPLAY-, INVENTAR-, ATMOSPHÄREN-
+UND PRÄSENTATIONSUPDATE
+
+ZIELVERSION 0.17.0
+«ПОСЛЕДНИЙ ШАНС» – DIE LETZTE CHANCE
+
+==================================================
+0. VERBINDLICHER ARBEITSAUFTRAG
+==================================================
+
+Du arbeitest am bestehenden Projekt VORKUTA 1976 –
+THE NINE POSTERS.
+
+Der zuletzt bekannte Entwicklungsstand ist Version
+0.16.0 „Du bist nicht allein“.
+
+Repository:
+Boketta-ki-Dashboards/mboilegamesowjet2
+
+Bisheriger Entwicklungszweig:
+claude/modest-wozniak-1sgyq0
+
+Prüfe zunächst den tatsächlich aktuellen Stand des
+Repositories und sämtliche inzwischen erfolgten
+Änderungen.
+
+Lies insbesondere:
+
+- docs/NEXT_RUN.md
+- docs/AUFGABEN_0.16.md
+- docs/PRODUCTION_STATUS.md
+- bestehende Auftragsdokumentationen
+- bestehende Performanceberichte
+- bestehende Spieltest-Dokumentationen
+- vorhandene Gameplay- und KI-Systeme
+- vorhandene Inventar-, Wohnungs- und NPC-Systeme
+- vorhandene Sprach- und Audiosysteme
+- vorhandene Karten- und Missionsgeneratoren
+
+Arbeite auf dem aktuellen funktionierenden Stand weiter.
+
+Das bestehende Spiel gefällt mir mittlerweile sehr gut.
+Insbesondere die Wohnungen, die Atmosphäre, die
+PS1-Grafik, die Performance und die erhöhte
+Schwierigkeit sollen erhalten bleiben.
+
+Dieses Update soll tatsächlich vollständig
+implementiert werden.
+
+Ein Konzept, eine Dokumentation, einzelne Prototypen,
+Platzhalter oder vorbereitete, aber deaktivierte
+Funktionen erfüllen den Auftrag nicht.
+
+Alle nachfolgenden Bereiche sind verbindliche
+Bestandteile dieses Updates.
+
+Erstelle vor Beginn eine vollständige Aufgabenliste
+mit eindeutigen IDs für jede einzelne Anforderung.
+
+Speichere meinen vollständigen Auftrag zusätzlich
+unverändert innerhalb der Projektdokumentation.
+
+Erstelle eine Anforderungsmatrix, in der für jeden
+Punkt später nachvollziehbar ist:
+
+- Was wurde implementiert?
+- Wo befindet sich die Implementierung?
+- Wie wurde sie getestet?
+- Wie kann ich sie selbst ausprobieren?
+- Gibt es noch Einschränkungen?
+
+Arbeite die Aufgaben eigenständig in sinnvollen
+Entwicklungsphasen ab.
+
+Frage mich zwischen den einzelnen Phasen nicht
+unnötig nach einer Bestätigung.
+
+Du darfst sinnvolle technische und gestalterische
+Entscheidungen selbstständig treffen.
+
+Keine kostenpflichtigen externen API-Aufrufe ohne
+meine gesonderte Freigabe.
+
+Kein Merge nach main.
+Kein Force-Push.
+Keine öffentliche Veröffentlichung.
+GitHub Pages bleibt deaktiviert.
+Bestehende private Vorschau am Ende aktualisieren.
+
+==================================================
+1. GRUNDIDEE UND DESIGNPHILOSOPHIE
+==================================================
+
+VORKUTA 1976 soll sich zunehmend wie ein vollständiges
+First-Person-Survival-Horrorspiel mit eigener Identität
+anfühlen.
+
+Das Spiel ist mittlerweile angenehm schwierig geworden.
+Diese Schwierigkeit gefällt mir grundsätzlich sehr gut.
+
+Die Lösung für schwierige Situationen soll überwiegend
+darin bestehen, dem Spieler zusätzliche taktische
+Möglichkeiten zu geben.
+
+Der Spieler soll selbst entscheiden können:
+
+- Erkunde ich noch eine Wohnung?
+- Nehme ich das Risiko für einen seltenen Gegenstand?
+- Spare ich meine Batterie?
+- Benutze ich jetzt meine Ration?
+- Lenke ich die Miliz ab?
+- Vertraue ich diesem Bewohner?
+- Verstecke ich mich?
+- Werfe ich ein Hindernis um?
+- Versuche ich eine riskante Abkürzung?
+
+Erhalten bleiben müssen alle bisher funktionierenden
+Systeme und Spielinhalte.
+
+Insbesondere:
+
+- PS1-Filter und alternative Grafikmodi
+- bestehende 15 Städte und Missionen
+- begehbare Hochhäuser und Wohnungen
+- russische Sprachausgabe
+- deutsche Untertitel
+- Miliz und KGB
+- Geister und russische Zitate
+- Mischa und seine Mechaniken
+- NPC-Gedächtnis
+- Schränke und Verstecke
+- Fenster und Überstiege
+- Taschenlampensystem
+- bestehende Fähigkeiten und Belohnungen
+- unterschiedliche Schwierigkeitsgrade
+- bestehende Stadtmechaniken
+- Controller-, Touch- und Tastatursteuerung
+- bestehende Spielstände
+- bereits erreichte Performanceverbesserungen
+
+Keine bestehende Funktion entfernen, um die Entwicklung
+der neuen Funktionen zu vereinfachen.
+
+==================================================
+2. MILIZ – INTELLIGENTE UND FAIRE VERFOLGUNG
+==================================================
+
+PRIORITÄT SEHR HOCH
+
+Bei meinem letzten persönlichen Spieltest in Odessa
+ist ein konkretes Problem aufgetreten.
+
+Beim letzten Missionsziel im Bereich des Krans lief
+der Gegner direkt zum Missionsziel, blieb praktisch
+dort stehen und wartete auf mich.
+
+Sobald ich mich näherte, begann die Verfolgung.
+
+Trotz mehrfacher Überstiege, Richtungswechsel und
+Fluchtversuche konnte ich die Verfolgung kaum noch
+abschütteln.
+
+Dadurch entstand eine Situation, aus der ich kaum
+realistisch entkommen konnte.
+
+Untersuche diese konkrete Situation im bestehenden Code.
+
+Prüfe insbesondere:
+
+- src/gameplay/pursuit.ts
+- PRESSURE
+- BEAM
+- BEAM.breath
+- difficulty.ts
+- Navigation und Wegfindung
+- Missionszielpatrouillen
+- Finale-Zustände
+- Sichtkontaktberechnung
+- Geräuschverfolgung
+- letzte bekannte Spielerposition
+- Übergänge zwischen KI-Zuständen
+
+2.1 ANTI-CAMPING
+
+Die Miliz darf weiterhin wichtige Missionsziele
+überwachen und dort patrouillieren.
+
+Sie darf auch gelegentlich in einem Gebäude auf
+den Spieler warten.
+
+Sie darf jedoch nicht dauerhaft ein zwingend
+notwendiges Missionsziel blockieren.
+
+Implementiere ein intelligentes Anti-Camping-System.
+
+Vorgeschlagene Ausgangswerte:
+
+- 6 bis 12 Sekunden Aufenthalt im direkten Zielbereich.
+- Danach Wechsel zu einem anderen Patrouillenpunkt.
+- Zwischenzeitlich 15 bis 30 Meter vom Ziel entfernen.
+- Erneute Annäherung nach variabler Zeit.
+- Andere Zugänge und Abkürzungen kontrollieren.
+
+Ausnahmen gelten bei tatsächlichem Sichtkontakt oder
+glaubwürdigen Hinweisen auf den Spieler.
+
+Der Gegner darf keine unsichtbaren Informationen über
+die exakte Spielerposition erhalten.
+
+2.2 VERFOLGUNG UND SICHTVERLUST
+
+Implementiere beziehungsweise verbessere folgende
+Verhaltenszustände:
+
+PATROL
+SUSPICIOUS
+INVESTIGATE
+CHASE
+STUNNED
+LAST_KNOWN_POSITION
+SEARCH
+RETURN_TO_PATROL
+
+Wenn die Miliz den Spieler aus den Augen verliert,
+muss sie dessen letzte bekannte Position speichern.
+
+Anschließend soll sie beispielsweise:
+
+- zur letzten bekannten Position laufen
+- hinter eine Ecke schauen
+- mögliche Fluchtwege absuchen
+- einen Schrank kontrollieren
+- einen angrenzenden Raum untersuchen
+- auf Schrittgeräusche reagieren
+- eine plausible Abkürzung nehmen
+
+Ohne neue Hinweise darf sie nicht dauerhaft die
+aktuelle Spielerposition verfolgen.
+
+Als Ausgangswerte:
+
+Normaler Schwierigkeitsgrad:
+
+- 4 bis 7 Sekunden direkte Nachverfolgung nach
+  Sichtverlust auf Grundlage bekannter Informationen.
+- Anschließend 7 bis 14 Sekunden lokale Suche.
+- Danach Rückkehr zur Patrouille.
+
+Im Finale darf die Suche länger und aggressiver sein.
+
+Auch dort muss grundsätzlich eine realistische
+Möglichkeit zum Entkommen bestehen.
+
+Schwierigkeitsgrade entsprechend differenzieren.
+
+2.3 TASCHENLAMPE
+
+Das bestehende anspruchsvollere Blendungssystem
+grundsätzlich erhalten.
+
+Aktuell dokumentierte Werte und tatsächliche
+Implementierung zunächst prüfen.
+
+Eine erfolgreiche Blendung darf die Verfolgung nicht
+sofort vollständig beenden.
+
+Nach der Blendung soll der Gegner:
+
+- sichtbar reagieren
+- kurz die Orientierung verlieren
+- sich die Hand vor das Gesicht halten
+- die letzte bekannte Position untersuchen
+- bei erneutem Sichtkontakt sofort weiterverfolgen
+
+Ein kurzer aggressiver Geschwindigkeitsschub nach
+der Erholung darf erhalten bleiben.
+
+Wenn der Spieler währenddessen erfolgreich hinter
+mehreren Hindernissen verschwindet, darf die Miliz
+dessen genaue Position nicht mehr kennen.
+
+Die vorhandene Zwei-Blendungen-Mechanik im Finale
+und die bisherigen Batteriekosten nicht ohne
+begründete Balanceprüfung verändern.
+
+2.4 VERFOLGUNG MUSS ERLERNBAR SEIN
+
+Der Spieler soll am Verhalten und an den Geräuschen
+erkennen können, ob die Miliz:
+
+- ihn direkt sieht
+- ihn gerade verloren hat
+- ihn noch sucht
+- eine andere Richtung untersucht
+- die Suche aufgegeben hat
+
+Nutze dafür Kopfbewegungen, Körperhaltung, Schritte,
+Funkgeräusche und musikalische beziehungsweise
+atmosphärische Übergänge des bestehenden Systems.
+
+Keine auffällige moderne Arcade-Anzeige erzwingen.
+
+==================================================
+3. VOLLSTÄNDIGES INVENTARSYSTEM
+==================================================
+
+Dies ist eine der zentralen Neuerungen von 0.17.0.
+
+Das bisherige Inventar soll zu einem wirklich
+verwendbaren Inventarsystem ausgebaut werden.
+
+3.1 BEDIENUNG
+
+E öffnet weiterhin das Inventar, sofern keine
+priorisierte Interaktion vor dem Spieler möglich ist.
+
+Bei Objekten, NPCs, Telefonen, Schränken und
+Missionszielen behält die kontextbezogene Aktion
+Vorrang.
+
+Zusätzlich eine frei belegbare Inventartaste anbieten,
+beispielsweise TAB oder I.
+
+Beim Öffnen:
+
+- Pointer Lock sauber freigeben.
+- Eigenen spielinternen Mauszeiger anzeigen.
+- Kameraeingaben deaktivieren.
+- Gegenstände mit der Maus auswählbar machen.
+- Tastaturnavigation ermöglichen.
+- Controller- und Touchbedienung unterstützen.
+
+Beim Schließen:
+
+- Steuerung zuverlässig wiederherstellen.
+- Keine unbeabsichtigte Taschenlampenaktivierung.
+- Keine versehentliche Interaktion.
+- Keine hängenden Eingaben.
+- Keine versehentliche Pause durch Pointer-Lock-Wechsel.
+
+Das Inventar soll die Spielwelt grundsätzlich
+weiterlaufen lassen.
+
+Dadurch bleibt das Öffnen während einer Verfolgung
+riskant.
+
+Vorhandene Pausefunktion separat erhalten.
+
+3.2 VISUELLES DESIGN
+
+Gestalte das Inventar wie eine geöffnete, abgenutzte
+sowjetische Umhängetasche aus dem Jahr 1976.
+
+Visuelle Elemente:
+
+- dunkelgrüner Stoff
+- abgenutztes Leder
+- Metallverschlüsse
+- handgeschriebene Beschriftungen
+- leicht vergilbtes Papier
+- kyrillische Produktbeschriftungen
+- dezente rote Markierungen
+- gezeichnete beziehungsweise gerenderte Gegenstände
+- vorhandene Typografie und PS1-Atmosphäre
+
+Der Cursor soll individuell für das Spiel gestaltet
+werden, beispielsweise als schmale cremefarbene
+Zeigermarke mit rotem Akzent.
+
+Kein gewöhnlicher Browser-Mauszeiger während der
+Inventaransicht.
+
+3.3 INVENTARFUNKTIONEN
+
+Implementiere:
+
+- acht reguläre Inventarplätze als Ausgangswert
+- begrenzte Stapelgrößen
+- Gegenstände aufnehmen
+- Gegenstände untersuchen
+- Gegenstände benutzen
+- Gegenstände verschieben
+- Gegenstände ablegen
+- Gegenstände austauschen
+- Schnellzugriff
+- Gegenstandsbeschreibungen
+- sichtbare verbleibende Anzahl
+- sichtbare Wirkungsdauer temporärer Effekte
+- verständliche Rückmeldung bei vollem Inventar
+
+Missionsgegenstände erhalten einen separaten Bereich.
+
+Sie dürfen keinen regulären Inventarplatz blockieren
+und nicht versehentlich verloren gehen.
+
+Drei Schnellzugriffsplätze ermöglichen, sofern keine
+Konflikte mit Dialogantworten bestehen.
+
+Dialoge und Quick-Time-Events haben Eingabepriorität.
+
+==================================================
+4. NEUE BENUTZBARE GEGENSTÄNDE
+==================================================
+
+Gegenstände, die bisher beim Finden sofort einen
+Bonus auslösen, sollen soweit sinnvoll als aufnehmbare
+Verbrauchsgegenstände funktionieren.
+
+Der Spieler entscheidet selbst über den Zeitpunkt.
+
+Alle Werte sind zunächst Balancing-Ausgangswerte
+und sollen zentral konfigurierbar sein.
+
+4.1 ERSATZBATTERIE
+
+- Bereits zu Missionsbeginn eine Ersatzbatterie.
+- Weitere Batterien in Wohnungen und anderen
+  glaubwürdigen Fundorten.
+- Stellt 35 bis 40 Prozentpunkte Ladung wieder her.
+- Maximal drei pro Stapel.
+- Kurze passende Wechselanimation.
+- Kein Verbrauch bei vollständig geladener Lampe.
+
+4.2 SOWJETISCHE FELDRATION
+
+- Stellt unmittelbar einen Teil der Ausdauer wieder her.
+- Verbessert die Ausdauerregeneration für 25 Sekunden.
+- Beispielsweise 35 Prozent stärkere Regeneration.
+- Eigene Verpackung und Benutzungsgeräusch.
+
+4.3 TONISCHES GETRÄNK
+
+Eine zeitlich passende Alternative zum modernen
+Energy-Drink.
+
+Beispielsweise eine sowjetisch gestaltete Glasflasche
+mit einem koffeinhaltigen Getränk.
+
+- 12 Prozent höhere Sprintgeschwindigkeit.
+- Wirkungsdauer ungefähr 12 bis 15 Sekunden.
+- Eigene Trinkanimation.
+- Glas- und Flaschengeräusche.
+
+4.4 SPORTNAHRUNG / PROTEINGETRÄNK
+
+Seltener kombinierter Gegenstand.
+
+- 10 Prozent höhere Bewegungsgeschwindigkeit.
+- 10 Prozent bessere Ausdauer.
+- Wirkungsdauer 8 bis 10 Sekunden.
+- Seltenere Fundwahrscheinlichkeit.
+
+4.5 GERÄUSCHKÖRPER
+
+Ein kleiner spielinterner Knallkörper als taktische
+Ablenkung.
+
+Über Inventar oder Schnellzugriff verwendbar.
+
+- Spieler kann ihn vor sich auf den Boden werfen.
+- Kurze Verzögerung bis zum Geräusch.
+- Räumlich lokalisierbarer Knall.
+- Kurzer Licht- und Rauchimpuls.
+- Spieler kann durch den Bereich laufen.
+- Keine tödliche Wirkung.
+
+Bei der Miliz:
+
+- Ohne Sichtkontakt untersucht sie die Geräuschquelle.
+- Bei unsicherem Sichtkontakt kann sie kurz zögern.
+- Bei direkter unmittelbarer Verfolgung reagiert sie
+  nur kurz und lässt sich weniger leicht täuschen.
+- Wiederholte Nutzung an derselben Stelle wird
+  zunehmend weniger wirksam.
+
+Andere NPCs können ebenfalls auf das Geräusch reagieren.
+
+4.6 WEITERE SINNVOLLE GEGENSTÄNDE
+
+Implementiere zusätzlich mindestens drei passende
+seltenere Gegenstände.
+
+Vorschläge:
+
+TASCHENRADIO
+Erzeugt für kurze Zeit eine entfernte Geräuschquelle.
+
+FILZSOHLEN
+Reduzieren für ungefähr 20 Sekunden die Lautstärke
+der Schritte.
+
+THERMOSKANNE
+Stellt Ausdauer wieder her und reduziert kurzzeitig
+die Auswirkungen des Geisterschocks.
+
+SICHERUNG
+Kann an ausgewählten Stellen eine alternative
+Beleuchtung oder eine elektrische Tür aktivieren.
+
+Entwickle sinnvolle Wechselwirkungen mit bestehenden
+Spielmechaniken.
+
+4.7 BALANCINGREGELN
+
+- Keine beliebige Addition aller Geschwindigkeitsboni.
+- Gleiche Effekte verlängern oder erneuern die Dauer.
+- Maximale temporäre Geschwindigkeitssteigerung
+  sinnvoll begrenzen.
+- Permanente Ausrüstungsboni berücksichtigen.
+- Kein unendliches Farmen durch Raumwechsel.
+- Keine Gegenstandsduplizierung.
+- Verbrauchsgegenstände gelten grundsätzlich für
+  den aktuellen Durchlauf.
+- Permanente Sammlerstücke separat speichern.
+
+==================================================
+5. WOHNUNGEN UND DURCHSUCHBARE OBJEKTE
+==================================================
+
+Die aktuellen Wohnungen gefallen mir ausdrücklich
+sehr gut.
+
+Ihre Gestaltung und Einrichtung sollen erhalten
+und weiterentwickelt werden.
+
+Erweitere die vorhandenen Wohnungen um sinnvolle
+durchsuchbare Objekte.
+
+Beispiele:
+
+- Küchenschubladen
+- Kommoden
+- Nachttische
+- Küchenregale
+- Schränke
+- Kühlschränke
+- alte Reisekoffer
+- Medikamentenschränke
+- Werkzeugkästen
+- Taschen
+- kleine Metallkisten
+- Wandregale
+- versteckte Fächer
+
+Durchsuchen soll eine kurze Animation und passende
+räumliche Geräusche besitzen.
+
+Öffnungszustände müssen innerhalb des Durchlaufs
+gespeichert bleiben.
+
+Bewohner sollen darauf reagieren, wenn der Spieler
+ungefragt ihre Wohnung durchsucht.
+
+Die Fundverteilung muss zur Umgebung passen.
+
+Beispiele:
+
+- Küche enthält häufiger Lebensmittel.
+- Werkstatt enthält häufiger Batterien.
+- Schlafzimmer enthält häufiger persönliche Gegenstände.
+- Schreibtische enthalten Hinweise oder Briefe.
+- Versteckte Fächer enthalten seltene Sammelobjekte.
+
+Ein Teil der Wohnungen soll kleine Geschichten
+erzählen, beispielsweise durch Fotos, Briefe,
+zurückgelassene Gegenstände und persönliche Details.
+
+Jede Erkundung soll das Gefühl vermitteln, dass
+man tatsächlich etwas Wertvolles finden könnte.
+
+==================================================
+6. PERMANENTE SAMMLUNG UND KOSMETISCHE ITEMS
+==================================================
+
+Implementiere einen neuen Hauptmenüpunkt:
+
+SAMMLUNG
+КОЛЛЕКЦИЯ
+
+Zwei erste Kategorien:
+
+- Taschenlampenanhänger
+- Handschuhe
+
+Diese Gegenstände bleiben nach dem Finden dauerhaft
+im Spielerprofil erhalten.
+
+Sie sind rein kosmetisch und geben keine zusätzlichen
+Spielvorteile.
+
+6.1 KOSTENLOSE TASCHENLAMPENANHÄNGER
+
+Von Beginn an stehen mindestens fünf einfache
+Varianten zur Verfügung:
+
+1. Kleiner Metallstern
+2. Schlichter Schlüssel
+3. Rote Stoffschlaufe
+4. Kleine Holzperle
+5. Einfache Aluminiummarke
+
+Zusätzlich muss die Einstellung „Kein Anhänger“
+verfügbar sein.
+
+6.2 KOSTENLOSE HANDSCHUHE
+
+Mindestens fünf direkt verfügbare Varianten:
+
+1. Dunkelgraue Wollhandschuhe
+2. Braune Lederhandschuhe
+3. Schwarze Arbeitshandschuhe
+4. Beige Winterhandschuhe
+5. Olivgrüne Stoffhandschuhe
+
+6.3 FIND BARE SELTENE GEGENSTÄNDE
+
+Zusätzlich mindestens zwölf individuell gestaltete
+freischaltbare Anhänger und zwölf freischaltbare
+Handschuhvarianten.
+
+Mögliche Anhänger:
+
+- Kleine Matroschka
+- Roter Stern mit goldener Umrandung
+- Kosmonautenhelm
+- Miniatur eines Wolga
+- Kleine Rakete
+- Alte Kopekenmünze
+- Miniatur-Taschenradio
+- Kleiner sowjetischer Zug
+- Anker aus Odessa
+- Prager Straßenbahn
+- Kaukasisches Bergsymbol
+- Kleiner Eishockeyschläger
+- Mechanische Taschenuhr
+- Unterschiedliche stadtspezifische Souvenirs
+
+Mögliche Handschuhe:
+
+- Gefütterte Bergsteigerhandschuhe
+- Hafenarbeiterhandschuhe
+- Abgenutzte Mechanikerhandschuhe
+- Winterhandschuhe mit gestricktem Muster
+- Dunkelrote Lederhandschuhe
+- Alte Fahrerhandschuhe
+- Reparierte Handschuhe mit Nähten
+- Industrielle Schutzhandschuhe
+
+Die seltenen Gegenstände müssen im Spiel tatsächlich
+gefunden werden.
+
+Keine Echtgeldkäufe.
+Keine Lootboxen.
+Kein Pay-to-win.
+
+Verteile die Gegenstände sinnvoll über bestehende
+und neue Städte.
+
+Jede der 18 Städte soll mindestens ein eigenes
+auffindbares Sammlerstück besitzen.
+
+6.4 DARSTELLUNG IM SPIEL
+
+Ausgerüstete Handschuhe müssen am tatsächlichen
+First-Person-Handmodell sichtbar sein.
+
+Anhänger werden physisch am Taschenlampenmodell
+befestigt und besitzen eine kleine gedämpfte
+Pendelbewegung.
+
+Berücksichtige:
+
+- Bewegung
+- Sprint
+- Kameradrehung
+- Überstiege
+- Taschenlampenbewegungen
+- Stillstand
+
+Kein extremes Schwingen oder Durchdringen der Hand.
+
+In der Sammlung:
+
+- Vorschau des Gegenstandes
+- drehbare Ansicht
+- Fundort beziehungsweise vager Hinweis
+- Seltenheit
+- Beschreibung
+- Fortschrittsanzeige
+- Ausrüsten
+- Kennzeichnung neuer Fundstücke
+
+Die Sammlung muss auch nach Schließen des Browsers
+erhalten bleiben.
+
+Bestehende Spielstände müssen kompatibel bleiben.
+
+==================================================
+7. PASSANTEN UND DEUTLICH MEHR DIALOGVIELFALT
+==================================================
+
+Aktuell wiederholt sich insbesondere die Frage nach
+dem Bus zu häufig.
+
+Der Spieler kennt dadurch bereits vor Beginn eines
+Gesprächs die erwartete Antwort.
+
+Das muss sich deutlich ändern.
+
+Prüfe das vorhandene Dialogsystem, insbesondere
+src/story/ask.ts, street.ts und das zugehörige
+NPC-Gedächtnis.
+
+7.1 DIALOGUMFANG
+
+Erstelle mindestens:
+
+- 60 unterschiedliche Gesprächseinstiege.
+- 120 sinnvolle Antwortmöglichkeiten.
+- 50 Folgefragen.
+- 40 unterschiedliche Reaktionen.
+- zusätzliche stadtspezifische Gesprächsvarianten.
+
+Die Dialoge müssen inhaltlich unterschiedlich sein.
+Bloße Synonymwechsel gelten nicht als neue Gespräche.
+
+Themen:
+
+- Bus und Straßenbahn
+- Uhrzeit
+- Nachtschicht
+- Fabrikarbeit
+- Wohnort
+- unbekannte Gesichter
+- Lebensmittel
+- Stromausfälle
+- Schnee und Kälte
+- verschwundene Personen
+- verdächtige Geräusche
+- falsche Hausnummer
+- Arbeitspapiere
+- Zugverbindungen
+- Bekannte und Angehörige
+- Gerüchte über die Miliz
+- neue Plakate
+- offene Türen
+- verlorene Schlüssel
+- Herkunft des Spielers
+- regionale Besonderheiten
+- warum der Spieler rennt
+- warum er eine Taschenlampe trägt
+
+Die Fragen sollen zur jeweiligen Stadt, Situation,
+Uhrzeit und beobachteten Handlung passen.
+
+7.2 BEISPIELGESPRÄCHE
+
+Passant:
+„Вы здесь живёте?“
+„Wohnen Sie hier?“
+
+Antworten:
+1. „Im dritten Stock.“
+2. „Ich besuche einen Freund.“
+3. „Ich habe mich verlaufen.“
+
+Mögliche Folgefrage:
+„Wie heißt Ihr Freund?“
+
+Ein anderer Passant könnte später auf diese Aussage
+zurückkommen, sofern es einen glaubwürdigen Grund
+für sein Wissen gibt.
+
+Weitere Beispiele:
+
+„Почему вы так торопитесь?“
+„Warum haben Sie es so eilig?“
+
+„Вы тоже слышали этот крик?“
+„Haben Sie diesen Schrei auch gehört?“
+
+„Вы с завода?“
+„Kommen Sie aus der Fabrik?“
+
+„У вас который час?“
+„Wie spät ist es bei Ihnen?“
+
+„Кого вы ищете?“
+„Wen suchen Sie?“
+
+Die Antworten sollen unterschiedliche Konsequenzen
+haben und sinnvoll zum bisherigen Verhalten passen.
+
+7.3 WIEDERHOLUNGSSCHUTZ
+
+Implementiere einen Gesprächsverlauf pro Durchlauf.
+
+- Keine unmittelbare Wiederholung derselben Frage.
+- Die letzten zwölf Gesprächseinstiege möglichst
+  ausschließen.
+- Derselbe NPC erinnert sich an vorherige Antworten.
+- Die Busfrage maximal einmal pro normalem Durchlauf.
+- Keine dauerhaft identische sichere Antwortposition.
+- Antwortpositionen sinnvoll variieren.
+- Zufälliges Drücken soll durch Widersprüche riskant
+  sein, ohne willkürliche Bestrafung.
+
+Behalte die regelmäßige aktive Ansprache auf allen
+Karten bei.
+
+Zusatzmissionen dürfen etwas intensiver sein.
+
+Keine unfairen Ketten aus mehreren ununterbrechbaren
+Gesprächen unmittelbar vor dem Gegner.
+
+==================================================
+8. WOHNUNGSBEWOHNER UND VERZWEIGTE GESPRÄCHE
+==================================================
+
+Wohnungsbewohner benötigen eine eigene,
+tiefergehende Interaktionslogik.
+
+Ein Bewohner soll den Spieler beispielsweise beim
+Betreten seiner Wohnung ansprechen.
+
+„Что вы здесь делаете?“
+„Was machen Sie in meiner Wohnung?“
+
+Mögliche Antworten:
+
+1. „Ich suche jemanden.“
+2. „Entschuldigung, falsche Wohnung.“
+3. „Ich verstecke mich vor der Miliz.“
+4. „Ich brauche dringend Hilfe.“
+
+Darauf folgen abhängig von Persönlichkeit und
+Antwort weitere Fragen oder Reaktionen.
+
+Gespräche können zwei bis vier Dialogstufen besitzen.
+
+8.1 BEWOHNERPERSÖNLICHKEITEN
+
+Implementiere mindestens folgende Persönlichkeitstypen:
+
+- Hilfsbereite ältere Bewohnerin
+- Misstrauischer Rentner
+- Nervöser Arbeiter
+- Gleichgültiger Bewohner
+- Überzeugter Milizunterstützer
+- Heimlicher Informant
+- Ängstlicher Bewohner
+- Jemand, der selbst Probleme mit der Miliz hat
+
+Die Persönlichkeit darf nicht sofort eindeutig
+durch ein Symbol verraten werden.
+
+8.2 MÖGLICHE KONSEQUENZEN
+
+Ein Bewohner kann:
+
+- den Spieler kurz verstecken
+- ihm etwas zu essen geben
+- eine Ersatzbatterie anbieten
+- einen alternativen Ausgang zeigen
+- eine Tür öffnen
+- vor der Miliz warnen
+- ihn auffordern zu gehen
+- den Spieler beobachten
+- laut um Hilfe rufen
+- die Miliz telefonisch verständigen
+- einen falschen Hinweis geben
+- ein späteres Wiedersehen beeinflussen
+
+Wenn der Spieler anschließend offensichtlich
+Gegenstände stiehlt oder das Telefon zerstört,
+darf sich das Vertrauen verändern.
+
+==================================================
+9. INTERAKTIVE TELEFONE
+==================================================
+
+In geeigneten Wohnungen sollen funktionale
+sowjetische Wählscheibentelefone vorhanden sein.
+
+Wenn ein Bewohner die Miliz verständigen möchte,
+muss dies nachvollziehbar passieren.
+
+Ablauf:
+
+1. Bewohner wird misstrauisch.
+2. Er blickt zum Telefon.
+3. Er geht tatsächlich dorthin.
+4. Er nimmt den Hörer ab.
+5. Er beginnt zu wählen.
+6. Erst nach erfolgreicher Verbindung entsteht
+   eine Meldung an die Miliz.
+
+Der Spieler soll vorher eingreifen können.
+
+Neue Kontextaktion:
+
+[E] TELEFON ZERSTÖREN
+
+Kurze Halteinteraktion mit Animation und Geräusch.
+
+Danach:
+
+- Hörer beziehungsweise Kabel sichtbar beschädigt.
+- Telefon dauerhaft für diesen Durchlauf unbrauchbar.
+- Keine erfolgreiche Meldung über dieses Telefon.
+- Bewohner reagiert auf die Handlung.
+- Eventuell ruft er laut oder geht zu einem Nachbarn.
+
+Bereits abgeschlossene Anrufe dürfen dadurch nicht
+rückwirkend verschwinden.
+
+Das Telefon kann auch vorsorglich zerstört werden.
+
+Die Aktion soll laut und riskant sein.
+
+Keine automatische Meldung allein durch die
+Zerstörung, wenn niemand die Handlung beobachtet
+oder gehört hat.
+
+==================================================
+10. DER SCHWARZE WOLGA
+==================================================
+
+Das bereits vorhandene schwarze Fahrzeug soll eine
+echte, zusätzliche Gameplayfunktion erhalten.
+
+Momentan fährt es teilweise lediglich vor, bleibt
+stehen und fährt wieder weg.
+
+Erweitere das System um mehrere mögliche Ereignisse.
+
+10.1 ÜBERWACHUNG
+
+Der Wolga hält vor einem Gebäude oder an einer
+Straßenkreuzung.
+
+Ein Insasse beobachtet die Umgebung.
+
+Wer bei einer verdächtigen Handlung innerhalb des
+Sichtfeldes gesehen wird, kann gemeldet werden.
+
+Die Miliz erhält eine letzte bekannte Position.
+
+10.2 KURZE KONTROLLE
+
+Gelegentlich steigt ein Ermittler aus.
+
+Er kann:
+
+- einen Passanten befragen
+- einen Hauseingang beobachten
+- eine kurze Kontrolle durchführen
+- den Spieler nach seinen Papieren fragen
+- ein gemeldetes Gebäude untersuchen
+
+10.3 ANKUNFT NACH EINEM ANRUF
+
+Nach einem erfolgreichen Telefonanruf eines Bewohners
+kann der Wolga tatsächlich in der Umgebung eintreffen.
+
+Keine direkte Teleportation vor den Spieler.
+
+Nutze plausible Straßen und vorhandene
+Fahrzeugrouten.
+
+10.4 ATMOSPHÄRISCHE VARIANTE
+
+Ein Teil der Begegnungen bleibt bewusst harmlos.
+
+Das Auto hält.
+Der Motor läuft.
+Niemand steigt aus.
+Nach einigen Sekunden fährt es weiter.
+
+Der Spieler soll nie vollständig sicher wissen,
+ob er entdeckt wurde.
+
+Das Fahrzeug bleibt ein zusätzlicher kleiner
+Spannungsfaktor.
+
+Kein dauerhaft zweiter unbesiegbarer Verfolger.
+
+==================================================
+11. NEUE VERTEIDIGUNGSMECHANIK – SCHRANKAUSBRUCH
+==================================================
+
+Der Spieler erhält eine riskante zusätzliche
+Fluchtmöglichkeit aus Schränken.
+
+Wenn sich der Spieler im Schrank befindet und
+die Miliz unmittelbar vor der Tür steht:
+
+SHIFT + E
+
+Kontextanzeige:
+
+[SHIFT + E] HERAUSSTÜRMEN
+
+Bei erfolgreichem Timing:
+
+- Die Schranktür wird schwungvoll geöffnet.
+- Der Spieler stürmt heraus.
+- Die Tür trifft den Gegner, sofern dieser sich
+  tatsächlich im Schwenkbereich befindet.
+- Die Miliz verliert kurz das Gleichgewicht.
+- Sie fällt oder geht zu Boden.
+- Sie muss sich sichtbar wieder aufrichten.
+
+Gesamte gewonnene Fluchtzeit ungefähr 2,5 bis
+3,5 Sekunden.
+
+Danach nimmt sie bei Sichtkontakt die Verfolgung
+wieder auf.
+
+Bei schlechtem Timing:
+
+- Die Aktion verursacht ein lautes Geräusch.
+- Der Spieler verlässt den Schrank ohne Betäubung.
+- Die Miliz kann sofort reagieren.
+
+Wichtige Regeln:
+
+- Kein Treffer durch Wände.
+- Kein Treffer hinter dem Schrank.
+- Physisch nachvollziehbarer Türbereich.
+- Keine unendliche Wiederholung.
+- Pro Schrank maximal ein erfolgreicher Ausbruch
+  pro Durchlauf.
+- Sichtbar beschädigte oder ausgehängte Tür nach
+  erfolgreicher Attacke.
+- Alternative Controller- und Touchsteuerung.
+- Keine Überschneidung mit Geisterereignissen oder
+  laufenden Fangsequenzen.
+
+==================================================
+12. UMWERFBARE HINDERNISSE
+==================================================
+
+Implementiere eine eigene Umgebungssystematik für
+Hindernisse, mit denen der Spieler während einer
+Verfolgung Zeit gewinnen kann.
+
+Verwende zur Umgebung passende Objekte.
+
+Beispiele:
+
+- Holzpaletten
+- alte Metallregale
+- gestapelte Getränkekisten
+- kleine Marktstände
+- bewegliche Holzwagen
+- Werkzeugregale
+- Bauabsperrungen
+- leere Transportkisten
+- Wäscheständer
+- alte Möbelstücke
+
+Kontextaktion an geeigneten Stellen:
+
+[E] UMWERFEN
+
+Ablauf:
+
+- Spieler stößt das Hindernis um.
+- Es fällt mit glaubwürdiger Animation und Geräusch.
+- Die Kollision verändert sich.
+- Die Navigation wird aktualisiert.
+- Die Miliz muss reagieren.
+
+Mögliche Reaktionen:
+
+- Hindernis zerstören.
+- Hindernis beiseiteschieben.
+- Einen schnelleren Umweg berechnen.
+- Bei direktem Treffer kurz zurücktaumeln.
+
+Zeitverlust abhängig vom Objekt etwa 1,5 bis
+4 Sekunden.
+
+Umgeworfene Objekte bleiben im entsprechenden
+Zustand.
+
+Keine beliebige Wiederverwendung.
+
+Verteile auf jeder Karte mehrere geeignete Stellen.
+
+Als Ausgangswert:
+
+- Hauptkarten 5 bis 9 Hindernisse.
+- Zusatzmissionen 4 bis 8 Hindernisse.
+
+Achte darauf, dass keine Mission unlösbar wird.
+
+Kein dauerhaftes Einsperren der Miliz.
+Keine blockierten Pflichtgegenstände.
+Keine unpassierbaren einzigen Fluchtwege.
+Keine kaputte Navigation für Mischa und NPCs.
+
+==================================================
+13. DREI NEUE VOLLWERTIGE ZUSATZMISSIONEN
+==================================================
+
+Erweitere die bestehenden fünf Zusatzmissionen um
+drei weitere eigenständige Städte.
+
+Somit sollen insgesamt acht Zusatzmissionen und
+zehn Hauptkapitel vorhanden sein.
+
+Jede neue Stadt benötigt:
+
+- eigenständigen Grundriss
+- eigene Architektur
+- eigenes Wetter
+- eigene Beleuchtung
+- eigenes Sounddesign
+- erkennbare Sehenswürdigkeiten
+- eigenes Missionsprinzip
+- mindestens acht sinnvolle Missionsstationen
+- alternative Lösungswege
+- zwei plausible Fluchtrouten
+- begehbare Innenräume
+- Wohnungsinteraktionen
+- passende NPCs
+- eigene Sammlerstücke
+- eigene Risiken
+- eigene Abschlussanimation
+
+Die Missionen dürfen nicht innerhalb von zwei Minuten
+durch wenige unmittelbar benachbarte Aktionen
+abgeschlossen werden.
+
+Ziel für einen ersten erfolgreichen normalen
+Durchlauf ungefähr 10 bis 18 Minuten.
+
+Keine künstliche Verlängerung durch reine Wartezeiten.
+
+Historische Geografie, damalige Stadtnamen,
+Architektur und Beschriftungen für 1976 prüfen.
+
+Vermeide moderne Fahrzeuge, moderne Werbung,
+Smartphones oder heutige politische Symbolik.
+
+--------------------------------------------------
+13A. PRAG – PRAHA
+«DIE LETZTE STRASSENBAHN»
+--------------------------------------------------
+
+Schauplatz:
+Tschechoslowakei, 1976.
+
+Prag ist keine sowjetische Stadt.
+
+Gestalte eine eigene mitteleuropäische Atmosphäre
+mit zeitgenössischer tschechoslowakischer Identität.
+
+Visuelle Schwerpunkte:
+
+- historische Fassaden
+- Kopfsteinpflaster
+- enge Gassen
+- Straßenbahnschienen
+- Oberleitungen
+- nasse Straßen
+- warme Straßenlaternen
+- Moldauufer
+- Brückensilhouetten
+- charakteristische Prager Dachlandschaft
+- historisch passende Straßenbahnen
+- tschechische Beschriftungen
+
+Atmosphäre:
+
+Eine regnerische Nacht.
+Entfernte Straßenbahnglocken.
+Schritte in engen Innenhöfen.
+Eine Stadt, die hinter geschlossenen Fenstern
+weiterlebt.
+
+Mission:
+
+Der Spieler muss Informationen zwischen mehreren
+Kontaktpersonen und versteckten Übergabepunkten
+transportieren.
+
+Mögliche Stationen:
+
+- Kontakt in einem Hinterhof finden.
+- Eine Nachricht in einem Wohnhaus abholen.
+- Eine Fahrplaninformation überprüfen.
+- Eine verschlossene Werkstatt betreten.
+- Einen versteckten Schlüssel finden.
+- Eine Übergabe an einer Haltestelle durchführen.
+- Ein Depot erreichen.
+- Einen Weichenmechanismus aktivieren.
+- Eine alternative Route zur Flucht sichern.
+
+Besondere Mechanik:
+
+Eine fahrende Straßenbahn verändert Sichtlinien,
+beeinflusst Geräusche und ermöglicht zeitweise,
+unbeobachtet eine Straße zu überqueren.
+
+Gegner:
+
+Zeitlich passende tschechoslowakische Sicherheitskräfte
+mit eigenständigem Erscheinungsbild.
+
+Flucht:
+
+- Abfahrt mit der letzten Straßenbahn.
+- Alternativ Flucht über einen dunklen Zugang
+  am Flussufer.
+
+--------------------------------------------------
+13B. ORDSCHONIKIDSE – HEUTE WLADIKAWKAS
+«DIE STIMME DER BERGE»
+--------------------------------------------------
+
+Historischen Stadtnamen für 1976 verbindlich prüfen
+und verwenden.
+
+Modernen Namen zur Orientierung ergänzen.
+
+Visuelle Schwerpunkte:
+
+- gewaltige Kaukasus-Bergkulisse
+- Flussufer des Terek
+- historische Straßenzüge
+- breite Alleen
+- sowjetische Wohnblocks
+- regionale Fassadendetails
+- Brücken
+- Straßenbahn
+- verschneite Berge im Hintergrund
+- kleinere Werkstätten und Wohnhöfe
+
+Atmosphäre:
+
+Eine kalte, klare Nacht.
+Starker Wind.
+Entferntes Wasserrauschen.
+Funkstörungen.
+Dunkle Berge, die über der Stadt stehen.
+
+Mission:
+
+Ein unterbrochenes Funksignal muss über mehrere
+Knotenpunkte wiederhergestellt werden.
+
+Mögliche Aufgaben:
+
+- Funkgerät beschaffen.
+- Erste Frequenz finden.
+- Stromversorgung prüfen.
+- Ersatzteile aus einer Werkstatt holen.
+- Einen Zugang über den Fluss erreichen.
+- Antennenkabel reparieren.
+- Störsender lokalisieren.
+- Sendestation aktivieren.
+- Abschließende Übertragung durchführen.
+
+Besondere Mechanik:
+
+Unterschiedliche Funkfrequenzen liefern Hinweise,
+können jedoch auch die Aufmerksamkeit der Behörden
+erhöhen.
+
+Erhöhte Positionen helfen bei der Orientierung.
+
+Gegner:
+
+Ein besonders aufmerksamer Ermittler, der
+Funkaktivitäten untersucht und mögliche Sendestellen
+vorhersagt.
+
+Flucht:
+
+- Abfahrt mit einem Fahrzeug über eine Brücke.
+- Alternativ Flucht über eine Bahnverbindung.
+
+--------------------------------------------------
+13C. GROSNY – ГРОЗНЫЙ
+«DAS SCHWARZE FEUER»
+--------------------------------------------------
+
+Schauplatz:
+Grosny im Jahr 1976.
+
+Die Stadt wird in ihrer damaligen industriellen
+und zivilen Gestalt dargestellt.
+
+Keine modernen Kriegsschauplätze oder heutigen
+Stadtansichten.
+
+Visuelle Schwerpunkte:
+
+- Industrieanlagen
+- Raffineriekulissen
+- Rohrleitungen
+- Eisenbahnwaggons
+- beleuchtete Produktionsgebäude
+- Wohnviertel
+- typische sowjetische Fabrikgelände
+- orangefarbener Lichtschein
+- große Industriehöfe
+- Maschinenhallen
+- Dampfschwaden
+
+Atmosphäre:
+
+Eine warme industrielle Nacht.
+Metallische Geräusche.
+Entfernte Maschinen.
+Dampf und vibrierende Rohre.
+
+Mission:
+
+Der Spieler muss Hinweise auf einen vertuschten
+Industrieunfall finden und Dokumente in Sicherheit
+bringen.
+
+Mögliche Aufgaben:
+
+- Arbeiter kontaktieren.
+- Zutritt zu einer Werkhalle finden.
+- Schichtbuch untersuchen.
+- Werkzeug beschaffen.
+- Einen sicheren Wartungszugang öffnen.
+- Strom für das Archiv wiederherstellen.
+- Dokumente finden.
+- Einen alternativen Ausgang freilegen.
+- Beweise zur Übergabestelle bringen.
+
+Besondere Mechanik:
+
+Maschinenlärm kann eigene Schritte verdecken.
+
+Dampfaustritte verändern Sichtlinien und Zugänge.
+
+Unterschiedliche Betriebszustände verändern die
+Begehbarkeit einzelner Bereiche.
+
+Gegner:
+
+Ein Werkschutzmitarbeiter und situationsabhängig
+eine weitere Milizpatrouille.
+
+Beide dürfen nicht ständig gleichzeitig direkt
+hinter dem Spieler laufen.
+
+Flucht:
+
+- Abfahrt mit einem Güterzug.
+- Alternativ Flucht in einem Arbeiterbus.
+
+==================================================
+14. ALTERNATIVE MISSIONSWAHL – INTERAKTIVER ATLAS
+==================================================
+
+Die bisherige Missionsauswahl bleibt vollständig
+erhalten.
+
+Oben in der Missionsauswahl soll ein Umschalter
+zwischen zwei Darstellungen erscheinen:
+
+[KAPITEL] [KARTE]
+
+Ich möchte beide Varianten selbst ausprobieren
+und später entscheiden, welche besser gefällt.
+
+14.1 INTERAKTIVE KARTE
+
+Gestalte eine hochwertige geografische Karte der
+relevanten europäischen und sowjetischen Gebiete
+des Jahres 1976.
+
+Alle 18 Städte müssen geografisch nachvollziehbar
+platziert werden.
+
+Die Karte muss auch Prag erfassen.
+
+Gestaltungsrichtung:
+
+- historische Militärkarte
+- dunkelgrüne oder vergilbte Papierstruktur
+- feine Koordinatenlinien
+- Höhenlinien
+- dezente Flüsse
+- geografische Ortsnamen
+- rote Markierungen
+- kyrillische Beschriftungen
+- handschriftliche Notizen
+- alte Archivstempel
+- Verbindungslinien
+- leicht abgenutzte Kartenränder
+
+Keine moderne Google-Maps-Optik.
+
+14.2 INTERAKTION
+
+Die Karte muss:
+
+- mit der Maus verschiebbar sein
+- hinein- und herauszoomen können
+- auf Touch funktionieren
+- Controller-Navigation unterstützen
+- Städte anklickbar machen
+- eine ausgewählte Stadt hervorheben
+- abgeschlossene Missionen kennzeichnen
+- Fortschritt anzeigen
+- gesperrte Missionen verständlich darstellen
+- Hauptkapitel und Zusatzmissionen unterscheiden
+- beim Wechsel zwischen Städten weich animieren
+
+Beim Auswählen eines Ortes erscheint eine
+passende Missionsakte mit:
+
+- Stadtname
+- Datum und Uhrzeit
+- Missionsname
+- kurze Beschreibung
+- Schwierigkeitsgrad
+- persönliche Bestzeit
+- bisher gefundene Sammlerstücke
+- kleine Vorschauaufnahme der tatsächlichen Karte
+- Startbutton
+
+Die gewählte Darstellungsart dauerhaft speichern.
+
+==================================================
+15. FILMISCHE LADESEQUENZ UND MISSIONSBEGINN
+==================================================
+
+PRIORITÄT SEHR HOCH
+
+Analysiere die angehängte Videoaufnahme
+„Star Wars Battlefront – Loading Screen“.
+
+Mich interessiert besonders die visuelle Dramaturgie
+dieser Referenz.
+
+Der Ablauf zeigt eine große Übersicht, eine erste
+Zielannäherung, eine weitere präzise Annäherung,
+bewegte Ziellinien und schließlich ein Fenster
+in das eigentliche Zielgebiet.
+
+Übertrage dieses Prinzip in eine vollständig eigene
+VORKUTA-1976-Gestaltung.
+
+Keine übernommenen Logos, fremden Spielgrafiken,
+Originalsounds oder fremde Benutzeroberflächen.
+
+15.1 PHASE 1 – GEOGRAFISCHE ÜBERSICHT
+
+Nach dem Start einer Mission aus der Kartenansicht:
+
+Die historische Karte bleibt sichtbar.
+
+Feine rote horizontale und vertikale Linien bewegen
+sich auf die gewählte Stadt zu.
+
+Die Linien treffen sich exakt am Ziel.
+
+Leises mechanisches Klicken.
+Papiergeräusch.
+Funkrauschen.
+Kurzer bestätigender Signalton.
+
+Dauer ungefähr 1 bis 1,5 Sekunden.
+
+15.2 PHASE 2 – ERSTER ZOOM
+
+Die Karte fährt schnell, aber kontrolliert in die
+ausgewählte Region hinein.
+
+Weitere Details werden sichtbar.
+
+- regionale Grenzen
+- Flüsse
+- Bahnstrecken
+- Höhenlinien
+- Stadtmarkierungen
+
+Der Übergang soll visuell wie eine zusammenhängende
+Kamerabewegung wirken.
+
+15.3 PHASE 3 – ZWEITER ZOOM
+
+Erneute Zielerfassung.
+
+Die Kamera fährt von der Region in den tatsächlichen
+Stadtgrundriss.
+
+Straßen, Gebäude, Industriegebiete und Flüsse der
+konkreten Spielkarte werden erkennbar.
+
+Hier möglichst eine stilisierte Darstellung aus den
+tatsächlichen Kartendaten erzeugen.
+
+15.4 PHASE 4 – ZIELFENSTER
+
+Am ausgewählten Einsatzgebiet öffnet sich ein
+kleines rechteckiges Beobachtungsfenster.
+
+Darin erscheint zunächst ein verrauschtes Bild
+der tatsächlichen 3D-Spielwelt.
+
+Das Bild stabilisiert sich.
+
+Eine dünne rote Umrandung erscheint.
+
+Das kleine Fenster erweitert sich anschließend
+fließend auf die gesamte Bildschirmfläche.
+
+Die Karte verschwindet hinter der Spielwelt.
+
+15.5 PHASE 5 – KAMERFAHRT
+
+Nun beginnt eine echte, atmosphärische Kamerafahrt
+durch beziehungsweise über die geladene Stadt.
+
+Beispiel Moskau:
+
+- verschneite Skyline
+- beleuchtete Fenster
+- vorbeifahrender schwarzer Wolga
+- langsames Absenken der Kamera
+- Blick in einen Innenhof
+
+Beispiel Odessa:
+
+- Hafen
+- Kräne
+- beleuchtete Lagerhallen
+- Wasseroberfläche
+- Übergang in eine dunkle Gasse
+
+Beispiel Prag:
+
+- Dächer der Altstadt
+- Straßenbahn
+- nasses Kopfsteinpflaster
+- langsam vorbeiziehende Häuserfassaden
+
+Jede Stadt bekommt einen eigenen Kamerapfad.
+
+Keine immer identische Kamerafahrt über
+unterschiedliche Karten.
+
+Die Kamera darf nicht durch Gebäude, Wände oder
+Objekte fahren.
+
+15.6 PHASE 6 – SPIELERBESTÄTIGUNG
+
+Während der Kamerafahrt erscheint dezent:
+
+[WEITER]
+
+oder
+
+[LEERTASTE / KLICKEN / TIPPEN]
+
+Bis zur Bestätigung läuft eine kurze ruhige,
+wiederholbare Kamerabewegung.
+
+Nach Bestätigung:
+
+- Kamera dreht sich kontrolliert.
+- Sie nähert sich dem tatsächlichen Spawnpunkt.
+- Die First-Person-Perspektive wird übernommen.
+- Die Hand mit der Taschenlampe erscheint.
+- Der Missionsname wird eingeblendet.
+- HUD erscheint.
+- Erst jetzt beginnt der aktive Durchlauf.
+
+Während der Kamerasequenz dürfen keine Gegner,
+Verbrauchswerte, Missionszeiten oder Gefahren
+unbemerkt fortschreiten.
+
+15.7 TECHNISCHE ANFORDERUNGEN
+
+- Übergänge müssen überspringbar sein.
+- Ladefortschritt nur tatsächlich anzeigen,
+  wenn er messbar ist.
+- Keine künstlichen langen Ladezeiten.
+- Bei bereits geladener Mission kurze Übergänge.
+- Schnellstart für erneute Versuche.
+- Option für reduzierte Kamerabewegungen.
+- Funktionierende Alternative auf schwachen Geräten.
+- Keine unnötige zweite vollständige 3D-Welt laden.
+- Keine neue permanente externe Kartenabhängigkeit.
+
+==================================================
+16. ANIMIERTES HAUPTMENÜ
+==================================================
+
+Das bestehende Hauptmenü mit dem sowjetischen
+Wohnhochhaus soll erhalten bleiben.
+
+Erweitere die vorhandene Szene zu einer kleinen,
+unheimlichen Geschichte im Hintergrund.
+
+16.1 ABLAUF
+
+Sekunde 0–8:
+
+Das Hochhaus steht im Schnee.
+Wind bewegt den Schnee.
+Einzelne Fenster sind beleuchtet.
+In der Ferne hört man einen Motor.
+
+Sekunde 8–16:
+
+Ein schwarzer Wolga biegt sichtbar in die Straße ein.
+
+Die Scheinwerfer bewegen sich über den Schnee und
+die Hausfassade.
+
+Das Fahrzeug hält vor dem Eingang.
+
+Sekunde 16–23:
+
+Der Motor läuft weiter.
+
+Zwei Türen öffnen sich.
+
+Zwei Männer in dunklen Mänteln steigen tatsächlich
+aus dem Fahrzeug aus.
+
+Sie schließen die Türen.
+
+Einer blickt kurz zum Hochhaus hinauf.
+
+Sekunde 23–35:
+
+Die Männer gehen gemeinsam zum Hauseingang.
+
+Die Eingangstür öffnet sich.
+
+Beide verschwinden im Gebäude.
+
+Sekunde 35–48:
+
+Das Licht im Erdgeschoss geht an.
+
+Danach das Licht im ersten Stock.
+
+Anschließend im zweiten und dritten Stock.
+
+Die Beleuchtung soll nachvollziehbar zeigen, wie
+die Männer das Treppenhaus hinaufgehen.
+
+Sekunde 48–60:
+
+In einer zuvor dunklen Wohnung geht das Licht an.
+
+Hinter einem Vorhang bewegt sich kurz ein Schatten.
+
+Ein anderes Fenster wird dunkel.
+
+Das Auto steht weiterhin vor dem Gebäude.
+
+Danach kann die Szene mit einem geeigneten Übergang
+unauffällig neu beginnen.
+
+16.2 VARIATIONEN
+
+Erstelle mehrere zufällig ausgewählte Varianten.
+
+- Die Männer betreten eine andere Wohnung.
+- Ein Mann bleibt am Fahrzeug zurück.
+- Das Licht geht in einem anderen Stockwerk an.
+- Ein Vorhang bewegt sich.
+- Ein Bewohner betrachtet das Fahrzeug.
+- Das Auto fährt nach einiger Zeit wieder weg.
+- Ein entferntes Telefon klingelt.
+- Ein Fenster erlischt plötzlich.
+
+Alles subtil und atmosphärisch halten.
+
+Das Hauptmenü muss jederzeit voll bedienbar bleiben.
+
+Keine Unterbrechung der Navigation.
+Keine langen Pflichtanimationen.
+Keine unnötige Belastung von CPU und GPU.
+
+==================================================
+17. FILMISCHE MISSIONSENDEN
+==================================================
+
+Ein Missionsabschluss soll sich nach einem echten
+Erfolg anfühlen.
+
+Jede Mission benötigt eine passende animierte
+Abschlusssequenz.
+
+Bestehende Fluchtanimationen prüfen, erhalten und
+deutlich aufwerten.
+
+17.1 BEISPIEL BUSFLUCHT
+
+- Der Spieler erreicht den Bus.
+- Türen öffnen sich.
+- Mischa steigt mit ein, sofern er dabei und am Leben ist.
+- Der Spieler steigt ein.
+- Die Türen schließen sich.
+- Der Motor startet.
+- Der Bus fährt tatsächlich los.
+- Die Kamera wechselt in die Außenperspektive.
+- Die Miliz erreicht gegebenenfalls verspätet
+  die Haltestelle.
+- Die Kamera steigt langsam über die Straße.
+- Die Stadt wird im Hintergrund sichtbar.
+- Das Fahrzeug verschwindet im Nebel.
+
+17.2 WEITERE VARIANTEN
+
+- Abfahrender Zug
+- Straßenbahn
+- Fahrzeug über eine Brücke
+- Hafenflucht
+- Flucht über einen Hinterhof
+- Flucht durch einen Industriekomplex
+- Abfahrt eines Arbeiterbusses
+
+Die Sequenz muss zur jeweiligen Stadt und tatsächlich
+gewählten Fluchtroute passen.
+
+17.3 RÜCKKEHR ZUR KARTE
+
+Nach erfolgreicher Flucht:
+
+Die Kamera steigt über die Stadt.
+
+Die dreidimensionale Szene geht in eine stilisierte
+Kartenansicht über.
+
+Die Kamera fährt wieder auf die geografische
+Übersicht zurück.
+
+Ein roter Stempel erscheint auf der abgeschlossenen
+Mission.
+
+Beispielsweise:
+
+ЗАДАНИЕ ВЫПОЛНЕНО
+AUFTRAG ERFÜLLT
+
+Oder:
+
+НОЧЬ ПЕРЕЖИТА
+DIE NACHT ÜBERLEBT
+
+Anschließend wird die Missionsakte geöffnet.
+
+17.4 ERGEBNISBILDSCHIRM
+
+Zeige passend animiert:
+
+- Überlebt
+- Missionszeit
+- Erfüllte Aufgaben
+- Gefundene Gegenstände
+- Neue Sammlerstücke
+- Entkommene Verfolgungen
+- Erfolgreiche Blendungen
+- Durchsuchte Wohnungen
+- Begegnungen mit NPCs
+- Ausgelöste Meldungen
+- Schicksal von Mischa
+- Persönliche Bestzeit
+- gegebenenfalls neue Freischaltungen
+
+Anschließend:
+
+[NÄCHSTE MISSION]
+[NOCH EINMAL SPIELEN]
+[ZUR KARTE]
+[HAUPTMENÜ]
+
+Bei einem neuen Sammlerstück eine kurze separate
+Fundanimation anzeigen.
+
+Belohnungen und Fortschritt müssen bereits vor
+einem möglichen Überspringen der Sequenz zuverlässig
+gespeichert sein.
+
+Keine doppelte Belohnung durch wiederholtes
+Überspringen oder Neuladen.
+
+==================================================
+18. AUDIO UND RUSSISCHE SPRACHAUSGABE
+==================================================
+
+Bestehende ElevenLabs-Aufnahmen vollständig erhalten.
+
+Laut Entwicklungsdokumentation existieren außerdem
+bereits vorbereitete, noch nicht generierte Zeilen.
+
+Diese in der Planung berücksichtigen.
+
+Alle neuen Dialoge erhalten:
+
+- stabile eindeutige IDs
+- passende Sprecherrollen
+- sprachlich natürliches Russisch oder passende
+  regionale Sprache
+- deutsche Untertitel
+- Priorisierung im bestehenden Audiosystem
+- korrekte räumliche Wiedergabe
+- Reichweiten- und Wanddämpfung
+- Synchronisierung mit Dialogabläufen
+
+Für Prag passende tschechische Sprachzeilen vorbereiten.
+
+Die bereits ausgewählten russischen Stimmen
+weiterverwenden, sofern sie zur jeweiligen Rolle passen.
+
+Keine neuen kostenpflichtigen Sprachaufnahmen ohne
+meine ausdrückliche Freigabe erzeugen.
+
+Stattdessen nach Abschluss bereitstellen:
+
+- Anzahl aller neuen Sprachzeilen
+- Zeichenanzahl
+- Zuordnung zu Sprecherrollen
+- bereits vorhandene passende Aufnahmen
+- Schätzung der benötigten Credits
+- vollständigen Trockenlauf
+- getrennte Freigabemöglichkeit
+
+Bis zur Freigabe müssen alle Gameplayfunktionen mit
+Untertiteln und vorhandenen passenden Aufnahmen
+spielbar sein.
+
+Keine neuen billigen Browser-Roboterstimmen einbauen.
+
+Ergänze das Sounddesign um:
+
+- Stoffgeräusche des Inventars
+- Metallverschlüsse
+- Batterieaustausch
+- Flaschen
+- Telefonwählscheiben
+- Schrankausbruch
+- fallende Hindernisse
+- Fahrzeugtüren
+- Motorgeräusche
+- Treppenhausschritte
+- Lichtschalter
+- Kartengeräusche
+- mechanische Zielerfassung
+- Archivstempel
+- passende atmosphärische Stadtgeräusche
+
+Lautstärken dynamisch abstimmen.
+
+==================================================
+19. PERFORMANCE UND TECHNISCHE QUALITÄT
+==================================================
+
+Die Performance ist mittlerweile deutlich besser.
+
+Diese Verbesserung darf durch das neue Update
+nicht wieder verloren gehen.
+
+Mein wichtigstes Testgerät ist ein MacBook Pro
+mit Apple M1.
+
+Besonders relevant:
+
+- Opera GX
+- Chrome
+- Safari
+- PS1-Grafikmodus
+- stabile Bildzeiten
+- möglichst 60 FPS
+- möglichst hohe 1-Prozent-Lows
+
+Behandle diese Werte als Zielwerte, die auf echter
+Hardware überprüft werden müssen.
+
+Nutze entsprechend der bestehenden Engine:
+
+- Instancing
+- räumlich sinnvolles Zusammenfassen statischer Objekte
+- Frustum Culling
+- vorhandene Sichtbarkeitsoptimierungen
+- Distanzstufen
+- Objektpools
+- Wiederverwendung von Materialien
+- Texturatlanten
+- verzögerte Initialisierung
+- bedarfsgerechte Innenraumdarstellung
+- reduzierte KI-Aktualisierung weit entfernter NPCs
+- effiziente Navigation
+- saubere Ressourcenfreigabe beim Kartenwechsel
+
+Keine ausschließlich für die Vorschau sichtbaren
+Fake-Objekte.
+
+Keine Wohnungen, NPCs, Stadtbestandteile oder
+wesentlichen Dekorationen zur Performanceoptimierung
+entfernen.
+
+Keine permanente vollständige Simulation der
+Hauptmenüszene während des eigentlichen Spiels.
+
+Keine parallele Darstellung sämtlicher 18 Städte.
+
+Sammlungsmodelle nur laden, wenn sie benötigt werden.
+
+Achte besonders auf:
+
+- Speicherlecks nach Missionswechseln
+- unnötige Draw Calls
+- wachsende Audioquellen
+- mehrfach registrierte Event Listener
+- unnötige Objektallokationen pro Frame
+- Shader-Ruckler
+- fehlerhafte Innenraumbeleuchtung
+- durch Böden oder Decken ragende Objekte
+- schwebende Gegenstände
+- NPCs in Wänden
+- nicht erreichbare Gegenstände
+- kaputte Treppen
+- reproduzierbare Kamerafehler
+
+==================================================
+20. SPEICHERSYSTEM UND ABWÄRTSKOMPATIBILITÄT
+==================================================
+
+Implementiere eine sichere Migration bestehender
+Spielstände.
+
+Neue persistente Daten:
+
+- freigeschaltete Anhänger
+- freigeschaltete Handschuhe
+- ausgewählte Kosmetik
+- Fundorte
+- Sammlungsfortschritt
+- neue Missionsabschlüsse
+- Bestzeiten
+- bevorzugte Missionsansicht
+- neue Steuerungsoptionen
+
+Temporäre Daten:
+
+- Verbrauchsinventar
+- aktuelle Buffs
+- beschädigte Telefone
+- umgeworfene Hindernisse
+- benutzte Schrankattacken
+- durchsuchte Schubladen
+- aktuelles NPC-Gedächtnis
+
+Trenne permanente Daten sauber von den Daten eines
+einzelnen Durchlaufs.
+
+Beim Neustarten einer Mission darf es keine
+Duplizierung von Sammelgegenständen geben.
+
+Bestehende Freischaltungen und Spielstände dürfen
+nicht zurückgesetzt werden.
+
+==================================================
+21. KONKRETE ENTWICKLUNGSPHASEN
+==================================================
+
+Arbeite in folgender Reihenfolge.
+
+PHASE A
+Repository prüfen, aktuellen Stand sichern,
+Auftragsmatrix erstellen, Performancebasis festhalten.
+
+PHASE B
+Miliz, Sichtverlust, Anti-Camping und konkretes
+Odessa-Problem beheben.
+
+PHASE C
+Inventar, Gegenstände, Schnellzugriff und
+Durchsuchungssystem vollständig implementieren.
+
+PHASE D
+Sammlung, Handschuhe, Anhänger und permanente
+Freischaltungen implementieren.
+
+PHASE E
+Passanten, Bewohnerdialoge, Telefone und
+schwarzen Wolga erweitern.
+
+PHASE F
+Schrankausbruch und umwerfbare Hindernisse.
+
+PHASE G
+Prag, Ordschonikidse und Grosny vollständig
+implementieren.
+
+PHASE H
+Geografische Missionsauswahl und mehrstufige
+Ladeanimation.
+
+PHASE I
+Animiertes Hauptmenü und individuelle
+Missionsabschlüsse.
+
+PHASE J
+Audiointegration, Sprachmanifest, Performance,
+Fehlerbehebung, Spielstandmigration und Tests.
+
+PHASE K
+Private Vorschau aktualisieren, Dokumentation,
+Abschlussbericht und konkrete Spieltestszenen.
+
+Erstelle nach sinnvollen abgeschlossenen Phasen
+eigene nachvollziehbare Commits.
+
+Falls das Kontingent oder die Sitzung unterbrochen
+wird, muss im Repository jederzeit eindeutig
+nachvollziehbar sein:
+
+- Was ist abgeschlossen?
+- Was ist teilweise umgesetzt?
+- Welche Dateien wurden verändert?
+- Was ist der unmittelbar nächste Arbeitsschritt?
+
+Aktualisiere dafür docs/NEXT_RUN.md regelmäßig.
+
+==================================================
+22. TESTS UND QUALITÄTSSICHERUNG
+==================================================
+
+Führe die vorhandenen Testverfahren weiter.
+
+Insbesondere nach Kartenänderungen:
+
+- tools/room-check.ts
+- tools/annex-check.ts
+- tools/home-check.ts
+- tools/cull-check.mjs
+
+Berücksichtige die aktuelle Projektstruktur und
+die tatsächlichen vorhandenen Testskripte.
+
+Erstelle zusätzliche automatisierte Tests für:
+
+1. Sichtverlust nach Blendung.
+2. Anti-Camping am letzten Odessa-Ziel.
+3. Verfolgung nach mehreren Überstiegen.
+4. Inventar und Gegenstandsverbrauch.
+5. Volles Inventar.
+6. Stapelgrenzen.
+7. Ablauf temporärer Effekte.
+8. Schnellzugriff während Dialogen.
+9. Pointer-Lock-Wechsel.
+10. Permanente Sammlerstücke.
+11. Spielstandmigration.
+12. Bewohner und Folgefragen.
+13. Zerstörte Telefone.
+14. Meldungen durch den Wolga.
+15. Schrankausbruch.
+16. Umgeworfene Hindernisse und Navigation.
+17. Erreichbarkeit aller neuen Missionsziele.
+18. Beide Fluchtrouten jeder neuen Mission.
+19. Kartenansicht und geografischer Zoom.
+20. Überspringen von Kamerasequenzen.
+21. Speicherung nach Missionsende.
+22. Ressourcenfreigabe bei Kartenwechseln.
+23. Keine verlorenen bisherigen Gameplayfunktionen.
+
+Erstelle zusätzlich direkt zugängliche
+Spieltest-Szenen im bestehenden Testbereich.
+
+Mindestens:
+
+- Odessa – Kran und Verfolgungsverlust
+- Moskau – Wolga-Überwachung
+- Wohnung – misstrauische Bewohnerin
+- Wohnung – Telefonanruf verhindern
+- Wohnung – seltenes Sammlerstück
+- Inventar – sämtliche Verbrauchsgegenstände
+- Schrank – erfolgreicher Ausbruch
+- Straße – umwerfbares Hindernis
+- Prag – Straßenbahn
+- Ordschonikidse – Funkstation
+- Grosny – Industrieanlage
+- Kartenzoom und Missionseinstieg
+- Animiertes Missionsende
+
+Diese Testszenen dürfen meinen echten Spielstand
+nicht beeinflussen.
+
+WICHTIG ZUR TESTDAUER
+
+Vermeide erneut stundenlange Wiederholungen
+derselben fehlgeschlagenen grafischen Echtzeittests
+auf GitHub-Rechnern ohne geeignete GPU.
+
+Wenn ein Problem eindeutig durch die langsame
+Testumgebung verursacht wird:
+
+- Ursache dokumentieren.
+- Geeignete deterministische Alternativtests nutzen.
+- Einzelne Tests seriell ausführen, wenn sinnvoll.
+- Keine endlosen Wiederholungsschleifen.
+- Andere Entwicklungsphasen fortsetzen.
+
+Echte Fehler müssen selbstverständlich behoben werden.
+
+Keine Tests künstlich abschwächen, um grüne
+Ergebnisse zu erhalten.
+
+Keine behaupteten FPS-Werte für meinen Mac,
+wenn diese nicht tatsächlich dort gemessen wurden.
+
+==================================================
+23. VERBINDLICHE ABSCHLUSSBEDINGUNGEN
+==================================================
+
+Dieses Update ist erst abgeschlossen, wenn die
+folgenden Bereiche tatsächlich im Spiel erreichbar
+und funktionsfähig sind:
+
+[ ] Faire Miliz-Verfolgung und Sichtverlust
+[ ] Anti-Camping in Odessa
+[ ] Vollständig bedienbares Inventar
+[ ] Eigener Inventar-Mauszeiger
+[ ] Benutzbare Verbrauchsgegenstände
+[ ] Ersatzbatterien
+[ ] Taktische Ablenkungen
+[ ] Erweiterte Wohnungsdurchsuchungen
+[ ] Fünf kostenlose Anhänger
+[ ] Fünf kostenlose Handschuhvarianten
+[ ] Mindestens zwölf zusätzliche Anhänger
+[ ] Mindestens zwölf zusätzliche Handschuhvarianten
+[ ] Permanente Sammlungsansicht
+[ ] Sichtbare ausgerüstete Kosmetik
+[ ] Wesentlich größere Passantendialogvielfalt
+[ ] Mehrstufige Bewohnergespräche
+[ ] Zerstörbare Telefone
+[ ] Funktionaler schwarzer Wolga
+[ ] Schrankausbruch
+[ ] Umwerfbare Hindernisse
+[ ] Vollständige Prag-Mission
+[ ] Vollständige Ordschonikidse-Mission
+[ ] Vollständige Grosny-Mission
+[ ] Insgesamt 18 spielbare Städte
+[ ] Alte Missionsansicht erhalten
+[ ] Alternative geografische Kartenansicht
+[ ] Mehrstufige Zielerfassung und Kartenzoom
+[ ] Individuelle Kamerafahrten
+[ ] Animierter Missionsbeginn
+[ ] Animiertes Hauptmenü mit Wolga und zwei Männern
+[ ] Animierte Missionsenden
+[ ] Neuer Ergebnisbildschirm
+[ ] Sprachmanifest und Audiointegration
+[ ] Kompatible Spielstände
+[ ] Performanceprüfung
+[ ] Aktualisierte private Spielvorschau
+[ ] Vollständige Dokumentation
+[ ] Nachvollziehbare Commits
+
+Markiere keinen Punkt als vollständig, solange er
+nur vorbereitet, dokumentiert oder in einem isolierten
+Test sichtbar ist.
+
+==================================================
+24. ABSCHLUSSBERICHT AN MICH
+==================================================
+
+Wenn du die Arbeiten beendet hast, teile mir
+übersichtlich und auf Deutsch mit:
+
+1. Welche Funktionen tatsächlich fertig sind.
+2. Welche Funktionen noch Einschränkungen haben.
+3. Welche neuen Gegenstände ich finden kann.
+4. Wie ich die Sammlung öffne.
+5. Wie ich die neuen Missionen starte.
+6. Wie ich die alternative Kartenansicht aktiviere.
+7. Wie sich die Miliz verändert hat.
+8. Welche Tests erfolgreich waren.
+9. Welche Performanceveränderungen gemessen wurden.
+10. Welche Dinge ich selbst auf dem Mac testen muss.
+11. Wie viele zusätzliche ElevenLabs-Zeilen und
+    Zeichen vorbereitet wurden.
+12. Welcher Commit und welcher Branch aktuell sind.
+13. Wo ich die aktualisierte private Vorschau
+    direkt spielen kann.
+
+Stelle mir außerdem einen ungefähr 15-minütigen
+persönlichen Spieltest zusammen, mit dem ich die
+wichtigsten Neuerungen schnell ausprobieren kann.
+
+Soweit technisch möglich, erstelle Vergleichsbilder
+der zentralen Neuerungen.
+
+Insbesondere:
+
+- Hauptmenü
+- Inventar
+- Sammlung
+- Kartenansicht
+- Kartenzoom
+- Prag
+- Ordschonikidse
+- Grosny
+- Wohnungsgespräche
+- Schrankausbruch
+- umgeworfene Hindernisse
+- Missionsabschluss
+
+Arbeite jetzt eigenständig am vollständigen Update.
+
+Beginne mit Phase A und fahre anschließend ohne
+unnötige Rückfragen mit allen weiteren Phasen fort.
+
+Nutze die vorhandene Architektur und verbessere sie
+gezielt.
+
+Das Ziel ist die vollständig spielbare Version
+0.17.0 von VORKUTA 1976.

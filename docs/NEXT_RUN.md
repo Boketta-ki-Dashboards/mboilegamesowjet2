@@ -1,5 +1,18 @@
 # Nächster Lauf
 
+## Laufend: 0.17.0 „Die letzte Chance“
+
+Auftrag: [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md). Reihenfolge der Phasen A bis K steht im Auftrag, §21.
+
+- **Abgeschlossen:** A (Stand gesichert, Matrix, Referenzvideo ausgewertet)
+- **In Arbeit:** B (Miliz)
+- **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe. Kein Merge nach `main`, kein Force-Push, Pages bleibt aus.
+- **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
+
+Referenzvideo (nicht im Repository): Zwei waagerechte, dann zwei senkrechte Linien fahren aufs Ziel. Im kleinen Rahmen erscheint blass das nächste Bild, dann reißt der Rahmen auf die volle Fläche auf. Dreimal hintereinander, je rund vier Sekunden; zuletzt öffnet sich das Spielbild.
+
+---
+
 ## Stand 0.16.0 „Du bist nicht allein“
 
 Aufträge wortgetreu in `docs/auftraege/`, jede Anforderung mit Nachweis in [AUFGABEN_0.16.md](AUFGABEN_0.16.md).
