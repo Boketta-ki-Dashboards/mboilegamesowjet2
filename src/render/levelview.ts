@@ -1,3 +1,4 @@
+import { FALL, TOPPLE, type Piece } from '../world/topple';
 import { Rest } from './rest';
 import { VAULT } from '../gameplay/vault';
 import * as THREE from 'three';
@@ -63,6 +64,48 @@ const M4 = new THREE.Matrix4(),
   S1 = new THREE.Vector3(1, 1, 1);
 
 /** Sichtbare Umsetzung eines gebauten Levels. Haelt keine Spiellogik, liest nur die Session. */
+const PV = new THREE.Vector3(),
+  QA = new THREE.Quaternion(),
+  QB = new THREE.Quaternion(),
+  EU = new THREE.Euler();
+/**
+ * Lage eines Hindernisstuecks. `T`: Sekunden seit dem Umstossen, `gone` 0..1: geraeumt, `j`: Beben.
+ * Starre Koerper drehen sich um ihre Vorderkante, lose fliegen in einem Bogen; beide federn einmal nach.
+ */
+function settle(h: THREE.Object3D, p: Piece, T: number, gone: number, j: number): void {
+  const t = Math.max(0, T - (p.at ?? 0)),
+    u = Math.min(1, t / FALL),
+    // Beschleunigt wie im freien Fall, mit einem kleinen Nachfedern
+    a = u * u * (1 - Math.max(0, Math.sin(Math.min(1, Math.max(0, t - FALL) / 0.26) * Math.PI)) * 0.045);
+  if (p.tip !== undefined && gone <= 0) {
+    const w = a * (Math.PI / 2);
+    // Drehpunkt (0, 0, tip)
+    h.position.set(0, Math.sin(w) * p.tip, p.tip - Math.cos(w) * p.tip);
+    h.rotation.set(w + j, 0, j * 0.4);
+    return;
+  }
+  const [r0, e0] = p.rest,
+    [r1, e1] = p.fall;
+  h.position.set(r0[0] + (r1[0] - r0[0]) * u, r0[1] + (r1[1] - r0[1]) * a + Math.sin(u * Math.PI) * 0.06, r0[2] + (r1[2] - r0[2]) * u);
+  QA.setFromEuler(EU.set(e0[0], e0[1], e0[2]));
+  QB.setFromEuler(EU.set(e1[0], e1[1], e1[2]));
+  h.quaternion.copy(QA.slerp(QB, a));
+  if (p.tip !== undefined) {
+    h.position.set(0, p.tip, p.tip);
+    h.rotation.set(Math.PI / 2, 0, 0);
+  }
+  if (j) h.rotation.z += j;
+  if (gone > 0) {
+    // Zerschlagen: an den Rand verstreut. Gewuchtet: schief zurueck an die Wand
+    const [g, e] = p.gone ?? [
+        [r0[0] + 0.02, r0[1], r0[2] + 0.015],
+        [e0[0] + 0.015, e0[1] + 0.05, e0[2] - 0.025],
+      ],
+      k = gone * gone * (3 - 2 * gone);
+    h.position.lerp(PV.set(g[0], g[1], g[2]), k);
+    h.quaternion.slerp(QB.setFromEuler(EU.set(e[0], e[1], e[2])), k);
+  }
+}
 export class LevelView {
   readonly root = new THREE.Group();
   readonly shared: Shared = makeShared();
@@ -85,6 +128,7 @@ export class LevelView {
   private coneDefs: LampDef[] = [];
   private streak: THREE.InstancedMesh | null = null;
   private doors: { d: DoorDef; leaves: THREE.Object3D[]; root: THREE.Object3D | null; a: number; zones: number[]; rest: number }[] = [];
+  private topples: { i: number; rest: number; way: number; g: THREE.Group; P: { g: THREE.Group; p: Piece }[] }[] = [];
   private lockers: { d: LockerDef; door: THREE.Object3D[]; g: THREE.Group; a: number; rest: number }[] = [];
   private posters = new Map<string, THREE.Mesh>();
   private batteries: THREE.Object3D[] = [];
@@ -165,6 +209,7 @@ export class LevelView {
       ...(b.homes.length ? ['woodD@', 'cloth@', 'leather@', 'winDark@', 'tileW@'] : []),
     ]);
     b.batches.forEach((q) => need.add(q.mat + (q.zone ? '@' : '')));
+    b.topples.forEach((q) => TOPPLE[q.kind].pieces.forEach((p) => p.parts.forEach(([m]) => need.add(m + (q.zone ? '@' : '')))));
     const props = new Map<string, typeof b.props>();
     for (const p of b.props) {
       const k = p.name + '|' + p.zone + '|' + (p.tint?.join() ?? '');
@@ -215,6 +260,7 @@ export class LevelView {
     this.signs(b.signs);
     this.buildDoors();
     this.buildLockers();
+    this.buildTopples();
     this.buildVaults();
     this.buildVeils();
     this.buildSearches();
@@ -1049,6 +1095,63 @@ export class LevelView {
       this.rest.add(g, Z, v.zone ? 'z' + v.zone : 'aus' + this.cell(v.x, v.z), 1 | LAMP | (v.zone ? 0 : MOON), jam, true);
     }
   }
+  /** Umwerfbare Hindernisse: ruhend Teil der Sammelnetze, geweckt erst beim Kippen */
+  private buildTopples(): void {
+    for (const q of this.L.b.topples) {
+      const T = TOPPLE[q.kind],
+        g = new THREE.Group(),
+        P: { g: THREE.Group; p: Piece }[] = [];
+      g.position.set(q.x, q.y, q.z);
+      g.rotation.y = q.yaw;
+      for (const p of T.pieces) {
+        const h = new THREE.Group();
+        for (const [mat, c, w, hh, d, x, y, z, rx, ry, rz] of p.parts) {
+          const m = this.bx(w, hh, d, this.mats.get(mat, q.zone > 0), c, x, y, z);
+          if (rx || ry || rz) m.rotation.set(rx ?? 0, ry ?? 0, rz ?? 0);
+          h.add(m);
+        }
+        this.fuse(h);
+        settle(h, p, 0, 0, 0);
+        g.add(h);
+        P.push({ g: h, p });
+      }
+      const Z = this.zone(q.zone);
+      Z.add(g);
+      this.topples.push({
+        i: q.id,
+        g,
+        P,
+        way: -1,
+        rest: this.rest.add(g, Z, q.zone ? 'z' + q.zone : 'aus' + this.cell(q.x, q.z), 1 | LAMP | (q.zone ? 0 : MOON)),
+      });
+    }
+  }
+  /** Kippen, liegen, beben beim Raeumen, zerschlagen oder zurueckgewuchtet */
+  private moveTopples(dt: number, t: number, s: GameSession): void {
+    const X = s.topples;
+    for (const o of this.topples) {
+      const st = X.st[o.i],
+        T = X.t[o.i],
+        up = T < 0 && st === 0;
+      if (up && o.way <= 0) {
+        o.way = 0;
+        continue;
+      }
+      // way: 0 steht, 1 liegt, 2 geraeumt; Zwischenwerte laufen weich nach
+      const was = o.way,
+        want = up ? 0 : st === 2 ? 2 : T >= 0 && T < FALL + 0.5 ? 0.999 : 1,
+        work = X.work[o.i];
+      this.rest.wake(o.rest, true);
+      if (was < 0) o.way = want;
+      else if (st === 2) o.way = Math.min(2, Math.max(1, was) + dt * (TOPPLE[this.L.b.topples[o.i].kind].how === 'smash' ? 4.5 : 2.2));
+      else if (T >= 0) o.way = Math.min(0.999, T / (FALL + 0.5));
+      else o.way = want;
+      if (was === o.way && work === 0) continue;
+      const j = work > 0 && work < 1 ? Math.sin(t * 31) * 0.02 * (0.4 + Math.abs(Math.sin(t * 8.5))) : 0;
+      for (const q of o.P) settle(q.g, q.p, Math.min(1, o.way) * (FALL + 0.5), Math.max(0, o.way - 1), j);
+      if (o.way === 0) this.rest.wake(o.rest, false);
+    }
+  }
   private buildLockers(): void {
     // offener Kasten: Rueckwand, Seiten, Lamellentuer (von innen echte Schlitze)
     for (const d of this.L.b.lockers) {
@@ -1632,14 +1735,20 @@ export class LevelView {
         const l = this.lockers[i],
           E = s.enemy,
           inside = E.closed && E.lockerId === i;
-        let a = s.lockerOpen[i] < 0.003 ? 0 : clamp(s.lockerOpen[i], 0, 1) * 1.7;
+        let a = s.lockerOpen[i] < 0.003 ? 0 : clamp(s.lockerOpen[i], 0, 1.12) * 1.7;
+        const worn = s.bursts.used.has(i);
         // Besetzt: die Tuer bebt in kurzen Stoessen, dazwischen bleibt ein schmaler Spalt mit Licht offen
         if (inside) a = 0.055 + (Math.sin(t * 1.9 + i) > 0.35 ? Math.abs(Math.sin(t * 43)) * 0.035 : 0);
-        if (l.a === a) continue;
+        if (l.a === a && !worn) continue;
         l.a = a;
-        this.rest.wake(l.rest, a !== 0);
+        this.rest.wake(l.rest, a !== 0 || worn);
         l.door[0].rotation.y = -a;
         l.door[1].rotation.y = a;
+        if (worn) {
+          // Aus dem oberen Scharnier gerissen: haengt schief und pendelt noch ein wenig
+          l.door[1].rotation.set(0.05, Math.max(a, 1.15 + Math.sin(t * 1.3 + i) * 0.02), -0.13);
+          l.door[1].position.set(0.455, -0.035, 0.33);
+        }
       }
       const E = s.enemy;
       this.slit.visible = E.closed;
@@ -1649,6 +1758,7 @@ export class LevelView {
         this.slit.rotation.y = l.yaw;
         this.slitM.color.setRGB(1.25, 0.86, 0.42).multiplyScalar(0.8 + Math.sin(t * 2.3) * 0.12);
       }
+      this.moveTopples(dt, t, s);
       for (const [id, m] of this.posters) m.visible = !s.collected.has(id);
       const act = s.active;
       for (const [id, m] of this.strips) m.visible = act.includes(id);

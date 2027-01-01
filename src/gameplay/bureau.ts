@@ -524,7 +524,9 @@ export class Bureau {
       if (this.shove && this.shove.t >= T) this.shove = null;
       return { ...i, mx: i.mx * k, mz: i.mz * k, sprint: false };
     }
-    if (s.folk.drag < 1) i = { ...i, mx: i.mx * s.folk.drag, mz: i.mz * s.folk.drag, sprint: false };
+    // Nach einem Zusammenstoss und auf einem gefallenen Hindernis kommt man nur langsam voran
+    const slow = Math.min(s.folk.drag, s.topples.drag(s.player.x, s.player.y, s.player.z));
+    if (slow < 1) i = { ...i, mx: i.mx * slow, mz: i.mz * slow, sprint: false };
     // Eine Zeitung haelt man im Stehen
     if (this.reading > 0) {
       this.reading -= dt;

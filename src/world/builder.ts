@@ -1,3 +1,4 @@
+import type { TopplePlace } from './topple';
 import type { Place } from './places';
 import type { Placed } from './daily';
 import type { Home } from './homes';
@@ -347,6 +348,7 @@ export class WorldBuilder {
   /** Gesetzte Alltagsgegenstaende, siehe daily.ts */ daily: Placed[] = [];
   /** Alltagsmotive aus 0.14, siehe life.ts */ life: { id: string; x: number; y: number; z: number; zone: number }[] = [];
   /** Ueberstiege: niedrige Mauern und offene Fenster */ vaults: VaultDef[] = [];
+  /** Umwerfbare Hindernisse (0.17) */ topples: TopplePlace[] = [];
   /** Plaetze auf Bahnsteigbaenken: dort sitzt manchmal jemand, der nicht reist (spirits.ts) */ riders: {
     x: number;
     y: number;

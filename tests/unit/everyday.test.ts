@@ -46,7 +46,10 @@ describe('Alltagsszenen', () => {
   it('wer durch die Stadt geht, trifft auf alle drei; nichts entsteht vor seinen Augen', () => {
     for (const n of [1, 5]) {
       const seen = new Set<string>();
-      for (const seed of [3, 4, 5]) {
+      const all = EVERYDAY.filter((q) => q.city === n).length;
+      for (const seed of [3, 4, 5, 6, 7, 8, 9]) {
+        // Drei Naechte sind Pflicht, weitere nur, bis jede Szene einmal vorkam
+        if (seed > 5 && seen.size === all) break;
         const s = calm(n, seed),
           w = new Stroll(s, seed),
           had = new Set(s.civ.list.map((c) => c.id));

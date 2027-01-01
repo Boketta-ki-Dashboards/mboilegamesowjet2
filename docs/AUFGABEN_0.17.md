@@ -65,10 +65,10 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 | Umschalt+E: Tür trifft nur im Schwenkbereich, Sturz, 2,5–3,5 s; schlechtes Timing ist laut und ohne Betäubung | Offen |  |  |  |  |
-| F2 | Je Schrank einmal, Tür sichtbar ausgehängt, Controller und Touch, keine Überschneidung | Offen |  |  |  |  |
-| F3 | Hindernisse: Hauptkarten 5–9, Zusatz 4–8, [E] umwerfen, Fall, Geräusch, Kollision, Navigation | Offen |  |  |  |  |
-| F4 | Miliz zerstört, schiebt, umgeht oder taumelt (1,5–4 s); nichts wird unlösbar, Mischa und Leute kommen durch | Offen |  |  |  |  |
+| F1 | Umschalt+E: Tür trifft nur im Schwenkbereich, Sturz, 2,5–3,5 s; schlechtes Timing ist laut und ohne Betäubung | Getestet | `src/gameplay/burst.ts`, `militia.ts` topple/tumble, `characters.ts` | `burst.test.ts`, Bilder im Browser | Testszene 07 |  |
+| F2 | Je Schrank einmal, Tür sichtbar ausgehängt, Controller und Touch, keine Überschneidung | Getestet | `burst.ts` used, `levelview.ts`, `hud.ts` (Umschalt+E, LB, Touch-Taste) | `burst.test.ts` (einmal je Schrank, kein Geist, keine Fangszene, Speichern) | Testszene 07 | Tür hängt schief, der Schrank bleibt als Versteck benutzbar |
+| F3 | Hindernisse: Hauptkarten 5–9, Zusatz 4–8, [E] umwerfen, Fall, Geräusch, Kollision, Navigation | Getestet | `src/world/topple.ts`, `topple-spots.ts`, `tools/topple-find.ts`, `src/gameplay/topple.ts`, `navgrid.ts` weigh | `burst.test.ts` (15 Städte), Bilder aus Workuta und Moskau | Testszene 08 | Hauptkarten 5 bis 8, Zusatzkarten 6 Stück; die drei neuen Karten folgen mit Phase G |
+| F4 | Miliz zerstört, schiebt, umgeht oder taumelt (1,5–4 s); nichts wird unlösbar, Mischa und Leute kommen durch | Getestet | `militia.ts` litter/heave/reroute | `burst.test.ts` (Zeitverlust gemessen, alles bleibt erreichbar) | Testszene 08 | Ist der Umweg kurz, verliert die Miliz weniger als 1,5 s |
 
 ## G – Neue Städte (§13)
 

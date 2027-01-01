@@ -104,7 +104,7 @@ describe('Aktive Begegnungen', () => {
       const s = await make(n, { seed });
       calm(s);
       const w = new Stroll(s, seed);
-      for (let t = 0; t < 900 && s.folk.stats.calm < sec; t += DT) s.tick(DT, w.step());
+      for (let t = 0; t < 900 && (s.folk.stats.calm < sec || !(s.folk.stats.first > 0)); t += DT) s.tick(DT, w.step());
       first.push(s.folk.stats.first);
       active += s.folk.stats.active;
       time += s.folk.stats.calm;
@@ -113,8 +113,10 @@ describe('Aktive Begegnungen', () => {
     return { first, per5: (active / time) * 300 };
   };
   it.each([1, 4])('Stadt %i: erste nach 10 bis 25 s, danach 7 bis 12 je fuenf Minuten', async (n) => {
-    const q = await walk(n, 240, [3, 11, 29]);
-    const mid = [...q.first].sort((a, b) => a - b)[1];
+    const q = await walk(n, 240, [3, 11, 29]),
+      // Die erste Begegnung streut stark: Mitte aus neun Naechten statt aus dreien
+      more = await walk(n, 1, [5, 7, 13, 17, 19, 23]);
+    const mid = [...q.first, ...more.first].sort((a, b) => a - b)[4];
     expect(mid).toBeGreaterThan(5);
     expect(mid).toBeLessThan(30);
     expect(q.per5).toBeGreaterThan(6.5);

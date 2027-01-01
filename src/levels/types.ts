@@ -1,3 +1,4 @@
+import { placeTopples } from '../world/topple';
 import { dress, type Dress } from '../world/kit-street';
 import type { WorldBuilder, TerrainOpt } from '../world/builder';
 import { WorldBuilder as WB } from '../world/builder';
@@ -96,6 +97,7 @@ export function buildLevel(def: LevelDef): BuiltLevel {
   if (!def.bare) {
     places(b, def.num, def.seed);
     fuseBoxes(b);
+    placeTopples(b, def.num);
   }
   const g = b.col.ground(b.spawn.x, b.spawn.z, b.spawn.y + 0.6);
   b.spawn.y = g.y;

@@ -12,6 +12,8 @@ export interface MoreSave {
   /** 0 = nichts geschehen, 1 = einmal gerettet, 2 = tot */ fate: number;
   /** aktive Spielzeit in Sekunden (ohne Stillstand und Menues) */ active: number;
   /** Umhaengetasche (0.17); null = Stand aus einer aelteren Fassung */ sack: SackSave | null;
+  /** Umwerfbare Hindernisse (0.17): 0 steht, 1 liegt, 2 geraeumt */ topple: number[];
+  /** Schraenke mit ausgehaengter Tuer (0.17) */ burst: number[];
   /** Wohnungen (0.16): durchsuchte Moebel, Taschen, Funde, Haltung der Bewohner */ homes: HomesSave;
 }
 export interface HomesSave {
@@ -33,6 +35,8 @@ export const freshMore = (): MoreSave => ({
   fate: 0,
   active: 0,
   sack: null,
+  topple: [],
+  burst: [],
   homes: freshHomes(),
 });
 const num = (v: unknown, lo: number, hi: number, d = 0): number =>
@@ -53,6 +57,8 @@ export function cleanMore(v: unknown): MoreSave {
     r.spot = [o.spot[0], o.spot[1], o.spot[2]] as [number, number, number];
   r.fate = Math.round(num(o.fate, 0, 2));
   r.active = num(o.active, 0, 1e5);
+  if (Array.isArray(o.topple)) r.topple = o.topple.slice(0, 24).map((q) => Math.round(num(q, 0, 2)));
+  if (Array.isArray(o.burst)) r.burst = [...new Set(o.burst.filter((q): q is number => Number.isInteger(q) && q >= 0 && q < 200))];
   r.sack = o.sack && typeof o.sack === 'object' ? cleanSack(o.sack) : null;
   const H = o.homes && typeof o.homes === 'object' ? (o.homes as Record<string, unknown>) : {},
     ints = (q: unknown, hi: number): number[] =>

@@ -97,6 +97,17 @@ export interface MWorld {
   /** Andere Zugaenge und Abkuerzungen */ gates?(): readonly Node3[];
   /** Deckt jemand glaubhaft diesen Schrank? */ covered?(id: number): boolean;
   /** Sitzt der Spieler wirklich in diesem Schrank? Gefragt wird erst, wenn die Tuer offen ist. */ inside?(id: number): boolean;
+  /** Gefallene Hindernisse, siehe gameplay/topple.ts */ litter?: {
+    readonly any: boolean;
+    lies(i: number): boolean;
+    ahead(x: number, y: number, z: number, dx: number, dz: number): number;
+    cost(i: number): { sec: number; how: 'smash' | 'shove' };
+    middle(i: number): { x: number; z: number };
+    /** Raeumt schon ein anderer? */ taken(i: number, who: Militia): boolean;
+    heave(i: number, k: number): void;
+    clear(i: number): void;
+    drag(x: number, y: number, z: number): number;
+  };
   /** Ueberstiege: Belegung und Sperre fuehrt die Sitzung */ vault?: {
     open(id: number): boolean;
     take(id: number, who: string): boolean;
@@ -140,7 +151,11 @@ export interface MWorld {
       | 'doubted'
       | 'moveon'
       | 'giveup'
-      | 'closeup',
+      | 'closeup'
+      /** von der Schranktuer umgeworfen, vom Hindernis getroffen, wieder auf den Beinen */
+      | 'fell'
+      | 'bump'
+      | 'upright',
     d?: { kind?: 'touch' | 'locker'; id?: number },
   ): void;
 }
@@ -260,8 +275,9 @@ export class Militia {
   get visible(): boolean {
     return this.state !== 'DORMANT';
   }
-  /** Dauer der Blendung auf dieser Schwierigkeit. */
+  /** Dauer der Blendung auf dieser Schwierigkeit; am Boden die Zeit bis zum Aufstehen. */
   get stunTime(): number {
+    if (this.downed) return this.downed.sec;
     return this.d.stun * this.rest + (this.indoors ? ROOM_STUN : 0);
   }
   private get alarm(): number {
@@ -654,6 +670,43 @@ export class Militia {
     if (this.state !== 'CHASE') this.startChase();
     this.w.emit('flinch');
   }
+  /** Umgeworfen: fall = Schranktuer, stagger = Hindernis getroffen. `yaw`: Richtung, in die es ihn wirft */
+  downed: { k: 'fall' | 'stagger'; sec: number; yaw: number } | null = null;
+  /** Raeumt gerade ein Hindernis aus dem Weg */ heave: { id: number; t: number; sec: number; how: 'smash' | 'shove' } | null = null;
+  /**
+   * Er verliert das Gleichgewicht. Wissen und Spur bleiben wie bei einer Blendung: Danach jagt er weiter, wenn er den Spieler
+   * sieht, und sucht sonst dort, woher der Schlag kam.
+   */
+  topple(yaw: number, sec: number, k: 'fall' | 'stagger', from: { x: number; y: number; z: number }): void {
+    if (this.state === 'CAPTURE' || !this.visible) return;
+    this.stun({ ...from, vx: 0, vz: 0, zone: this.lastZone });
+    this.staggers = false;
+    this.indoors = false;
+    this.downed = { k, sec, yaw };
+    // Er faellt nach hinten und sieht dabei die Tuer, die ihn traf
+    this.yaw = yaw + Math.PI;
+    this.w.emit(k === 'fall' ? 'fell' : 'bump');
+  }
+  /** Der Weg hat sich geaendert (Hindernis gefallen oder geraeumt): beim naechsten Schritt neu planen. */
+  reroute(): void {
+    if (this.state !== 'CHASE' && this.state !== 'SEARCH' && this.state !== 'PATROL') return;
+    this.repath = 0;
+    if (this.state !== 'CHASE' && this.path.length > this.pi) this.go(this.goal.x, this.goal.y, this.goal.z);
+  }
+  /** Der Stoss traegt ihn einen Schritt zurueck, nie durch eine Wand. */
+  private tumble(dt: number): void {
+    const D = this.downed!,
+      u = this.t / 0.42;
+    this.speed = 0;
+    if (u >= 1) return;
+    const v = (D.k === 'fall' ? 2.9 : 2.2) * (1 - u),
+      r = this.w.col.resolve(this.x + Math.sin(D.yaw) * v * dt, this.z + Math.cos(D.yaw) * v * dt, 0.27, this.y, 1.8),
+      g = this.w.col.ground(r.x, r.z, this.y);
+    if (Math.abs(g.y - this.y) > 0.5) return;
+    this.x = r.x;
+    this.z = r.z;
+    this.y = g.y;
+  }
   /** Volle Blendung. `from`: woher das Licht kam; diesen Ort kennt er danach als letzten Aufenthalt. */
   stun(from?: { x: number; y: number; z: number; vx: number; vz: number; zone: number }): void {
     if (this.state === 'CAPTURE') return;
@@ -673,6 +726,8 @@ export class Militia {
       goal: this.hint ? { x: this.hint.x, y: this.hint.y, z: this.hint.z } : null,
     };
     this.prey = null;
+    this.downed = null;
+    this.heave = null;
     this.blind = false;
     this.flinch = 0;
     this.exposed = 0;
@@ -722,14 +777,17 @@ export class Militia {
   private recover(p: PlayerView): void {
     this.aware = 0;
     // Das Nachbild haelt so lange wie die Sperre der Lampe und schadet nur auf Entfernung
-    this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
+    // Ein Sturz blendet nicht
+    const fell = !!this.downed;
+    if (!fell) this.dazzle = Math.max(3.5, STUN_LOCK - this.stunTime + 0.6);
+    this.downed = null;
     this.indoors = false;
     this.hot = HOT;
     const M = this.memory,
       H = this.hint as { x: number; y: number; z: number; src: HintSrc } | null;
     // Hand vom Gesicht, aufrichten, los: zwei Sekunden lang entschlossener als sonst
-    this.rage = this.press.rage;
-    this.w.emit('rage');
+    this.rage = fell ? 0 : this.press.rage;
+    this.w.emit(fell ? 'upright' : 'rage');
     if (this.beside(p) || this.sees(p)) {
       this.sinceSeen = 0;
       this.lx = p.x;
@@ -985,9 +1043,41 @@ export class Militia {
   }
 
   /** Entlang des Pfades gehen: Tueren werden geoeffnet, nie durchschritten. */
+  /** Ein gefallenes Hindernis liegt im Weg: auf der Jagd und bei der Suche raeumt er es, auf Streife steigt er langsam darueber. */
+  private litter(dt: number): boolean {
+    const Q = this.w.litter,
+      H = this.heave;
+    if (!Q) return false;
+    if (H) {
+      if ((this.state !== 'CHASE' && this.state !== 'SEARCH') || !Q.lies(H.id)) {
+        Q.heave(H.id, 0);
+        this.heave = null;
+        return false;
+      }
+      H.t += dt;
+      this.speed = damp(this.speed, 0, 14, dt);
+      Q.heave(H.id, Math.min(1, H.t / H.sec));
+      const c = Q.middle(H.id);
+      this.face(Math.atan2(c.x - this.x, c.z - this.z), 9, dt);
+      if (H.t >= H.sec) {
+        this.heave = null;
+        Q.clear(H.id);
+      }
+      return true;
+    }
+    const n = this.path[this.pi];
+    if (!n || (this.state !== 'CHASE' && this.state !== 'SEARCH')) return false;
+    const i = Q.ahead(this.x, this.y, this.z, n.x - this.x, n.z - this.z);
+    if (i < 0 || Q.taken(i, this)) return false;
+    const c = Q.cost(i);
+    this.heave = { id: i, t: 0, sec: c.sec, how: c.how };
+    return true;
+  }
   private walk(sp: number, dt: number): void {
     const w = this.w;
     const hunt = this.state === 'CHASE';
+    if ((w.litter?.any || this.heave) && this.litter(dt)) return;
+    if (w.litter?.any) sp *= w.litter.drag(this.x, this.y, this.z);
     if (this.doorT > 0) {
       this.knob = Math.min(1, this.knob + dt * 10);
       this.doorT -= dt;
@@ -1971,7 +2061,8 @@ export class Militia {
         this.search(dt, p, sees);
         break;
       case 'STUNNED':
-        this.reel(dt);
+        if (this.downed) this.tumble(dt);
+        else this.reel(dt);
         // Zum Schluss sucht sein Blick die Stelle, von der das Licht kam
         if (this.t > this.stunTime - 0.7 && this.sinceSeen < 9) this.faceP({ x: this.lx, z: this.lz }, 9, dt);
         if (this.t >= this.stunTime) this.recover(p);

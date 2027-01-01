@@ -105,6 +105,32 @@ export class NavGrid {
     this.isle = null;
     return true;
   }
+  /**
+   * Knoten in einem gedrehten Rechteck verteuern (gefallenes Hindernis) oder wieder freigeben (k = 1). Wege fuehren dann lieber
+   * aussen herum, bleiben aber moeglich. Liefert die Zahl der betroffenen Knoten.
+   */
+  weigh(x: number, y: number, z: number, hx: number, hz: number, yaw: number, k: number): number {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      R = Math.ceil(Math.hypot(hx, hz) / this.cell) + 1,
+      ix = Math.round(x / this.cell),
+      iz = Math.round(z / this.cell);
+    let n = 0;
+    for (let a = -R; a <= R; a++)
+      for (let b = -R; b <= R; b++)
+        for (const m of this.cells.get(K(ix + a, iz + b)) ?? []) {
+          const dx = this.x[m] - x,
+            dz = this.z[m] - z;
+          if (Math.abs(this.y[m] - y) > 0.8 || Math.abs(dx * c - dz * s) > hx || Math.abs(dx * s + dz * c) > hz) continue;
+          const was = this.base.get(m) ?? this.T[m];
+          if (k === 1) this.base.delete(m);
+          else this.base.set(m, was);
+          this.T[m] = this.tight[m] = was * k;
+          n++;
+        }
+    return n;
+  }
+  private base = new Map<number, number>();
   private work!: Work;
   // Kompakte Kopien fuer die Suche; die offenen Listen bleiben die Quelle
   private L!: Int32Array;

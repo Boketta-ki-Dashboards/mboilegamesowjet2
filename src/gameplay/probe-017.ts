@@ -2,7 +2,8 @@ import type { Probe } from './probe';
 import type { GameSession } from './session';
 import { ITEM, type ItemId } from '../story/items';
 import { findable } from '../story/collection';
-import { away, L } from './probe-kit';
+import { away, closetAt, L } from './probe-kit';
+import { STAGES } from './difficulty';
 import { live, node, pick, place, type } from './probe-homes';
 
 /**
@@ -145,6 +146,70 @@ export const PROBES17: Probe[] = [
       // Zwoelf Arten, acht Faecher: die auffaelligsten zuerst
       const K = Object.keys(ITEM) as ItemId[];
       for (const id of [...K].sort((a, b) => +(ITEM[b].rarity !== 'common') - +(ITEM[a].rarity !== 'common'))) s.sack.add(id, 1, true);
+    },
+  }),
+  T(7, 'ausbruch', {
+    level: 1,
+    posters: 5,
+    name: L('Aus dem Schrank stürmen', 'Burst out of the closet', 'Вырваться из шкафа'),
+    todo: L(
+      'Steig in den Schrank. Er kommt und bleibt davor stehen. Wenn der Hinweis rot wird: Umschalt + E. Zu früh hilft nicht und ist laut.',
+      'Get into the closet. He comes and stops in front of it. When the hint turns red: Shift + E. Too early does not help and is loud.',
+      'Залезай в шкаф. Он подойдёт и встанет перед дверцей. Когда подсказка станет красной: Shift + E. Раньше времени — только шум.',
+    ),
+    setup: (s) => {
+      const b = s.level.b,
+        l = b.lockers[0],
+        q = closetAt(s, l.x, l.z, 9, 4);
+      s.stage = 5;
+      s.enemy.setStage(5, STAGES[5]);
+      // Sobald die Tuer zu ist, weiss er, wo er suchen muss
+      let t = 0;
+      const wait = (): void => {
+        if (s.lockerPhase === 'in') s.enemy.tip(q.id);
+        else if (t++ < 60) s.later(0.5, wait);
+      };
+      s.later(1, wait);
+    },
+  }),
+  T(8, 'hindernis', {
+    level: 10,
+    posters: 5,
+    name: L('Ein Hindernis umwerfen', 'Knock over an obstacle', 'Опрокинуть преграду'),
+    todo: L(
+      'Er ist dicht hinter dir. Lauf zum Büfett an der Wand und wirf es mit E um. Er muss es wegwuchten oder außen herum.',
+      'He is right behind you. Run to the sideboard by the wall and knock it over with E. He has to heave it away or go around.',
+      'Он прямо за тобой. Беги к буфету у стены и опрокинь его клавишей E. Ему придётся убирать его или идти в обход.',
+    ),
+    setup: (s) => {
+      const i = s.level.b.topples.findIndex((q) => q.kind === 'buffet'),
+        q = s.level.b.topples[Math.max(0, i)],
+        N = s.level.nav,
+        at = (side: number): number =>
+          N.nearest(q.x + Math.cos(q.yaw) * side + Math.sin(q.yaw) * 1.3, q.y, q.z - Math.sin(q.yaw) * side + Math.cos(q.yaw) * 1.3, 1.5),
+        // Von der Seite her, auf der mehr Platz ist
+        e = [-1, 1].find((k) => at(k * 9) >= 0 && at(k * 4.5) >= 0 && N.zone[at(k * 9)] === q.zone) ?? 1,
+        p = at(e * 4.5),
+        f = at(e * 9);
+      s.clock.left = 0;
+      if (p < 0 || f < 0) return;
+      s.player.place(N.x[p], N.y[p], N.z[p], Math.atan2(-(q.x - N.x[p]), -(q.z - N.z[p])));
+      s.player.zone = N.zone[p];
+      s.stage = 6;
+      s.enemy.setStage(6, STAGES[6]);
+      Object.assign(s.enemy, {
+        x: N.x[f],
+        y: N.y[f],
+        z: N.z[f],
+        state: 'CHASE',
+        sighted: true,
+        grace: 1.5,
+        lx: s.player.x,
+        ly: s.player.y,
+        lz: s.player.z,
+        sinceSeen: 0,
+        path: [],
+      });
     },
   }),
 ];

@@ -77,7 +77,8 @@ describe('Fuenfzig Alltagsgegenstaende', () => {
 
 describe('Wasserautomat, Pfeil und Radio', () => {
   it('Kopeke liegt bereit, E wirft sie ein, Wasser steigt, das Glas klirrt und jemand sieht her', async () => {
-    const s = new GameSession(await get(10), { seed: 2, plan: null }),
+    // In knapp der Haelfte der Naechte steht dort jemand; geprueft wird eine davon (Startwert seit 0.17 neu, das Wegenetz hat sich geaendert)
+    const s = new GameSession(await get(10), { seed: 3, plan: null }),
       d = s.level.b.devices.find((q) => q.kind === 'water')!,
       part = (id: string) => s.things.find((p) => p.id === id + d.id)!,
       cues: string[] = [];

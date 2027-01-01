@@ -1,3 +1,4 @@
+import { TOPPLE } from '../world/topple';
 import { REGION } from '../story/everyday';
 import { priority, reach } from '../story/tone';
 import { Desk } from './desk';
@@ -300,6 +301,39 @@ export class AudioDirector {
       A.hush(0.1, 1.8, 2.4);
       this.cue({ key: 'cue.fate', dir: this.dir(e.x, e.z) });
     });
+    b.on('burst', (e) => {
+      const q = { ...this.src(e.x, e.y, e.z), ref: 4 };
+      A.play('burst_door', { ...q, gain: 1.3 });
+      A.play('shoulder', { gain: 0.9, dry: true });
+      if (e.hit) A.play('look_close', { gain: 0.5 * A.s.scareVol * (A.s.softHorror ? 0.6 : 1), limit: 1, id: 'look' });
+    });
+    b.on('topple', (e) => {
+      const q = { ...this.src(e.x, e.y, e.z), ref: 4.5 },
+        T = TOPPLE[e.kind],
+        dir = this.dir(e.x, e.z);
+      if (e.e === 'go') {
+        A.play('shoulder', { gain: 0.8, dry: true });
+        A.play(T.surf === 'metal' ? 'hinge' : 'mirror_creak', { ...q, gain: 0.9, rate: 0.75 });
+      } else if (e.e === 'land') {
+        A.play(e.kind === 'bottles' ? 'top_glass' : e.kind === 'laundry' ? 'top_light' : T.surf === 'metal' ? 'top_metal' : 'top_wood', {
+          ...q,
+          gain: 1.35,
+          ref: 7,
+        });
+        this.cue({ key: 'cue.topple', dir });
+      } else if (e.e === 'heave') {
+        A.play('strain_' + r(2), { ...q, bus: 'enemy', gain: 1.1 });
+        this.cue({ key: 'cue.heave', dir });
+        // Er arbeitet hoerbar: Tritte gegen Holz oder Scharren
+        for (let t = 0.35; t < T.delay - 0.2; t += 0.74)
+          this.later.push({
+            t,
+            f: () =>
+              this.s.topples.work[e.id] > 0 &&
+              A.play(T.how === 'smash' ? 'kick_wood' : 'scrape', { ...q, gain: 1, rate: 0.92 + r(4) * 0.05 }),
+          });
+      } else if (e.e === 'clear') A.play(T.how === 'smash' ? 'top_light' : 'crate', { ...q, gain: 1.1, rate: 0.85 });
+    });
     b.on('vault', (e) => {
       const q = this.src(e.x, e.y, e.z),
         dir = this.dir(e.x, e.z),
@@ -413,6 +447,13 @@ export class AudioDirector {
         A.play('look_close', { gain: 0.95 * A.s.scareVol * (A.s.softHorror ? 0.6 : 1), limit: 1, id: 'look' });
         this.shaken = Math.max(this.shaken, 2);
         this.cue({ key: e.e === 'burst' ? 'cue.burst' : 'cue.startle', dir });
+      } else if (e.e === 'fell' || e.e === 'bump') {
+        A.play(e.e === 'fell' ? 'body_fall' : 'shoulder', { ...q, gain: 1.3, ref: 4 });
+        A.play('mil_pant_' + r(3), { ...q, gain: 1.3, rate: 0.9 });
+        this.pant = 6;
+        if (e.e === 'fell') this.cue({ key: 'cue.floored', dir });
+      } else if (e.e === 'upright') {
+        A.play('strain_1', { ...q, gain: 1, rate: 0.85, ref: 3 });
       } else if (e.e === 'reel') {
         A.play('mil_pant_' + r(3), { ...q, gain: 1.4 });
         this.pant = 9;

@@ -6,12 +6,14 @@ import { lodReady, thin } from './lod';
 import { patch, type Shared } from './material';
 import { idle, locomotion, Rig } from '../animations/rig';
 import type { Militia } from '../enemies/militia';
+import type { Civilian } from '../gameplay/civilians';
+import { statePose, tilt } from './stateview';
 import type { Guise } from '../gameplay/night';
 import { RAGE } from '../gameplay/pursuit';
 import { charmGeo } from './charmkit';
 import { partsMaterial } from './parts';
 import type { CaptureVariant } from '../gameplay/session';
-import { angDiff, damp, smooth, clamp } from '../engine/math';
+import { angDiff, damp, lerp, smooth, clamp } from '../engine/math';
 
 export type CharName = 'militia' | 'citizen' | 'ghost' | 'man' | 'woman' | 'worker' | 'miner_npc' | 'misha' | 'agent';
 /** Mantelfarben der Bewohner: Grau, Braun, Oliv, Nachtblau, Weinrot. */
@@ -339,6 +341,16 @@ export class MilitiaView {
     }
   }
   /** Er spricht gerade: Lautstaerke 0 bis 1 */ mouth = 0;
+  /** Am Boden: dieselben Haltungen wie bei gestuerzten Passanten, auf seine Zeit gestreckt */
+  private lying(m: Militia): Civilian | null {
+    const D = m.downed;
+    if (!D || D.k !== 'fall') return null;
+    const up = 1.5,
+      rise = m.t > D.sec - up;
+    Object.assign(this.prone, { act: rise ? 'rise' : 'down', actT: rise ? ((m.t - D.sec + up) / up) * 2.4 : m.t * 1.25, size: 1 });
+    return this.prone;
+  }
+  private readonly prone = { act: 'down', actT: 0, size: 1, pose: 'stand' } as unknown as Civilian;
   /** `d` ist die Entfernung zur Kamera; negativ heisst, er kann gerade nicht im Bild sein. */
   update(dt: number, m: Militia, t: number, d = 0): void {
     const c = this.c,
@@ -352,8 +364,14 @@ export class MilitiaView {
     c.detail(d);
     this.y = Math.abs(this.y - m.y) > 1 ? m.y : damp(this.y, m.y, 14, dt);
     c.root.position.set(m.x, this.y, m.z);
-    c.root.rotation.y = m.yaw;
-    const L = m.pace;
+    c.root.rotation.set(0, m.yaw, 0, 'YXZ');
+    const fallen = this.lying(m),
+      L = m.pace;
+    if (fallen) {
+      const q = tilt(fallen);
+      c.root.rotation.x = q.a;
+      c.root.position.y += q.y;
+    }
     this.phase = m.gait * Math.PI;
     const S = m.state,
       mood = m.mood,
@@ -502,7 +520,66 @@ export class MilitiaView {
       r.rot('spine_03', -0.08, 0);
       r.rot('head', -0.12, m.headYaw * 0.55, -0.22 * smooth(0, 0.3, m.t));
     }
-    if (S === 'STUNNED') {
+    if (fallen) {
+      // Von der Schranktuer umgeworfen: liegt, stuetzt sich auf, kommt wieder hoch
+      statePose(r, fallen, t, 0);
+      c.morph('scream', 0.5 * Math.max(0, 1 - m.t / 0.9));
+      c.morph('grin', 0);
+      this.knife.visible = false;
+      k = m.t < 0.8 ? 20 : 11;
+    } else if (m.downed) {
+      // Getroffen: knickt ein, faengt sich am Knie ab
+      const D = m.downed,
+        a = smooth(0, 0.16, m.t) * (1 - smooth(D.sec - 0.7, D.sec, m.t)),
+        w = Math.sin(m.t * 13) * 0.1 * Math.max(0, 1 - m.t / 0.8);
+      locomotion(r, 0.5, 0, { arms: false, crouch: 0.95 * a });
+      r.rot('spine_01', 0.42 * a, 0.16 * a + w, 0.14 * a);
+      r.rot('spine_03', 0.14 * a, 0);
+      r.rot('head', -0.1 * a, 0.3 * w, 0.1 * a);
+      r.aim('upperarm_r', -0.24, -0.8, 0.55 * a);
+      r.aim('lowerarm_r', -0.1, -0.95, 0.35 * a);
+      r.aim('upperarm_l', 0.3, -0.3, 0.8 * a);
+      r.aim('lowerarm_l', -0.5 * a, 0.75 * a - 0.3, 0.3);
+      r.aim('hand_l', -0.6, 0.6, 0);
+      c.morph('scream', 0.4 * a);
+      this.knife.visible = false;
+      k = 18;
+    } else if (m.heave) {
+      // Hindernis: mit dem Stiefel zerschlagen oder mit beiden Armen hochwuchten
+      const H = m.heave,
+        u = H.t / H.sec;
+      if (H.how === 'smash') {
+        const q = (H.t * 1.35) % 1,
+          up = smooth(0, 0.35, q) * (1 - smooth(0.4, 0.52, q)),
+          hit = smooth(0.4, 0.5, q) * (1 - smooth(0.6, 0.95, q));
+        r.rot('spine_01', -0.1 * up + 0.28 * hit, 0.1 * up);
+        r.aim('thigh_r', -0.1, lerp(-1, 0.05, up) - 0.1 * hit, 1 * up + 0.5 * hit);
+        r.aim('calf_r', -0.02, -1, -0.55 * up + 0.05);
+        r.aim('upperarm_l', 0.6, -0.5 + 0.2 * up, 0.3);
+        r.aim('lowerarm_l', 0.3, 0.1, 0.8);
+        r.aim('upperarm_r', -0.6, -0.5 + 0.2 * up, 0.1);
+        r.aim('lowerarm_r', -0.25, 0.1, 0.8);
+        c.morph('scream', 0.35 * hit);
+      } else {
+        const s = Math.sin(H.t * 7) * 0.05,
+          lift = smooth(0.25, 0.85, u);
+        locomotion(r, 0.45, 0, { arms: false, crouch: 1 - 0.85 * lift });
+        r.rot('spine_01', 0.62 - 0.5 * lift + s, 0);
+        r.rot('head', -0.2, 0);
+        for (const [q, e] of [
+          [1, 'l'],
+          [-1, 'r'],
+        ] as const) {
+          r.aim('upperarm_' + e, q * 0.22, -0.8 + 0.9 * lift, 0.75);
+          r.aim('lowerarm_' + e, q * 0.02, -0.7 + 1.2 * lift, 0.75);
+          r.aim('hand_' + e, 0, -0.3 + 1.1 * lift, 0.8);
+          r.fingers(e, 1, 0.2);
+        }
+        c.morph('scream', 0.2);
+      }
+      this.knife.visible = false;
+      k = 15;
+    } else if (S === 'STUNNED') {
       // Erst wirft ihn das Licht zurueck, dann steht er gekruemmt da, beide Haende vor den Augen; zum Schluss sinken sie
       const a = Math.max(0, 1 - m.t / Math.max(1.2, m.stunTime * 0.92)),
         back = 1 - smooth(0.35, 1.1, m.t),

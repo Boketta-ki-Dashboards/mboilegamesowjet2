@@ -731,6 +731,13 @@ export class App {
       this.audio.play('grab', { gain: 0.9 });
       this.input.rumble(1, 320);
     });
+    b.on('burst', (e) => {
+      H.caption(t(e.hit ? 'hint.burstHit' : 'hint.burstMiss'), 2.2);
+      this.input.rumble(1, e.hit ? 260 : 140);
+    });
+    b.on('topple', (e) => {
+      if (e.e === 'land' && Math.hypot(e.x - s.player.x, e.z - s.player.z) < 12) this.input.rumble(0.9, 220);
+    });
     b.on('home', (e) => {
       if (e.k === 'loot') {
         if (e.id === 'piece') {

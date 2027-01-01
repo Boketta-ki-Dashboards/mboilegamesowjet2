@@ -497,10 +497,14 @@ export class Hud {
       dev === 'touch' &&
         (on ||
           this.s.folk.clash?.st === 'wind' ||
+          this.s.bursts.chance !== null ||
           (!G && ((!!this.s.bureau.pushable && !this.s.bureau.shove) || (!!this.s.edge && !this.s.edge.blocked)))),
     );
     // Dieselbe Taste, das passende Wort: schieben oder hinueber
-    const word = t(this.s.folk.clash?.st === 'wind' ? 'a.counter' : !on && this.s.edge && !this.s.edge.blocked ? 'vault.over' : 'a.shove');
+    const word =
+      this.s.hidden >= 0
+        ? t('a.burst')
+        : t(this.s.folk.clash?.st === 'wind' ? 'a.counter' : !on && this.s.edge && !this.s.edge.blocked ? 'vault.over' : 'a.shove');
     if (this.pushBtn.textContent !== word) this.pushBtn.textContent = word;
     this.pushBtn.classList.toggle('big', on || this.s.folk.clash?.st === 'wind');
     if (!on || !G) {
@@ -800,7 +804,22 @@ export class Hud {
     } else if (B) this.prompt('', t('prompt.beam'), true, 50, 58);
     else if (stun && s.refocus <= 0) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
     else if (s.hidden >= 0) {
-      if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);
+      const C = s.bursts.chance;
+      if (C !== null) {
+        // Jemand steht draussen. Hell wird der Hinweis erst, wenn die Tuer ihn wirklich traefe
+        this.prompt(
+          dev === 'kb'
+            ? `${keyLabel('sprint', set, dev)} + ${keyLabel('interact', set, dev)}`
+            : dev === 'pad'
+              ? keyLabel('shove', set, dev)
+              : '●',
+          t('prompt.burst'),
+          C,
+          50,
+          70,
+        );
+        if (C) this.prm.classList.add('urgent');
+      } else if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);
       else this.prm.style.opacity = '0';
     } else if (f && set.hints) {
       this.v.set(f.x, f.y, f.z).project(cam);

@@ -321,6 +321,15 @@ export class GameView {
     s.bus.on('blink', (e) => {
       this.lid = this.lidT = Math.max(0.12, e.dur);
     });
+    s.bus.on('burst', (e) => {
+      this.kick = e.hit ? 1 : 0.6;
+      this.thrust = 1;
+    });
+    s.bus.on('topple', (e) => {
+      if (e.e !== 'land') return;
+      const d = Math.hypot(e.x - s.player.x, e.z - s.player.z);
+      this.kick = Math.max(this.kick, 0.9 * Math.max(0, 1 - d / 12));
+    });
     s.bus.on('clash', (e) => {
       if (e.e === 'counter') {
         this.thrust = 1;
@@ -502,7 +511,7 @@ export class GameView {
           fall: fl ? smooth(0, 0.16, fl.t / CLASH.fall) * (1 - smooth(0.62, 0.95, fl.t / CLASH.fall)) : 0,
           grip: this.gripK,
           tug: this.tug * this.tugS,
-          thrust: Math.max(this.thrust, this.shoveK),
+          thrust: Math.max(this.thrust, this.shoveK, s.topples.pushing > 0 ? Math.sin(Math.min(1, s.topples.pushing * 1.15) * Math.PI) : 0),
           take: Math.max(this.reach, s.homes.job || s.hold ? 0.9 : 0),
           handle: Math.max(this.handle, s.spirits.closet && s.spirits.closet.t < CLOSET_GHOST.open + 0.15 ? 1 : 0, s.hidden >= 0 ? 1 : 0),
           map: o.map ? 1 : 0,

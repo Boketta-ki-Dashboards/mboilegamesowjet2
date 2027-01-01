@@ -1,3 +1,6 @@
+import { BURST, Bursts } from './burst';
+import { Topples } from './topple';
+import { TOPPLE, type ToppleKind } from '../world/topple';
 import { Bus } from '../engine/events';
 import { angDiff, clamp, damp, rng, smooth, type Rng } from '../engine/math';
 import type { BuiltLevel, L10n } from '../levels/types';
@@ -83,7 +86,7 @@ export type CaptureVariant = 'front' | 'behind' | 'stairs' | 'locker';
 export type Opener = 'player' | 'enemy' | 'friend';
 export type SessionState = 'playing' | 'capture' | 'gameover' | 'complete';
 export interface Focus {
-  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search' | 'item' | 'phone';
+  kind: 'poster' | 'locker' | 'door' | 'battery' | 'device' | 'friend' | 'civ' | 'paper' | 'seat' | 'search' | 'item' | 'phone' | 'topple';
   id: number;
   key: string;
   /** Eigene Beschriftung statt eines Textschluessels */ text?: L10n;
@@ -110,6 +113,15 @@ export interface SessionEvents {
     e: 'go' | 'land' | 'jam' | 'free' | 'no';
     id: number;
     fast: boolean;
+    x: number;
+    y: number;
+    z: number;
+  };
+  /** Schrankausbruch: hit = die Tuer hat jemanden getroffen */ burst: { id: number; hit: boolean; x: number; y: number; z: number };
+  /** Umwerfbares Hindernis: go = kippt, hit = trifft jemanden, land = Aufschlag, heave = die Miliz raeumt, clear = frei */ topple: {
+    e: 'go' | 'land' | 'hit' | 'heave' | 'clear';
+    id: number;
+    kind: ToppleKind;
     x: number;
     y: number;
     z: number;
@@ -284,6 +296,9 @@ export class GameSession {
   /** Ueberwachungsereignisse, Dienstwagen, auffindbare Papiere */ readonly surveil: Surveil;
   /** Arbeit, Ankuenfte und kleine Szenen der Stadt */ readonly everyday: Everyday;
   /** Wohnungen mit Funden, Bewohnern und Geheimnissen */ readonly homes: Homes;
+  /** Umwerfbare Hindernisse */ readonly topples: Topples;
+  /** Ausbruch aus dem Schrank */ readonly bursts: Bursts;
+  private rushing = false;
   get volga(): Volga {
     return this.surveil.car;
   }
@@ -336,6 +351,8 @@ export class GameSession {
       (!!this.goal && level.nav.door[n] >= 0 && this.goal.shut(level.nav.door[n])) ||
       // Was wie ein Buecherregal aussieht, ist fuer niemanden ein Weg, bis es jemand verschoben hat
       (level.nav.door[n] >= 0 && !!self.homes?.hiddenShelf(level.nav.door[n]));
+    this.topples = new Topples(this, o.more?.topple);
+    this.bursts = new Bursts(this, o.more?.burst);
     const V = (this.vaults = new Vaults(b.vaults, o.more?.vaults, (e, id) => {
         const q = b.vaults[id];
         this.bus.emit('vault', { e, id, fast: false, x: q.x, y: q.y + q.h, z: q.z });
@@ -384,6 +401,7 @@ export class GameSession {
           targets: () => this.rounds.current,
           gates: () => this.rounds.gates,
           covered: (id) => this.homes.covers(id),
+          litter: this.topples,
           vault: over,
           nav: level.nav,
           rng: dice,
@@ -753,8 +771,17 @@ export class GameSession {
     this.holding(dt, i);
     this.calling(dt, i);
     if (this.talk && i.answer) this.reply(i.answer);
-    else if (i.interact && !this.bureau.pinned && !this.homes.job && !this.searched) this.interact();
+    else if (this.hidden >= 0 && i.mash && this.lockerPhase === 'in' && this.bursts.able) {
+      // Controller und Touch haben dafuer eine eigene Taste (Schieben)
+      this.rushing = true;
+      this.interact();
+    } else if (i.interact && !this.bureau.pinned && !this.homes.job && !this.searched) {
+      // Umschalt und E: mit Schwung hinaus
+      this.rushing = i.sprint;
+      this.interact();
+    }
     this.searched = !!this.homes.job;
+    this.topples.update(dt);
     if (i.light || i.stun) this.lamp(i.stun && !i.light);
     this.beaming(dt);
     this.rounds.update(dt);
@@ -1139,6 +1166,31 @@ export class GameSession {
           z: at.z,
         };
     }
+    // Hindernis zum Umwerfen: in der Jagd geht es vor allem anderen
+    const O = this.topples.aim();
+    if (O >= 0) {
+      const q = b.topples[O],
+        T = TOPPLE[q.kind],
+        v = this.aim(
+          q.x + Math.sin(q.yaw) * T.d * 0.5,
+          q.y + T.h * 0.62,
+          q.z + Math.cos(q.yaw) * T.d * 0.5,
+          2.6,
+          this.danger ? -0.2 : 0.35,
+          '',
+          true,
+        );
+      if (near(v < 0 ? v : this.danger ? v - 2 : v + 0.5))
+        best = {
+          kind: 'topple',
+          id: O,
+          key: 'prompt.topple',
+          ok: !this.topples.busy(O),
+          x: q.x + Math.sin(q.yaw) * T.d,
+          y: q.y + 1.25,
+          z: q.z + Math.cos(q.yaw) * T.d,
+        };
+    }
     // Wohnungstelefon: laesst sich aus der Wand reissen
     for (const q of this.homes.calls.phones) {
       if (q.home.zone !== p.zone || this.homes.calls.broken.has(q.id) || Math.abs(p.x - q.x) > 3 || Math.abs(p.z - q.z) > 3) continue;
@@ -1322,6 +1374,8 @@ export class GameSession {
   private interact(): void {
     if (this.hidden >= 0) {
       if (this.lockerPhase === 'in') {
+        if (this.rushing) this.bursts.go();
+        this.rushing = false;
         this.lockerPhase = 'exit';
         this.lockerT = 0;
         this.bus.emit('locker', { id: this.hidden, phase: 'exit' });
@@ -1345,6 +1399,10 @@ export class GameSession {
     }
     if (f.kind === 'search') {
       this.homes.start(f.id);
+      return;
+    }
+    if (f.kind === 'topple') {
+      if (!this.topples.push(f.id)) this.bus.emit('notice', { key: 'hint.toppleBusy', dur: 2.5 });
       return;
     }
     if (f.kind === 'phone') {
@@ -1891,7 +1949,9 @@ export class GameSession {
         (this.state === 'capture' && this.captureKind === 'locker' && this.enemy.lockerId === i)
           ? 1
           : 0;
-      this.lockerOpen[i] = damp(this.lockerOpen[i], t, 11, dt);
+      // Beim Ausbruch fliegt die Tuer auf
+      const B = this.bursts.going?.id === i;
+      this.lockerOpen[i] = damp(this.lockerOpen[i], B ? 1.12 : t, B ? 42 : 11, dt);
     }
   }
   // ---------------------------------------------------------------- Schrank
@@ -1939,8 +1999,9 @@ export class GameSession {
   }
   private lockerTick(dt: number, i: InputFrame): void {
     const l = this.level.b.lockers[this.hidden],
-      p = this.player;
-    this.lockerT += dt;
+      p = this.player,
+      B = this.lockerPhase === 'exit' ? this.bursts.going : null;
+    this.lockerT += B ? (dt * 0.45) / BURST.out : dt;
     const face = l.yaw + Math.PI;
     if (this.lockerPhase === 'enter' && this.lockerT >= 0.8) {
       this.lockerPhase = 'in';
@@ -1973,6 +2034,12 @@ export class GameSession {
         p.y = p.vy = g.y;
         this.hidden = -1;
         this.lockerPhase = 'none';
+        if (B) {
+          // Der Schwung traegt ihn weiter
+          p.vx = Math.sin(l.yaw) * BURST.rush;
+          p.vz = Math.cos(l.yaw) * BURST.rush;
+          this.bursts.going = null;
+        }
       }
     }
   }
@@ -2640,6 +2707,8 @@ export class GameSession {
       sack: this.sack.pack(),
       errors: this.bureau.errors,
       vaults: this.vaults.save(),
+      topple: this.topples.pack(),
+      burst: [...this.bursts.used],
       blind: this.foes.map((E) => (E.blind ? 1 : 0)),
     };
   }

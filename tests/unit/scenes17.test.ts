@@ -50,4 +50,21 @@ describe('Testszenen 0.17: jede stellt her, was sie verspricht', () => {
     const q = await open('n06tasche');
     expect(q.sack.slots.filter(Boolean).length).toBe(8);
   });
+  it('07 er stellt sich vor den Schrank, und die Tuer trifft; 08 das Hindernis steht auf dem Fluchtweg', async () => {
+    const s = await open('n07ausbruch'),
+      l = [...s.level.b.lockers].sort(
+        (a, b) => Math.hypot(a.x - s.player.x, a.z - s.player.z) - Math.hypot(b.x - s.player.x, b.z - s.player.z),
+      )[0];
+    s.enterLocker(l);
+    tick(s, 30, () => s.bursts.chance === true);
+    expect(s.bursts.chance).toBe(true);
+    s.tick(1 / 60, { ...NO_INPUT, interact: true, sprint: true });
+    expect(s.enemy.downed?.k).toBe('fall');
+    const q = await open('n08hindernis'),
+      o = q.level.b.topples.findIndex((k) => k.kind === 'buffet'),
+      d = Math.hypot(q.level.b.topples[o].x - q.player.x, q.level.b.topples[o].z - q.player.z);
+    expect(d).toBeLessThan(6.5);
+    expect(q.enemy.state).toBe('CHASE');
+    expect(q.enemy.dist(q.player)).toBeGreaterThan(3);
+  });
 });
