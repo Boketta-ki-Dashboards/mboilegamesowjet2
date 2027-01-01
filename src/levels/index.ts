@@ -208,6 +208,16 @@ export const EXTRA: LevelEntry[] = [
     ['Geh, solange die Bahn zwischen euch ist.', 'Go while the tram is between you.', 'Иди, пока между вами трамвай.'],
     () => import('./16-prague/level').then((m) => m.level),
   ),
+  E(
+    17,
+    '17-ordzhonikidze',
+    'Ordschonikidse',
+    'Ordzhonikidze',
+    'Орджоникидзе',
+    'waves',
+    ['Wer funkt, wird gefunden.', 'Whoever transmits is found.', 'Кто в эфире, того найдут.'],
+    () => import('./17-ordzhonikidze/level').then((m) => m.level),
+  ),
 ];
 export const isExtra = (n: number): boolean => n >= EXTRA_FIRST;
 export const entry = (n: number): LevelEntry | undefined => (isExtra(n) ? EXTRA[n - EXTRA_FIRST] : LEVELS[n - 1]);

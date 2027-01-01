@@ -44,4 +44,10 @@ export const LOTS: Record<number, LotCfg[]> = {
     { r: ['f5', 'f4'], l: ['f2'], pass: [1] },
     { r: ['f6'], l: ['f1', 'f2', 'f4'], pass: [1] },
   ],
+  17: [
+    { r: ['f7'], l: ['f1', 'f2', 'f0'], pass: [1] },
+    { r: ['f7'], l: ['f1', 'f2', 'f0'], pass: [1] },
+    { r: ['f5', 'f4'], l: ['f2'], pass: [1] },
+    { r: ['f6'], l: ['f1', 'f2', 'f4'], pass: [1] },
+  ],
 };

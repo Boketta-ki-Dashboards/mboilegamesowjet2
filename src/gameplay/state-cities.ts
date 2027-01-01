@@ -250,5 +250,24 @@ const PROFILE: Record<number, StateProfile> = {
     likes: ['reader', 'booth', 'watcher'],
     car: 0.7,
   },
+  // Ein Ermittler mit Kopfhoerern; Posten an den Bruecken, der Dienstwagen faehrt den Prospekt ab
+  17: {
+    dense: 0.7,
+    closed: /Радиоцентр/,
+    guarded: [[-36, -58, 11]],
+    narrow: [
+      [-22, -19, 0, 1],
+      [-46, -19, 0, 1],
+      [18.4, -24, 0, 1],
+    ],
+    posts: [
+      { x: 14.6, z: 13, yaw: 1.6, min: 1 },
+      { x: 34, z: -46, yaw: 0, min: 2, check: 5.5 },
+      { x: -15, z: 13.4, yaw: -1.6, min: 2, far: 30 },
+      { x: 46, z: 58, yaw: 3.1, min: 3, check: 5.5 },
+    ],
+    likes: ['radio', 'watcher', 'carWait'],
+    car: 1.6,
+  },
 };
 export const profile = (n: number): StateProfile => PROFILE[n] ?? { dense: 0.5, posts: [], car: 0 };

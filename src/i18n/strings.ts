@@ -808,6 +808,8 @@ export const STR = {
   'rule.pass': ['Karte gestempelt: einmal vorbei', 'Ticket stamped: one free pass', 'Билет со штампом: один раз пропустит'],
   'cue.brake': ['Eine Bremse löst sich', 'A brake lets go', 'Отпускает тормоз'],
   'rule.riding': ['In der Kabine', 'In the car', 'В кабине'],
+  'rule.waves': ['Du wirst gepeilt', 'They are taking a fix on you', 'Тебя пеленгуют'],
+  'rule.waveHot': ['Er kennt deinen nächsten Ort', 'He knows your next place', 'Он знает, куда ты пойдёшь'],
   'rule.tram': ['Die Bahn übertönt dich', 'The tram drowns you out', 'Трамвай тебя заглушает'],
   'cue.tramBell': ['Die Straßenbahn klingelt', 'The tram rings its bell', 'Трамвай звонит'],
   'rule.tramStand': ['Die Bahn steht', 'The tram is standing', 'Трамвай стоит'],

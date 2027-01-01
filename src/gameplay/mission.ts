@@ -55,6 +55,7 @@ export type PartKind =
   | 'coach' /* Reisezugwagen, w = Laenge */
   | 'tram' /* fahrende Strassenbahn, v = Tuer, yaw = Fahrtrichtung */
   | 'needle' /* Zeigerinstrument, v = Ausschlag */
+  | 'set' /* tragbares Funkgeraet */
   | 'plate' /* Emailleschild: Ueberschrift, darunter '^zeichen' oder grosse Schrift; tint = Grund */
   | 'jet'; /* Dampfstrahl aus einer undichten Leitung, v = Staerke, w = Laenge */
 /** Bewegliches Teil der Welt. Die Aufgabe setzt Ort und Zustand, die Darstellung liest sie nur. */

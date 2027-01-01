@@ -918,6 +918,18 @@ export class MissionView {
           );
         };
       }
+      case 'set': {
+        // Tornisterfunkgeraet: Blechgehaeuse, Skala, Knoepfe, Hoerer, Stabantenne
+        const g: [number, number, number] = [0.2, 0.27, 0.18];
+        this.box(o, 'dark', 0, 0.16, 0, 0.36, 0.32, 0.17, g);
+        this.box(o, 'dark', 0, 0.33, 0, 0.38, 0.02, 0.19, [0.14, 0.19, 0.13]);
+        this.box(o, 'cream', -0.06, 0.24, 0.087, 0.16, 0.07, 0.004);
+        this.box(o, 'red', -0.03, 0.24, 0.0895, 0.004, 0.06, 0.002);
+        for (const x of [-0.12, -0.03, 0.06, 0.13]) this.cyl(o, 'dark', x, 0.13, 0.098, 0.021, 0.021, 0.025, 12).rotation.x = Math.PI / 2;
+        this.cyl(o, 'dark', 0.14, 0.72, -0.05, 0.005, 0.003, 0.8, 6);
+        this.cyl(o, 'dark', 0.26, 0.05, 0.06, 0.034, 0.034, 0.2, 10).rotation.z = Math.PI / 2;
+        return () => {};
+      }
       case 'plate': {
         const t = p.tint ?? [0.93, 0.9, 0.82],
           light = t[0] + t[1] + t[2] > 1.5,
