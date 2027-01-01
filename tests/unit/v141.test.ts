@@ -4,6 +4,7 @@ import { arenaWith, have, lookAt, setEnemy } from '../helpers/arena';
 import { DT } from '../helpers/run';
 import { FLINCH, KNOWN, Militia, REEL, ROOM_STUN } from '../../src/enemies/militia';
 import { portals, rooms } from '../../src/enemies/plan';
+import { EAR, TRAIL } from '../../src/gameplay/pursuit';
 import { DIFF, STAGES, type Difficulty } from '../../src/gameplay/difficulty';
 import { levelIds } from '../../src/gameplay/progress';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
@@ -402,10 +403,13 @@ describe('Situation 6: Finale mit beiden Treffern', () => {
 });
 
 describe('Verfolgung', () => {
-  it('Suche auf Standard ein Viertel laenger, Erkundung kuerzer, Albtraum am laengsten', () => {
-    expect(DIFF.normal.search).toBe(1.25);
-    expect(DIFF.easy.search).toBeLessThan(0.8);
-    expect(DIFF.hard.search).toBeGreaterThan(1.7);
+  it('Geduld nach Sichtverlust (0.17): Standard 4-7 s nachsetzen und 7-14 s suchen, Erkundung kuerzer, Albtraum laenger', () => {
+    expect(TRAIL.normal).toMatchObject({ follow: [4, 7], search: [7, 14] });
+    for (const k of ['follow', 'search'] as const)
+      for (const i of [0, 1] as const) {
+        expect(TRAIL.easy[k][i]).toBeLessThan(TRAIL.normal[k][i]);
+        expect(TRAIL.hard[k][i]).toBeGreaterThan(TRAIL.normal[k][i]);
+      }
   });
   it('verliert er ihn hinter einer Ecke, laeuft er in die letzte Laufrichtung, nicht zum wirklichen Ort', () => {
     // Wand quer: der Spieler laeuft nach +x hinter sie und wird dann lautlos nach -x versetzt
@@ -436,7 +440,8 @@ describe('Verfolgung', () => {
     Object.assign(E, { sinceSeen: 3, grace: 0, lx: 0, lz: 0 });
     E.hear(5, 0, -6, 13, s.view());
     expect(E.state).toBe('CHASE');
-    expect([E.lx, E.lz]).toEqual([5, -6]);
+    // Seit 0.17 hoert er ohne Sicht nur die Gegend, nicht den Punkt; nah und bei freier Linie weiterhin genau
+    expect(Math.hypot(E.lx - 5, E.lz + 6)).toBeLessThan(EAR.max);
   });
   it('kennt er den Fluchtweg schon, laeuft er gleich ans andere Ende', () => {
     const s = arenaWith({ quiet: true, collected: have(6) }, {}),

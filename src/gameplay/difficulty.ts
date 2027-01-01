@@ -3,7 +3,7 @@ export interface DiffMods {
   sight: number;
   speed: number;
   react: number;
-  search: number;
+  /** Ausdauer bei der Suche: teilt seine Atempause danach. Wie lange er sucht, steht in TRAIL (pursuit.ts) */ search: number;
   /** Volle Blendung im Freien; in Gebaeuden kommt eine Sekunde dazu */ stun: number;
   drain: number;
   stamina: number;
@@ -47,8 +47,6 @@ export interface StageParams {
   chase: number;
   sight: number;
   /** Sekunden ungestoerten Blickkontakts auf mittlerer Entfernung, bis er reagiert */ react: number;
-  lose: number;
-  search: number;
   follow: number;
   seenLocker: number;
   hearing: number;
@@ -61,25 +59,23 @@ const S = (
   chase: number,
   sight: number,
   react: number,
-  lose: number,
-  search: number,
   follow: number,
   seenLocker: number,
   hearing: number,
   knife: boolean,
   tire: number,
   near: number,
-): StageParams => ({ walk, chase, sight, react, lose, search, follow, seenLocker, hearing, knife, tire, near });
+): StageParams => ({ walk, chase, sight, react, follow, seenLocker, hearing, knife, tire, near });
 export const STAGES: StageParams[] = [
-  S(0, 0, 0, 9, 0, 0, 99, 0, 0, false, 0, 0),
-  S(1.35, 3.3, 28, 0.9, 1.2, 6, 30, 3, 0.5, false, 6, 5.5),
-  S(1.6, 3.55, 26, 0.7, 1.5, 8, 22, 3.6, 0.8, false, 8, 8),
-  S(1.7, 3.78, 20, 0.5, 1.9, 10, 25, 4, 0.9, false, 10, 9),
-  S(1.8, 3.86, 21, 0.46, 2.1, 12, 22, 4.2, 1.0, false, 12, 9),
-  S(1.9, 3.95, 22, 0.42, 2.4, 14, 19, 4.5, 1.05, true, 14, 9.5),
-  S(2.0, 4.02, 23, 0.39, 2.7, 16, 17, 5, 1.1, true, 16, 10),
+  S(0, 0, 0, 9, 99, 0, 0, false, 0, 0),
+  S(1.35, 3.3, 28, 0.9, 30, 3, 0.5, false, 6, 5.5),
+  S(1.6, 3.55, 26, 0.7, 22, 3.6, 0.8, false, 8, 8),
+  S(1.7, 3.78, 20, 0.5, 25, 4, 0.9, false, 10, 9),
+  S(1.8, 3.86, 21, 0.46, 22, 4.2, 1.0, false, 12, 9),
+  S(1.9, 3.95, 22, 0.42, 19, 4.5, 1.05, true, 14, 9.5),
+  S(2.0, 4.02, 23, 0.39, 17, 5, 1.1, true, 16, 10),
   // Im Finale bremst der erste Blitz nur noch; dafuer wird er ab Stufe 7 kaum noch schneller
-  S(2.1, 4.03, 24, 0.36, 3.0, 18, 15, 6, 1.15, true, 18, 10),
-  S(2.2, 4.04, 26, 0.32, 3.3, 20, 13, 6.5, 1.25, true, 21, 10.5),
-  S(2.35, 4.05, 27, 0.3, 3.6, 20, 11, 7, 1.3, true, 24, 11),
+  S(2.1, 4.03, 24, 0.36, 15, 6, 1.15, true, 18, 10),
+  S(2.2, 4.04, 26, 0.32, 13, 6.5, 1.25, true, 21, 10.5),
+  S(2.35, 4.05, 27, 0.3, 11, 7, 1.3, true, 24, 11),
 ];

@@ -349,6 +349,8 @@ export class MilitiaView {
   private reach = 0;
   private phase = 0;
   private y = 0;
+  private hunch = 0;
+  private slack = 0;
   private lean = 0;
   private v = 0;
   private bank = 0;
@@ -399,7 +401,9 @@ export class MilitiaView {
     const L = m.pace;
     this.phase = m.gait * Math.PI;
     const S = m.state,
-      chase = S === 'CHASE',
+      mood = m.mood,
+      // Die ausgestreckten Haende gelten dem, den er sieht; verliert er ihn, laeuft er mit schwingenden Armen und suchendem Kopf
+      chase = S === 'CHASE' && mood === 'chase',
       st = Math.sin(t * 0.9) * 0.02,
       acc = dt > 0 ? (m.speed - this.v) / dt : 0;
     this.v = m.speed;
@@ -424,6 +428,23 @@ export class MilitiaView {
       // Lugt um die Ecke
       r.rot('spine_01', 0.04, 0, 0.12 + st);
       r.rot('spine_03', 0.02, 0, 0.1);
+    }
+    // Suchen: vorgebeugt und wachsam. Aufgegeben: die Schultern sinken, der Blick geht zu Boden
+    this.hunch = damp(this.hunch, mood === 'search' || mood === 'investigate' ? 1 : mood === 'lastKnown' ? 0.55 : 0, 4, dt);
+    this.slack = damp(this.slack, mood === 'return' ? 1 : 0, 2.2, dt);
+    if (this.hunch > 0.01 && S !== 'LOCKER_INVESTIGATE') {
+      r.rot('spine_01', 0.1 * this.hunch, 0, 0);
+      r.rot('spine_03', 0.07 * this.hunch, m.headYaw * 0.18 * this.hunch, 0);
+      r.rot('neck_01', -0.12 * this.hunch, 0, 0);
+    }
+    if (this.slack > 0.01) {
+      r.rot('spine_03', 0.13 * this.slack, 0, 0);
+      r.rot('neck_01', 0.14 * this.slack, 0, 0);
+      for (const [s, e] of [
+        [1, 'l'],
+        [-1, 'r'],
+      ] as const)
+        r.rot('clavicle_' + e, 0, 0, -0.1 * s * this.slack);
     }
     r.rot('neck_01', 0.06 + (chase ? -0.12 : 0), m.headYaw * 0.45, 0);
     r.rot('head', 0.05 + (chase ? -0.1 : 0), m.headYaw * 0.55, S === 'DISTANT_OBSERVE' || S === 'WATCH' ? 0.17 + st : 0.03);
@@ -454,7 +475,7 @@ export class MilitiaView {
         r.aim('hand_r', 0.1, -0.1, 1);
         r.fingers('r', 0.5, 1);
       }
-      if (S === 'CHASE' && m.speed > 2) {
+      if (chase && m.speed > 2) {
         r.aim('upperarm_l', 0.2, -0.4 - Math.sin(this.phase) * 0.12, 0.88);
         r.aim('lowerarm_l', -0.05, 0.1, 1);
         r.aim('hand_l', -0.1, 0.05, 1);

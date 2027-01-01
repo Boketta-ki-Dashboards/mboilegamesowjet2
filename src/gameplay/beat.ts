@@ -1,6 +1,6 @@
 import { portals } from '../enemies/plan';
 import type { Militia } from '../enemies/militia';
-import { beats, WATCHING, type Beat } from './pursuit';
+import { beats, CAMP, type Beat } from './pursuit';
 import type { GameSession } from './session';
 
 interface Pos {
@@ -18,10 +18,10 @@ export interface Round {
  * Aufgaben der Nacht und das, was ihm gemeldet wurde. Wo der Spieler gerade ist, weiss er nicht; seine Vermutung darf falsch sein.
  */
 export class Rounds {
-  /** Zuletzt bewachte Orte und wie lange er sie noch meidet */ private readonly rest = new WeakMap<
-    Militia,
-    { x: number; z: number; t: number }[]
-  >();
+  /** Zuletzt bewachte Orte und wie lange sie noch frei bleiben. Gilt fuer alle Beamten: Abloesung vor dem Ziel waere dasselbe Belagern */
+  private rest: { x: number; z: number; t: number }[] = [];
+  /** Andere Zugaenge und Abkuerzungen; fuer den Weg weg vom Ziel */ readonly gates: readonly Pos[];
+  private cache: { t: number; L: Pos[] } = { t: -1, L: [] };
   /** Nur fuer Auswertung und Tests */ readonly count: Record<Beat, number> = { mission: 0, shortcut: 0, building: 0, closet: 0, free: 0 };
   private readonly links: Pos[];
   private readonly doors: (Pos & { zone: number })[];
@@ -39,6 +39,7 @@ export class Rounds {
       seen.add(h);
       for (const q of portals(s.level, h)) this.doors.push({ x: q.x, y: q.y, z: q.z, zone: h });
     }
+    this.gates = [...this.links, ...this.doors];
   }
   /** Missionsziele, an denen es sich zu warten lohnt: das naechste Plakat, der Stromkasten, der Schalter. */
   targets(): Pos[] {
@@ -57,19 +58,42 @@ export class Rounds {
     ].filter((q) => Math.hypot(q.x - e.x, q.z - e.z) > 14);
   }
   update(dt: number): void {
-    for (const E of this.s.foes) {
-      const R = this.rest.get(E);
-      if (R) for (const q of R) q.t -= dt;
+    if (!this.rest.length) return;
+    for (const q of this.rest) q.t -= dt;
+    if (this.rest.some((q) => q.t <= 0)) this.rest = this.rest.filter((q) => q.t > 0);
+  }
+  /** Dieselben Ziele, hoechstens viermal je Sekunde neu zusammengestellt */
+  get current(): readonly Pos[] {
+    const C = this.cache;
+    if (C.t < 0 || this.s.time - C.t > 0.25 || this.s.time < C.t) {
+      C.t = this.s.time;
+      C.L = this.targets();
     }
+    return C.L;
   }
   /** Er war hier: diesen Ort meidet er jetzt eine Weile, damit er niemals besetzt bleibt. */
   left(E: Militia, at: { x: number; z: number }): void {
-    const R = (this.rest.get(E) ?? []).filter((q) => q.t > 0);
-    R.push({ x: at.x, z: at.z, t: WATCHING.rest });
-    this.rest.set(E, R);
+    void E;
+    const [a, b] = CAMP.rest[this.s.difficulty];
+    this.rest = this.rest.filter((q) => q.t > 0 && Math.hypot(q.x - at.x, q.z - at.z) > 1);
+    this.rest.push({ x: at.x, z: at.z, t: a + this.s.rng() * (b - a) });
   }
-  private tired(E: Militia, q: { x: number; z: number }): boolean {
-    return (this.rest.get(E) ?? []).some((r) => r.t > 0 && Math.hypot(r.x - q.x, r.z - q.z) < 12);
+  /**
+   * Hier war gerade jemand, ein anderer Beamter ist schon dort oder dorthin unterwegs, oder der Weg fuehrte mitten durch ein Ziel, das
+   * gerade frei bleiben soll.
+   */
+  tired(q: { x: number; z: number }, E?: Militia): boolean {
+    const near = (a: { x: number; z: number }, r: number): boolean => Math.hypot(a.x - q.x, a.z - q.z) < r;
+    if (this.rest.some((r) => near(r, 12))) return true;
+    if (!E) return false;
+    for (const o of this.s.foes) if (o !== E && o.visible && (near(o, 14) || (o.beat && near(o.beat.at, 12)))) return true;
+    const dx = q.x - E.x,
+      dz = q.z - E.z,
+      l = dx * dx + dz * dz || 1;
+    return this.rest.some((r) => {
+      const u = ((r.x - E.x) * dx + (r.z - E.z) * dz) / l;
+      return u > 0.05 && u < 1 && Math.hypot(E.x + dx * u - r.x, E.z + dz * u - r.z) < 7;
+    });
   }
   next(E: Militia, rng: () => number): Round | null {
     const s = this.s,
@@ -110,7 +134,7 @@ export class Rounds {
           bs = -1e9;
         for (const q of L) {
           const d = far(q);
-          if (d < 5 || d > 130 || this.tired(E, q)) continue;
+          if (d < 5 || d > 130 || this.tired(q, E)) continue;
           const v = score(q) - d * 0.22 + rng() * 26;
           if (v > bs) {
             bs = v;

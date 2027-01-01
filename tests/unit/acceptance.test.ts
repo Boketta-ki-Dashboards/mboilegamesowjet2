@@ -4,6 +4,7 @@ import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { beginProbe, probeOpts, PROBES } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
 import { SHOCK } from '../../src/gameplay/spirits';
+import type { Prints } from '../../src/gameplay/rules';
 import { RAGE } from '../../src/gameplay/pursuit';
 import { SPRINT } from '../../src/player/player';
 import { DT } from '../helpers/run';
@@ -130,6 +131,15 @@ describe('Dreissig Abnahmeszenen', () => {
       let l = 0;
       for (let n = 1; w && n < w.length; n++) l += Math.hypot(w[n].x - w[n - 1].x, w[n].z - w[n - 1].z);
       if (!w || l > d * 1.35) continue;
+      // Workuta: im Neuschnee bleiben Abdruecke, auf geraeumtem Boden nicht. Klug ist, wer auf dem Geraeumten endet
+      const soft = w.slice(1).some((q, n) => {
+        const o = w[n],
+          m = Math.ceil(Math.hypot(q.x - o.x, q.z - o.z));
+        return Array.from({ length: m }, (_, j) => [o.x + ((q.x - o.x) * j) / m, o.z + ((q.z - o.z) * j) / m]).some(
+          ([x, z]) => Math.hypot(x - N.x[i], z - N.z[i]) < 14 && (s.rule as Prints).fresh(x, z),
+        );
+      });
+      if (soft) continue;
       best = e;
       k = i;
     }

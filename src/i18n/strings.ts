@@ -591,6 +591,8 @@ export const STR = {
   'cue.door': ['Eine Tür', 'A door', 'Дверь'],
   'cue.handle': ['Ein Griff bewegt sich', 'A handle turns', 'Поворачивается ручка'],
   'cue.rattle': ['Er prüft einen Schrank', 'He checks a locker', 'Он проверяет шкаф'],
+  'cue.giveup': ['Funk knackt, er gibt die Suche auf', 'Radio clicks, he gives up the search', 'Щелчок рации, он прекратил поиск'],
+  'cue.moveon': ['Funk knackt, er geht woandershin', 'Radio clicks, he moves on', 'Щелчок рации, он уходит'],
   'cue.lost': ['Die Schritte werden langsamer', 'The steps slow down', 'Шаги замедляются'],
   'cue.siren': ['Ferne Sirene', 'Distant siren', 'Далёкая сирена'],
   'cue.sirenNear': ['Eine Sirene kommt näher', 'A siren is approaching', 'Сирена приближается'],

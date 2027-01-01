@@ -8,13 +8,13 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| B1 | Ursache des Odessa-Falls am Kran im Code finden und beheben | Offen |  |  |  |  |
-| B2 | Anti-Camping: 6–12 s am Ziel, dann 15–30 m weg, variable Rückkehr, andere Zugänge prüfen; Ausnahme bei Sicht oder glaubwürdigem Hinweis | Offen |  |  |  |  |
-| B3 | Zustände Patrouille, Verdacht, Nachsehen, Jagd, Betäubung, letzte bekannte Position, Suche, Rückkehr | Offen |  |  |  |  |
-| B4 | Sichtverlust: 4–7 s Nachverfolgung, 7–14 s örtliche Suche, dann Rückkehr; je Schwierigkeit anders, Finale länger, Entkommen möglich | Offen |  |  |  |  |
-| B5 | Suche: Ecke, Fluchtwege, Schrank, Nachbarraum, Schritte, Abkürzung; nie Wissen über den wirklichen Ort | Offen |  |  |  |  |
-| B6 | Blendung: Reaktion, Hand vor dem Gesicht, letzte Position prüfen, kurzer Schub; hinter mehreren Hindernissen verliert er die Spur | Offen |  |  |  |  |
-| B7 | Erlernbar: Haltung, Kopf, Schritte, Funk, Musik unterscheiden sieht / verloren / sucht / andere Richtung / aufgegeben | Offen |  |  |  |  |
+| B1 | Ursache des Odessa-Falls am Kran im Code finden und beheben | Fertig | `session.ts` (Überstieg), `militia.ts` `guess`, `beat.ts` | Messung Odessa mit `tools/camp-check.ts`, `trail.test.ts` | Szene „Odessa – Kran“ | Drei Ursachen: jeder schnelle Überstieg verriet den Ort an alle; Schritte lieferten durch Wände den genauen Ort; nur die halbe Streife mied das Ziel |
+| B2 | Anti-Camping: 6–12 s am Ziel, dann 15–30 m weg, variable Rückkehr, andere Zugänge prüfen; Ausnahme bei Sicht oder glaubwürdigem Hinweis | Fertig | `pursuit.ts` `CAMP`, `militia.ts` `encamped`, `beat.ts` | `trail.test.ts`; Zeit am Ziel Odessa 18 → 12 %, längstens 21 → 16 s | Am Kran warten und zusehen | Frischer Hinweis (unter 7 s) rechtfertigt das Bleiben |
+| B3 | Zustände Patrouille, Verdacht, Nachsehen, Jagd, Betäubung, letzte bekannte Position, Suche, Rückkehr | Fertig | `militia.ts` `mood` | `trail.test.ts` |  |  |
+| B4 | Sichtverlust: 4–7 s Nachverfolgung, 7–14 s örtliche Suche, dann Rückkehr; je Schwierigkeit anders, Finale länger, Entkommen möglich | Fertig | `pursuit.ts` `TRAIL`, `FINALE` | `trail.test.ts`, drei Stufen | Sicht brechen und stillhalten | Eine Schrankkontrolle verlängert die Suche um bis zu 7 s |
+| B5 | Suche: Ecke, Fluchtwege, Schrank, Nachbarraum, Schritte, Abkürzung; nie Wissen über den wirklichen Ort | Fertig | `militia.ts` `hear`, `guess`, `beginSearch` | `trail.test.ts`, `v141.test.ts` |  | In Workuta bleiben Fußspuren im Neuschnee ein echter Hinweis |
+| B6 | Blendung: Reaktion, Hand vor dem Gesicht, letzte Position prüfen, kurzer Schub; hinter mehreren Hindernissen verliert er die Spur | Fertig | `militia.ts` `stun`, `recover` | `trail.test.ts`, `pursuit.test.ts` | Szene 01 und 04 | Batteriekosten und Zweierfolge unverändert |
+| B7 | Erlernbar: Haltung, Kopf, Schritte, Funk, Musik unterscheiden sieht / verloren / sucht / andere Richtung / aufgegeben | Fertig | `characters.ts`, `director.ts`, `session.ts` | `trail.test.ts` (Zustände); Klang und Haltung am Mac beurteilen | Nach der Flucht auf Funkklicken und Musik achten |  |
 
 ## C – Inventar und Gegenstände (§3, §4, §5)
 

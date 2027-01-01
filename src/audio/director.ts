@@ -358,7 +358,13 @@ export class AudioDirector {
         this.pant = 4;
         this.cue({ key: 'cue.winded' });
       } else if (e.e === 'lost') this.cue({ key: 'cue.lost' });
-      else if (e.e === 'told' && near() && E.lead !== 'sound') this.cue({ key: 'cue.told', dir });
+      else if (e.e === 'giveup' || e.e === 'moveon') {
+        // Zweimal kurz gedrueckt: Er meldet sich ab. Danach faellt die Musik hoerbar auf die Ruhe der Streife zurueck
+        A.play('rad_static_' + r(4), { ...q, gain: 1, ref: 5 });
+        this.later.push({ t: 0.5, f: () => A.play('rad_static_' + r(4), { ...q, gain: 0.7, rate: 1.1, ref: 5 }) });
+        if (e.e === 'giveup') this.relief = 7;
+        if (E.dist(P) < 45) this.cue({ key: e.e === 'giveup' ? 'cue.giveup' : 'cue.moveon', dir });
+      } else if (e.e === 'told' && near() && E.lead !== 'sound') this.cue({ key: 'cue.told', dir });
       else if (e.e === 'listen' && near()) this.cue({ key: 'cue.listen', dir });
       else if (e.e === 'tell') {
         // Vorzeichen eines Hinterhalts: Atem oder Funkknacken, immer mit sichtbarem Hinweis
@@ -1274,6 +1280,7 @@ export class AudioDirector {
   }
   private later: { t: number; f: () => void }[] = [];
   private gait = 0;
+  /** Sekunden nach dem Aufgeben, in denen die Musik zurueckgeht */ private relief = 0;
   private pant = 0;
   private shaken = 0;
   private steamT = 2;
@@ -1320,9 +1327,22 @@ export class AudioDirector {
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
     if (e.amb2) A.loop(e.amb2, inside ? 0.15 : 0.45);
     A.loop('amb_indoor', inside ? 0.55 : 0);
-    A.loop('mus_tension', chase ? 0.12 : 0.16 + s.stage * 0.035, 'music', 2.5);
+    // Er sieht dich: volle Jagd. Verloren: nur noch ihr Nachhall. Er sucht: gespannte Ruhe. Aufgegeben: fuer einen Moment fast Stille
+    const mood = E.visible ? E.mood : 'away',
+      hunt = mood === 'lastKnown' ? 0.42 : 1;
+    this.relief = Math.max(0, this.relief - dt);
+    A.loop(
+      'mus_tension',
+      chase && hunt === 1
+        ? 0.12
+        : mood === 'search' || hunt < 1
+          ? 0.34 + s.stage * 0.03
+          : (0.16 + s.stage * 0.035) * (this.relief > 0 ? 0.25 : 1),
+      'music',
+      this.relief > 0 ? 1.2 : 2.5,
+    );
     A.loop('mus_dread', !chase && s.stage >= 4 && d < 30 ? clamp(0.6 - d / 60, 0.1, 0.5) : 0, 'music', 1.6);
-    A.loop('mus_chase', chase ? clamp(1.05 - d / 40, 0.5, 0.95) : 0, 'music', chase ? 0.25 : 1.4);
+    A.loop('mus_chase', chase ? clamp(1.05 - d / 40, 0.5, 0.95) * hunt : 0, 'music', chase ? (hunt < 1 ? 0.9 : 0.25) : 1.4);
     this.shaken = Math.max(0, this.shaken - dt);
     if (s.threat > 0.34 || s.light.cooldown > 3 || this.shaken > 0 || s.stage >= 8) {
       this.heartT -= dt;

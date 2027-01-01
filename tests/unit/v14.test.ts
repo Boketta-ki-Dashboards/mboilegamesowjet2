@@ -12,6 +12,7 @@ import { cleanMore, freshMore } from '../../src/gameplay/more';
 import { SPRINT } from '../../src/player/player';
 import { posterId } from '../../src/gameplay/progress';
 import { GameSession, NO_INPUT, type InputFrame, type SessionOpts } from '../../src/gameplay/session';
+import { EAR } from '../../src/gameplay/pursuit';
 import { VAULT, Vaults } from '../../src/gameplay/vault';
 import { STR } from '../../src/i18n/strings';
 import { entry } from '../../src/levels';
@@ -234,16 +235,40 @@ describe('Fenster und niedrige Mauern', () => {
       expect(L.nav.path(v.a.x, v.a.y, v.a.z, v.b.x, v.b.y, v.b.z, 9e4)?.some((n) => n.vault !== undefined)).toBe(false);
     }
   });
-  it('leise dauert 1,25 s und meldet nichts, schnell 0,55 s und meldet immer Ort und Zeitpunkt', async () => {
+  // Bis 0.16 erfuhr jeder Beamte der Stadt jeden schnellen Ueberstieg, auch vom anderen Ende der Karte. Seit 0.17 muss er ihn hoeren.
+  it.each([8, 60])('leise dauert 1,25 s und meldet nichts, schnell 0,55 s und ist zu hoeren: Beamter rund %i m entfernt', async (far) => {
     for (const fast of [false, true]) {
       const s = await make(12, { mission: { step: 2, v: { ver: 2, line: 0, read: 1 } } }),
         E = s.enemy;
       tick(s, 0.1);
-      const far = s.level.nav.nearest(-10, 0.2, 45);
-      Object.assign(E, { state: 'PATROL', grace: 0, wait: 99, x: s.level.nav.x[far], y: s.level.nav.y[far], z: s.level.nav.z[far] });
+      stand(s, 0);
+      const N = s.level.nav,
+        v = s.level.b.vaults[0];
+      let k = -1;
+      for (let i = 0, b = 1e9; i < N.size; i++) {
+        const d = Math.abs(Math.hypot(N.x[i] - v.x, N.z[i] - v.z) - far);
+        if (
+          d < b &&
+          !N.zone[i] &&
+          !s.level.sealed[i] &&
+          (far > 30 || s.level.b.col.los(N.x[i], N.y[i] + 1.7, N.z[i], v.b.x, v.b.y + 1, v.b.z))
+        ) {
+          b = d;
+          k = i;
+        }
+      }
+      // Er steht mit dem Ruecken zum Ueberstieg
+      Object.assign(E, {
+        state: 'PATROL',
+        grace: 0,
+        wait: 99,
+        x: N.x[k],
+        y: N.y[k],
+        z: N.z[k],
+        yaw: Math.atan2(N.x[k] - v.x, N.z[k] - v.z),
+      });
       const told: string[] = [];
       s.bus.on('enemy', (e) => told.push(e.e));
-      stand(s, 0);
       const from = side(s, 0);
       jump(s, fast);
       expect(s.leap).not.toBeNull();
@@ -255,9 +280,10 @@ describe('Fenster und niedrige Mauern', () => {
       }
       expect(t).toBeCloseTo(fast ? 0.55 : 1.25, 1);
       expect(side(s, 0)).toBe(-from);
-      expect(told.includes('told')).toBe(fast);
-      if (fast) {
-        expect(Math.hypot(E.hint!.x - s.player.x, E.hint!.z - s.player.z)).toBeLessThan(0.6);
+      expect(told.includes('told')).toBe(fast && far < 30);
+      if (fast && far < 30) {
+        // Gehoert, nicht gesehen: er kennt die Gegend, auf ein paar Meter genau
+        expect(Math.hypot(E.hint!.x - s.player.x, E.hint!.z - s.player.z)).toBeLessThan(EAR.max + 1);
         // Eine punktuelle Spur: laeuft er weiter, folgt der Hinweis nicht
         const h = { ...E.hint! };
         s.player.place(s.level.b.spawn.x, s.level.b.spawn.y, s.level.b.spawn.z, 0);

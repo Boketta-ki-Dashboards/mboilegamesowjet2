@@ -3,7 +3,7 @@ import { arenaWith, have, lookAt, setEnemy } from '../helpers/arena';
 import { flash } from '../helpers/flash';
 import { DT } from '../helpers/run';
 import { DIFF, STAGES } from '../../src/gameplay/difficulty';
-import { BEAM, BEATS, beats, CLOSET, RAGE, WATCHING } from '../../src/gameplay/pursuit';
+import { BEAM, BEATS, beats, CLOSET, CAMP, RAGE } from '../../src/gameplay/pursuit';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
 import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -133,7 +133,8 @@ describe('Verfolgung bleibt nach der Blendung gespeichert', () => {
       E.grace = 0;
       tick(s, 5, () => E.state !== 'STUNNED');
       const q = (E as unknown as { points: { x: number; z: number }[] }).points[0];
-      if (loud) expect(Math.hypot(q.x + 9, q.z + 4)).toBeLessThan(0.5);
+      // Gehoert, nicht gesehen: seit 0.17 auf ein paar Meter genau
+      if (loud) expect(Math.hypot(q.x + 9, q.z + 4)).toBeLessThan(3);
       else expect(Math.hypot(q.x, q.z)).toBeLessThan(4);
     }
   });
@@ -183,9 +184,9 @@ describe('Strategische Streife', () => {
       const q = s.rounds.next(E, R);
       if (q) expect(Math.hypot(q.at.x - T.x, q.at.z - T.z)).toBeGreaterThan(q.k === 'building' ? 0 : 12);
     }
-    expect(WATCHING.rest).toBeGreaterThan(WATCHING.stay[1] * 3);
+    for (const d of ['easy', 'normal', 'hard'] as const) expect(CAMP.rest[d][0]).toBeGreaterThan(CAMP.stay[1] * 1.5);
   });
-  it('er geht wirklich zu Fuss hin: kein Sprung, und er bleibt hoechstens rund neun Sekunden am Ziel', async () => {
+  it('er geht wirklich zu Fuss hin: kein Sprung, und er bleibt hoechstens rund zwoelf Sekunden am Ziel', async () => {
     const L = await level(1),
       s = new GameSession(L, { quiet: true, seed: 11, collected: Array.from({ length: 4 }, (_, i) => posterId(1, i + 1)) }),
       E = s.enemy;
@@ -216,7 +217,7 @@ describe('Strategische Streife', () => {
     });
     expect(jump).toBeLessThan(0.12);
     expect(still).toBeGreaterThan(1);
-    expect(still).toBeLessThan(WATCHING.stay[1] + 3.5);
+    expect(still).toBeLessThan(CAMP.stay[1] + 3.5);
   });
 });
 

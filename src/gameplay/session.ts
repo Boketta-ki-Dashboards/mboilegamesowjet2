@@ -10,7 +10,7 @@ import { Dread } from './dread';
 import { Folk } from './folk';
 import { GHOST, SHOCK, Spirits, type SpiritEvent } from './spirits';
 import { DIFF, STAGES, type Difficulty } from './difficulty';
-import { BEAM } from './pursuit';
+import { BEAM, LANDING } from './pursuit';
 import { Flashlight, STUN_ANGLE, STUN_RANGE } from './flashlight';
 import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } from './progress';
 import { SIRENS, type Fx, type SirenKind } from './stages';
@@ -376,6 +376,8 @@ export class GameSession {
           level: o.difficulty ?? 'normal',
           plot: () => this.rounds.next(E, dice),
           left: (q) => this.rounds.left(E, q),
+          targets: () => this.rounds.current,
+          gates: () => this.rounds.gates,
           covered: (id) => this.homes.covers(id),
           vault: over,
           nav: level.nav,
@@ -395,7 +397,7 @@ export class GameSession {
             this.homes.hiddenShelf(i),
           closed: shut,
           veil: (ax, ay, az, bx, by, bz) => this.rule.veil(ax, ay, az, bx, by, bz),
-          beat: () => this.beat(),
+          beat: () => this.beat(E),
           portals: (z) => portals(level, z),
           open: (P) => P.kind === 'locker' || this.active.includes(posterId(def.num, P.ref)),
           flash: () => this.light.stunReady,
@@ -909,8 +911,8 @@ export class GameSession {
     this.bus.emit('vault', { e: 'land', id: L.id, fast: L.fast, x: p.x, y: p.y, z: p.z });
     this.vaults.land(L.id, 'player');
     if (L.fast) {
-      // Schnell heisst laut: die Miliz erfaehrt immer Ort und Zeitpunkt, nie den weiteren Weg
-      for (const E of this.foes) if (this.stage >= 1) E.tell('alarm', p.x, p.y, p.z);
+      // Schnell heisst laut: Wer in Hoerweite ist, kommt nachsehen. Bis 0.16 erfuhr es jeder Beamte der Stadt, gleich wie weit weg
+      this.heard(p.x, p.y, p.z, LANDING);
       this.loud = { x: p.x, y: p.y, z: p.z, t: this.time };
     } else this.heard(p.x, p.y, p.z, 2.4 * this.mods.steps);
   }
@@ -1422,7 +1424,7 @@ export class GameSession {
   }
   private tips: { src: HintSrc; x: number; y: number; z: number; t: number } | null = null;
   /** Posten dieser Nacht und die Umgebung der noch haengenden Plakate; der Ausgang gehoert nicht dazu. */
-  private beat(): { x: number; y: number; z: number }[] {
+  private beat(E: Militia): { x: number; y: number; z: number }[] {
     const b = this.level.b,
       e = b.exit,
       P = (this.goal?.beat() ?? this.variant.beat).map(([x, z]) => ({ x, y: b.baseH(x, z) + 0.2, z })),
@@ -1434,7 +1436,7 @@ export class GameSession {
             return { x: q.x + q.nx * 3, y: q.y - 1.4, z: q.z + q.nz * 3 };
           }),
         );
-    return [...P, ...A].filter((q) => Math.hypot(q.x - e.x, q.z - e.z) > 14);
+    return [...P, ...A].filter((q) => Math.hypot(q.x - e.x, q.z - e.z) > 14 && !this.rounds.tired(q, E));
   }
   /** Festnahme durch den Ermittler: Die herbeigerufene Miliz steht hinter dem Spieler, dann gilt der gewohnte Ablauf. */
   arrest(): void {
@@ -2214,6 +2216,8 @@ export class GameSession {
     if (e === 'startle') this.speak('JAG_02', 'miliz', E);
     else if (e === 'kneel') this.speak('JAG_05', 'miliz', E);
     else if (e === 'cut' && E.hintZone > 0) this.speak('JAG_01', 'miliz', E);
+    else if (e === 'giveup') this.speak('JAG_05', 'miliz', E);
+    else if (e === 'moveon' && this.sayT <= 0 && this.rng() < 0.5) this.speak('MILIZ_02', 'miliz', E);
     this.bus.emit('enemy', { e, x: E.x, y: E.y, z: E.z });
   }
   /** Stelle, an der in diesem Versuch wirklich ein Hinterhalt stattfand. */ ambushed = '';
