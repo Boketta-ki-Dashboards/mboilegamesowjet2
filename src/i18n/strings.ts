@@ -297,6 +297,13 @@ export const STR = {
   'rule.stairs': ['Er steht an der unteren Treppe', 'He is at the foot of the stairs', 'Он стоит у нижней лестницы'],
   'rule.beam': ['Im Licht: weithin sichtbar', 'In the light: visible from afar', 'На свету: видно издалека'],
   'rule.crowd': ['In der Menge untergetaucht', 'Hidden in the crowd', 'Ты растворился в толпе'],
+  'rule.shift0': [
+    'Schichtwechsel am Haupttor: Dort kontrolliert er',
+    'Shift change at the main gate: he checks there',
+    'Смена у главных ворот: он проверяет там',
+  ],
+  'rule.shift1': ['Schichtwechsel an Passierstelle 2', 'Shift change at gatehouse 2', 'Смена у проходной № 2'],
+  'rule.shift2': ['Schichtwechsel am Gleistor 3', 'Shift change at rail gate 3', 'Смена у ворот 3'],
   'rule.gust': ['Böe: gleich fällt das Licht aus', 'Gust: the lamps are about to fail', 'Порыв: сейчас погаснет свет'],
   'rule.dark': ['Im Dunkeln: Er sieht schlecht', 'In the dark: he sees badly', 'В темноте: он плохо видит'],
   'hint.notActive': [
@@ -900,6 +907,7 @@ export const STR = {
     'He hesitates. This time he checks the junction first',
     'Он медлит. Теперь сперва проверит развилку',
   ],
+  'cue.shift': ['Werkssirene: Die Schicht wechselt', 'Works siren: the shift is changing', 'Заводской гудок: пересменка'],
   'cue.crowd': ['Pendler steigen um', 'Commuters are changing buses', 'Люди пересаживаются'],
   'cue.wire': ['Eine lose Leitung schlägt im Wind', 'A loose cable whips in the wind', 'Хлещет на ветру провод'],
   'cue.dark': ['Eine Lampengruppe fällt aus', 'A group of lamps goes out', 'Гаснет группа фонарей'],

@@ -22,6 +22,8 @@ export type RuleEvent =
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
+  /** Werkssirene ruft die Schicht an ein Tor (Jekaterinburg) */
+  | { k: 'shift'; x: number; y: number; z: number; gate: number }
   /** Linienbus: -1 kommt, 0 schliesst, 1 faehrt ab */
   | { k: 'bus'; x: number; y: number; z: number; v: number }
   | { k: 'gustSign' | 'gust'; x: number; y: number; z: number; group: number }
@@ -436,6 +438,90 @@ export class Alarm extends CityRule {
   }
 }
 
+export const SHIFT = { first: 24, period: 62, flow: 15, call: 2.4 };
+/**
+ * 06 Jekaterinburg (Nachtrag 0.17): Vier Werkstore und ein Schichtwechsel, der nie zweimal am selben Tor stattfindet. Solange eine
+ * Schicht durch ein Tor geht, kontrolliert er dort Ausweise. Verliert er einen in dieser Zeit, glaubt er, man sei mit ihr gegangen;
+ * sonst laeuft er zu dem Tor, das die letzte Laufrichtung nahelegt. Die Stempeluhr ruft die Schicht sofort.
+ */
+type Flow = NonNullable<NightDef['crowd']>[number];
+export class Works extends Alarm {
+  private next = SHIFT.first + (this.v.phase % 11);
+  private gate = -1;
+  private due: { q: Flow; t: number } | null = null;
+  /** Laufende Schicht: Tor und Ende */
+  flow: { gate: number; until: number } | null = null;
+  private cutAt = 0;
+  private readonly gates = this.n.gates ?? [];
+  /** Naechster Wechsel in `sec` Sekunden (Spieltest-Szene) */
+  soon(sec: number): void {
+    this.next = Math.min(this.next, this.h.time + sec);
+  }
+  private pick(near?: { x: number; z: number }): Flow | null {
+    const C = (this.n.crowd ?? []).filter((c) => c.gate !== undefined && c.gate !== this.gate),
+      G = this.gates,
+      d = (c: Flow, p: { x: number; z: number }): number => Math.hypot(G[c.gate!].x - p.x, G[c.gate!].z - p.z);
+    if (!C.length) return null;
+    if (near) return [...C].sort((a, b) => d(a, near) - d(b, near))[0];
+    // Die Lage entscheidet: Steht er nah an einem Tor, kommt die Schicht meist an einem anderen heraus
+    const E = this.h.enemy;
+    return E.visible && this.r() < 0.65 ? [...C].sort((a, b) => d(b, E) - d(a, E))[0] : C[Math.floor(this.r() * C.length)];
+  }
+  private call(q: Flow, sec: number): void {
+    const g = this.gates[q.gate!];
+    this.due = { q, t: this.h.time + sec };
+    this.gate = q.gate!;
+    this.next = this.h.time + SHIFT.period + this.r() * 16;
+    this.h.emit({ k: 'shift', x: g.x, y: 6, z: g.z, gate: q.gate! });
+  }
+  use(d: DeviceDef): boolean {
+    if (!super.use(d)) return false;
+    if (d.kind === 'clock' && !this.due && !this.flow) {
+      const q = this.pick(d);
+      if (q) this.call(q, SHIFT.call);
+    }
+    return true;
+  }
+  update(dt: number): void {
+    super.update(dt);
+    const t = this.h.time,
+      E = this.h.enemy;
+    if (this.flow && t > this.flow.until) this.flow = null;
+    if (!this.due && !this.flow && t >= this.next && this.h.stage < 9) {
+      const q = this.pick();
+      if (q) this.call(q, 4);
+      else this.next = t + 20;
+    }
+    if (!this.due || t < this.due.t) return;
+    const q = this.due.q,
+      g = this.gates[q.gate!];
+    this.due = null;
+    if (!this.h.civ.shift(q.from, q.to, 6)) return;
+    this.flow = { gate: q.gate!, until: t + SHIFT.flow };
+    this.learn();
+    // Er geht die Ausweise kontrollieren, solange er niemanden verfolgt und es nicht am anderen Ende der Stadt ist
+    if (E.visible && (E.state === 'PATROL' || E.state === 'SEARCH') && Math.hypot(E.x - g.x, E.z - g.z) < 62) {
+      const p = this.node(g);
+      E.tell('alarm', p.x, p.y, p.z);
+    }
+  }
+  lost(): void {
+    const t = this.h.time;
+    if (t < this.cutAt || this.h.stage < 2 || !this.gates.length) return;
+    const G = this.gates.map((g) => this.node(g)),
+      q = this.flow ? G[this.flow.gate] : null;
+    if (q && Math.hypot(q.x - this.h.player.x, q.z - this.h.player.z) < 40) {
+      // Er haelt ihn fuer einen aus der Schicht und laeuft dem Tor hinterher, auch wenn man laengst ein anderes nimmt
+      if (this.h.enemy.tell('alarm', q.x, q.y, q.z)) this.h.emit({ k: 'believed', x: q.x, y: 1, z: q.z });
+      this.cutAt = t + 18;
+    } else if (this.h.enemy.cutoff(G, 6)) this.cutAt = t + 24;
+  }
+  sign(): RuleSign | null {
+    const f = this.flow;
+    return f ? { key: 'rule.shift' + f.gate, v: (f.until - this.h.time) / SHIFT.flow, good: true } : null;
+  }
+}
+
 /** 07 Nowosibirsk: In der Menge der Pendler taucht man unter, solange man geht und die Lampe aus ist. */
 export class Crowd extends CityRule {
   private next = -1;
@@ -631,7 +717,7 @@ export function makeRule(h: RuleHost, n: NightDef, v: Variant, seed: number): Ci
     bridges: Cutoff,
     heights: Cutoff,
     sweep: Sweep,
-    alarm: Alarm,
+    alarm: Works,
     crowd: Crowd,
     gusts: Gusts,
     archive: Archive,

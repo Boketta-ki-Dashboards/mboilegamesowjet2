@@ -33,6 +33,7 @@ import { Frame } from '../../world/builder';
 import { DADO, innerWindow, notice, radiator } from '../../world/kit-interior';
 import { closedRoad, coats, desk, exitGate, factoryLamp, farBlock, lampRow, lamps, perimeter, shelfRow, stock, table } from '../common';
 import { quarter } from './quarter';
+import { pondBase, works, worksFence } from './works';
 
 const Q = -Math.PI / 4; // Hauptstrasse laeuft diagonal von Suedwest nach Nordost
 /** 06 — СВЕРДЛОВСК „Die zweite Schicht“. Diagonale Achse zwischen konstruktivistischem Arbeiterviertel (Nordwest) und Werk (Suedost). Untergruende klingen stark verschieden. */
@@ -45,9 +46,9 @@ export const level: LevelDef = {
   city: { de: 'Swerdlowsk', en: 'Sverdlovsk', ru: 'Свердловск' },
   title: { de: 'Die zweite Schicht', en: 'The Second Shift', ru: 'Вторая смена' },
   mechanicText: {
-    de: 'Metall trägt weit, Linoleum schweigt. Eine Glocke kann ihn weglocken.',
-    en: 'Metal carries far, linoleum is silent. A bell can lure him away.',
-    ru: 'Металл гремит, линолеум молчит. Звонок может увести его.',
+    de: 'Vier Werkstore. Wo die Schicht wechselt, kontrolliert er. Metall trägt weit, Linoleum schweigt.',
+    en: 'Four works gates. Where the shift changes, he checks passes. Metal carries far, linoleum is silent.',
+    ru: 'Четверо ворот. Где смена, там он проверяет пропуска. Металл гремит, линолеум молчит.',
   },
   intro: {
     de: 'Im Wohnheim war mein Bett gemacht. Neunmal.',
@@ -97,7 +98,7 @@ export const level: LevelDef = {
       ['covered_car', 1, [4.4, 1.9, 1.4]],
     ],
   },
-  terrain: { half: 92, drift: 0.16, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
+  terrain: { half: 92, base: pondBase, drift: 0.16, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
   mods: { hearing: 0.98, sight: 0.86 },
   night,
   build(b) {
@@ -302,7 +303,6 @@ export const level: LevelDef = {
       gaps: [{ x0: 1.05, x1: 2.55, z0: 3.7, z1: 4, h: 2.15, door: 'glass' }],
     });
     b.sign(Sh.F, 'ХЛЕБ', 'neon', -1.8, 3.35, 0.06, 2.6, 0.7);
-    b.poster(3, Sh.L, -2, 1.6, 0.02, 0, 'Schmaler Eckladen');
     b.within(Sh.zone, () => {
       const g = Sh.f;
       b.box(g, 'woodD', -1, 0.62, -1.2, 5.6, 1, 0.7, { tint: [0.6, 0.45, 0.3] });
@@ -356,13 +356,9 @@ export const level: LevelDef = {
       b.solid(Wt.f, 0, -1.2, 6.4, 0.42, 0, 0.8, { see: true });
     });
     // Werk
-    const fa = D(-60, -16),
-      fb = D(-4, -16),
-      fc = D(12, -16),
-      fd = D(100, -16);
-    fence(b, [[-6, 92], fa], 'concrete', 2.8);
-    fence(b, [fa, fb], 'concrete', 2.8);
-    fence(b, [fc, fd], 'concrete', 2.8);
+    const fb = D(-4, -16),
+      fc = D(12, -16);
+    worksFence(b);
     for (const p of [fb, fc]) {
       const g = new Frame(p[0], 0, p[1], S);
       b.box(g, 'brickR', 0, 1.9, 0, 1, 3.8, 1, { tint: [0.64, 0.54, 0.5] });
@@ -383,7 +379,7 @@ export const level: LevelDef = {
       );
       b.lamp(g, 0, 3.9, 0.8, SODA, 14, 13);
     }
-    streetBanner(b, (fb[0] + fc[0]) / 2, (fb[1] + fc[1]) / 2, S, 13, 'УРАЛЬСКИЙ ЗАВОД', 5.4);
+    streetBanner(b, (fb[0] + fc[0]) / 2, (fb[1] + fc[1]) / 2, S + Math.PI, 13, 'УРАЛЬСКИЙ ЗАВОД', 5.4);
     const H = hall(b, 26, 70, -Math.PI / 2 - Math.PI / 2, {
       w: 40,
       d: 22,
@@ -450,7 +446,6 @@ export const level: LevelDef = {
       crates(b, g.sub(6, 0.12, -8.6), 0, 0, 1.6);
       b.locker(g, 6.6, 0.12, 9.9, Math.PI);
       b.locker(g, -19.2, 0.12, -6, Math.PI / 2);
-      b.poster(5, g, 19.58, 1.6, 5, -Math.PI / 2, 'Sozialraum');
       for (const [x, z] of [
         [12, 5],
         [15.6, 8],
@@ -523,7 +518,7 @@ export const level: LevelDef = {
       mat: 'plaster2',
       tint: [0.76, 0.74, 0.72],
       name: 'Заводоуправление',
-      lit: 0.35,
+      lit: 0.78,
       front: [
         ...row(5, 30, 1.4, 4.2, 1.5, 'ribbon', { skip: [2] }),
         { x: 0, y: 0.08, w: 1.7, h: 2.3, k: 'hole' },
@@ -680,8 +675,7 @@ export const level: LevelDef = {
       b,
       [
         [-26, -91],
-        [-91, -91],
-        [-91, -2],
+        [-60.6, -91],
       ],
       'concrete',
       2.8,
@@ -691,6 +685,15 @@ export const level: LevelDef = {
       [
         [91, -36],
         [91, -80],
+      ],
+      'concrete',
+      2.8,
+    );
+    perimeter(
+      b,
+      [
+        [-91, -60.6],
+        [-91, -2],
       ],
       'concrete',
       2.8,
@@ -710,6 +713,7 @@ export const level: LevelDef = {
     ] as const)
       farBlock(b, x, z, y, w, h, 14, 0.14, [0.3, 0.28, 0.28]);
     quarter(b);
+    works(b);
     b.batteries.push({ x: 48, y: 0.4, z: 78 }, { x: D(74, 50)[0], y: 0.4, z: D(74, 50)[1] }, { x: 44, y: 0.4, z: 8 });
     b.patrol = [D(-60, 6), D(0, 14), D(50, 8), D(0, 36), D(-40, 40), D(34, 36), [40, 40], [62, 22], [34, 62], [68, -4], [60, 46]].map(
       ([x, z]) => at(b, x, z),

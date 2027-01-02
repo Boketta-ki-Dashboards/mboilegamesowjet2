@@ -861,6 +861,10 @@ export class AudioDirector {
           });
         if (e.v < 0) this.cue({ key: 'cue.bus', dir });
         break;
+      case 'shift':
+        void A.clip('sir_plant', { bus: 'sfx', at: { x: e.x, y: e.y, z: e.z }, gain: 0.9, ref: 20, roll: 0.9, max: 200, echo: 1.2 });
+        this.cue({ key: 'cue.shift', dir });
+        break;
       case 'crowd':
         A.play('bus_door', { ...q, gain: 1.1, ref: 7 });
         this.cue({ key: 'cue.crowd', dir });

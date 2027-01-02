@@ -88,7 +88,13 @@ export interface NightDef {
   beams?: Beam[];
   haunts?: Haunt[];
   /** Belebter Ort: mehr Modelle zugleich (haunt.ts) */ busy?: boolean;
-  /** Pendlerstroeme beim Buswechsel */ crowd?: { from: Pt2; to: Pt2; /** kommt mit dem Linienbus an */ bus?: boolean }[];
+  /** Pendlerstroeme beim Buswechsel */ crowd?: {
+    from: Pt2;
+    to: Pt2;
+    /** kommt mit dem Linienbus an */ bus?: boolean;
+    /** Tor dieser Schicht */ gate?: number;
+  }[];
+  /** Werkstore (Jekaterinburg): Eingaenge, zwischen denen die Schicht wechselt */ gates?: { x: number; z: number; name: L10n }[];
   /** Bus, der beim Wechsel wirklich vorfaehrt */ shuttle?: ShuttleDef;
   /** Fremde Fussspur zum Einstieg (Workuta) */ foreign?: Pt2[];
   /** Mast des Signalhorns (Murmansk) */ horn?: Pt2;
