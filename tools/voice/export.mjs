@@ -4,6 +4,7 @@
 //   node tools/voice/export.mjs --proben           Trockenlauf fuer die acht Hoerproben
 //   node tools/voice/export.mjs --proben --proxy --pruefen   dazu Modell, Stimmen und Preis beim Dienst nachsehen (kostenlos)
 //   node tools/voice/export.mjs --regie            zeigt zu jeder Zeile die Sprachregie
+//   node tools/voice/export.mjs --paket ru17       Trockenlauf fuer ein noch nicht freigegebenes Paket: rest, ru17 oder cs17
 //
 //   node tools/voice/export.mjs --proben --proxy --send --max-chars 250     acht Hoerproben, feste Grenze 250 Zeichen
 //   node tools/voice/export.mjs --alle --proxy --send --max-chars 4300      alles, was noch fehlt
@@ -19,6 +20,17 @@ import { verify } from './casting.mjs';
 import { check, objections, plan } from './plan.mjs';
 import { decode, encode, hasFfmpeg, polish } from './sound.mjs';
 
+/** Zeilen eines Zusatzpakets in derselben Form wie lines.json; Rollen ohne Stimme meldet der Trockenlauf */
+function bundle(name) {
+  const f = `tools/voice/pakete/${name}.json`;
+  if (!/^[a-z0-9]+$/.test(name ?? '') || !existsSync(f)) {
+    console.error(`Abbruch: Paket ${name} gibt es nicht. Erzeugen mit: npx tsx tools/voice/pakete.mts`);
+    process.exit(1);
+  }
+  const P = JSON.parse(readFileSync(f, 'utf8')),
+    B = JSON.parse(readFileSync('src/story/lines.json', 'utf8'));
+  return { voices: { ...B.voices, ...P.voices }, lines: P.lines.filter((l) => !l.gleich) };
+}
 const args = process.argv.slice(2),
   has = (f) => args.includes(f),
   val = (f) => (has(f) ? args[args.indexOf(f) + 1] : undefined),
@@ -30,20 +42,35 @@ const args = process.argv.slice(2),
   OUT = process.env.VOICE_OUT ?? 'public/assets/audio/voice',
   INDEX = process.env.VOICE_INDEX ?? 'public/assets/audio/voice.json',
   RAW = join(process.env.VOICE_CACHE ?? '.voice-cache', 'roh'),
-  M = read('src/story/lines.json'),
+  /** Zusatzpakete liegen getrennt, damit jedes eine eigene Freigabe braucht */
+  paket = val('--paket'),
+  M = paket ? bundle(paket) : read('src/story/lines.json'),
   V = read('tools/voice/voices.json'),
   G = read('tools/voice/regie.json'),
   have = existsSync(INDEX) ? read(INDEX) : { clips: {} },
   send = has('--send'),
   look = send || has('--pruefen');
 
+if (paket) {
+  G.ton = {};
+  // Neue Rollen erben die Sprechweise ihrer russischen Entsprechung; der Ansager spricht ruhig und gleichmaessig
+  for (const v of Object.keys(M.voices))
+    G.einstellungen[v] ??= G.einstellungen[v.replace(/^cs_/, '')] ?? {
+      stability: 0.72,
+      similarity: 0.8,
+      style: 0.08,
+      boost: true,
+      speed: 0.94,
+    };
+}
 const { bad, ids } = check(M, G),
   only = val('--only')
     ?.split(',')
     .map((q) => q.trim())
     .filter(Boolean);
 if (has('--only') && !only?.length) bad.push('--only braucht eine Liste von Kennungen');
-for (const id of [...(only ?? []), ...G.proben]) if (!ids.has(id)) bad.push(`${id} gibt es nicht`);
+if (paket && has('--proben')) bad.push('--proben gibt es nur fuer das Hauptmanifest');
+for (const id of [...(only ?? []), ...(paket ? [] : G.proben)]) if (!ids.has(id)) bad.push(`${id} gibt es nicht`);
 if ([has('--proben'), has('--only'), has('--alle')].filter(Boolean).length > 1)
   bad.push('Nur eines von --proben, --only und --alle angeben');
 if (bad.length) stop('\n  ' + bad.join('\n  '));

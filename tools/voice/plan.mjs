@@ -30,7 +30,7 @@ export function check(M, G) {
   for (const l of M.lines) {
     if (ids.has(l.id)) bad.push(`${l.id} doppelt`);
     ids.add(l.id);
-    if (!/^[A-Z]+_\d{2}$/.test(l.id)) bad.push(`${l.id}: ungueltige Kennung`);
+    if (!/^[A-Z]+\d*_\d{2}(_CS)?$/.test(l.id)) bad.push(`${l.id}: ungueltige Kennung`);
     if (!M.voices[l.voice]) bad.push(`${l.id}: unbekannte Rolle ${l.voice}`);
     else if (!G.einstellungen[l.voice]) bad.push(`${l.id}: Sprechweise fuer ${l.voice} fehlt in regie.json`);
     if (!l.ru || !l.de || !l.en) bad.push(`${l.id}: Text fehlt`);

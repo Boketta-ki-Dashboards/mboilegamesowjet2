@@ -1,0 +1,1039 @@
+{
+ "name": "Reststimmen bis 0.16",
+ "voices": {
+  "ansager": {
+   "de": "ansager: noch ohne Stimme"
+  }
+ },
+ "lines": [
+  {
+   "id": "FNK_01",
+   "voice": "miliz",
+   "ru": "Он здесь.",
+   "de": "Er ist hier.",
+   "en": "He is here."
+  },
+  {
+   "id": "FNK_02",
+   "voice": "miliz",
+   "ru": "Проверь подъезд.",
+   "de": "Sieh im Hauseingang nach.",
+   "en": "Check the entrance."
+  },
+  {
+   "id": "FNK_03",
+   "voice": "miliz",
+   "ru": "Вижу его.",
+   "de": "Ich sehe ihn.",
+   "en": "I see him."
+  },
+  {
+   "id": "FNK_04",
+   "voice": "miliz",
+   "ru": "Не упусти его.",
+   "de": "Lass ihn nicht entwischen.",
+   "en": "Do not lose him."
+  },
+  {
+   "id": "FNK_05",
+   "voice": "miliz",
+   "ru": "Осмотри двор.",
+   "de": "Durchsuch den Hof.",
+   "en": "Search the yard."
+  },
+  {
+   "id": "RUF_01",
+   "voice": "miliz",
+   "ru": "Стоять!",
+   "de": "Stehen bleiben!",
+   "en": "Stand still!"
+  },
+  {
+   "id": "RUF_02",
+   "voice": "miliz",
+   "ru": "Стой!",
+   "de": "Halt!",
+   "en": "Halt!"
+  },
+  {
+   "id": "NEU_01",
+   "voice": "frau",
+   "ru": "Вы на смену или домой?",
+   "de": "Zur Schicht oder nach Hause?",
+   "en": "To your shift or home?"
+  },
+  {
+   "id": "NEU_02",
+   "voice": "kgb",
+   "ru": "Вы же сказали, что идёте домой.",
+   "de": "Sie sagten doch, Sie gehen nach Hause.",
+   "en": "You said you were going home."
+  },
+  {
+   "id": "NEU_03",
+   "voice": "zeuge",
+   "ru": "Он там, в шкафу!",
+   "de": "Er ist da drin, im Schrank!",
+   "en": "He is in there, in the locker!"
+  },
+  {
+   "id": "NEU_04",
+   "voice": "miliz",
+   "ru": "Здесь никого нет.",
+   "de": "Hier ist niemand.",
+   "en": "Nobody here."
+  },
+  {
+   "id": "NEU_05",
+   "voice": "mischa",
+   "ru": "Я за тобой.",
+   "de": "Ich komme mit.",
+   "en": "I am right behind you."
+  },
+  {
+   "id": "NEU_06",
+   "voice": "mischa",
+   "ru": "Подожду здесь.",
+   "de": "Ich warte hier.",
+   "en": "I will wait here."
+  },
+  {
+   "id": "NEU_07",
+   "voice": "mischa",
+   "ru": "Спрячусь во дворе.",
+   "de": "Ich verstecke mich im Hof.",
+   "en": "I will hide in the yard."
+  },
+  {
+   "id": "NEU_08",
+   "voice": "mischa",
+   "ru": "Я сам доберусь.",
+   "de": "Ich schaffe es allein.",
+   "en": "I will manage on my own."
+  },
+  {
+   "id": "NEU_09",
+   "voice": "mischa",
+   "ru": "Он меня видит! Помоги!",
+   "de": "Er sieht mich! Hilf mir!",
+   "en": "He sees me! Help me!"
+  },
+  {
+   "id": "NEU_10",
+   "voice": "frau",
+   "ru": "Здесь человека убили. Вы что-нибудь видели?",
+   "de": "Hier wurde jemand umgebracht. Haben Sie etwas gesehen?",
+   "en": "Someone was killed here. Did you see anything?"
+  },
+  {
+   "id": "DUR_01",
+   "voice": "ansager",
+   "ru": "Внимание. Говорит Воркута. Московское время — двадцать три часа двенадцать минут. Ночная смена не вышла на поверхность. Девять плакатов исчезли. Просьба к гражданам: не открывать двери.",
+   "de": "Achtung. Hier spricht Workuta. Moskauer Zeit: dreiundzwanzig Uhr zwölf. Die Nachtschicht ist nicht an die Oberfläche gekommen. Neun Plakate sind verschwunden. Die Bürger werden gebeten, die Türen nicht zu öffnen.",
+   "en": "Attention. This is Vorkuta. Moscow time: twenty-three twelve. The night shift did not come to the surface. Nine posters have disappeared. Citizens are asked not to open their doors."
+  },
+  {
+   "id": "DUR_02",
+   "voice": "ansager",
+   "ru": "Внимание. Говорит Норильск. Трубы сегодня не дымят. Девять плакатов исчезли. Свет подаётся по расписанию. Не смотрите на свет.",
+   "de": "Achtung. Hier spricht Norilsk. Die Schornsteine rauchen heute nicht. Neun Plakate sind verschwunden. Das Licht wird nach Plan geliefert. Sehen Sie nicht ins Licht.",
+   "en": "Attention. This is Norilsk. The chimneys are not smoking today. Nine posters have disappeared. Light is supplied on schedule. Do not look at the light."
+  },
+  {
+   "id": "DUR_03",
+   "voice": "ansager",
+   "ru": "Внимание всем судам. Говорит Мурманск. Маяк отвечает не нашим голосом. Девять плакатов исчезли.",
+   "de": "Achtung, an alle Schiffe. Hier spricht Murmansk. Der Leuchtturm antwortet nicht mit unserer Stimme. Neun Plakate sind verschwunden.",
+   "en": "Attention all ships. This is Murmansk. The lighthouse does not answer in our voice. Nine posters have disappeared."
+  },
+  {
+   "id": "DUR_04",
+   "voice": "ansager",
+   "ru": "Говорит Ленинград. Во дворах слышны шаги. Это ваши шаги. Девять плакатов исчезли. Повторяю. Это ваши шаги.",
+   "de": "Hier spricht Leningrad. In den Höfen hört man Schritte. Es sind Ihre Schritte. Neun Plakate sind verschwunden. Ich wiederhole. Es sind Ihre Schritte.",
+   "en": "This is Leningrad. Footsteps are heard in the yards. They are your footsteps. Nine posters have disappeared. I repeat. They are your footsteps."
+  },
+  {
+   "id": "DUR_05",
+   "voice": "ansager",
+   "ru": "Говорит Волгоград. На площади горит один фонарь. Под фонарём никого нет. Девять плакатов исчезли.",
+   "de": "Hier spricht Wolgograd. Auf dem Platz brennt eine Laterne. Unter der Laterne ist niemand. Neun Plakate sind verschwunden.",
+   "en": "This is Volgograd. One lamp is burning on the square. No one is under the lamp. Nine posters have disappeared."
+  },
+  {
+   "id": "DUR_06",
+   "voice": "ansager",
+   "ru": "Говорит Свердловск. Вторая смена, займите рабочие места. Первая смена не вернулась. Девять плакатов исчезли.",
+   "de": "Hier spricht Swerdlowsk. Zweite Schicht, nehmen Sie Ihre Plätze ein. Die erste Schicht ist nicht zurückgekehrt. Neun Plakate sind verschwunden.",
+   "en": "This is Sverdlovsk. Second shift, take your places. The first shift has not returned. Nine posters have disappeared."
+  },
+  {
+   "id": "DUR_07",
+   "voice": "ansager",
+   "ru": "Говорит Новосибирск. Представление отменяется. Зрителей просят оставаться на местах. Девять плакатов исчезли.",
+   "de": "Hier spricht Nowosibirsk. Die Vorstellung entfällt. Die Zuschauer werden gebeten, auf ihren Plätzen zu bleiben. Neun Plakate sind verschwunden.",
+   "en": "This is Novosibirsk. The performance is cancelled. The audience is asked to remain seated. Nine posters have disappeared."
+  },
+  {
+   "id": "DUR_08",
+   "voice": "ansager",
+   "ru": "Говорит Магадан. Дальше дороги нет. Девять плакатов исчезли. Держитесь ближе к фонарям.",
+   "de": "Hier spricht Magadan. Weiter gibt es keine Straße. Neun Plakate sind verschwunden. Bleiben Sie nah bei den Laternen.",
+   "en": "This is Magadan. There is no road beyond. Nine posters have disappeared. Stay close to the lamps."
+  },
+  {
+   "id": "DUR_09",
+   "voice": "ansager",
+   "ru": "Говорит Владивосток. Туман поднимается по лестнице. Девять плакатов исчезли. Не спускайтесь один.",
+   "de": "Hier spricht Wladiwostok. Der Nebel steigt die Treppe hinauf. Neun Plakate sind verschwunden. Gehen Sie nicht allein hinunter.",
+   "en": "This is Vladivostok. The fog is climbing the stairs. Nine posters have disappeared. Do not go down alone."
+  },
+  {
+   "id": "DUR_10",
+   "voice": "ansager",
+   "ru": "Говорит Москва. Говорит Москва. Восемьдесят один плакат возвращён. Осталось девять. Архив открыт. Вас ждут.",
+   "de": "Hier spricht Moskau. Hier spricht Moskau. Einundachtzig Plakate wurden zurückgegeben. Es bleiben neun. Das Archiv ist geöffnet. Man erwartet Sie.",
+   "en": "This is Moscow. This is Moscow. Eighty-one posters have been returned. Nine remain. The archive is open. You are expected."
+  },
+  {
+   "id": "DUR_11",
+   "voice": "ansager",
+   "ru": "Все девять. Выход открыт. Идите к выходу. Не оборачивайтесь.",
+   "de": "Alle neun. Der Ausgang ist offen. Gehen Sie zum Ausgang. Drehen Sie sich nicht um.",
+   "en": "All nine. The exit is open. Go to the exit. Do not turn around."
+  },
+  {
+   "id": "DUR_12",
+   "voice": "ansager",
+   "ru": "Шесть. Он знает ваше имя. Продолжайте.",
+   "de": "Sechs. Er kennt Ihren Namen. Machen Sie weiter.",
+   "en": "Six. He knows your name. Continue."
+  },
+  {
+   "id": "DUR_13",
+   "voice": "ansager",
+   "ru": "Девяносто. Расследование закончено. Гражданин, посмотрите на последний плакат. На нём — вы.",
+   "de": "Neunzig. Die Untersuchung ist beendet. Bürger, sehen Sie auf das letzte Plakat. Darauf sind Sie.",
+   "en": "Ninety. The investigation is over. Citizen, look at the last poster. It is you."
+  },
+  {
+   "id": "FLU_01",
+   "voice": "frau",
+   "ru": "Стой",
+   "de": "Bleib stehen",
+   "en": "Stop"
+  },
+  {
+   "id": "FLU_02",
+   "voice": "frau",
+   "ru": "Ваши документы",
+   "de": "Ihre Papiere",
+   "en": "Your papers"
+  },
+  {
+   "id": "FLU_03",
+   "voice": "frau",
+   "ru": "Я тебя вижу",
+   "de": "Ich sehe dich",
+   "en": "I see you"
+  },
+  {
+   "id": "FLU_04",
+   "voice": "frau",
+   "ru": "Девять",
+   "de": "Neun",
+   "en": "Nine"
+  },
+  {
+   "id": "FLU_05",
+   "voice": "frau",
+   "ru": "Сзади",
+   "de": "Hinter dir",
+   "en": "Behind you"
+  },
+  {
+   "id": "FLU_06",
+   "voice": "frau",
+   "ru": "Иди домой",
+   "de": "Geh nach Hause",
+   "en": "Go home"
+  },
+  {
+   "id": "HEIM_01",
+   "voice": "frau",
+   "ru": "Молодой человек, что вы здесь делаете?",
+   "de": "Junger Mann, was machen Sie hier?",
+   "en": "Young man, what are you doing here?"
+  },
+  {
+   "id": "HEIM_02",
+   "voice": "pendler",
+   "ru": "Эй! Это моя квартира.",
+   "de": "He! Das ist meine Wohnung.",
+   "en": "Hey! This is my flat."
+  },
+  {
+   "id": "HEIM_03",
+   "voice": "zeuge",
+   "ru": "Кто вас впустил?",
+   "de": "Wer hat Sie hereingelassen?",
+   "en": "Who let you in?"
+  },
+  {
+   "id": "HEIM_04",
+   "voice": "informant",
+   "ru": "Мы знакомы?",
+   "de": "Kennen wir uns?",
+   "en": "Have we met?"
+  },
+  {
+   "id": "HEIM_05",
+   "voice": "zeuge",
+   "ru": "Стоять. Вы к кому?",
+   "de": "Halt. Zu wem wollen Sie?",
+   "en": "Stop. Who are you here to see?"
+  },
+  {
+   "id": "HEIM_06",
+   "voice": "frau",
+   "ru": "Витя? Это ты?",
+   "de": "Witja? Bist du das?",
+   "en": "Vitya? Is that you?"
+  },
+  {
+   "id": "HEIM_10",
+   "voice": "frau",
+   "ru": "Идите, милый. Дверь за собой закройте.",
+   "de": "Gehen Sie, mein Lieber. Und machen Sie die Tür zu.",
+   "en": "Go on, dear. And close the door behind you."
+  },
+  {
+   "id": "HEIM_11",
+   "voice": "pendler",
+   "ru": "Бывает. Дверь там.",
+   "de": "Kommt vor. Die Tür ist da.",
+   "en": "It happens. The door is there."
+  },
+  {
+   "id": "HEIM_12",
+   "voice": "frau",
+   "ru": "В шкаф. Быстро. Я ничего не видела.",
+   "de": "In den Schrank. Schnell. Ich habe nichts gesehen.",
+   "en": "Into the wardrobe. Quick. I saw nothing."
+  },
+  {
+   "id": "HEIM_13",
+   "voice": "pendler",
+   "ru": "Прячьтесь в шкаф. Скажу, что я один.",
+   "de": "Verstecken Sie sich im Schrank. Ich sage, ich bin allein.",
+   "en": "Hide in the wardrobe. I will say I am alone."
+  },
+  {
+   "id": "HEIM_14",
+   "voice": "frau",
+   "ru": "Возьмите батарейку. Мне она уже ни к чему.",
+   "de": "Nehmen Sie die Batterie. Ich brauche sie nicht mehr.",
+   "en": "Take the battery. I have no use for it any more."
+  },
+  {
+   "id": "HEIM_15",
+   "voice": "pendler",
+   "ru": "Держите. На улице темно.",
+   "de": "Hier, nehmen Sie. Draußen ist es dunkel.",
+   "en": "Here, take it. It is dark outside."
+  },
+  {
+   "id": "HEIM_16",
+   "voice": "frau",
+   "ru": "Вы замёрзли. Выпейте чаю.",
+   "de": "Sie sind ja durchgefroren. Trinken Sie einen Tee.",
+   "en": "You are frozen. Have some tea."
+  },
+  {
+   "id": "HEIM_17",
+   "voice": "pendler",
+   "ru": "Чай горячий. Пейте и уходите.",
+   "de": "Der Tee ist heiß. Trinken Sie und gehen Sie.",
+   "en": "The tea is hot. Drink it and go."
+  },
+  {
+   "id": "HEIM_18",
+   "voice": "frau",
+   "ru": "Уходите. Сейчас же.",
+   "de": "Gehen Sie. Sofort.",
+   "en": "Leave. Right now."
+  },
+  {
+   "id": "HEIM_19",
+   "voice": "zeuge",
+   "ru": "Вон отсюда!",
+   "de": "Raus hier!",
+   "en": "Get out of here!"
+  },
+  {
+   "id": "HEIM_20",
+   "voice": "frau",
+   "ru": "Алло? Милиция? У меня чужой в квартире.",
+   "de": "Hallo? Miliz? Bei mir ist ein Fremder in der Wohnung.",
+   "en": "Hello? Militia? There is a stranger in my flat."
+  },
+  {
+   "id": "HEIM_21",
+   "voice": "informant",
+   "ru": "Алло. Он здесь. Да, тот самый.",
+   "de": "Hallo. Er ist hier. Ja, genau der.",
+   "en": "Hello. He is here. Yes, that one."
+  },
+  {
+   "id": "HEIM_22",
+   "voice": "pendler",
+   "ru": "За книжным шкафом есть проход. Вы его не видели.",
+   "de": "Hinter dem Bücherregal ist ein Durchgang. Sie haben ihn nie gesehen.",
+   "en": "There is a passage behind the bookcase. You never saw it."
+  },
+  {
+   "id": "HEIM_23",
+   "voice": "frau",
+   "ru": "Под замком кое-что лежит. Не спрашивайте чьё.",
+   "de": "Da ist etwas versteckt. Fragen Sie nicht, wem es gehört.",
+   "en": "Something is hidden here. Do not ask whose it is."
+  },
+  {
+   "id": "HEIM_24",
+   "voice": "frau",
+   "ru": "Положите на место!",
+   "de": "Legen Sie das zurück!",
+   "en": "Put that back!"
+  },
+  {
+   "id": "HEIM_25",
+   "voice": "zeuge",
+   "ru": "Вы что, воруете?!",
+   "de": "Was, Sie stehlen?!",
+   "en": "What, are you stealing?!"
+  },
+  {
+   "id": "HEIM_26",
+   "voice": "miliz",
+   "ru": "Кого-нибудь видели?",
+   "de": "Haben Sie jemanden gesehen?",
+   "en": "Have you seen anyone?"
+  },
+  {
+   "id": "HEIM_27",
+   "voice": "frau",
+   "ru": "Нет, сынок. Я одна.",
+   "de": "Nein, mein Junge. Ich bin allein.",
+   "en": "No, son. I am alone."
+  },
+  {
+   "id": "HEIM_28",
+   "voice": "pendler",
+   "ru": "Никого не было.",
+   "de": "Hier war niemand.",
+   "en": "Nobody was here."
+  },
+  {
+   "id": "HEIM_29",
+   "voice": "informant",
+   "ru": "Он в шкафу.",
+   "de": "Er ist im Schrank.",
+   "en": "He is in the wardrobe."
+  },
+  {
+   "id": "HEIM_30",
+   "voice": "frau",
+   "ru": "Там! В комнате!",
+   "de": "Da! Im Zimmer!",
+   "en": "There! In the room!"
+  },
+  {
+   "id": "HEIM_31",
+   "voice": "frau",
+   "ru": "За книжным шкафом есть проход. Идите.",
+   "de": "Hinter dem Bücherregal ist ein Durchgang. Gehen Sie.",
+   "en": "There is a passage behind the bookcase. Go."
+  },
+  {
+   "id": "HEIM_32",
+   "voice": "pendler",
+   "ru": "Прежний жилец что-то спрятал. Я не искал.",
+   "de": "Der Vormieter hat hier etwas versteckt. Ich habe nicht gesucht.",
+   "en": "The last tenant hid something here. I never looked."
+  },
+  {
+   "id": "JGD_01",
+   "voice": "miliz",
+   "ru": "Я тебя достану!",
+   "de": "Ich kriege dich!",
+   "en": "I will get you!"
+  },
+  {
+   "id": "JGD_02",
+   "voice": "miliz",
+   "ru": "Никуда ты не уйдёшь!",
+   "de": "Du entkommst mir nicht!",
+   "en": "You are not going anywhere!"
+  },
+  {
+   "id": "JGD_03",
+   "voice": "miliz",
+   "ru": "Попался!",
+   "de": "Hab ich dich!",
+   "en": "Got you!"
+  },
+  {
+   "id": "JGD_04",
+   "voice": "miliz",
+   "ru": "Есть тут кто?",
+   "de": "Ist da jemand?",
+   "en": "Is anyone in here?"
+  },
+  {
+   "id": "JGD_05",
+   "voice": "miliz",
+   "ru": "Показалось.",
+   "de": "Hab mich getäuscht.",
+   "en": "Must have imagined it."
+  },
+  {
+   "id": "JGD_06",
+   "voice": "miliz",
+   "ru": "Врёшь, старик.",
+   "de": "Du lügst doch.",
+   "en": "You are lying to me."
+  },
+  {
+   "id": "LEB_01",
+   "voice": "informant",
+   "ru": "Что вы здесь делаете так поздно?",
+   "de": "Was machen Sie hier so spät?",
+   "en": "What are you doing here this late?"
+  },
+  {
+   "id": "LEB_02",
+   "voice": "informant",
+   "ru": "Да ну? И на каком же заводе вы работаете?",
+   "de": "Ach wirklich? In welcher Fabrik arbeiten Sie denn?",
+   "en": "Really? And which plant do you work at?"
+  },
+  {
+   "id": "LEB_03",
+   "voice": "informant",
+   "ru": "Вокзал в другой стороне. Вы нездешний?",
+   "de": "Der Bahnhof liegt in der anderen Richtung. Sind Sie nicht von hier?",
+   "en": "The station is the other way. Not from here, are you?"
+  },
+  {
+   "id": "LEB_04",
+   "voice": "informant",
+   "ru": "Покажи руки. Рабочий, говоришь?",
+   "de": "Zeig mal die Hände. Ein Arbeiter, sagst du?",
+   "en": "Show me your hands. A worker, you say?"
+  },
+  {
+   "id": "LEB_05",
+   "voice": "frau",
+   "ru": "Сынок, ты без шапки? Замёрзнешь ведь.",
+   "de": "Junge, ohne Mütze? Du erfrierst doch.",
+   "en": "Son, no hat? You will freeze."
+  },
+  {
+   "id": "LEB_06",
+   "voice": "frau",
+   "ru": "Ты чей будешь? Я тут всех знаю.",
+   "de": "Zu wem gehörst du? Ich kenne hier alle.",
+   "en": "Whose boy are you? I know everyone here."
+  },
+  {
+   "id": "LEB_07",
+   "voice": "frau",
+   "ru": "Помоги донести сумку до подъезда, милый.",
+   "de": "Hilf mir mit der Tasche bis zum Eingang, mein Lieber.",
+   "en": "Help me carry this bag to the door, dear."
+  },
+  {
+   "id": "LEB_08",
+   "voice": "informant",
+   "ru": "Кто разрешил ходить по чистому снегу?",
+   "de": "Wer hat erlaubt, über den frisch geräumten Schnee zu laufen?",
+   "en": "Who said you could walk on my clean snow?"
+  },
+  {
+   "id": "LEB_09",
+   "voice": "informant",
+   "ru": "Вы из какой квартиры?",
+   "de": "Aus welcher Wohnung sind Sie?",
+   "en": "Which flat are you from?"
+  },
+  {
+   "id": "LEB_10",
+   "voice": "informant",
+   "ru": "Второй этаж? К кому именно?",
+   "de": "Zweiter Stock? Zu wem genau?",
+   "en": "Second floor? To see whom, exactly?"
+  },
+  {
+   "id": "LEB_11",
+   "voice": "informant",
+   "ru": "У меня лампочки пропадают. Это не ваш фонарь?",
+   "de": "Mir fehlen Glühbirnen. Ist das da Ihre Lampe?",
+   "en": "My light bulbs keep vanishing. Is that lamp yours?"
+  },
+  {
+   "id": "LEB_12",
+   "voice": "informant",
+   "ru": "Билетик предъявите.",
+   "de": "Den Fahrschein, bitte.",
+   "en": "Ticket, please."
+  },
+  {
+   "id": "LEB_13",
+   "voice": "informant",
+   "ru": "Кому сдали? На какой остановке?",
+   "de": "Abgegeben? Wem? An welcher Haltestelle?",
+   "en": "Handed it in? To whom? At which stop?"
+  },
+  {
+   "id": "LEB_14",
+   "voice": "informant",
+   "ru": "Последний рейс отменили. Чего вы ждёте?",
+   "de": "Die letzte Fahrt ist gestrichen. Worauf warten Sie?",
+   "en": "The last run is cancelled. What are you waiting for?"
+  },
+  {
+   "id": "LEB_15",
+   "voice": "pendler",
+   "ru": "О! Колька! Сколько лет!",
+   "de": "He! Kolja! Wie lange ist das her!",
+   "en": "Hey! Kolya! It has been years!"
+  },
+  {
+   "id": "LEB_16",
+   "voice": "pendler",
+   "ru": "А помнишь, как мы в шахте… в какой же?",
+   "de": "Weißt du noch, im Schacht … in welchem war das?",
+   "en": "Remember, down the pit … which one was it?"
+  },
+  {
+   "id": "LEB_17",
+   "voice": "pendler",
+   "ru": "Тс-с! Они слушают. Ты один?",
+   "de": "Pst! Die hören zu. Bist du allein?",
+   "en": "Shh! They are listening. Are you alone?"
+  },
+  {
+   "id": "LEB_18",
+   "voice": "informant",
+   "ru": "Товарищ, вы были сегодня на собрании?",
+   "de": "Genosse, waren Sie heute auf der Versammlung?",
+   "en": "Comrade, were you at the meeting today?"
+  },
+  {
+   "id": "LEB_19",
+   "voice": "informant",
+   "ru": "Как фамилия вашего бригадира?",
+   "de": "Wie heißt Ihr Brigadier?",
+   "en": "What is the name of your foreman?"
+  },
+  {
+   "id": "LEB_20",
+   "voice": "informant",
+   "ru": "Как вы относитесь к тем, кто срывает плакаты?",
+   "de": "Was halten Sie von Leuten, die Plakate abreißen?",
+   "en": "What do you think of people who tear down posters?"
+  },
+  {
+   "id": "LEB_21",
+   "voice": "pendler",
+   "ru": "Не подскажете, библиотека ещё открыта?",
+   "de": "Wissen Sie, ob die Bibliothek noch offen ist?",
+   "en": "Do you know if the library is still open?"
+  },
+  {
+   "id": "LEB_22",
+   "voice": "pendler",
+   "ru": "Серьёзно? Ночью? И как вы вошли?",
+   "de": "Im Ernst? Nachts? Wie sind Sie denn hineingekommen?",
+   "en": "Seriously? At night? How did you get in?"
+  },
+  {
+   "id": "LEB_23",
+   "voice": "pendler",
+   "ru": "Вы сегодня «Правду» читали? Что пишут?",
+   "de": "Haben Sie heute die Prawda gelesen? Was steht drin?",
+   "en": "Did you read Pravda today? What does it say?"
+  },
+  {
+   "id": "LEB_24",
+   "voice": "pendler",
+   "ru": "Слышь, смена уже началась?",
+   "de": "Sag mal, hat die Schicht schon angefangen?",
+   "en": "Say, has the shift started yet?"
+  },
+  {
+   "id": "LEB_25",
+   "voice": "pendler",
+   "ru": "Угольку не найдётся? Дома холод собачий.",
+   "de": "Hast du etwas Kohle übrig? Zu Hause ist es hundekalt.",
+   "en": "Got any coal to spare? It is freezing at home."
+  },
+  {
+   "id": "LEB_26",
+   "voice": "informantin",
+   "ru": "Вы вчера у меня хлеб брали. Помните?",
+   "de": "Sie haben gestern bei mir Brot gekauft. Wissen Sie noch?",
+   "en": "You bought bread from me yesterday. Remember?"
+  },
+  {
+   "id": "LEB_27",
+   "voice": "informantin",
+   "ru": "А вчера мы были закрыты…",
+   "de": "Gestern hatten wir aber geschlossen …",
+   "en": "But we were closed yesterday …"
+  },
+  {
+   "id": "LEB_28",
+   "voice": "informantin",
+   "ru": "Сапоги завезли. Вам какой размер?",
+   "de": "Es gibt Stiefel. Welche Größe brauchen Sie?",
+   "en": "Boots came in. What size do you take?"
+  },
+  {
+   "id": "LEB_29",
+   "voice": "pendler",
+   "ru": "Вы слышали? Там кто-то кричал.",
+   "de": "Haben Sie das gehört? Da hat jemand geschrien.",
+   "en": "Did you hear that? Someone screamed."
+  },
+  {
+   "id": "LEB_30",
+   "voice": "pendler",
+   "ru": "За мной кто-то идёт. Посмотрите назад.",
+   "de": "Jemand geht hinter mir her. Sehen Sie sich um.",
+   "en": "Someone is following me. Look behind me."
+  },
+  {
+   "id": "LEB_31",
+   "voice": "frau",
+   "ru": "Не смотрите туда. В окне… он не двигается.",
+   "de": "Sehen Sie nicht hin. Im Fenster … er bewegt sich nicht.",
+   "en": "Do not look. In the window … he does not move."
+  },
+  {
+   "id": "LEB_32",
+   "voice": "pendler",
+   "ru": "Молодой человек, в сорок втором вы бы так не гуляли.",
+   "de": "Junger Mann, 1942 wären Sie nicht so spazieren gegangen.",
+   "en": "Young man, you would not have strolled like this in 1942."
+  },
+  {
+   "id": "LEB_33",
+   "voice": "pendler",
+   "ru": "Который раз сегодня мимо проходите?",
+   "de": "Zum wievielten Mal gehen Sie heute hier vorbei?",
+   "en": "How many times have you walked past here today?"
+  },
+  {
+   "id": "LEB_34",
+   "voice": "pendler",
+   "ru": "Поезд ждёте? Какой номер?",
+   "de": "Warten Sie auf einen Zug? Welche Nummer?",
+   "en": "Waiting for a train? What number?"
+  },
+  {
+   "id": "LEB_35",
+   "voice": "pendler",
+   "ru": "А каким он приедет?",
+   "de": "Und mit welchem Zug kommt er?",
+   "en": "And which train is he on?"
+  },
+  {
+   "id": "LEB_36",
+   "voice": "informant",
+   "ru": "Служил? Где?",
+   "de": "Gedient? Wo?",
+   "en": "Served? Where?"
+  },
+  {
+   "id": "LEB_37",
+   "voice": "informant",
+   "ru": "Стой-ка. Ты чего так дёргаешься?",
+   "de": "Bleib mal stehen. Warum zuckst du so zusammen?",
+   "en": "Hold on. Why so jumpy?"
+  },
+  {
+   "id": "LEB_38",
+   "voice": "pendler",
+   "ru": "Вам плохо? Присядьте, я помогу.",
+   "de": "Geht es Ihnen nicht gut? Setzen Sie sich, ich helfe.",
+   "en": "Are you unwell? Sit down, I will help."
+  },
+  {
+   "id": "LEB_39",
+   "voice": "frau",
+   "ru": "Заблудились? Я тут каждую дверь знаю.",
+   "de": "Verlaufen? Ich kenne hier jede Tür.",
+   "en": "Lost? I know every door around here."
+  },
+  {
+   "id": "LEB_50",
+   "voice": "pendler",
+   "ru": "Вон там открыто. Если что — туда.",
+   "de": "Da drüben ist offen. Falls etwas ist, dort hinein.",
+   "en": "It is open over there. If anything happens, go in."
+  },
+  {
+   "id": "LEB_51",
+   "voice": "frau",
+   "ru": "Там вас никто не увидит.",
+   "de": "Dort sieht Sie niemand.",
+   "en": "Nobody will see you there."
+  },
+  {
+   "id": "LEB_52",
+   "voice": "informant",
+   "ru": "Идите туда, там тихо. Честное слово.",
+   "de": "Gehen Sie da lang, da ist es ruhig. Ehrenwort.",
+   "en": "Go that way, it is quiet. Word of honour."
+  },
+  {
+   "id": "LEB_53",
+   "voice": "informantin",
+   "ru": "Туда идите, там никого.",
+   "de": "Gehen Sie dort entlang, da ist niemand.",
+   "en": "Go that way, there is no one there."
+  },
+  {
+   "id": "LEB_54",
+   "voice": "pendler",
+   "ru": "Эй, ты! …Тихо. Они рядом. Уходи.",
+   "de": "He, du! … Leise. Sie sind nah. Verschwinde.",
+   "en": "Hey, you! … Quiet. They are close. Go."
+  },
+  {
+   "id": "LEB_55",
+   "voice": "pendler",
+   "ru": "Я вас сегодня уже видел. Дважды.",
+   "de": "Ich habe Sie heute schon gesehen. Zweimal.",
+   "en": "I have seen you today already. Twice."
+  },
+  {
+   "id": "LEB_56",
+   "voice": "frau",
+   "ru": "Проходите, проходите. Не стойте под окнами.",
+   "de": "Gehen Sie weiter. Stehen Sie nicht unter den Fenstern.",
+   "en": "Move along. Do not stand under the windows."
+  },
+  {
+   "id": "LEB_57",
+   "voice": "informant",
+   "ru": "Что это у вас из-под пальто торчит?",
+   "de": "Was steht da unter Ihrem Mantel hervor?",
+   "en": "What is that sticking out from under your coat?"
+  },
+  {
+   "id": "LEB_58",
+   "voice": "frau",
+   "ru": "Я вас помню. Не подходите!",
+   "de": "Ich kenne Sie. Kommen Sie nicht näher!",
+   "en": "I remember you. Stay away!"
+  },
+  {
+   "id": "JGD_10",
+   "voice": "pendler",
+   "ru": "Держи его!",
+   "de": "Haltet ihn!",
+   "en": "Stop him!"
+  },
+  {
+   "id": "JGD_11",
+   "voice": "frau",
+   "ru": "Вон он побежал!",
+   "de": "Da läuft er!",
+   "en": "There he goes!"
+  },
+  {
+   "id": "JGD_12",
+   "voice": "informant",
+   "ru": "Стоять! Не пущу!",
+   "de": "Halt! Hier kommst du nicht durch!",
+   "en": "Stop! You are not getting through!"
+  },
+  {
+   "id": "JGD_13",
+   "voice": "informantin",
+   "ru": "Не пущу!",
+   "de": "Ich lasse Sie nicht durch!",
+   "en": "I will not let you pass!"
+  },
+  {
+   "id": "JGD_14",
+   "voice": "pendler",
+   "ru": "Стойте! Куда бежите?",
+   "de": "Halt! Wohin rennen Sie?",
+   "en": "Stop! Where are you running?"
+  },
+  {
+   "id": "JGD_15",
+   "voice": "frau",
+   "ru": "Что случилось? За вами гонятся?",
+   "de": "Was ist passiert? Werden Sie verfolgt?",
+   "en": "What happened? Is someone after you?"
+  },
+  {
+   "id": "JGD_16",
+   "voice": "pendler",
+   "ru": "Ах ты гад!",
+   "de": "Du Mistkerl!",
+   "en": "You bastard!"
+  },
+  {
+   "id": "JGD_17",
+   "voice": "frau",
+   "ru": "Помогите! Он толкается!",
+   "de": "Hilfe! Er stößt mich!",
+   "en": "Help! He is pushing me!"
+  },
+  {
+   "id": "JGD_18",
+   "voice": "pendler",
+   "ru": "Сюда! Быстро!",
+   "de": "Hierher! Schnell!",
+   "en": "Over here! Quick!"
+  },
+  {
+   "id": "JGD_19",
+   "voice": "frau",
+   "ru": "Он туда побежал! Туда!",
+   "de": "Er ist da lang gelaufen! Dort!",
+   "en": "He ran that way! Over there!"
+  },
+  {
+   "id": "JGD_20",
+   "voice": "informant",
+   "ru": "Вот так-то!",
+   "de": "So, das war es!",
+   "en": "That is that!"
+  },
+  {
+   "id": "JGD_21",
+   "voice": "informant",
+   "ru": "Попался, голубчик!",
+   "de": "Hab ich dich, Freundchen!",
+   "en": "Got you, my friend!"
+  },
+  {
+   "id": "JGD_22",
+   "voice": "informantin",
+   "ru": "Я его держу! Сюда!",
+   "de": "Ich halte ihn fest! Hierher!",
+   "en": "I have got him! Over here!"
+  },
+  {
+   "id": "HOR_01",
+   "voice": "miliz",
+   "ru": "Он стоит. Он слушает.",
+   "de": "Er steht still. Er hört zu.",
+   "en": "He is standing still. He is listening."
+  },
+  {
+   "id": "HOR_02",
+   "voice": "miliz",
+   "ru": "Он идёт на север.",
+   "de": "Er geht nach Norden.",
+   "en": "He is walking north."
+  },
+  {
+   "id": "HOR_03",
+   "voice": "miliz",
+   "ru": "Он идёт на юг.",
+   "de": "Er geht nach Süden.",
+   "en": "He is walking south."
+  },
+  {
+   "id": "HOR_04",
+   "voice": "miliz",
+   "ru": "Он идёт на запад.",
+   "de": "Er geht nach Westen.",
+   "en": "He is walking west."
+  },
+  {
+   "id": "HOR_05",
+   "voice": "miliz",
+   "ru": "Он идёт на восток.",
+   "de": "Er geht nach Osten.",
+   "en": "He is walking east."
+  },
+  {
+   "id": "HOR_06",
+   "voice": "miliz",
+   "ru": "Он в доме. Он не один.",
+   "de": "Er ist im Haus. Er ist nicht allein.",
+   "en": "He is in the building. He is not alone."
+  },
+  {
+   "id": "HOR_07",
+   "voice": "frau",
+   "ru": "Гражданин. Вы опаздываете.",
+   "de": "Bürger. Sie kommen zu spät.",
+   "en": "Citizen. You are late."
+  },
+  {
+   "id": "HOR_08",
+   "voice": "frau",
+   "ru": "Раз… два… три…",
+   "de": "Eins … zwei … drei …",
+   "en": "One … two … three …"
+  },
+  {
+   "id": "HOR_09",
+   "voice": "mischa",
+   "ru": "Ты где? Я здесь.",
+   "de": "Wo bist du? Ich bin hier.",
+   "en": "Where are you? I am here."
+  },
+  {
+   "id": "ANS_01",
+   "voice": "frau",
+   "ru": "Прибывает ночной поезд на Львов. Отойдите от края платформы.",
+   "de": "Der Nachtzug nach Lwiw fährt ein. Treten Sie von der Bahnsteigkante zurück.",
+   "en": "The night train to Lviv is arriving. Stand back from the platform edge."
+  },
+  {
+   "id": "ANS_02",
+   "voice": "frau",
+   "ru": "Ночной поезд на Львов, стоянка полминуты. Занимайте места.",
+   "de": "Nachtzug nach Lwiw, eine halbe Minute Aufenthalt. Bitte zusteigen.",
+   "en": "Night train to Lviv, stopping for half a minute. All aboard."
+  },
+  {
+   "id": "ANS_03",
+   "voice": "frau",
+   "ru": "Несколько поездов опаздывают. Справки только в кассе.",
+   "de": "Mehrere Züge haben Verspätung. Auskunft nur am Schalter.",
+   "en": "Several trains are delayed. Enquiries at the ticket window only."
+  },
+  {
+   "id": "ANS_04",
+   "voice": "frau",
+   "ru": "Проверка документов на выходе к поездам и у моста. Приготовьте паспорта.",
+   "de": "Ausweiskontrolle an der Hallensperre und an der Brücke. Halten Sie die Papiere bereit.",
+   "en": "Papers are being checked at the hall barrier and the footbridge. Have them ready."
+  },
+  {
+   "id": "ANS_05",
+   "voice": "frau",
+   "ru": "Вокзал закрыт. Пассажиров в здании больше нет.",
+   "de": "Der Bahnhof ist geschlossen. Es befinden sich keine Reisenden mehr im Gebäude.",
+   "en": "The station is closed. There are no passengers left in the building."
+  },
+  {
+   "id": "ANS_06",
+   "voice": "frau",
+   "ru": "Поезд отправляется. Провожающие, выйдите из вагонов.",
+   "de": "Der Zug fährt ab. Begleitpersonen verlassen bitte die Wagen.",
+   "en": "The train is departing. Visitors, please leave the carriages."
+  }
+ ]
+}

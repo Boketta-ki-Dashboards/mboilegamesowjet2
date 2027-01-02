@@ -27,6 +27,12 @@ export interface Cue {
   key: string;
   dir?: number;
 }
+/** Ferne Klaenge, die nur zu einer Stadt gehoeren: Strassenbahn und Glocken, der Terek, Fackel und Tiefpumpe */
+export const LAND: Record<number, readonly string[]> = {
+  16: ['tram_far', 'bells_old', 'tram_far'],
+  17: ['river_far', 'river_far', 'rail_far', 'dog_1'],
+  18: ['flare_far', 'pump_far', 'rail_far'],
+};
 /** Uebersetzt Simulationsereignisse in raeumlichen Klang. Entscheidet nichts ueber den Spielverlauf. */
 export class AudioDirector {
   private heartT = 0;
@@ -44,11 +50,13 @@ export class AudioDirector {
   private utter(e: SessionEvents['line']): void {
     // In Prag spricht man Tschechisch: Die russischen Aufnahmen bleiben stumm, nur Mischa hoert man
     const cz = !!czech(line(e.id), this.L.def.num),
-      dur = cz ? 0 : this.A.lineDur(e.id),
+      // Fuer Prag gibt es eigene Aufnahmen mit der Endung _CS, sobald sie freigegeben sind; die russische bleibt dort immer stumm
+      clip = cz ? e.id + '_CS' : e.id,
+      dur = this.A.lineDur(clip),
       far = reach(e.id);
     this.speaker = dur ? e : null;
-    if (!cz)
-      this.A.speech(e.id, {
+    if (!cz || dur)
+      this.A.speech(clip, {
         ...this.heard(e),
         bus: e.who === 'miliz' ? 'enemy' : 'voice',
         gain: { loud: 1.5, normal: 1.15, soft: 0.95 }[far],
@@ -517,7 +525,7 @@ export class AudioDirector {
         id: e.id,
         pri: priority(e.id, s.talk?.line === e.id),
         who: e.q,
-        dur: czech(line(e.id), L.def.num) ? 0 : A.lineDur(e.id),
+        dur: A.lineDur(czech(line(e.id), L.def.num) ? e.id + '_CS' : e.id),
         begin: () => this.utter(e),
       }),
     );
@@ -1485,8 +1493,19 @@ export class AudioDirector {
     if (this.farT <= 0) {
       this.farT = 11 + Math.random() * 19;
       if (!chase) {
-        const a = Math.random() * 6.28;
-        if (Math.random() < 0.16)
+        const a = Math.random() * 6.28,
+          own = LAND[this.L.def.num];
+        // Was nur diese Stadt hat, kommt aus der Ferne und immer wieder
+        if (own && Math.random() < 0.55)
+          A.play(own[Math.floor(Math.random() * own.length)], {
+            bus: 'ambient',
+            at: { x: p.x + Math.sin(a) * 34, y: 5, z: p.z + Math.cos(a) * 34 },
+            gain: inside ? 0.7 : 1.5,
+            ref: 11,
+            echo: 1,
+            limit: 1,
+          });
+        else if (Math.random() < 0.16)
           void A.clip('train', { bus: 'ambient', at: { x: p.x + Math.sin(a) * 40, y: 5, z: p.z + Math.cos(a) * 40 }, gain: 2.2, ref: 14 });
         else
           A.play('far_clank_' + Math.floor(Math.random() * 4), {

@@ -28,7 +28,7 @@ import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
 
 export const VERSION = __APP_VERSION__;
-export const EDITION = { de: 'DU BIST NICHT ALLEIN', en: 'YOU ARE NOT ALONE', ru: 'ТЫ НЕ ОДИН' };
+export const EDITION = { de: 'DIE LETZTE CHANCE', en: 'THE LAST CHANCE', ru: 'ПОСЛЕДНИЙ ШАНС' };
 type Btn = HTMLButtonElement;
 const btn = (txt: string, f: () => void, cls = 'btn'): Btn => h('button', { class: cls, onclick: f }, txt);
 const glyph = (id: RuleId): HTMLElement => {

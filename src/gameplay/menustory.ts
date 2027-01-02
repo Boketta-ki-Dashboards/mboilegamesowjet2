@@ -309,6 +309,15 @@ export function cues(S: Tale): { at: number; id: string; gain: number; x: number
     L.push({ at: T.walk + 0.4 + i * 0.62, id: 'step_enemy_snow_' + (i % 5), gain: 0.3, x: -38 + i * 0.2, z: 54 });
   for (let i = 0; i < FLATS[S.flat].floor; i++)
     L.push({ at: T.stairs + (i * (T.flat - 2.4 - T.stairs)) / FLATS[S.flat].floor, id: 'relay', gain: 0.22, ...o });
+  // Schwere Schritte im Treppenhaus, Absatz fuer Absatz
+  for (let i = 0; i < FLATS[S.flat].floor * 5; i++)
+    L.push({
+      at: T.stairs + 0.5 + i * ((T.flat - 3 - T.stairs) / (FLATS[S.flat].floor * 5)),
+      id: 'stair_' + (i % 3),
+      gain: 0.16,
+      x: STAGE.stairX,
+      z: o.z,
+    });
   if (S.phone) for (let i = 0; i < 3; i++) L.push({ at: 41 + i * 2.6, id: 'phone', gain: 0.14, x: -42, z: 60 });
   if (S.leave) L.push({ at: T.leave - 1.1, id: 'car_close', gain: 0.7, ...c });
   return L.sort((a, b) => a.at - b.at);

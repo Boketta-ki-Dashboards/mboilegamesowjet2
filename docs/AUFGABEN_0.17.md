@@ -108,8 +108,8 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| J1 | Neue Zeilen mit IDs, Rollen, Untertiteln; tschechische Zeilen; Manifest, Zeichen, Credits, Trockenlauf; nichts erzeugt | Offen |  |  |  |  |
-| J2 | Neue Geräusche nach Liste | Offen |  |  |  |  |
+| J1 | Neue Zeilen mit IDs, Rollen, Untertiteln; tschechische Zeilen; Manifest, Zeichen, Credits, Trockenlauf; nichts erzeugt | Getestet | `tools/voice/pakete.mts`, `tools/voice/pakete/*.json`, `export.mjs --paket`, `docs/SPRACHPAKETE.md` | `packages.test.ts`: jede Zeile aufgenommen oder in genau einem Paket, Trockenlauf je Paket | `docs/SPRACHPAKETE.md` lesen | Nichts erzeugt. Für Tschechisch und die Durchsagen fehlt noch ein Casting |
+| J2 | Neue Geräusche nach Liste | Getestet | `tools/asset-pipeline/20_audio_last.py`, `sfx8.flac`, `director.ts` `LAND` | `sounds.test.ts`: jeder Name im Code hat einen Klang; Pegel gemessen | Tasche öffnen, Gegenstände benutzen, Hindernis umwerfen | Gehört habe ich sie nicht, nur gemessen: Klangfarbe bitte selbst beurteilen |
 | J3 | Leistung gegen 0.16.0 gemessen, kein Rückschritt, kein Speicherleck | Offen |  |  |  |  |
 | J4 | Spielstand: sichere Migration, dauerhaft und je Lauf getrennt | Offen |  |  |  |  |
 | J5 | 23 automatische Tests aus §22 | Offen |  |  |  |  |

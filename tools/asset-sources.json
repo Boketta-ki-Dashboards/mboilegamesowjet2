@@ -522,6 +522,11 @@
         "Klangpaket 0.16 mit 62 Klaengen (Bahnhof, Wohnungen, Durchsuchen, Schrankgeist, Menge, Strassenarbeit, Tiere, Gegend), vollstaendig synthetisiert, Gespraeche nur als Tonfall ohne Worte (19)"
       ],
       ["audio/sfx7.json", "Zeitmarken des Klangpakets 0.16"],
+      [
+        "audio/sfx8.flac",
+        "Klangpaket 0.17 mit 39 Klaengen (Tasche, Gegenstaende, Telefon, Schrankausbruch, fallende Hindernisse, Zielerfassung, Treppenhaus, Prag, Ordschonikidse, Grosny), vollstaendig synthetisiert (20)"
+      ],
+      ["audio/sfx8.json", "Zeitmarken des Klangpakets 0.17"],
       ["audio/loop_volga", "Leerlauf des Dienstwagens als Schleife, vollstaendig synthetisiert (17)"],
       ["audio/sfx5.flac", "Klangpaket der Zusatzkampagne mit 12 Klaengen, vollstaendig synthetisiert (13)"],
       ["audio/sfx5.json", "Zeitmarken des Klangpakets der Zusatzkampagne"],
@@ -544,7 +549,11 @@
     ["PT Mono (Fontsource)", "OFL-1.1", "https://fontsource.org/fonts/pt-mono"],
     ["Noto Sans Georgian (Fontsource), nur Tbilissi", "OFL-1.1", "https://fontsource.org/fonts/noto-sans-georgian"],
     ["Caveat (Fontsource), Handschrift im Atlas", "OFL-1.1", "https://fontsource.org/fonts/caveat"],
-    ["Natural Earth, Umrisse des Atlas (src/ui/atlas-geo.json), Grenzen auf 1976 bearbeitet", "gemeinfrei", "https://www.naturalearthdata.com"],
+    [
+      "Natural Earth, Umrisse des Atlas (src/ui/atlas-geo.json), Grenzen auf 1976 bearbeitet",
+      "gemeinfrei",
+      "https://www.naturalearthdata.com"
+    ],
     ["world-atlas 2.0.2, Aufbereitung dieser Umrisse", "ISC", "https://github.com/topojson/world-atlas"],
     ["Piper (Werkzeug, nicht ausgeliefert)", "GPL-3.0", "https://github.com/OHF-Voice/piper1-gpl"],
     ["Hi-Fi TTS (Trainingsgrundlage der Stimme dmitri)", "CC-BY-4.0", "https://www.openslr.org/109/"]

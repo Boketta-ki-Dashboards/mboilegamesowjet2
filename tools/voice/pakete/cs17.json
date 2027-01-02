@@ -1,0 +1,2065 @@
+{
+ "name": "Tschechische Zeilen fuer Prag",
+ "voices": {
+  "cs_pendler": {
+   "de": "cs_pendler: noch ohne Stimme"
+  },
+  "cs_frau": {
+   "de": "cs_frau: noch ohne Stimme"
+  },
+  "cs_zeuge": {
+   "de": "cs_zeuge: noch ohne Stimme"
+  },
+  "cs_miliz": {
+   "de": "cs_miliz: noch ohne Stimme"
+  },
+  "cs_kgb": {
+   "de": "cs_kgb: noch ohne Stimme"
+  },
+  "cs_informant": {
+   "de": "cs_informant: noch ohne Stimme"
+  },
+  "cs_informantin": {
+   "de": "cs_informantin: noch ohne Stimme"
+  }
+ },
+ "lines": [
+  {
+   "id": "PENDLER_01_CS",
+   "voice": "cs_pendler",
+   "ru": "Prosím vás, poslední autobus už jel?",
+   "de": "Entschuldigung, ist der letzte Bus schon weg?",
+   "en": "Excuse me, has the last bus already left?"
+  },
+  {
+   "id": "PENDLER_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Aha, děkuju. Promiňte.",
+   "de": "Ah, danke. Entschuldigung.",
+   "en": "Ah, thanks. Sorry."
+  },
+  {
+   "id": "PENDLER_03_CS",
+   "voice": "cs_pendler",
+   "ru": "Promiňte, neviděl jste tu autobus?",
+   "de": "Verzeihung, haben Sie hier einen Bus gesehen?",
+   "en": "Pardon me, have you seen a bus here?"
+  },
+  {
+   "id": "PENDLER_04_CS",
+   "voice": "cs_pendler",
+   "ru": "No nic. Poběžím dál.",
+   "de": "Na gut. Ich lauf weiter.",
+   "en": "All right. I'll run on."
+  },
+  {
+   "id": "FRAU_01_CS",
+   "voice": "cs_frau",
+   "ru": "Hledáte někoho?",
+   "de": "Suchen Sie jemanden?",
+   "en": "Are you looking for someone?"
+  },
+  {
+   "id": "FRAU_02_CS",
+   "voice": "cs_frau",
+   "ru": "Jděte domů. Už je pozdě.",
+   "de": "Gehen Sie nach Hause. Es ist spät.",
+   "en": "Go home. It's late."
+  },
+  {
+   "id": "WARNUNG_01_CS",
+   "voice": "cs_frau",
+   "ru": "Nechoďte tam. Je tam policie.",
+   "de": "Gehen Sie da nicht lang. Da ist die Miliz.",
+   "en": "Don't go that way. The militia is there."
+  },
+  {
+   "id": "WARNUNG_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Opatrně. Někdo vás sleduje.",
+   "de": "Vorsicht. Man beobachtet Sie.",
+   "en": "Careful. They're watching you."
+  },
+  {
+   "id": "ZEUGE_01_CS",
+   "voice": "cs_zeuge",
+   "ru": "Soudruhu strážmistře! Utíkal tamtudy!",
+   "de": "Herr Wachtmeister! Er ist da langgelaufen!",
+   "en": "Officer! He ran that way!"
+  },
+  {
+   "id": "ZEUGE_02_CS",
+   "voice": "cs_zeuge",
+   "ru": "Hej! Strhl ten plakát!",
+   "de": "He! Er hat das Plakat abgerissen!",
+   "en": "Hey! He tore down the poster!"
+  },
+  {
+   "id": "MILIZ_01_CS",
+   "voice": "cs_miliz",
+   "ru": "Občane, stůjte!",
+   "de": "Bürger, bleiben Sie stehen!",
+   "en": "Citizen, stop!"
+  },
+  {
+   "id": "MILIZ_02_CS",
+   "voice": "cs_miliz",
+   "ru": "Zkontrolujte dvůr.",
+   "de": "Überprüfen Sie den Hof.",
+   "en": "Check the courtyard."
+  },
+  {
+   "id": "MILIZ_03_CS",
+   "voice": "cs_miliz",
+   "ru": "Vím, že jsi tady.",
+   "de": "Ich weiß, dass du hier bist.",
+   "en": "I know you're here."
+  },
+  {
+   "id": "JAG_01_CS",
+   "voice": "cs_miliz",
+   "ru": "Zkontrolujte druhý východ.",
+   "de": "Prüfen Sie den zweiten Ausgang.",
+   "en": "Check the second exit."
+  },
+  {
+   "id": "JAG_02_CS",
+   "voice": "cs_miliz",
+   "ru": "Kdo je u dveří?",
+   "de": "Wer ist da an der Tür?",
+   "en": "Who’s at the door?"
+  },
+  {
+   "id": "JAG_03_CS",
+   "voice": "cs_miliz",
+   "ru": "Moje oči! Nic nevidím!",
+   "de": "Meine Augen! Ich sehe nichts!",
+   "en": "My eyes! I can’t see!"
+  },
+  {
+   "id": "JAG_04_CS",
+   "voice": "cs_miliz",
+   "ru": "Podívám se na schodiště.",
+   "de": "Ich sehe im Treppenhaus nach.",
+   "en": "I’ll check the stairs."
+  },
+  {
+   "id": "JAG_05_CS",
+   "voice": "cs_miliz",
+   "ru": "Tady stopa končí.",
+   "de": "Hier endet die Spur.",
+   "en": "The trail ends here."
+  },
+  {
+   "id": "JAG_06_CS",
+   "voice": "cs_miliz",
+   "ru": "Ztratil jsem ho. Hledám.",
+   "de": "Hab ihn verloren. Ich suche weiter.",
+   "en": "Lost him. Still looking."
+  },
+  {
+   "id": "JAG_07_CS",
+   "voice": "cs_miliz",
+   "ru": "Jsem u brány. Kde jsi?",
+   "de": "Ich bin am Tor. Wo bist du?",
+   "en": "I’m at the gate. Where are you?"
+  },
+  {
+   "id": "KGB_01_CS",
+   "voice": "cs_kgb",
+   "ru": "Občane, zastavte se.",
+   "de": "Bürger, bleiben Sie stehen.",
+   "en": "Citizen, stop there."
+  },
+  {
+   "id": "KGB_02_CS",
+   "voice": "cs_kgb",
+   "ru": "Vaše doklady, prosím.",
+   "de": "Ihre Papiere, bitte.",
+   "en": "Your papers, please."
+  },
+  {
+   "id": "KGB_03_CS",
+   "voice": "cs_kgb",
+   "ru": "Musíme si promluvit.",
+   "de": "Wir müssen uns unterhalten.",
+   "en": "We need to talk."
+  },
+  {
+   "id": "KGB_04_CS",
+   "voice": "cs_kgb",
+   "ru": "Vy tady nebydlíte, že ne?",
+   "de": "Sie wohnen nicht hier, richtig?",
+   "en": "You don't live here, do you?"
+  },
+  {
+   "id": "KGB_10_CS",
+   "voice": "cs_kgb",
+   "ru": "Kde bydlíte?",
+   "de": "Wo wohnen Sie?",
+   "en": "Where do you live?"
+  },
+  {
+   "id": "KGB_11_CS",
+   "voice": "cs_kgb",
+   "ru": "Kde pracujete?",
+   "de": "Wo arbeiten Sie?",
+   "en": "Where do you work?"
+  },
+  {
+   "id": "KGB_12_CS",
+   "voice": "cs_kgb",
+   "ru": "Proč jste v noci venku?",
+   "de": "Warum sind Sie nachts unterwegs?",
+   "en": "Why are you out at night?"
+  },
+  {
+   "id": "KGB_13_CS",
+   "voice": "cs_kgb",
+   "ru": "Za kým jdete?",
+   "de": "Wen besuchen Sie?",
+   "en": "Who are you visiting?"
+  },
+  {
+   "id": "KGB_14_CS",
+   "voice": "cs_kgb",
+   "ru": "Co máte pod kabátem?",
+   "de": "Was haben Sie unter Ihrem Mantel?",
+   "en": "What have you got under your coat?"
+  },
+  {
+   "id": "KGB_15_CS",
+   "voice": "cs_kgb",
+   "ru": "Na co máte baterku?",
+   "de": "Warum haben Sie eine Taschenlampe?",
+   "en": "Why do you have a torch?"
+  },
+  {
+   "id": "KGB_16_CS",
+   "voice": "cs_kgb",
+   "ru": "Znáte toho člověka?",
+   "de": "Kennen Sie diesen Mann?",
+   "en": "Do you know this man?"
+  },
+  {
+   "id": "KGB_17_CS",
+   "voice": "cs_kgb",
+   "ru": "Proč jste chtěl utéct?",
+   "de": "Warum haben Sie versucht wegzulaufen?",
+   "en": "Why did you try to get away?"
+  },
+  {
+   "id": "KGB_18_CS",
+   "voice": "cs_kgb",
+   "ru": "Kam máte namířeno?",
+   "de": "Wohin sind Sie unterwegs?",
+   "en": "Where are you heading?"
+  },
+  {
+   "id": "KGB_19_CS",
+   "voice": "cs_kgb",
+   "ru": "Řekli nám, že jdete ze směny. Z které?",
+   "de": "Uns wurde gesagt, Sie kommen von der Schicht. Von welcher?",
+   "en": "We were told you came off a shift. Which one?"
+  },
+  {
+   "id": "KGB_20_CS",
+   "voice": "cs_kgb",
+   "ru": "Prý jste hledal přítele. Jak se jmenuje?",
+   "de": "Man sagt, Sie suchten einen Freund. Wie heißt er?",
+   "en": "They say you were looking for a friend. What's his name?"
+  },
+  {
+   "id": "KGB_21_CS",
+   "voice": "cs_kgb",
+   "ru": "S naším člověkem už jste mluvil. Zopakujte, kde bydlíte.",
+   "de": "Sie haben schon mit einem von uns gesprochen. Wiederholen Sie: Wo wohnen Sie?",
+   "en": "You've already spoken to one of ours. Repeat it: where do you live?"
+  },
+  {
+   "id": "KGB_22_CS",
+   "voice": "cs_kgb",
+   "ru": "Viděli vás u prázdné zdi. Co jste tam dělal?",
+   "de": "Man hat Sie vor einer leeren Wand gesehen. Was haben Sie dort gemacht?",
+   "en": "You were seen by an empty wall. What were you doing there?"
+  },
+  {
+   "id": "KGB_23_CS",
+   "voice": "cs_kgb",
+   "ru": "Ukažte průkaz do továrny.",
+   "de": "Zeigen Sie Ihren Werksausweis.",
+   "en": "Show me your works pass."
+  },
+  {
+   "id": "KGB_24_CS",
+   "voice": "cs_kgb",
+   "ru": "Máte jízdenku? Kam jedete?",
+   "de": "Haben Sie Ihre Fahrkarte dabei? Wohin fahren Sie?",
+   "en": "Do you have your ticket? Where are you travelling?"
+  },
+  {
+   "id": "KGB_30_CS",
+   "voice": "cs_kgb",
+   "ru": "Dobře. Můžete jít.",
+   "de": "Gut. Sie können gehen.",
+   "en": "Good. You may go."
+  },
+  {
+   "id": "KGB_31_CS",
+   "voice": "cs_kgb",
+   "ru": "Nezdržujte se na ulici.",
+   "de": "Halten Sie sich nicht länger draußen auf.",
+   "en": "Don't linger outside."
+  },
+  {
+   "id": "KGB_32_CS",
+   "voice": "cs_kgb",
+   "ru": "Zvláštní. Ještě jednu otázku.",
+   "de": "Seltsam. Noch eine Frage.",
+   "en": "Strange. One more question."
+  },
+  {
+   "id": "KGB_33_CS",
+   "voice": "cs_kgb",
+   "ru": "Zapamatoval jsem si vás.",
+   "de": "Ich habe mir Ihr Gesicht gemerkt.",
+   "en": "I'll remember you."
+  },
+  {
+   "id": "KGB_34_CS",
+   "voice": "cs_kgb",
+   "ru": "Lžete.",
+   "de": "Sie lügen.",
+   "en": "You're lying."
+  },
+  {
+   "id": "KGB_35_CS",
+   "voice": "cs_kgb",
+   "ru": "Pojďte se mnou.",
+   "de": "Kommen Sie mit.",
+   "en": "Come with me."
+  },
+  {
+   "id": "KGB_40_CS",
+   "voice": "cs_kgb",
+   "ru": "Stát! Ani hnout!",
+   "de": "Stehen bleiben! Keine Bewegung!",
+   "en": "Stand still! Don't move!"
+  },
+  {
+   "id": "KGB_41_CS",
+   "voice": "cs_kgb",
+   "ru": "Klid. Jinak to bude horší.",
+   "de": "Ruhig. Sonst wird es schlimmer.",
+   "en": "Easy. You'll only make it worse."
+  },
+  {
+   "id": "KGB_42_CS",
+   "voice": "cs_kgb",
+   "ru": "Soudruhu četaři! Sem!",
+   "de": "Genosse Sergeant! Hierher!",
+   "en": "Comrade Sergeant! Over here!"
+  },
+  {
+   "id": "KGB_50_CS",
+   "voice": "cs_kgb",
+   "ru": "To je on! Tamhle!",
+   "de": "Da ist er! Er ist es!",
+   "en": "There he is! It's him!"
+  },
+  {
+   "id": "KGB_51_CS",
+   "voice": "cs_kgb",
+   "ru": "Držte ho!",
+   "de": "Haltet ihn fest!",
+   "en": "Hold him!"
+  },
+  {
+   "id": "KGB_52_CS",
+   "voice": "cs_kgb",
+   "ru": "Poznal jsem ho!",
+   "de": "Ich habe ihn erkannt!",
+   "en": "I recognised him!"
+  },
+  {
+   "id": "KGB_53_CS",
+   "voice": "cs_kgb",
+   "ru": "Běžel tamtudy!",
+   "de": "Er ist dort entlanggelaufen!",
+   "en": "He ran that way!"
+  },
+  {
+   "id": "KGB_60_CS",
+   "voice": "cs_kgb",
+   "ru": "Státní bezpečnost. Okamžik.",
+   "de": "Komitee für Staatssicherheit. Einen Augenblick.",
+   "en": "Committee for State Security. One moment."
+  },
+  {
+   "id": "KGB_61_CS",
+   "voice": "cs_kgb",
+   "ru": "Pozor. Tmavý kabát, baterka v pravé ruce.",
+   "de": "Achtung. Dunkler Mantel, Taschenlampe in der rechten Hand.",
+   "en": "Attention. Dark coat, torch in the right hand."
+  },
+  {
+   "id": "KGB_62_CS",
+   "voice": "cs_kgb",
+   "ru": "Auto stojí v zatáčce. Čekáme.",
+   "de": "Der Wagen steht an der Kurve. Wir warten.",
+   "en": "The car is at the bend. We're waiting."
+  },
+  {
+   "id": "NEU_01_CS",
+   "voice": "cs_frau",
+   "ru": "Na směnu, nebo domů?",
+   "de": "Zur Schicht oder nach Hause?",
+   "en": "To your shift or home?"
+  },
+  {
+   "id": "NEU_02_CS",
+   "voice": "cs_kgb",
+   "ru": "Ale říkal jste, že jdete domů.",
+   "de": "Sie sagten doch, Sie gehen nach Hause.",
+   "en": "You said you were going home."
+  },
+  {
+   "id": "NEU_03_CS",
+   "voice": "cs_zeuge",
+   "ru": "Je tam, ve skříni!",
+   "de": "Er ist da drin, im Schrank!",
+   "en": "He is in there, in the locker!"
+  },
+  {
+   "id": "NEU_04_CS",
+   "voice": "cs_miliz",
+   "ru": "Nikdo tu není.",
+   "de": "Hier ist niemand.",
+   "en": "Nobody here."
+  },
+  {
+   "id": "NEU_10_CS",
+   "voice": "cs_frau",
+   "ru": "Zabili tu člověka. Viděl jste něco?",
+   "de": "Hier wurde jemand umgebracht. Haben Sie etwas gesehen?",
+   "en": "Someone was killed here. Did you see anything?"
+  },
+  {
+   "id": "HEIM_01_CS",
+   "voice": "cs_frau",
+   "ru": "Mladý muži, co tady děláte?",
+   "de": "Junger Mann, was machen Sie hier?",
+   "en": "Young man, what are you doing here?"
+  },
+  {
+   "id": "HEIM_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Hej! To je můj byt.",
+   "de": "He! Das ist meine Wohnung.",
+   "en": "Hey! This is my flat."
+  },
+  {
+   "id": "HEIM_03_CS",
+   "voice": "cs_zeuge",
+   "ru": "Kdo vás sem pustil?",
+   "de": "Wer hat Sie hereingelassen?",
+   "en": "Who let you in?"
+  },
+  {
+   "id": "HEIM_04_CS",
+   "voice": "cs_informant",
+   "ru": "Známe se?",
+   "de": "Kennen wir uns?",
+   "en": "Have we met?"
+  },
+  {
+   "id": "HEIM_05_CS",
+   "voice": "cs_zeuge",
+   "ru": "Stát. Ke komu jdete?",
+   "de": "Halt. Zu wem wollen Sie?",
+   "en": "Stop. Who are you here to see?"
+  },
+  {
+   "id": "HEIM_06_CS",
+   "voice": "cs_frau",
+   "ru": "Vítku? Jsi to ty?",
+   "de": "Witja? Bist du das?",
+   "en": "Vitya? Is that you?"
+  },
+  {
+   "id": "HEIM_10_CS",
+   "voice": "cs_frau",
+   "ru": "Jděte, chlapče. A zavřete za sebou.",
+   "de": "Gehen Sie, mein Lieber. Und machen Sie die Tür zu.",
+   "en": "Go on, dear. And close the door behind you."
+  },
+  {
+   "id": "HEIM_11_CS",
+   "voice": "cs_pendler",
+   "ru": "Stane se. Dveře jsou tam.",
+   "de": "Kommt vor. Die Tür ist da.",
+   "en": "It happens. The door is there."
+  },
+  {
+   "id": "HEIM_12_CS",
+   "voice": "cs_frau",
+   "ru": "Do skříně. Rychle. Nic jsem neviděla.",
+   "de": "In den Schrank. Schnell. Ich habe nichts gesehen.",
+   "en": "Into the wardrobe. Quick. I saw nothing."
+  },
+  {
+   "id": "HEIM_13_CS",
+   "voice": "cs_pendler",
+   "ru": "Schovejte se do skříně. Řeknu, že jsem sám.",
+   "de": "Verstecken Sie sich im Schrank. Ich sage, ich bin allein.",
+   "en": "Hide in the wardrobe. I will say I am alone."
+  },
+  {
+   "id": "HEIM_14_CS",
+   "voice": "cs_frau",
+   "ru": "Vezměte si baterii. Mně už je k ničemu.",
+   "de": "Nehmen Sie die Batterie. Ich brauche sie nicht mehr.",
+   "en": "Take the battery. I have no use for it any more."
+  },
+  {
+   "id": "HEIM_15_CS",
+   "voice": "cs_pendler",
+   "ru": "Tady máte. Venku je tma.",
+   "de": "Hier, nehmen Sie. Draußen ist es dunkel.",
+   "en": "Here, take it. It is dark outside."
+  },
+  {
+   "id": "HEIM_16_CS",
+   "voice": "cs_frau",
+   "ru": "Jste promrzlý. Dejte si čaj.",
+   "de": "Sie sind ja durchgefroren. Trinken Sie einen Tee.",
+   "en": "You are frozen. Have some tea."
+  },
+  {
+   "id": "HEIM_17_CS",
+   "voice": "cs_pendler",
+   "ru": "Čaj je horký. Vypijte ho a jděte.",
+   "de": "Der Tee ist heiß. Trinken Sie und gehen Sie.",
+   "en": "The tea is hot. Drink it and go."
+  },
+  {
+   "id": "HEIM_18_CS",
+   "voice": "cs_frau",
+   "ru": "Odejděte. Hned.",
+   "de": "Gehen Sie. Sofort.",
+   "en": "Leave. Right now."
+  },
+  {
+   "id": "HEIM_19_CS",
+   "voice": "cs_zeuge",
+   "ru": "Ven odsud!",
+   "de": "Raus hier!",
+   "en": "Get out of here!"
+  },
+  {
+   "id": "HEIM_20_CS",
+   "voice": "cs_frau",
+   "ru": "Haló? Bezpečnost? Mám v bytě cizího člověka.",
+   "de": "Hallo? Miliz? Bei mir ist ein Fremder in der Wohnung.",
+   "en": "Hello? Militia? There is a stranger in my flat."
+  },
+  {
+   "id": "HEIM_21_CS",
+   "voice": "cs_informant",
+   "ru": "Haló. Je tady. Ano, ten samý.",
+   "de": "Hallo. Er ist hier. Ja, genau der.",
+   "en": "Hello. He is here. Yes, that one."
+  },
+  {
+   "id": "HEIM_22_CS",
+   "voice": "cs_pendler",
+   "ru": "Za knihovnou je průchod. Vy jste ho neviděl.",
+   "de": "Hinter dem Bücherregal ist ein Durchgang. Sie haben ihn nie gesehen.",
+   "en": "There is a passage behind the bookcase. You never saw it."
+  },
+  {
+   "id": "HEIM_23_CS",
+   "voice": "cs_frau",
+   "ru": "Něco je tu zamčené. Neptejte se, čí to je.",
+   "de": "Da ist etwas versteckt. Fragen Sie nicht, wem es gehört.",
+   "en": "Something is hidden here. Do not ask whose it is."
+  },
+  {
+   "id": "HEIM_24_CS",
+   "voice": "cs_frau",
+   "ru": "Dejte to zpátky!",
+   "de": "Legen Sie das zurück!",
+   "en": "Put that back!"
+  },
+  {
+   "id": "HEIM_25_CS",
+   "voice": "cs_zeuge",
+   "ru": "Vy kradete?!",
+   "de": "Was, Sie stehlen?!",
+   "en": "What, are you stealing?!"
+  },
+  {
+   "id": "HEIM_26_CS",
+   "voice": "cs_miliz",
+   "ru": "Viděla jste někoho?",
+   "de": "Haben Sie jemanden gesehen?",
+   "en": "Have you seen anyone?"
+  },
+  {
+   "id": "HEIM_27_CS",
+   "voice": "cs_frau",
+   "ru": "Ne, chlapče. Jsem sama.",
+   "de": "Nein, mein Junge. Ich bin allein.",
+   "en": "No, son. I am alone."
+  },
+  {
+   "id": "HEIM_28_CS",
+   "voice": "cs_pendler",
+   "ru": "Nikdo tu nebyl.",
+   "de": "Hier war niemand.",
+   "en": "Nobody was here."
+  },
+  {
+   "id": "HEIM_29_CS",
+   "voice": "cs_informant",
+   "ru": "Je ve skříni.",
+   "de": "Er ist im Schrank.",
+   "en": "He is in the wardrobe."
+  },
+  {
+   "id": "HEIM_30_CS",
+   "voice": "cs_frau",
+   "ru": "Tam! V pokoji!",
+   "de": "Da! Im Zimmer!",
+   "en": "There! In the room!"
+  },
+  {
+   "id": "HEIM_31_CS",
+   "voice": "cs_frau",
+   "ru": "Za knihovnou je průchod. Běžte.",
+   "de": "Hinter dem Bücherregal ist ein Durchgang. Gehen Sie.",
+   "en": "There is a passage behind the bookcase. Go."
+  },
+  {
+   "id": "HEIM_32_CS",
+   "voice": "cs_pendler",
+   "ru": "Nájemník přede mnou tu něco schoval. Nehledal jsem to.",
+   "de": "Der Vormieter hat hier etwas versteckt. Ich habe nicht gesucht.",
+   "en": "The last tenant hid something here. I never looked."
+  },
+  {
+   "id": "JGD_01_CS",
+   "voice": "cs_miliz",
+   "ru": "Já tě dostanu!",
+   "de": "Ich kriege dich!",
+   "en": "I will get you!"
+  },
+  {
+   "id": "JGD_02_CS",
+   "voice": "cs_miliz",
+   "ru": "Neutečeš mi!",
+   "de": "Du entkommst mir nicht!",
+   "en": "You are not going anywhere!"
+  },
+  {
+   "id": "JGD_03_CS",
+   "voice": "cs_miliz",
+   "ru": "Mám tě!",
+   "de": "Hab ich dich!",
+   "en": "Got you!"
+  },
+  {
+   "id": "JGD_04_CS",
+   "voice": "cs_miliz",
+   "ru": "Je tu někdo?",
+   "de": "Ist da jemand?",
+   "en": "Is anyone in here?"
+  },
+  {
+   "id": "JGD_05_CS",
+   "voice": "cs_miliz",
+   "ru": "Asi se mi to zdálo.",
+   "de": "Hab mich getäuscht.",
+   "en": "Must have imagined it."
+  },
+  {
+   "id": "JGD_06_CS",
+   "voice": "cs_miliz",
+   "ru": "Lžeš, starče.",
+   "de": "Du lügst doch.",
+   "en": "You are lying to me."
+  },
+  {
+   "id": "LEB_01_CS",
+   "voice": "cs_informant",
+   "ru": "Co tady děláte tak pozdě?",
+   "de": "Was machen Sie hier so spät?",
+   "en": "What are you doing here this late?"
+  },
+  {
+   "id": "LEB_02_CS",
+   "voice": "cs_informant",
+   "ru": "Vážně? A v které továrně pracujete?",
+   "de": "Ach wirklich? In welcher Fabrik arbeiten Sie denn?",
+   "en": "Really? And which plant do you work at?"
+  },
+  {
+   "id": "LEB_03_CS",
+   "voice": "cs_informant",
+   "ru": "Nádraží je na druhou stranu. Nejste odsud?",
+   "de": "Der Bahnhof liegt in der anderen Richtung. Sind Sie nicht von hier?",
+   "en": "The station is the other way. Not from here, are you?"
+  },
+  {
+   "id": "LEB_04_CS",
+   "voice": "cs_informant",
+   "ru": "Ukaž ruce. Dělník, říkáš?",
+   "de": "Zeig mal die Hände. Ein Arbeiter, sagst du?",
+   "en": "Show me your hands. A worker, you say?"
+  },
+  {
+   "id": "LEB_05_CS",
+   "voice": "cs_frau",
+   "ru": "Chlapče, bez čepice? Vždyť zmrzneš.",
+   "de": "Junge, ohne Mütze? Du erfrierst doch.",
+   "en": "Son, no hat? You will freeze."
+  },
+  {
+   "id": "LEB_06_CS",
+   "voice": "cs_frau",
+   "ru": "Čí ty jsi? Já tu znám všechny.",
+   "de": "Zu wem gehörst du? Ich kenne hier alle.",
+   "en": "Whose boy are you? I know everyone here."
+  },
+  {
+   "id": "LEB_07_CS",
+   "voice": "cs_frau",
+   "ru": "Pomoz mi s taškou ke dveřím, zlatý.",
+   "de": "Hilf mir mit der Tasche bis zum Eingang, mein Lieber.",
+   "en": "Help me carry this bag to the door, dear."
+  },
+  {
+   "id": "LEB_09_CS",
+   "voice": "cs_informant",
+   "ru": "Z kterého jste bytu?",
+   "de": "Aus welcher Wohnung sind Sie?",
+   "en": "Which flat are you from?"
+  },
+  {
+   "id": "LEB_10_CS",
+   "voice": "cs_informant",
+   "ru": "Druhé patro? A ke komu přesně?",
+   "de": "Zweiter Stock? Zu wem genau?",
+   "en": "Second floor? To see whom, exactly?"
+  },
+  {
+   "id": "LEB_11_CS",
+   "voice": "cs_informant",
+   "ru": "Ztrácejí se mi žárovky. Není to vaše baterka?",
+   "de": "Mir fehlen Glühbirnen. Ist das da Ihre Lampe?",
+   "en": "My light bulbs keep vanishing. Is that lamp yours?"
+  },
+  {
+   "id": "LEB_12_CS",
+   "voice": "cs_informant",
+   "ru": "Jízdenku, prosím.",
+   "de": "Den Fahrschein, bitte.",
+   "en": "Ticket, please."
+  },
+  {
+   "id": "LEB_13_CS",
+   "voice": "cs_informant",
+   "ru": "Komu jste ji dal? Na které zastávce?",
+   "de": "Abgegeben? Wem? An welcher Haltestelle?",
+   "en": "Handed it in? To whom? At which stop?"
+  },
+  {
+   "id": "LEB_14_CS",
+   "voice": "cs_informant",
+   "ru": "Poslední spoj zrušili. Na co čekáte?",
+   "de": "Die letzte Fahrt ist gestrichen. Worauf warten Sie?",
+   "en": "The last run is cancelled. What are you waiting for?"
+  },
+  {
+   "id": "LEB_17_CS",
+   "voice": "cs_pendler",
+   "ru": "Pst! Poslouchají. Jsi sám?",
+   "de": "Pst! Die hören zu. Bist du allein?",
+   "en": "Shh! They are listening. Are you alone?"
+  },
+  {
+   "id": "LEB_18_CS",
+   "voice": "cs_informant",
+   "ru": "Soudruhu, byl jste dnes na schůzi?",
+   "de": "Genosse, waren Sie heute auf der Versammlung?",
+   "en": "Comrade, were you at the meeting today?"
+  },
+  {
+   "id": "LEB_19_CS",
+   "voice": "cs_informant",
+   "ru": "Jak se jmenuje váš předák?",
+   "de": "Wie heißt Ihr Brigadier?",
+   "en": "What is the name of your foreman?"
+  },
+  {
+   "id": "LEB_20_CS",
+   "voice": "cs_informant",
+   "ru": "Co si myslíte o lidech, co strhávají plakáty?",
+   "de": "Was halten Sie von Leuten, die Plakate abreißen?",
+   "en": "What do you think of people who tear down posters?"
+  },
+  {
+   "id": "LEB_21_CS",
+   "voice": "cs_pendler",
+   "ru": "Nevíte, jestli má knihovna ještě otevřeno?",
+   "de": "Wissen Sie, ob die Bibliothek noch offen ist?",
+   "en": "Do you know if the library is still open?"
+  },
+  {
+   "id": "LEB_22_CS",
+   "voice": "cs_pendler",
+   "ru": "Vážně? V noci? A jak jste se tam dostal?",
+   "de": "Im Ernst? Nachts? Wie sind Sie denn hineingekommen?",
+   "en": "Seriously? At night? How did you get in?"
+  },
+  {
+   "id": "LEB_24_CS",
+   "voice": "cs_pendler",
+   "ru": "Hele, směna už začala?",
+   "de": "Sag mal, hat die Schicht schon angefangen?",
+   "en": "Say, has the shift started yet?"
+  },
+  {
+   "id": "LEB_25_CS",
+   "voice": "cs_pendler",
+   "ru": "Nemáš trochu uhlí? Doma je zima jak v psinci.",
+   "de": "Hast du etwas Kohle übrig? Zu Hause ist es hundekalt.",
+   "en": "Got any coal to spare? It is freezing at home."
+  },
+  {
+   "id": "LEB_26_CS",
+   "voice": "cs_informantin",
+   "ru": "Včera jste u mě kupoval chleba. Vzpomínáte?",
+   "de": "Sie haben gestern bei mir Brot gekauft. Wissen Sie noch?",
+   "en": "You bought bread from me yesterday. Remember?"
+  },
+  {
+   "id": "LEB_27_CS",
+   "voice": "cs_informantin",
+   "ru": "Včera jsme ale měli zavřeno…",
+   "de": "Gestern hatten wir aber geschlossen …",
+   "en": "But we were closed yesterday …"
+  },
+  {
+   "id": "LEB_29_CS",
+   "voice": "cs_pendler",
+   "ru": "Slyšel jste to? Někdo tam křičel.",
+   "de": "Haben Sie das gehört? Da hat jemand geschrien.",
+   "en": "Did you hear that? Someone screamed."
+  },
+  {
+   "id": "LEB_30_CS",
+   "voice": "cs_pendler",
+   "ru": "Někdo za mnou jde. Podívejte se dozadu.",
+   "de": "Jemand geht hinter mir her. Sehen Sie sich um.",
+   "en": "Someone is following me. Look behind me."
+  },
+  {
+   "id": "LEB_31_CS",
+   "voice": "cs_frau",
+   "ru": "Nedívejte se tam. V okně… nehýbe se.",
+   "de": "Sehen Sie nicht hin. Im Fenster … er bewegt sich nicht.",
+   "en": "Do not look. In the window … he does not move."
+  },
+  {
+   "id": "LEB_32_CS",
+   "voice": "cs_pendler",
+   "ru": "Mladý muži, za války byste se tak neprocházel.",
+   "de": "Junger Mann, 1942 wären Sie nicht so spazieren gegangen.",
+   "en": "Young man, you would not have strolled like this in 1942."
+  },
+  {
+   "id": "LEB_33_CS",
+   "voice": "cs_pendler",
+   "ru": "Pokolikáté dnes jdete kolem?",
+   "de": "Zum wievielten Mal gehen Sie heute hier vorbei?",
+   "en": "How many times have you walked past here today?"
+  },
+  {
+   "id": "LEB_36_CS",
+   "voice": "cs_informant",
+   "ru": "Byl jsi na vojně? Kde?",
+   "de": "Gedient? Wo?",
+   "en": "Served? Where?"
+  },
+  {
+   "id": "LEB_37_CS",
+   "voice": "cs_informant",
+   "ru": "Počkej. Co sebou tak škubeš?",
+   "de": "Bleib mal stehen. Warum zuckst du so zusammen?",
+   "en": "Hold on. Why so jumpy?"
+  },
+  {
+   "id": "LEB_38_CS",
+   "voice": "cs_pendler",
+   "ru": "Není vám dobře? Posaďte se, pomůžu vám.",
+   "de": "Geht es Ihnen nicht gut? Setzen Sie sich, ich helfe.",
+   "en": "Are you unwell? Sit down, I will help."
+  },
+  {
+   "id": "LEB_39_CS",
+   "voice": "cs_frau",
+   "ru": "Zabloudil jste? Znám tu každé dveře.",
+   "de": "Verlaufen? Ich kenne hier jede Tür.",
+   "en": "Lost? I know every door around here."
+  },
+  {
+   "id": "LEB_50_CS",
+   "voice": "cs_pendler",
+   "ru": "Tamhle je otevřeno. Kdyby něco, tak tam.",
+   "de": "Da drüben ist offen. Falls etwas ist, dort hinein.",
+   "en": "It is open over there. If anything happens, go in."
+  },
+  {
+   "id": "LEB_51_CS",
+   "voice": "cs_frau",
+   "ru": "Tam vás nikdo neuvidí.",
+   "de": "Dort sieht Sie niemand.",
+   "en": "Nobody will see you there."
+  },
+  {
+   "id": "LEB_52_CS",
+   "voice": "cs_informant",
+   "ru": "Jděte tudy, tam je klid. Čestné slovo.",
+   "de": "Gehen Sie da lang, da ist es ruhig. Ehrenwort.",
+   "en": "Go that way, it is quiet. Word of honour."
+  },
+  {
+   "id": "LEB_53_CS",
+   "voice": "cs_informantin",
+   "ru": "Jděte tamtudy, nikdo tam není.",
+   "de": "Gehen Sie dort entlang, da ist niemand.",
+   "en": "Go that way, there is no one there."
+  },
+  {
+   "id": "LEB_54_CS",
+   "voice": "cs_pendler",
+   "ru": "Hej, ty! …Tiše. Jsou blízko. Zmiz.",
+   "de": "He, du! … Leise. Sie sind nah. Verschwinde.",
+   "en": "Hey, you! … Quiet. They are close. Go."
+  },
+  {
+   "id": "LEB_55_CS",
+   "voice": "cs_pendler",
+   "ru": "Dnes už jsem vás viděl. Dvakrát.",
+   "de": "Ich habe Sie heute schon gesehen. Zweimal.",
+   "en": "I have seen you today already. Twice."
+  },
+  {
+   "id": "LEB_56_CS",
+   "voice": "cs_frau",
+   "ru": "Jděte dál. Nestůjte pod okny.",
+   "de": "Gehen Sie weiter. Stehen Sie nicht unter den Fenstern.",
+   "en": "Move along. Do not stand under the windows."
+  },
+  {
+   "id": "LEB_57_CS",
+   "voice": "cs_informant",
+   "ru": "Co vám to čouhá zpod kabátu?",
+   "de": "Was steht da unter Ihrem Mantel hervor?",
+   "en": "What is that sticking out from under your coat?"
+  },
+  {
+   "id": "LEB_58_CS",
+   "voice": "cs_frau",
+   "ru": "Já si vás pamatuju. Nechoďte blíž!",
+   "de": "Ich kenne Sie. Kommen Sie nicht näher!",
+   "en": "I remember you. Stay away!"
+  },
+  {
+   "id": "JGD_10_CS",
+   "voice": "cs_pendler",
+   "ru": "Držte ho!",
+   "de": "Haltet ihn!",
+   "en": "Stop him!"
+  },
+  {
+   "id": "JGD_11_CS",
+   "voice": "cs_frau",
+   "ru": "Tamhle běží!",
+   "de": "Da läuft er!",
+   "en": "There he goes!"
+  },
+  {
+   "id": "JGD_12_CS",
+   "voice": "cs_informant",
+   "ru": "Stát! Tudy neprojdeš!",
+   "de": "Halt! Hier kommst du nicht durch!",
+   "en": "Stop! You are not getting through!"
+  },
+  {
+   "id": "JGD_13_CS",
+   "voice": "cs_informantin",
+   "ru": "Nepustím vás!",
+   "de": "Ich lasse Sie nicht durch!",
+   "en": "I will not let you pass!"
+  },
+  {
+   "id": "JGD_14_CS",
+   "voice": "cs_pendler",
+   "ru": "Stůjte! Kam běžíte?",
+   "de": "Halt! Wohin rennen Sie?",
+   "en": "Stop! Where are you running?"
+  },
+  {
+   "id": "JGD_15_CS",
+   "voice": "cs_frau",
+   "ru": "Co se stalo? Někdo vás honí?",
+   "de": "Was ist passiert? Werden Sie verfolgt?",
+   "en": "What happened? Is someone after you?"
+  },
+  {
+   "id": "JGD_16_CS",
+   "voice": "cs_pendler",
+   "ru": "Ty mizero!",
+   "de": "Du Mistkerl!",
+   "en": "You bastard!"
+  },
+  {
+   "id": "JGD_17_CS",
+   "voice": "cs_frau",
+   "ru": "Pomoc! Strká do mě!",
+   "de": "Hilfe! Er stößt mich!",
+   "en": "Help! He is pushing me!"
+  },
+  {
+   "id": "JGD_18_CS",
+   "voice": "cs_pendler",
+   "ru": "Sem! Rychle!",
+   "de": "Hierher! Schnell!",
+   "en": "Over here! Quick!"
+  },
+  {
+   "id": "JGD_19_CS",
+   "voice": "cs_frau",
+   "ru": "Běžel tamtudy! Tam!",
+   "de": "Er ist da lang gelaufen! Dort!",
+   "en": "He ran that way! Over there!"
+  },
+  {
+   "id": "JGD_20_CS",
+   "voice": "cs_informant",
+   "ru": "Tak, a je to!",
+   "de": "So, das war es!",
+   "en": "That is that!"
+  },
+  {
+   "id": "JGD_21_CS",
+   "voice": "cs_informant",
+   "ru": "Mám tě, ptáčku!",
+   "de": "Hab ich dich, Freundchen!",
+   "en": "Got you, my friend!"
+  },
+  {
+   "id": "JGD_22_CS",
+   "voice": "cs_informantin",
+   "ru": "Držím ho! Sem!",
+   "de": "Ich halte ihn fest! Hierher!",
+   "en": "I have got him! Over here!"
+  },
+  {
+   "id": "S17_01_CS",
+   "voice": "cs_pendler",
+   "ru": "Kam tak spěcháte?",
+   "de": "Warum haben Sie es so eilig?",
+   "en": "Why are you in such a hurry?"
+  },
+  {
+   "id": "S17_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Slyšel jste taky ten výkřik?",
+   "de": "Haben Sie diesen Schrei auch gehört?",
+   "en": "Did you hear that scream too?"
+  },
+  {
+   "id": "S17_03_CS",
+   "voice": "cs_pendler",
+   "ru": "Jdete z fabriky?",
+   "de": "Kommen Sie aus der Fabrik?",
+   "en": "Are you from the plant?"
+  },
+  {
+   "id": "S17_04_CS",
+   "voice": "cs_pendler",
+   "ru": "Nenašel jste tu klíče? Na červené stužce.",
+   "de": "Haben Sie hier Schlüssel gefunden? An einem roten Band.",
+   "en": "Have you found any keys here? On a red ribbon."
+  },
+  {
+   "id": "S17_05_CS",
+   "voice": "cs_pendler",
+   "ru": "Máte doma proud?",
+   "de": "Haben Sie bei sich zu Hause Strom?",
+   "en": "Is the power on at your place?"
+  },
+  {
+   "id": "S17_06_CS",
+   "voice": "cs_pendler",
+   "ru": "Je tohle číslo sedm? Není to vidět.",
+   "de": "Ist das Haus Nummer sieben? Man sieht die Zahl nicht.",
+   "en": "Is this number seven? I cannot make out the sign."
+  },
+  {
+   "id": "S17_07_CS",
+   "voice": "cs_pendler",
+   "ru": "Nevíte, mají v pekárně ještě otevřeno?",
+   "de": "Wissen Sie, ob der Brotladen noch offen hat?",
+   "en": "Do you know if the bakery is still open?"
+  },
+  {
+   "id": "S17_08_CS",
+   "voice": "cs_pendler",
+   "ru": "Jezdí ještě vlaky?",
+   "de": "Fahren am Bahnhof noch Züge?",
+   "en": "Are trains still running at the station?"
+  },
+  {
+   "id": "S17_09_CS",
+   "voice": "cs_pendler",
+   "ru": "Prý dnes někoho hledají. Neslyšel jste něco?",
+   "de": "Man sagt, die Miliz sucht heute jemanden. Haben Sie etwas gehört?",
+   "en": "They say the militia are after someone tonight. Heard anything?"
+  },
+  {
+   "id": "S17_12_CS",
+   "voice": "cs_pendler",
+   "ru": "Odkud jste? Nemluvíte jako my.",
+   "de": "Woher kommen Sie? Sie sprechen nicht wie wir.",
+   "en": "Where are you from? You do not talk like us."
+  },
+  {
+   "id": "S17_15_CS",
+   "voice": "cs_frau",
+   "ru": "Koho hledáte?",
+   "de": "Wen suchen Sie?",
+   "en": "Who are you looking for?"
+  },
+  {
+   "id": "S17_16_CS",
+   "voice": "cs_frau",
+   "ru": "Vy tu bydlíte?",
+   "de": "Wohnen Sie hier?",
+   "en": "Do you live here?"
+  },
+  {
+   "id": "S17_17_CS",
+   "voice": "cs_frau",
+   "ru": "To vy jste nechal otevřené dveře?",
+   "de": "Haben Sie die Haustür offen gelassen?",
+   "en": "Did you leave the front door open?"
+  },
+  {
+   "id": "S17_18_CS",
+   "voice": "cs_frau",
+   "ru": "Vždyť jste celý modrý. Jste venku dlouho?",
+   "de": "Sie sind ja ganz blau. Sind Sie schon lange draußen?",
+   "en": "You are blue all over. Have you been out long?"
+  },
+  {
+   "id": "S17_19_CS",
+   "voice": "cs_frau",
+   "ru": "Viděl jste ten nový plakát? Včera tam visel jiný.",
+   "de": "Haben Sie das neue Plakat gesehen? Gestern hing da ein anderes.",
+   "en": "Have you seen the new poster? There was a different one yesterday."
+  },
+  {
+   "id": "S17_20_CS",
+   "voice": "cs_frau",
+   "ru": "Neviděl jste holčičku v modrém kabátku?",
+   "de": "Haben Sie ein Mädchen im blauen Mantel gesehen?",
+   "en": "Have you seen a girl in a blue coat?"
+  },
+  {
+   "id": "S17_23_CS",
+   "voice": "cs_frau",
+   "ru": "Kolik máte hodin?",
+   "de": "Wie spät ist es bei Ihnen?",
+   "en": "What time do you have?"
+  },
+  {
+   "id": "S17_25_CS",
+   "voice": "cs_frau",
+   "ru": "Jste podobný mému synovi. Je na vojně.",
+   "de": "Sie sehen meinem Sohn ähnlich. Er ist beim Militär.",
+   "en": "You look like my son. He is in the army."
+  },
+  {
+   "id": "S17_28_CS",
+   "voice": "cs_frau",
+   "ru": "Taky čekáte na autobus?",
+   "de": "Warten Sie auch auf den Bus?",
+   "en": "Are you waiting for the bus too?"
+  },
+  {
+   "id": "S17_29_CS",
+   "voice": "cs_informant",
+   "ru": "Vás jsem tu ještě neviděl. Jste nový?",
+   "de": "Sie habe ich hier noch nie gesehen. Neu?",
+   "en": "I have not seen you here before. New?"
+  },
+  {
+   "id": "S17_34_CS",
+   "voice": "cs_informant",
+   "ru": "Ty zdi jsou dnes nějaké holé. Nezdá se vám?",
+   "de": "Die Wände sind heute so kahl. Finden Sie nicht?",
+   "en": "The walls look rather bare tonight. Do you not think so?"
+  },
+  {
+   "id": "S17_38_CS",
+   "voice": "cs_informantin",
+   "ru": "Ve kterém domě bydlíte? Znám tu všechny.",
+   "de": "In welchem Haus wohnen Sie? Ich kenne alle Nachbarn.",
+   "en": "Which building do you live in? I know all the neighbours."
+  },
+  {
+   "id": "S17_42_CS",
+   "voice": "cs_informantin",
+   "ru": "V tom okně právě zhaslo. Všiml jste si?",
+   "de": "In dem Fenster dort ging eben das Licht aus. Haben Sie es bemerkt?",
+   "en": "The light in that window just went out. Did you notice?"
+  },
+  {
+   "id": "C17_16_CS",
+   "voice": "cs_frau",
+   "ru": "Poslední tramvaj už jela?",
+   "de": "Ist die letzte Straßenbahn schon weg?",
+   "en": "Has the last tram gone already?"
+  },
+  {
+   "id": "N17_01_CS",
+   "voice": "cs_pendler",
+   "ru": "Ale prsten nemáte.",
+   "de": "Sie tragen aber keinen Ring.",
+   "en": "But you wear no ring."
+  },
+  {
+   "id": "N17_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Kočka? Kočky nemluví.",
+   "de": "Eine Katze? Katzen benutzen keine Wörter.",
+   "en": "A cat? Cats do not use words."
+  },
+  {
+   "id": "N17_03_CS",
+   "voice": "cs_pendler",
+   "ru": "Půjdete se podívat?",
+   "de": "Gehen Sie nachsehen?",
+   "en": "Will you go and look?"
+  },
+  {
+   "id": "N17_04_CS",
+   "voice": "cs_pendler",
+   "ru": "A kdo je váš mistr?",
+   "de": "Und wer ist Ihr Meister?",
+   "en": "And who is your foreman?"
+  },
+  {
+   "id": "N17_05_CS",
+   "voice": "cs_pendler",
+   "ru": "V noci? Ve škole?",
+   "de": "Nachts? In der Schule?",
+   "en": "At night? At a school?"
+  },
+  {
+   "id": "N17_06_CS",
+   "voice": "cs_pendler",
+   "ru": "Celý dvůr jsem prohrabal. Posvítíte mi?",
+   "de": "Den ganzen Hof habe ich umgegraben. Leuchten Sie mir mal?",
+   "en": "I have dug up the whole yard. Would you shine a light?"
+  },
+  {
+   "id": "N17_07_CS",
+   "voice": "cs_pendler",
+   "ru": "A který dům to je? Vypínali jen první.",
+   "de": "In welchem Haus denn? Abgeschaltet wurde nur das erste.",
+   "en": "Which building? They only cut off the first one."
+  },
+  {
+   "id": "N17_08_CS",
+   "voice": "cs_pendler",
+   "ru": "Tam byla před chvílí osmička.",
+   "de": "Da war eben noch Nummer acht.",
+   "en": "That was number eight a moment ago."
+  },
+  {
+   "id": "N17_09_CS",
+   "voice": "cs_pendler",
+   "ru": "A co to nesete?",
+   "de": "Und was tragen Sie da?",
+   "en": "And what are you carrying?"
+  },
+  {
+   "id": "N17_10_CS",
+   "voice": "cs_pendler",
+   "ru": "A kam jedete vy?",
+   "de": "Und wohin fahren Sie?",
+   "en": "And where are you going?"
+  },
+  {
+   "id": "N17_11_CS",
+   "voice": "cs_pendler",
+   "ru": "Kvůli opilci razii nedělají.",
+   "de": "Für einen Betrunkenen macht man keine Razzia.",
+   "en": "They do not raid for a drunk."
+  },
+  {
+   "id": "N17_12_CS",
+   "voice": "cs_pendler",
+   "ru": "V kině? A co dávali?",
+   "de": "Im Kino? Was lief denn?",
+   "en": "The cinema? What was on?"
+  },
+  {
+   "id": "N17_15_CS",
+   "voice": "cs_pendler",
+   "ru": "Z jihu? A sem, v zimě?",
+   "de": "Aus dem Süden? Und dann hierher, im Winter?",
+   "en": "From the south? And you come here, in winter?"
+  },
+  {
+   "id": "N17_18_CS",
+   "voice": "cs_frau",
+   "ru": "Ve třetím? Tam bydlí jen Novákovi.",
+   "de": "Im dritten? Da wohnen nur Kowaljows.",
+   "en": "The third? Only the Kovalyovs live there."
+  },
+  {
+   "id": "N17_19_CS",
+   "voice": "cs_frau",
+   "ru": "A proč tedy nejdete dovnitř?",
+   "de": "Und warum gehen Sie dann nicht hinein?",
+   "en": "Then why do you not go in?"
+  },
+  {
+   "id": "N17_20_CS",
+   "voice": "cs_frau",
+   "ru": "Jak se ten váš přítel jmenuje?",
+   "de": "Wie heißt Ihr Freund?",
+   "en": "What is your friend called?"
+  },
+  {
+   "id": "N17_21_CS",
+   "voice": "cs_frau",
+   "ru": "A kam potřebujete?",
+   "de": "Wohin müssen Sie denn?",
+   "en": "Where do you need to go?"
+  },
+  {
+   "id": "N17_22_CS",
+   "voice": "cs_frau",
+   "ru": "V kabátě? Viděl jste mu do tváře?",
+   "de": "Im Mantel? Haben Sie sein Gesicht gesehen?",
+   "en": "In a coat? Did you see his face?"
+  },
+  {
+   "id": "N17_23_CS",
+   "voice": "cs_frau",
+   "ru": "A nikdo na vás nečeká?",
+   "de": "Und niemand wartet auf Sie?",
+   "en": "And no one is waiting for you?"
+  },
+  {
+   "id": "N17_24_CS",
+   "voice": "cs_frau",
+   "ru": "Je na něm ulice. Právě tahle.",
+   "de": "Darauf ist eine Straße gemalt. Diese hier.",
+   "en": "It shows a street. This very one."
+  },
+  {
+   "id": "N17_25_CS",
+   "voice": "cs_frau",
+   "ru": "Od oběda. Šla jen na dvůr.",
+   "de": "Seit Mittag. Sie wollte nur in den Hof.",
+   "en": "Since midday. She only went out to the yard."
+  },
+  {
+   "id": "N17_29_CS",
+   "voice": "cs_frau",
+   "ru": "Půlnoc? Rádio už bilo dvakrát.",
+   "de": "Mitternacht? Das Radio hat schon zweimal geschlagen.",
+   "en": "Midnight? The radio has struck twice already."
+  },
+  {
+   "id": "N17_31_CS",
+   "voice": "cs_frau",
+   "ru": "Psal. Do října.",
+   "de": "Er hat geschrieben. Bis Oktober.",
+   "en": "He did write. Until October."
+  },
+  {
+   "id": "N17_34_CS",
+   "voice": "cs_frau",
+   "ru": "Pěšky? Máte to blízko?",
+   "de": "Zu Fuß? Haben Sie es nicht weit?",
+   "en": "On foot? Is it not far?"
+  },
+  {
+   "id": "N17_35_CS",
+   "voice": "cs_informant",
+   "ru": "Ve které? Jsou tu dvě.",
+   "de": "In welchem? Es gibt zwei.",
+   "en": "Which one? There are two."
+  },
+  {
+   "id": "N17_36_CS",
+   "voice": "cs_informant",
+   "ru": "A jak dlouho se zdržíte?",
+   "de": "Und wie lange bleiben Sie?",
+   "en": "And how long are you staying?"
+  },
+  {
+   "id": "N17_41_CS",
+   "voice": "cs_informant",
+   "ru": "Vítr? Ale připínáčky tam zůstaly.",
+   "de": "Der Wind? Die Reißzwecken stecken aber noch.",
+   "en": "The wind? But the tacks are still there."
+  },
+  {
+   "id": "N17_45_CS",
+   "voice": "cs_informantin",
+   "ru": "A co tedy děláte tady, tak daleko?",
+   "de": "Und was machen Sie dann hier, so weit weg?",
+   "en": "Then what are you doing here, so far away?"
+  },
+  {
+   "id": "N17_49_CS",
+   "voice": "cs_informantin",
+   "ru": "Spát? Tam nikdo nebydlí.",
+   "de": "Schlafen? Da wohnt niemand.",
+   "en": "To bed? Nobody lives there."
+  },
+  {
+   "id": "N17_50_CS",
+   "voice": "cs_informantin",
+   "ru": "Třetí zleva. Teď se hýbe i záclona.",
+   "de": "Das dritte von links. Jetzt bewegt sich auch der Vorhang.",
+   "en": "Third from the left. Now the curtain is moving too."
+  },
+  {
+   "id": "R17_01_CS",
+   "voice": "cs_pendler",
+   "ru": "Děkuju, dobrý člověče.",
+   "de": "Danke, guter Mann.",
+   "en": "Thank you, good man."
+  },
+  {
+   "id": "R17_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Jméno. Něčí jméno.",
+   "de": "Einen Namen. Irgendeinen Namen.",
+   "en": "A name. Somebody’s name."
+  },
+  {
+   "id": "R17_03_CS",
+   "voice": "cs_pendler",
+   "ru": "No, stává se.",
+   "de": "Na ja, kommt vor.",
+   "en": "Well, it happens."
+  },
+  {
+   "id": "R17_04_CS",
+   "voice": "cs_pendler",
+   "ru": "To si taky myslím.",
+   "de": "Das denke ich auch.",
+   "en": "That is what I think too."
+  },
+  {
+   "id": "R17_05_CS",
+   "voice": "cs_pendler",
+   "ru": "Dobře. Nebudu vás zdržovat.",
+   "de": "Gut. Ich halte Sie nicht auf.",
+   "en": "Fine. I will not keep you."
+  },
+  {
+   "id": "R17_06_CS",
+   "voice": "cs_pendler",
+   "ru": "Tak hodně štěstí.",
+   "de": "Dann viel Glück.",
+   "en": "Good luck, then."
+  },
+  {
+   "id": "R17_07_CS",
+   "voice": "cs_pendler",
+   "ru": "No jistě.",
+   "de": "Ja. Natürlich.",
+   "en": "Yes. Of course."
+  },
+  {
+   "id": "R17_11_CS",
+   "voice": "cs_frau",
+   "ru": "Jé, děkuju vám!",
+   "de": "Oh, vielen Dank!",
+   "en": "Oh, thank you!"
+  },
+  {
+   "id": "R17_12_CS",
+   "voice": "cs_frau",
+   "ru": "Aha, tak to je dobře.",
+   "de": "Ach so, dann ist es gut.",
+   "en": "Ah, that is all right then."
+  },
+  {
+   "id": "R17_13_CS",
+   "voice": "cs_frau",
+   "ru": "Pánbůh s vámi.",
+   "de": "Gott behüte Sie.",
+   "en": "God keep you."
+  },
+  {
+   "id": "R17_14_CS",
+   "voice": "cs_frau",
+   "ru": "Tak já poběžím!",
+   "de": "Dann beeile ich mich!",
+   "en": "I had better run!"
+  },
+  {
+   "id": "R17_16_CS",
+   "voice": "cs_frau",
+   "ru": "Dej to pánbůh.",
+   "de": "Gebe es Gott.",
+   "en": "God willing."
+  },
+  {
+   "id": "R17_19_CS",
+   "voice": "cs_frau",
+   "ru": "Možná. Možná.",
+   "de": "Mag sein. Mag sein.",
+   "en": "Perhaps. Perhaps."
+  },
+  {
+   "id": "R17_20_CS",
+   "voice": "cs_frau",
+   "ru": "Jste hodný člověk.",
+   "de": "Sie sind ein guter Mensch.",
+   "en": "You are a good person."
+  },
+  {
+   "id": "R17_22_CS",
+   "voice": "cs_frau",
+   "ru": "Asi máte pravdu.",
+   "de": "Wahrscheinlich haben Sie recht.",
+   "en": "You are probably right."
+  },
+  {
+   "id": "R17_23_CS",
+   "voice": "cs_pendler",
+   "ru": "Nějak divně mluvíte.",
+   "de": "Sie reden seltsam.",
+   "en": "You talk strangely."
+  },
+  {
+   "id": "R17_24_CS",
+   "voice": "cs_pendler",
+   "ru": "Měl byste se vyspat.",
+   "de": "Sie sollten schlafen.",
+   "en": "You should get some sleep."
+  },
+  {
+   "id": "R17_25_CS",
+   "voice": "cs_pendler",
+   "ru": "Tohle jsem neslyšel.",
+   "de": "Das habe ich nicht gehört.",
+   "en": "I did not hear that."
+  },
+  {
+   "id": "R17_26_CS",
+   "voice": "cs_pendler",
+   "ru": "No no.",
+   "de": "Soso.",
+   "en": "Is that so."
+  },
+  {
+   "id": "R17_27_CS",
+   "voice": "cs_frau",
+   "ru": "Proboha. Co to říkáte?",
+   "de": "Mein Gott. Was reden Sie da?",
+   "en": "Good Lord. What are you saying?"
+  },
+  {
+   "id": "R17_28_CS",
+   "voice": "cs_frau",
+   "ru": "Vy mě děsíte.",
+   "de": "Sie machen mir Angst.",
+   "en": "You are frightening me."
+  },
+  {
+   "id": "R17_30_CS",
+   "voice": "cs_frau",
+   "ru": "Já radši půjdu.",
+   "de": "Ich gehe lieber.",
+   "en": "I had better go."
+  },
+  {
+   "id": "R17_31_CS",
+   "voice": "cs_pendler",
+   "ru": "Ptal jsem se slušně.",
+   "de": "Ich habe höflich gefragt.",
+   "en": "I did ask politely."
+  },
+  {
+   "id": "R17_32_CS",
+   "voice": "cs_pendler",
+   "ru": "Hulvát.",
+   "de": "Flegel.",
+   "en": "Lout."
+  },
+  {
+   "id": "R17_34_CS",
+   "voice": "cs_frau",
+   "ru": "To je nevychovanost!",
+   "de": "Wie ungezogen!",
+   "en": "How rude!"
+  },
+  {
+   "id": "R17_36_CS",
+   "voice": "cs_pendler",
+   "ru": "Počkejte. Před chvílí jste říkal něco jiného.",
+   "de": "Halt. Eben haben Sie etwas anderes gesagt.",
+   "en": "Wait. You said something else a moment ago."
+  },
+  {
+   "id": "R17_37_CS",
+   "voice": "cs_pendler",
+   "ru": "Lžete.",
+   "de": "Sie lügen.",
+   "en": "You are lying."
+  },
+  {
+   "id": "R17_38_CS",
+   "voice": "cs_frau",
+   "ru": "Mně to říkali jinak.",
+   "de": "Mir hat man es anders erzählt.",
+   "en": "I was told otherwise."
+  },
+  {
+   "id": "R17_39_CS",
+   "voice": "cs_frau",
+   "ru": "To není pravda.",
+   "de": "Das ist nicht wahr.",
+   "en": "That is not true."
+  },
+  {
+   "id": "R17_40_CS",
+   "voice": "cs_pendler",
+   "ru": "Mlčíte? Tak mlčte.",
+   "de": "Sie schweigen? Dann schweigen Sie.",
+   "en": "Nothing to say? Then say nothing."
+  },
+  {
+   "id": "R17_41_CS",
+   "voice": "cs_frau",
+   "ru": "Copak jste hluchý?",
+   "de": "Sind Sie taub?",
+   "en": "Are you deaf?"
+  },
+  {
+   "id": "R17_42_CS",
+   "voice": "cs_frau",
+   "ru": "Mluvím s vámi.",
+   "de": "Ich rede mit Ihnen.",
+   "en": "I am talking to you."
+  },
+  {
+   "id": "WG_01_CS",
+   "voice": "cs_pendler",
+   "ru": "Co děláte v mém bytě?",
+   "de": "Was machen Sie in meiner Wohnung?",
+   "en": "What are you doing in my flat?"
+  },
+  {
+   "id": "WG_02_CS",
+   "voice": "cs_pendler",
+   "ru": "Vy… kdo jste? Já… Kdo jste?",
+   "de": "Sie … wer sind Sie? Ich … Wer sind Sie?",
+   "en": "You… who are you? I… Who are you?"
+  },
+  {
+   "id": "WG_03_CS",
+   "voice": "cs_pendler",
+   "ru": "Zavřete dveře. Táhne.",
+   "de": "Machen Sie die Tür zu. Es zieht.",
+   "en": "Shut the door. There is a draught."
+  },
+  {
+   "id": "WG_04_CS",
+   "voice": "cs_pendler",
+   "ru": "Občane. Ukažte povolení ke vstupu do domu.",
+   "de": "Bürger. Zeigen Sie die Genehmigung für dieses Haus.",
+   "en": "Citizen. Show your permit for this building."
+  },
+  {
+   "id": "WG_05_CS",
+   "voice": "cs_frau",
+   "ru": "Nesahejte na mě! Co chcete?",
+   "de": "Fassen Sie mich nicht an! Was wollen Sie?",
+   "en": "Do not touch me! What do you want?"
+  },
+  {
+   "id": "WG_06_CS",
+   "voice": "cs_pendler",
+   "ru": "Ticho. Šel za vámi někdo?",
+   "de": "Leise. Ist Ihnen jemand gefolgt?",
+   "en": "Quiet. Were you followed?"
+  },
+  {
+   "id": "WG_07_CS",
+   "voice": "cs_frau",
+   "ru": "Copak tu děláte, chlapče?",
+   "de": "Was machen Sie denn hier, mein Junge?",
+   "en": "What are you doing here, son?"
+  },
+  {
+   "id": "WG_11_CS",
+   "voice": "cs_pendler",
+   "ru": "A jak se jmenuje?",
+   "de": "Und wie heißt er?",
+   "en": "And what is his name?"
+  },
+  {
+   "id": "WG_12_CS",
+   "voice": "cs_frau",
+   "ru": "Koho? Já tu znám všechny.",
+   "de": "Wen denn? Ich kenne hier alle.",
+   "en": "Who? I know everyone here."
+  },
+  {
+   "id": "WG_13_CS",
+   "voice": "cs_pendler",
+   "ru": "Který byt jste hledal?",
+   "de": "Welche Wohnung haben Sie gesucht?",
+   "en": "Which flat were you looking for?"
+  },
+  {
+   "id": "WG_14_CS",
+   "voice": "cs_frau",
+   "ru": "A který potřebujete?",
+   "de": "Und welche brauchen Sie?",
+   "en": "And which one do you want?"
+  },
+  {
+   "id": "WG_15_CS",
+   "voice": "cs_pendler",
+   "ru": "Před kým se schováváte?",
+   "de": "Vor wem verstecken Sie sich?",
+   "en": "Who are you hiding from?"
+  },
+  {
+   "id": "WG_16_CS",
+   "voice": "cs_frau",
+   "ru": "Před kým utíkáte?",
+   "de": "Vor wem laufen Sie weg?",
+   "en": "Who are you running from?"
+  },
+  {
+   "id": "WG_17_CS",
+   "voice": "cs_pendler",
+   "ru": "A co jste provedl?",
+   "de": "Und was haben Sie angestellt?",
+   "en": "And what have you done?"
+  },
+  {
+   "id": "WG_18_CS",
+   "voice": "cs_frau",
+   "ru": "Proboha. Co jste udělal?",
+   "de": "Mein Gott. Was haben Sie getan?",
+   "en": "Good Lord. What did you do?"
+  },
+  {
+   "id": "WG_19_CS",
+   "voice": "cs_pendler",
+   "ru": "Co potřebujete?",
+   "de": "Was brauchen Sie?",
+   "en": "What do you need?"
+  },
+  {
+   "id": "WG_20_CS",
+   "voice": "cs_frau",
+   "ru": "Jak vám mám pomoct?",
+   "de": "Womit kann ich Ihnen denn helfen?",
+   "en": "How can I help you?"
+  },
+  {
+   "id": "WG_21_CS",
+   "voice": "cs_pendler",
+   "ru": "A proč bych vám měl věřit?",
+   "de": "Und warum soll ich Ihnen glauben?",
+   "en": "And why should I believe you?"
+  },
+  {
+   "id": "WG_22_CS",
+   "voice": "cs_frau",
+   "ru": "Říkáte mi pravdu?",
+   "de": "Sagen Sie mir die Wahrheit?",
+   "en": "Are you telling me the truth?"
+  },
+  {
+   "id": "WG_23_CS",
+   "voice": "cs_pendler",
+   "ru": "Hrabal jste se mi ve věcech?",
+   "de": "Haben Sie in meinen Sachen gewühlt?",
+   "en": "Have you been through my things?"
+  },
+  {
+   "id": "WG_24_CS",
+   "voice": "cs_frau",
+   "ru": "To vy jste otevřel ty šuplíky?",
+   "de": "Haben Sie die Schubladen aufgemacht?",
+   "en": "Did you open those drawers?"
+  },
+  {
+   "id": "WG_31_CS",
+   "voice": "cs_frau",
+   "ru": "Dívám se na vás.",
+   "de": "Ich behalte Sie im Auge.",
+   "en": "I am watching you."
+  },
+  {
+   "id": "WG_32_CS",
+   "voice": "cs_pendler",
+   "ru": "Zůstaňte, kde na vás vidím.",
+   "de": "Bleiben Sie, wo ich Sie sehe.",
+   "en": "Stay where I can see you."
+  },
+  {
+   "id": "WG_33_CS",
+   "voice": "cs_frau",
+   "ru": "Postavím se k oknu. Řeknu vám.",
+   "de": "Ich stelle mich ans Fenster. Ich sage Bescheid.",
+   "en": "I will stand at the window. I will warn you."
+  },
+  {
+   "id": "WG_34_CS",
+   "voice": "cs_pendler",
+   "ru": "Pohlídám dvůr.",
+   "de": "Ich behalte den Hof im Auge.",
+   "en": "I will watch the yard."
+  },
+  {
+   "id": "WG_35_CS",
+   "voice": "cs_frau",
+   "ru": "Tudy. Tam vás nikdo neuvidí.",
+   "de": "Dort entlang. Da sieht Sie niemand.",
+   "en": "Over there. No one will see you."
+  },
+  {
+   "id": "WG_36_CS",
+   "voice": "cs_pendler",
+   "ru": "Je tu jiný východ. Támhle.",
+   "de": "Es gibt einen anderen Ausgang. Dort.",
+   "en": "There is another way out. Over there."
+  },
+  {
+   "id": "WG_37_CS",
+   "voice": "cs_frau",
+   "ru": "Jděte přes dvůr. Nikdo tam není.",
+   "de": "Gehen Sie über den Hof. Da ist niemand.",
+   "en": "Go through the yard. There is no one there."
+  },
+  {
+   "id": "WG_38_CS",
+   "voice": "cs_pendler",
+   "ru": "Jděte přes dvůr. Tam je čisto.",
+   "de": "Gehen Sie über den Hof. Da ist die Luft rein.",
+   "en": "Go through the yard. It is clear."
+  },
+  {
+   "id": "WG_39_CS",
+   "voice": "cs_frau",
+   "ru": "Pomoc! Cizí člověk v bytě!",
+   "de": "Hilfe! Ein Fremder in der Wohnung!",
+   "en": "Help! A stranger in the flat!"
+  },
+  {
+   "id": "WG_40_CS",
+   "voice": "cs_pendler",
+   "ru": "Sem! Je tu cizí!",
+   "de": "Hierher! Hier ist ein Fremder!",
+   "en": "Over here! There is a stranger!"
+  },
+  {
+   "id": "WG_41_CS",
+   "voice": "cs_frau",
+   "ru": "Zase vy! Volám.",
+   "de": "Sie schon wieder! Ich rufe an.",
+   "en": "You again! I am calling."
+  },
+  {
+   "id": "WG_42_CS",
+   "voice": "cs_pendler",
+   "ru": "Zase vy. Tak to stačí.",
+   "de": "Schon wieder Sie. Jetzt reicht es.",
+   "en": "You again. That is enough."
+  },
+  {
+   "id": "WG_43_CS",
+   "voice": "cs_frau",
+   "ru": "Á, to jste vy. Rychle, pojďte.",
+   "de": "Ach, Sie sind es. Schnell, herein.",
+   "en": "Oh, it is you. Quick, come in."
+  },
+  {
+   "id": "WG_44_CS",
+   "voice": "cs_pendler",
+   "ru": "Vy? Pojďte. Zavřete dveře.",
+   "de": "Sie? Herein. Und Tür zu.",
+   "en": "You? Come in. Shut the door."
+  },
+  {
+   "id": "WG_45_CS",
+   "voice": "cs_frau",
+   "ru": "Jdou! Schovejte se!",
+   "de": "Sie kommen! Verstecken Sie sich!",
+   "en": "They are coming! Hide!"
+  },
+  {
+   "id": "WG_46_CS",
+   "voice": "cs_pendler",
+   "ru": "Je u vchodu. Ticho.",
+   "de": "Er ist am Aufgang. Still.",
+   "en": "He is at the entrance. Quiet."
+  },
+  {
+   "id": "WG_47_CS",
+   "voice": "cs_frau",
+   "ru": "Haló, bezpečnost? Mám v bytě cizího člověka.",
+   "de": "Hallo, Miliz? Bei mir ist ein Fremder in der Wohnung.",
+   "en": "Hello, militia? There is a stranger in my flat."
+  },
+  {
+   "id": "WG_48_CS",
+   "voice": "cs_pendler",
+   "ru": "Dozorčí? Pište si adresu.",
+   "de": "Wachhabender? Notieren Sie die Adresse.",
+   "en": "Duty officer? Write down the address."
+  },
+  {
+   "id": "WG_49_CS",
+   "voice": "cs_frau",
+   "ru": "Můj telefon! Zbláznil jste se?",
+   "de": "Mein Telefon! Sind Sie verrückt?",
+   "en": "My telephone! Are you mad?"
+  },
+  {
+   "id": "WG_50_CS",
+   "voice": "cs_pendler",
+   "ru": "Hej! Co vám udělal ten telefon?",
+   "de": "He! Was hat Ihnen das Telefon getan?",
+   "en": "Hey! What did the telephone do to you?"
+  },
+  {
+   "id": "WG_51_CS",
+   "voice": "cs_frau",
+   "ru": "Jdu k sousedům!",
+   "de": "Ich gehe zu den Nachbarn!",
+   "en": "I am going to the neighbours!"
+  },
+  {
+   "id": "WG_52_CS",
+   "voice": "cs_pendler",
+   "ru": "Sousedi mají telefon.",
+   "de": "Die Nachbarn haben auch ein Telefon.",
+   "en": "The neighbours have a phone."
+  },
+  {
+   "id": "PRA_01_CS",
+   "voice": "cs_zeuge",
+   "ru": "Nechoďte dovnitř. Znamení na schránce. Víc nevím.",
+   "de": "Kommen Sie nicht herein. Das Zeichen am Kasten. Mehr weiß ich nicht.",
+   "en": "Do not come in. The sign on the box. I know nothing more."
+  },
+  {
+   "id": "PRA_02_CS",
+   "voice": "cs_frau",
+   "ru": "Rychle. Já vás neviděla.",
+   "de": "Schnell. Ich habe Sie nicht gesehen.",
+   "en": "Quickly. I have not seen you."
+  },
+  {
+   "id": "PRA_04_CS",
+   "voice": "cs_zeuge",
+   "ru": "Zase balíček? To si budou pamatovat.",
+   "de": "Schon wieder ein Päckchen? Das wird man sich merken.",
+   "en": "Another parcel? They will remember that."
+  },
+  {
+   "id": "PRA_11_CS",
+   "voice": "cs_frau",
+   "ru": "Tramvaj ještě jezdí. Slyšíte?",
+   "de": "Die Bahn fährt noch. Hören Sie?",
+   "en": "The tram is still running. Can you hear it?"
+  },
+  {
+   "id": "PRA_12_CS",
+   "voice": "cs_zeuge",
+   "ru": "Stoupněte si za tramvaj. Tam vás nikdo neuvidí.",
+   "de": "Stellen Sie sich hinter die Bahn. Dort sieht Sie keiner.",
+   "en": "Get behind the tram. Nobody sees you there."
+  },
+  {
+   "id": "PRA_13_CS",
+   "voice": "cs_frau",
+   "ru": "V noci se k řece nechodí.",
+   "de": "Nachts geht man nicht zum Fluss.",
+   "en": "One does not go to the river at night."
+  },
+  {
+   "id": "RUF_01_CS",
+   "voice": "cs_miliz",
+   "ru": "Stát!",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_02_CS",
+   "voice": "cs_miliz",
+   "ru": "Stůj!",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_03_CS",
+   "voice": "cs_miliz",
+   "ru": "Je tady.",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_04_CS",
+   "voice": "cs_miliz",
+   "ru": "Zkontrolovat vchod.",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_05_CS",
+   "voice": "cs_miliz",
+   "ru": "Vidím ho.",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_06_CS",
+   "voice": "cs_miliz",
+   "ru": "Ať ti neuteče.",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  },
+  {
+   "id": "RUF_07_CS",
+   "voice": "cs_miliz",
+   "ru": "Třetí dvůr. Zkontrolovat.",
+   "de": "Ruf oder Funk der Streife",
+   "en": "Patrol shout or radio"
+  }
+ ]
+}

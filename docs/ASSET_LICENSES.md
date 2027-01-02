@@ -340,6 +340,8 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | `audio/sfx6.json` | Zeitmarken des Klangpakets 0.13 |
 | `audio/sfx7.flac` | Klangpaket 0.16 mit 62 Klaengen (Bahnhof, Wohnungen, Durchsuchen, Schrankgeist, Menge, Strassenarbeit, Tiere, Gegend), vollstaendig synthetisiert, Gespraeche nur als Tonfall ohne Worte (19) |
 | `audio/sfx7.json` | Zeitmarken des Klangpakets 0.16 |
+| `audio/sfx8.flac` | Klangpaket 0.17 mit 39 Klaengen (Tasche, Gegenstaende, Telefon, Schrankausbruch, fallende Hindernisse, Zielerfassung, Treppenhaus, Prag, Ordschonikidse, Grosny), vollstaendig synthetisiert (20) |
+| `audio/sfx8.json` | Zeitmarken des Klangpakets 0.17 |
 | `audio/loop_volga` | Leerlauf des Dienstwagens als Schleife, vollstaendig synthetisiert (17) |
 | `audio/sfx5.flac` | Klangpaket der Zusatzkampagne mit 12 Klaengen, vollstaendig synthetisiert (13) |
 | `audio/sfx5.json` | Zeitmarken des Klangpakets der Zusatzkampagne |
