@@ -2,7 +2,7 @@
 
 Auftrag vom 1. Januar 2027, wortgetreu in [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Ausgangspunkt: 0.16.0, Commit `8a38045`.
 
-Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft), **Eingeschränkt** (mit Grund). Fertig heißt nie nur vorbereitet oder nur dokumentiert.
+Status: **Offen**, **In Arbeit**, **Fertig** oder **Getestet** (beides heißt: im Spiel erreichbar und geprüft), **Eingeschränkt** (mit Grund). Fertig heißt nie nur vorbereitet oder nur dokumentiert.
 
 ## B – Miliz (Auftrag §2)
 
@@ -77,8 +77,8 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 | G1 | Prag: Karte, Mission mit mindestens acht Stationen, fahrende Straßenbahn, zwei Fluchten, tschechische Beschriftung, Sicherheitskräfte | Getestet | `src/levels/16-prague`, `gameplay/tramline.ts`, `gameplay/stations.ts`, `world/kit-prague.ts`, `story/czech.ts` | `cities17` (Prag), `film` (beide Ausgänge), `places`, `homes`, Bildreihe | Sonderakte 06/08 · Testszene 0.17 · 09 | Keine tschechischen Aufnahmen: In Prag erscheint Tschechisch als Untertitel, dazu Trillerpfeife und Funkrauschen. Nur Mischa ist zu hören |
 | G2 | Ordschonikidse: Karte, Funkmission, Frequenzen, Ermittler, zwei Fluchten | Getestet | `src/levels/17-ordzhonikidze`, `world/kit-terek.ts` | `cities17` (Ordschonikidse), `film`, `places`, `homes`, Bildreihe | Sonderakte 07/08 · Testszene 0.17 · 10 | — |
 | G3 | Grosny: Karte, Industriemission, Maschinenlärm, Dampf, Betriebszustände, Werkschutz, zwei Fluchten | Getestet | `src/levels/18-grozny`, `world/kit-oil.ts`, `enemies/militia.ts` (`detour`) | `cities17` (Grosny), `film`, `places`, `homes`, Bildreihe | Sonderakte 08/08 · Testszene 0.17 · 11 | — |
-| G4 | Je Stadt: Wetter, Licht, Ton, Wahrzeichen, Innenräume, Wohnungen, Leute, Sammlerstücke, Abschluss | Implementiert | Karten 16–18, `story/cities17.ts`, `story/everyday.ts`, `world/topple-spots.ts`, `world/place-spots.ts`, `levels/*/life.ts` | `everyday`, `burst`, `places`, `homes`, `extra` (Zwischenstände je Station) | Je Stadt: 9/11/10 Stationen, 12/16/12 Wohnungen, 2 Nebenorte, 3 Sammlerstücke, 2 Abfahrten | Eigene Ortsklänge folgen in Phase J |
-| G5 | Historische Namen und Beschriftungen für 1976 geprüft | Geprüft | `docs/ZUSATZNAECHTE.md`, Abschnitt „Historische Prüfung“ | Websuche am 1. Januar 2027 und vorhandenes Wissen | — | Straßennamen der Nebenstraßen sind erfunden; zwei Angaben ohne unabhängige Bestätigung, siehe Abschnitt |
+| G4 | Je Stadt: Wetter, Licht, Ton, Wahrzeichen, Innenräume, Wohnungen, Leute, Sammlerstücke, Abschluss | Getestet | Karten 16–18, `story/cities17.ts`, `story/everyday.ts`, `world/topple-spots.ts`, `world/place-spots.ts`, `levels/*/life.ts` | `everyday`, `burst`, `places`, `homes`, `extra` (Zwischenstände je Station) | Je Stadt: 9/11/10 Stationen, 12/16/12 Wohnungen, 2 Nebenorte, 3 Sammlerstücke, 2 Abfahrten | Eigene Ortsklänge folgen in Phase J |
+| G5 | Historische Namen und Beschriftungen für 1976 geprüft | Getestet | `docs/ZUSATZNAECHTE.md`, Abschnitt „Historische Prüfung“ | Websuche am 1. Januar 2027 und vorhandenes Wissen | — | Straßennamen der Nebenstraßen sind erfunden; zwei Angaben ohne unabhängige Bestätigung, siehe Abschnitt |
 
 ## H – Atlas und Ladesequenz (§14, §15)
 
@@ -112,7 +112,7 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 | J2 | Neue Geräusche nach Liste | Getestet | `tools/asset-pipeline/20_audio_last.py`, `sfx8.flac`, `director.ts` `LAND` | `sounds.test.ts`: jeder Name im Code hat einen Klang; Pegel gemessen | Tasche öffnen, Gegenstände benutzen, Hindernis umwerfen | Gehört habe ich sie nicht, nur gemessen: Klangfarbe bitte selbst beurteilen |
 | J3 | Leistung gegen 0.16.0 gemessen, kein Rückschritt, kein Speicherleck | Getestet | `docs/messungen/BERICHT_0.17.0.md` | `tools/bild-messung.mjs`, `frame-times.mjs`, `tick-times.ts`, Browsertest Kartenwechsel | FPS-Anzeige einschalten | Keine FPS vom Mac: Das kann nur Niklas messen |
 | J4 | Spielstand: sichere Migration, dauerhaft und je Lauf getrennt | Getestet | `gameplay/save.ts`, `levels/order.ts` | `save.test.ts`, Browsertest Migration mit altem, halbem und neuem Profil | Einstellungen → Fortschritt: Sicherung von vor 0.17 |  |
-| J5 | 23 automatische Tests aus §22 | Getestet | `tests/unit`, `tests/e2e` | 1.215 Unit-Tests, Liste unten |  |  |
+| J5 | 23 automatische Tests aus §22 | Getestet | `tests/unit`, `tests/e2e` | 1.217 Unit-Tests, Liste unten |  |  |
 | J6 | 13 Spieltest-Szenen aus §22 | Getestet | `gameplay/probe-017.ts` | `scenes17.test.ts` | Kapitel, ganz unten, 0.17 · 01 bis 18 | Nummer 10 (Ordschonikidse) ist mit der Karte archiviert |
 | J7 | Prüfwerkzeuge für alle 18 Karten | Getestet | `tools/room-check`, `annex-check`, `home-check`, `gap-check`, `visual-check`, `cull-check` | alle 19 Karten mit dem fertigen Code, `gap-check` und `visual-check` auf den umgebauten Karten |  |  |
 
@@ -148,10 +148,10 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| K1 | Private Vorschau mit 0.17.0 | Offen |  |  |  |  |
-| K2 | Dokumentation, Änderungsprotokoll, 15-Minuten-Spieltest | Offen |  |  |  |  |
-| K3 | Vergleichsbilder der zwölf Neuerungen | Offen |  |  |  |  |
-| K4 | Abschlussbericht, 13 Punkte | Offen |  |  |  |  |
+| K1 | Private Vorschau mit 0.17.0 | Getestet | private Vorschau, Fassung 0.17.0 | 504 Dateien per Prüfsumme gleich dem getesteten Build, alle Ansichten und 19 Karten daraus geladen | Hauptmenü zeigt V0.17.0 | Nur für Niklas sichtbar |
+| K2 | Dokumentation, Änderungsprotokoll, 15-Minuten-Spieltest | Getestet | `CHANGELOG.md`, `docs/PRODUCTION_STATUS.md`, `SPIELANLEITUNG.md`, `SPIELTEST_0.17.md`, `ZUSATZNAECHTE.md`, `WOHNUNGEN.md` | Namen, Wege und Zahlen gegen das Spiel geprüft | [SPIELTEST_0.17.md](SPIELTEST_0.17.md) |  |
+| K3 | Vergleichsbilder der zwölf Neuerungen | Getestet | `docs/evidence/017-*.jpg` | Aufnahmen aus dem fertigen Build |  | Ordschonikidse ist durch Tschernobyl ersetzt |
+| K4 | Abschlussbericht, 13 Punkte | Getestet | Abschlussnachricht vom 2. Januar 2027 | — |  |  |
 
 # Nachtrag zu 0.17.0 (2. Januar 2027)
 
@@ -186,5 +186,5 @@ Wortlaut: [auftraege/AUFTRAG_0.17.0_NACHTRAG.txt](auftraege/AUFTRAG_0.17.0_NACHT
 | L23 | Tschernobyl: eigenes Ende mit Licht im Wohnblock, Funkspruch, Stempel „Akte geschlossen“; vier Sammlerstücke | Getestet | `film.ts` `stay`, `homecoming.ts`, `story/collection.ts` | `film.test.ts`, `collection.test.ts`, Bildproben beider Enden | Testszene 0.17 · 18 | Testszenen speichern nichts, also auch kein Sammlerstück |
 | L24 | Beide Auswahlansichten: Namen, Nummern, Koordinaten, Texte, Bilder, Fahrten, Ladeanimation, Ergebnis, Sammlung, Statistik, Sprachpakete, Testszenen | Getestet | `geo.ts`, `brief.json`, `flights.ts`, `sheets.ts`, `SPRACHPAKETE.md` | `atlas.test.ts`, `flights.test.ts`, `scenes17.test.ts` | Kapitel → Karte |  |
 | L25 | Echte, unverwechselbare Vorschaubilder; Tschernobyl als versiegelte Akte 1986 | Getestet | `tools/ui-pictures.mjs`, `public/assets/ui/ch06, ch19, ch20, ch21` | Bildprobe | Kapitel und Zusatznächte ansehen |  |
-| L26 | Gemeinsame Abschlusstests nach §13 des Nachtrags | Offen |  |  |  |  |
-| L27 | Abschluss nach §14: Vorschau, Übersichten, Nachweise, Bilder, Kurzanleitung | Offen |  |  |  |  |
+| L26 | Gemeinsame Abschlusstests nach §13 des Nachtrags | Getestet | `docs/PRODUCTION_STATUS.md`, Abschnitt Tests | 1.217 Unit-Tests, 49 Browser-Tests, 1.143 Sichtproben, 380 Simulationsläufe, Raum-, Nebenort- und Wohnungsprüfung auf allen 19 Karten |  | Ohne Grafikkarte; FPS nur auf dem Mac messbar |
+| L27 | Abschluss nach §14: Vorschau, Übersichten, Nachweise, Bilder, Kurzanleitung | Getestet | Abschlussnachricht, `docs/evidence/017-*`, `SPIELTEST_0.17.md` | — | [SPIELTEST_0.17.md](SPIELTEST_0.17.md) |  |

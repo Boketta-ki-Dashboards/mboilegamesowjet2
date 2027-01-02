@@ -8,13 +8,15 @@ Zwei verbindliche Aufträge, ein Update: [AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_
 | --- | --- |
 | Zweig | `claude/modest-wozniak-1sgyq0` (kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
 | Abgeschlossen | beide Aufträge, gemeinsame Abschlusstests, Berichte |
-| Vorschau | @VORSCHAU@ |
+| Vorschau | Fassung 0.17.0 vom 2. Januar 2027, alle 504 Dateien mit dem getesteten Build abgeglichen |
 | Stimmen | 667 Zeilen, 18.963 Zeichen vorbereitet, **nichts gesendet**, siehe [SPRACHPAKETE.md](SPRACHPAKETE.md) |
 | Messwerte | [messungen/BERICHT_0.17.0.md](messungen/BERICHT_0.17.0.md) |
 
 - **Feste Kennungen:** 1 Workuta, 2 Norilsk, 3 Murmansk, 4 Leningrad, 5 Wolgograd, 6 Jekaterinburg (Swerdlowsk), 7 Nowosibirsk, 8 Magadan (Archiv), 9 Wladiwostok, 10 Moskau, 11 Sotschi, 12 Tbilissi, 13 Kiew, 14 Odessa, 15 Taschkent, 16 Prag, 17 Ordschonikidse (Archiv), 18 Grosny, 19 Omsk, 20 Kasan, 21 Tschernobyl. Die Reihenfolge steht getrennt davon in `src/levels/order.ts`. Neue Karten bekommen neue Nummern, alte werden nie neu vergeben.
 - **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe.
 - **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
+
+- **Grenze der Vorschau:** höchstens 512 Dateien je Fassung, belegt sind 504. Darum stehen dort die 21 Lagepläne (`ui/planNN.webp`) und 13 kleine Schriftschnitte als `data:`-Adressen im Stilblatt. Kommen Dateien dazu, zuerst dort oder bei den Klangpaketen bündeln.
 
 ### Nächste Schritte
 

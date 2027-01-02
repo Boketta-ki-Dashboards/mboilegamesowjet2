@@ -123,7 +123,7 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 1.215, alle grün |
+| Unit-Tests | 1.217, alle grün |
 | Browser-Tests (Chromium) | 49 von 49 bestanden, darunter die ganze Kampagne in neuer Reihenfolge, alle acht Zusatznächte, Spielstandumstellung, Tasche, Karte und Missionsende |
 | GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. In früheren Läufen überschritten einzelne Echtzeit-Tests dort ihre Wartezeit. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
