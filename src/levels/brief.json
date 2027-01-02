@@ -232,5 +232,44 @@
       "en": "The night was warm and smelled of oil. Behind the houses something burned that nobody meant to put out.",
       "ru": "Ночь была тёплой и пахла нефтью. За домами горело то, что никто не собирался тушить."
     }
+  },
+  "19": {
+    "date": "8. XII. 1976 · 23:12",
+    "title": {
+      "de": "Der Atem Sibiriens",
+      "en": "The Breath of Siberia",
+      "ru": "Дыхание Сибири"
+    },
+    "text": {
+      "de": "Die Bahn hielt, weil der Fahrer den Weg nicht mehr sah. Er sagte, es sei Omsk.",
+      "en": "The tram stopped because the driver could no longer see the way. He said it was Omsk.",
+      "ru": "Трамвай встал: вожатый больше не видел пути. Сказал, что это Омск."
+    }
+  },
+  "20": {
+    "date": "31. XII. 1976 · 23:12",
+    "title": {
+      "de": "Die letzte Nacht",
+      "en": "The Last Night",
+      "ru": "Последняя ночь"
+    },
+    "text": {
+      "de": "Auf dem Fahrplan stand keine Stadt mehr. Ich stieg trotzdem aus.",
+      "en": "There was no city left on the timetable. I got off all the same.",
+      "ru": "В расписании городов больше не было. Я всё равно вышел."
+    }
+  },
+  "21": {
+    "date": "11. X. 1986 · 23:12",
+    "title": {
+      "de": "Die Zone des Schweigens",
+      "en": "The Zone of Silence",
+      "ru": "Зона молчания"
+    },
+    "text": {
+      "de": "Zehn Jahre später. Der Funkspruch kam aus einer Stadt, in der seit April niemand mehr wohnt.",
+      "en": "Ten years later. The message came from a town where nobody has lived since April.",
+      "ru": "Десять лет спустя. Радиограмма пришла из города, где с апреля никто не живёт."
+    }
   }
 }

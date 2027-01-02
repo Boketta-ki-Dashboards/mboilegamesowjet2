@@ -145,20 +145,22 @@ export const FLIGHTS: Record<number, Flight> = {
   // Swerdlowsk: Werkhof, Mauerkante, Hinterhof
   6: {
     path: [
-      [44, 28, -6],
-      [4, 21, 2],
-      [-28, 17, 14],
-      [-46, 14, 27],
-      [-53.6, 3.8, 35],
+      [48, 33, 90],
+      [22, 29, 52],
+      [-8, 23, 44],
+      [-34, 12, 50],
+      [-46.8, 3.7, 43.4],
     ],
     look: [
-      [-15, 8, -15],
-      [-15, 7, -15],
-      [-44, 6, 20],
-      [-54, 3, 42],
-      [-52, 1.7, 52],
+      [16, 4, 58],
+      [-16, 5, 34],
+      [-70, 14, 46],
+      [-79, 13, 48],
+      [-76, 8, 47.6],
     ],
-    dur: 10,
+    dur: 12,
+    fov: [52, 60],
+    fog: 0.55,
   },
   // Nowosibirsk: weit ueber den Opernplatz
   7: {
@@ -396,5 +398,63 @@ export const FLIGHTS: Record<number, Flight> = {
       [-51, 1.8, -44],
     ],
     dur: 11,
+  },
+  // Omsk: vom Eis des Irtysch ueber das Ufer in die Strassenbahnallee, der alte Wagen faehrt voraus
+  19: {
+    path: [
+      [-80, 33, 18],
+      [-64, 27, 40],
+      [-40, 23, 52],
+      [-16, 14, 68],
+      [-9.5, 3.6, 80],
+    ],
+    look: [
+      [-50, 6, -40],
+      [-20, 8, -30],
+      [6, 7, -10],
+      [-6, 4, 20],
+      [-8, 2, 40],
+    ],
+    dur: 11,
+    fov: [50, 58],
+  },
+  // Kasan: am Zirkus vorbei, Kreml und Turm im Blick, dann hinab in die Allee
+  20: {
+    path: [
+      [18, 40, -84],
+      [24, 31, -44],
+      [30, 22, -2],
+      [30, 13, 40],
+      [35.6, 3.7, 73],
+    ],
+    look: [
+      [-58, 16, -62],
+      [-52, 14, -54],
+      [-34, 10, -24],
+      [10, 5, 20],
+      [34, 2.4, 40],
+    ],
+    dur: 12,
+    fov: [44, 58],
+  },
+  // Prypjat: das Riesenrad zuerst, dann rueckwaerts ueber Palast und Allee, als zoege sich die Stadt zurueck
+  21: {
+    path: [
+      [-18, 21, -92],
+      [-2, 24, -66],
+      [4, 25, -20],
+      [5, 15, 44],
+      [3.4, 3.7, 106],
+    ],
+    look: [
+      [-50, 15, -76],
+      [-50, 12, -78],
+      [-22, 6, -72],
+      [-4, 4, -20],
+      [1, 2.2, 60],
+    ],
+    dur: 13,
+    fov: [50, 60],
+    fog: 0.5,
   },
 };

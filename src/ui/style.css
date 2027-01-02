@@ -3743,3 +3743,328 @@ body.tch .qk canvas {
     opacity: 0.5;
   }
 }
+
+/* ---- Nachtrag 0.17: versiegelte Akte (Kapitel 11), Freischaltung und Sonderakte 1986 ---- */
+.zensur {
+  display: inline-block;
+  height: 0.78em;
+  background: #0c0b0a;
+  vertical-align: -0.06em;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+.mappe {
+  position: relative;
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  background: #38291b;
+}
+.mappe svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mappe b {
+  position: absolute;
+  left: 7%;
+  bottom: 8%;
+  margin: 0;
+  padding: 0.05rem 0.45rem;
+  border: 2px solid #a8322a;
+  color: #b53a31;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  transform: rotate(-5deg);
+  opacity: 0.86;
+}
+.card.sealed {
+  background: #8d8064;
+}
+.card.sealed i .zensur,
+.card.sealed b .zensur {
+  background: #14110d;
+}
+.card.sealed em {
+  color: #3c3322;
+}
+.card.sealed:hover .siegel,
+.card.sealed.f .siegel {
+  filter: brightness(1.25);
+}
+.card.elf {
+  background: linear-gradient(135deg, #d9cba0, #c3ac70 60%, #dccb98);
+  box-shadow:
+    0 0 0 2px #7d6023,
+    0 0.5rem 1.2rem rgb(0 0 0 / 0.55);
+}
+.card.elf .stamp {
+  border-color: #7c1712;
+  color: #7c1712;
+}
+/* Sonderakte 1986: anderes Papier, Warnstreifen, Verschlusssiegel */
+.card.zone {
+  background: #aeb39a;
+}
+.card.zone .pic {
+  filter: saturate(0.55) contrast(1.08);
+}
+.sonder {
+  position: absolute;
+  left: -0.3rem;
+  top: 0.9rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.16rem 0.7rem 0.18rem 0.6rem;
+  color: #16170f;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  background: #d8b72c;
+  border-bottom: 5px solid transparent;
+  border-image: repeating-linear-gradient(115deg, #17160f 0 8px, #d8b72c 8px 16px) 5;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  transform: rotate(-2deg);
+  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.4);
+}
+.akte .sonder {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: max-content;
+  margin: -0.9rem 0 0.4rem -0.4rem;
+}
+.akte.zone {
+  background: #b3b79f;
+}
+.akte .mappe {
+  margin-bottom: 0.8rem;
+}
+.akte .zehn {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.9rem 0;
+}
+.akte .zehn i {
+  flex: 1;
+  height: 0.5rem;
+  background: rgb(30 26 18 / 0.22);
+}
+.akte .zehn i.on {
+  background: var(--red);
+}
+.atlas .akte11b .zensur {
+  width: 3.6em;
+  background: #e0d5b2;
+}
+.pin.elf i {
+  background: #c99b32;
+  border-color: #f0d68a;
+  color: #17130a;
+}
+.pin.elf b {
+  color: #efcf7c;
+}
+.pin.zone i {
+  background: #d8b72c;
+  border-color: #17160f;
+  color: #17160f;
+}
+.pin.elf:not(.done)::after {
+  content: '';
+  position: absolute;
+  left: -1.4rem;
+  top: -1.4rem;
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 2px solid #e2b854;
+  border-radius: 50%;
+  animation: elf 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes elf {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+/* Freischaltung */
+.unseal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  background: radial-gradient(circle at 50% 42%, rgb(40 30 20 / 0.93), rgb(5 4 4 / 0.985) 70%);
+  animation: unseal-in 0.35s ease-out;
+  perspective: 1400px;
+}
+.unseal.bye {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.unseal > .btn {
+  opacity: 0;
+  pointer-events: none;
+}
+.unseal.end > .btn {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.4s;
+}
+.akte11 {
+  position: relative;
+  width: min(34rem, 84vw);
+  padding: 1rem 1.2rem 1.3rem;
+  background: linear-gradient(140deg, #e0d3aa, #cbb880);
+  color: #221c12;
+  box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.75);
+  transform: rotate(-0.8deg);
+}
+.akte11 .foto {
+  aspect-ratio: 16/9;
+  margin-bottom: 0.8rem;
+  background: #16130e center/cover;
+  filter: sepia(0.3) contrast(1.05);
+  animation: unseal-foto 1.6s ease-out 2.7s both;
+}
+.akte11 small {
+  letter-spacing: 0.16em;
+  color: #6a5a3a;
+}
+.akte11 .wort {
+  position: relative;
+  width: max-content;
+  margin-top: 0.3rem;
+  font-size: 3.1rem;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+}
+.akte11 .wort.k {
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+.akte11 .wort span,
+.akte11 .wort em {
+  color: #4a3d25;
+}
+.akte11 .wort em {
+  font-family: var(--s);
+}
+.akte11 .wort > i {
+  position: absolute;
+  inset: -0.04em -0.12em;
+  background: #0b0a09;
+  transform-origin: right center;
+  animation: unseal-bar 0.55s cubic-bezier(0.7, 0, 0.3, 1) 2.15s both;
+}
+.akte11 .wort.k > i {
+  animation-delay: 2.7s;
+}
+.akte11 .wort.k + .wort.k > i {
+  animation-delay: 3.05s;
+}
+.akte11 p {
+  margin-top: 0.7rem;
+  font: italic 400 1.05rem var(--s);
+  animation: unseal-in 0.6s ease-out 3.6s both;
+}
+.akte11 .stempel {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 1.3rem;
+  padding: 0.1rem 0.7rem;
+  border: 4px solid var(--red);
+  color: var(--red);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transform: rotate(-9deg);
+  animation: unseal-stamp 0.28s ease-in 3.75s both;
+}
+.akte11 .deckel {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  animation: unseal-open 0.95s cubic-bezier(0.5, 0, 0.3, 1) 1.15s both;
+  backface-visibility: hidden;
+}
+.akte11 .deckel .mappe {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.unseal .siegel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: unseal-wax 0.5s ease-in 0.42s both;
+}
+.unseal .schnur {
+  animation: unseal-cord 0.5s ease-in 0.62s both;
+}
+.unseal.end *,
+.unseal.end *::before {
+  animation-delay: 0s !important;
+  animation-duration: 0.01s !important;
+}
+@keyframes unseal-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes unseal-foto {
+  from {
+    filter: brightness(0) blur(6px);
+  }
+}
+@keyframes unseal-bar {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes unseal-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(2.4);
+  }
+}
+@keyframes unseal-open {
+  to {
+    transform: rotateY(-108deg);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes unseal-wax {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: scale(1.12) rotate(5deg);
+    filter: brightness(1.5);
+  }
+  100% {
+    transform: translate(12px, 160px) rotate(40deg);
+    opacity: 0;
+  }
+}
+@keyframes unseal-cord {
+  to {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+/* Fahrschein der letzten Nacht */
+.slip.elf {
+  background-image: linear-gradient(150deg, #e9ddb4, #d3bf85);
+  box-shadow:
+    0 0 0 3px #8a6b28,
+    0 1.5rem 4rem rgb(0 0 0 / 0.7);
+}

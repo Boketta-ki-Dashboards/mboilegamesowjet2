@@ -10,7 +10,7 @@ import { MapProjection, markers } from '../gameplay/mapmodel';
 import { STUN_LOCK } from '../gameplay/flashlight';
 import { posterById } from '../posters/registry';
 import { drawPoster, starPath } from '../posters/art';
-import { native, numberOf } from '../levels';
+import { native, numberOf, yearOf } from '../levels';
 import { paperCard } from './papers';
 import { vnoise } from '../engine/math';
 import { h, time } from './dom';
@@ -212,7 +212,7 @@ export function paintMap(L: BuiltLevel, size: number): HTMLCanvasElement {
   g.fillText('КАРТА РАЙОНА', size * 0.032, top * 0.72);
   g.font = `400 ${size * 0.026}px "PT Serif"`;
   g.textAlign = 'right';
-  g.fillText(`${native(L.def).toUpperCase()} · 1976 · ${L.def.num === 16 ? 'M' : 'М'} 1:2000`, size * 0.968, top * 0.7);
+  g.fillText(`${native(L.def).toUpperCase()} · ${yearOf(L.def.num)} · ${L.def.num === 16 ? 'M' : 'М'} 1:2000`, size * 0.968, top * 0.7);
   g.textAlign = 'center';
   g.font = `700 ${size * 0.026}px Oswald`;
   const nx = size * 0.925,

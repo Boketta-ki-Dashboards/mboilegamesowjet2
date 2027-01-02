@@ -1,6 +1,7 @@
 import { clamp, lerp, smooth } from '../engine/math';
 import { lang, t } from '../i18n/strings';
-import { entry, native } from '../levels';
+import { entry, headline, native } from '../levels';
+import { ID } from '../levels/order';
 import type { BuiltLevel } from '../levels/types';
 import { h } from './dom';
 import { AtlasPainter, type Trail, type View } from './atlasmap';
@@ -79,7 +80,12 @@ export class Arrival {
     const L = entry(num)!,
       B = brief(num);
     this.tag = h('div', { class: 'tag' });
-    this.at = h('div', { class: 'place' }, h('b', {}, native(L).toUpperCase()), h('span', {}, `${L.city[lang()]} · ${B.date}`));
+    this.at = h(
+      'div',
+      { class: 'place' },
+      h('b', {}, headline(L)),
+      h('span', {}, `${this.num === ID.sverdlovsk ? `${native(L)} · ` : lang() === 'ru' ? '' : `${L.city[lang()]} · `}${B.date}`),
+    );
     this.foot = h('button', { class: 'go' }, h('kbd', {}, t('ar.key.' + o.device)), t('ar.go'));
     this.el = h('div', { class: 'scr arrival', onclick: () => this.skip() }, this.fx, this.tag, this.at, this.foot);
     // Das Spielbild liegt waehrenddessen ueber der Karte und unter Linien und Schrift

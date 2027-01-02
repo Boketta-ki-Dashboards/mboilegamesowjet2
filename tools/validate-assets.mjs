@@ -24,7 +24,8 @@ const twins = Map.groupBy(list, (a) => a.sha256);
 for (const g of twins.values()) if (g.length > 1) E(`doppelter Inhalt: ${g.map((a) => a.file).join(', ')}`);
 // 2. Groessenbudgets
 const total = list.reduce((s, a) => s + a.bytes, 0);
-if (total > 40 * MB) E(`Gesamtgroesse ${(total / MB).toFixed(1)} MB > 40 MB`);
+// 42 MB seit dem Nachtrag 0.17: 21 gebaute Karten mit eigenen Bildern und Plaenen statt 18
+if (total > 42 * MB) E(`Gesamtgroesse ${(total / MB).toFixed(1)} MB > 42 MB`);
 for (const a of list) if (a.bytes > 5 * MB) E(`${a.file}: ${(a.bytes / MB).toFixed(1)} MB > 5 MB`);
 // 3. Verweise aus dem Quelltext
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));

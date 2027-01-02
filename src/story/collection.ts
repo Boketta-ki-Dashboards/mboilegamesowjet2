@@ -13,6 +13,7 @@ export interface Piece {
   /** Stadt, in der es liegt; 0 = ueberall moeglich bzw. von Anfang an da */ city: number;
   name: L10n;
   text: L10n;
+  /** Liegt nirgends, jemand ueberreicht es */ gift?: boolean;
 }
 const T = (de: string, en: string, ru: string): L10n => ({ de, en, ru }),
   P = (id: string, kind: PieceKind, rarity: PieceRarity, city: number, name: L10n, text: L10n): Piece => ({
@@ -145,8 +146,8 @@ export const PIECES: readonly Piece[] = [
   P(
     'c17',
     'charm',
-    'mission',
-    17,
+    'rare',
+    0,
     T('Funkröhre', 'Radio valve', 'Радиолампа'),
     T(
       'Durchgebrannt in der Nacht, in der das Signal hinausging.',
@@ -251,7 +252,7 @@ export const PIECES: readonly Piece[] = [
     'c-kopeke',
     'charm',
     'rare',
-    8,
+    19,
     T('Alte Kopeke', 'Old kopeck', 'Старая копейка'),
     T(
       'Jahrgang 1937. Jemand hat ein Loch hindurchgebohrt.',
@@ -347,7 +348,7 @@ export const PIECES: readonly Piece[] = [
     'c-berg',
     'charm',
     'rare',
-    17,
+    12,
     T('Kasbek', 'Kazbek', 'Казбек'),
     T(
       'Der Berg als Anstecknadel. Der Schnee ist echtes Silber.',
@@ -538,7 +539,7 @@ export const PIECES: readonly Piece[] = [
     'g-muster',
     'glove',
     'rare',
-    8,
+    19,
     T('Gemusterte Strickhandschuhe', 'Patterned knitted gloves', 'Вязаные перчатки с узором'),
     T(
       'Zacken und Sterne. Die Maschen zählt nur, wer warten muss.',
@@ -590,7 +591,7 @@ export const PIECES: readonly Piece[] = [
     'g-berg',
     'glove',
     'epic',
-    17,
+    18,
     T('Bergsteigerhandschuhe', 'Mountaineer’s gloves', 'Альпинистские перчатки'),
     T(
       'Filz, mit rotem Seil vernäht. Einer hing noch am Haken.',
@@ -606,9 +607,111 @@ export const PIECES: readonly Piece[] = [
     T('Raffineriehandschuhe', 'Refinery gloves', 'Перчатки нефтяника'),
     T('Gelbe Gummierung, schwarz an den Fingern.', 'Yellow rubber, black at the fingers.', 'Жёлтая резина, чёрная на пальцах.'),
   ),
+  // ---------------------------------------------------------------- Nachtrag 0.17: Jekaterinburg, Omsk, Kasan, Prypjat
+  P(
+    'c-weissturm',
+    'charm',
+    'rare',
+    6,
+    T('Weißer Turm', 'White Tower', 'Белая башня'),
+    T(
+      'Der Wasserturm der Maschinenbauer, in Gips gegossen. Er war nie dicht.',
+      'The machine builders’ water tower, cast in plaster. It never held water.',
+      'Водонапорная башня машиностроителей, отлитая в гипсе. Она всегда текла.',
+    ),
+  ),
+  P(
+    'c-aerosani',
+    'charm',
+    'epic',
+    19,
+    T('Kleiner Aerosani', 'Little aerosani', 'Маленькие аэросани'),
+    T(
+      'Die Luftschraube dreht sich, wenn man pustet. Der Fahrer hatte zwei davon.',
+      'The propeller turns when you blow. The driver had two of them.',
+      'Подуешь — винт крутится. У водителя было двое таких.',
+    ),
+  ),
+  P(
+    'c-tjubetejka',
+    'charm',
+    'rare',
+    20,
+    T('Tjubetejka', 'Tubeteika', 'Тюбетейка'),
+    T(
+      'Schwarzer Samt, Goldfaden. Für einen sehr kleinen Kopf.',
+      'Black velvet, gold thread. For a very small head.',
+      'Чёрный бархат, золотая нить. На очень маленькую голову.',
+    ),
+  ),
+  P(
+    'c20',
+    'charm',
+    'mission',
+    20,
+    T('Goldener Zilant', 'Golden Zilant', 'Золотой Зилант'),
+    T(
+      'Der geflügelte Drache von Kasan auf schwarzem Email. Nur wer die letzte Nacht überstanden hat, trägt ihn.',
+      'The winged dragon of Kazan on black enamel. Only those who survived the last night wear it.',
+      'Крылатый дракон Казани на чёрной эмали. Его носит лишь тот, кто пережил последнюю ночь.',
+    ),
+  ),
+  P(
+    'g20',
+    'glove',
+    'mission',
+    20,
+    T('Kasaner Ledermosaik', 'Kazan leather mosaic', 'Казанская кожаная мозаика'),
+    T(
+      'Gefärbtes Saffianleder, mit Goldfaden in Ranken zusammengenäht. Eine Arbeit von Monaten.',
+      'Dyed morocco leather sewn into tendrils with gold thread. Months of work.',
+      'Цветной сафьян, сшитый золотой нитью в узор. Работа на месяцы.',
+    ),
+  ),
+  P(
+    'c21',
+    'charm',
+    'mission',
+    21,
+    T('Kleines Dosimeter', 'Small dosimeter', 'Маленький дозиметр'),
+    T(
+      'Ein Stabdosimeter aus dem Messwagen. Hält man es ans Auge, steht der Faden auf neun.',
+      'A pen dosimeter from the survey truck. Held to the eye, the thread rests on nine.',
+      'Карандашный дозиметр из машины замеров. Если глянуть в глазок, нить стоит на девяти.',
+    ),
+  ),
+  {
+    ...P(
+      'c-riesenrad',
+      'charm',
+      'epic',
+      21,
+      T('Riesenrad', 'Ferris wheel', 'Колесо обозрения'),
+      T(
+        'Gelbe Gondeln aus Draht. Es hat sich nie mit Gästen gedreht.',
+        'Yellow wire gondolas. It never turned with guests.',
+        'Жёлтые кабинки из проволоки. С гостями оно так и не крутилось.',
+      ),
+    ),
+    gift: true,
+  },
+  P(
+    'g-zone',
+    'glove',
+    'rare',
+    21,
+    T('Abgenutzte Schutzhandschuhe', 'Worn protective gloves', 'Изношенные защитные перчатки'),
+    T(
+      'Grüngraues Gummi, an den Fingern weiß gescheuert. Jemand hat eine Neun hineingeschrieben.',
+      'Grey-green rubber, worn white at the fingers. Someone wrote a nine inside.',
+      'Серо-зелёная резина, на пальцах стёрта добела. Внутри кто-то вывел девятку.',
+    ),
+  ),
 ];
 export const piece = (id: string): Piece | undefined => PIECES.find((q) => q.id === id);
 export const FREE = PIECES.filter((q) => q.rarity === 'free').map((q) => q.id);
 /** Was in dieser Stadt liegen kann: zuerst das Eigene, dann das, was ueberall vorkommt */
 export const findable = (city: number): Piece[] =>
-  PIECES.filter((q) => (q.rarity === 'rare' || q.rarity === 'epic') && (q.city === city || q.city === 0));
+  PIECES.filter((q) => !q.gift && (q.rarity === 'rare' || q.rarity === 'epic') && (q.city === city || q.city === 0));
+/** Was der Abschluss einer Stadt einbringt: das Andenken zuerst */
+export const prizes = (city: number): string[] => PIECES.filter((q) => q.rarity === 'mission' && q.city === city).map((q) => q.id);

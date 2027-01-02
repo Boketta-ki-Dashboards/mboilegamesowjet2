@@ -10,6 +10,7 @@ import type { PaperId } from '../story/ask';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { ALL_MAPS, entry, EXTRA, isExtra, LEVELS, native, numberOf, yearOf } from '../levels';
+import { ripe, sealedCard, unseal } from './sealed';
 import { CAMPAIGN, ID, placeOf, SECRET } from '../levels/order';
 import { piece, PIECES } from '../story/collection';
 import { owns } from '../gameplay/save';
@@ -95,7 +96,7 @@ export class Screens {
       l.append(mi(t('menu.continue'), () => a.play(n, !!cp), `${L.city[lang()]}${cp ? ` · ${cp.collected.length}/9` : ''}`));
     l.append(
       mi(t('menu.new'), () => a.show('new')),
-      mi(t('menu.chapters'), () => a.show('chapters')),
+      mi(t('menu.chapters'), () => a.show('chapters'), ripe(a) ? t('kz.menu') : ''),
       mi(t('menu.extra'), () => a.show('extra'), `${String(d.extra.completed.length).padStart(2, '0')}/08`),
       mi(
         t('menu.collection'),
@@ -261,7 +262,7 @@ export class Screens {
     return e;
   }
   atlas(): HTMLElement {
-    return new AtlasScreen(this.a, this.views('map')).el;
+    return this.released(new AtlasScreen(this.a, this.views('map')).el);
   }
   chapters(): HTMLElement {
     if (this.a.settings.missions === 'map') return this.atlas();
@@ -271,14 +272,18 @@ export class Screens {
     for (const n of [...CAMPAIGN, SECRET]) {
       const L = entry(n);
       if (!L) continue;
-      const open = d.unlocked.includes(n) || a.dev,
-        done = d.completed.includes(n),
+      const open = d.unlocked.includes(n) || a.dev;
+      if (n === SECRET && !open) {
+        g.append(sealedCard(a));
+        continue;
+      }
+      const done = d.completed.includes(n),
         st = d.stats[n],
         c = d.archive.filter((i) => i.startsWith(L.id)).length;
       const e = h(
         'button',
         {
-          class: 'card' + (open ? '' : ' lock'),
+          class: 'card' + (open ? '' : ' lock') + (n === SECRET ? ' elf' : ''),
           onclick: () => {
             if (open) a.play(n);
             else {
@@ -306,44 +311,53 @@ export class Screens {
       );
       g.append(e);
     }
-    return this.file(
-      t('ch.title'),
-      h(
-        'div',
-        {},
-        this.pouch(),
-        g,
+    return this.released(
+      this.file(
+        t('ch.title'),
         h(
           'div',
-          { class: 'probes' },
-          h('h3', {}, t('probe.title')),
-          h('p', {}, t('probe.note')),
+          {},
+          this.pouch(),
+          g,
           h(
             'div',
-            { class: 'listenrow' },
-            btn(t('listen.open'), () => a.show('listen')),
-            h('span', {}, t('listen.about')),
-          ),
-          // Zuerst die dreissig Abnahmeszenen der neuen Fassung, darunter die aelteren
-          ...([0, 1, 2] as const).flatMap((age) => [
-            h('h4', {}, age === 1 ? 'V0.16' : t(age ? 'probe.old' : 'probe.new')),
+            { class: 'probes' },
+            h('h3', {}, t('probe.title')),
+            h('p', {}, t('probe.note')),
             h(
               'div',
-              { class: 'list' },
-              ...PROBES.filter((p) => (p.no17 ? 0 : p.no ? 1 : 2) === age).map((p) =>
-                h(
-                  'div',
-                  {},
-                  btn(p.name[lang()], () => a.probe(p.id)),
-                  h('span', {}, p.todo[lang()]),
+              { class: 'listenrow' },
+              btn(t('listen.open'), () => a.show('listen')),
+              h('span', {}, t('listen.about')),
+            ),
+            // Zuerst die dreissig Abnahmeszenen der neuen Fassung, darunter die aelteren
+            ...([0, 1, 2] as const).flatMap((age) => [
+              h('h4', {}, age === 1 ? 'V0.16' : t(age ? 'probe.old' : 'probe.new')),
+              h(
+                'div',
+                { class: 'list' },
+                ...PROBES.filter((p) => (p.no17 ? 0 : p.no ? 1 : 2) === age).map((p) =>
+                  h(
+                    'div',
+                    {},
+                    btn(p.name[lang()], () => a.probe(p.id)),
+                    h('span', {}, p.todo[lang()]),
+                  ),
                 ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
+        this.views('chapters'),
       ),
-      this.views('chapters'),
     );
+  }
+  /** Einmalige Freischaltung des geheimen Kapitels ueber der Auswahl */
+  private released(e: HTMLElement): HTMLElement {
+    if (!ripe(this.a)) return e;
+    const u = unseal(this.a, () => set(e, e.querySelector<HTMLElement>('.card.elf, .pin.elf')));
+    e.append(u);
+    return e;
   }
   /** Zusatzkampagne: fuenf Naechte mit eigenem Fortschritt, Zwischenstand und Andenken. */
   extra(): HTMLElement {
@@ -363,7 +377,7 @@ export class Screens {
           h(
             'button',
             {
-              class: 'card' + (open ? '' : ' lock'),
+              class: 'card' + (open ? '' : ' lock') + (n === ID.pripyat ? ' zone' : ''),
               onclick: () => {
                 if (open) a.play(n);
                 else {
@@ -373,8 +387,11 @@ export class Screens {
               },
             },
             h('div', { class: 'pic', style: pic(n) }),
+            n === ID.pripyat
+              ? h('div', { class: 'sonder', title: t('zn.mark') }, h('span', { lang: 'ru' }, 'СПЕЦДЕЛО'), h('span', {}, '1986'))
+              : '',
             h('b', {}, `${numberOf(n).replace(' / ', '/')} ${L.city[l]}`),
-            h('i', {}, l === 'ru' ? L.city.en : native(L)),
+            h('i', {}, l === 'ru' ? L.city.en : `${native(L)}${yearOf(n) === 1976 ? '' : ` · ${yearOf(n)}`}`),
             h('em', {}, L.motto[l]),
             h(
               'div',
@@ -1099,14 +1116,38 @@ export class Screens {
       { class: 'scr slipbg' + (o.over ? ' over' : '') },
       h(
         'div',
-        { class: 'slip' },
+        { class: 'slip' + (o.level === SECRET ? ' elf' : '') },
         h('header', {}, h('span', { lang: 'ru' }, 'МАРШРУТНЫЙ ЛИСТ'), h('span', {}, `№ ${numberOf(o.level)}`)),
         h('h2', {}, h('span', { lang: L.num === 16 ? 'cs' : 'ru' }, native(L)), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
         h(
           'div',
           { class: 'stamp' },
-          h('span', { lang: 'ru' }, isExtra(o.level) ? 'Ночь позади' : 'Квартал пройден'),
-          h('small', {}, lang() === 'ru' ? (isExtra(o.level) ? '1976' : '1976–1977') : t(isExtra(o.level) ? 'x.stamp' : 'done.stamp')),
+          h(
+            'span',
+            { lang: 'ru' },
+            o.level === ID.pripyat
+              ? 'Акт закрыт'
+              : o.level === SECRET
+                ? 'Последняя ночь пережита'
+                : isExtra(o.level)
+                  ? 'Ночь позади'
+                  : 'Квартал пройден',
+          ),
+          h(
+            'small',
+            {},
+            o.level === ID.pripyat
+              ? lang() === 'ru'
+                ? '1986'
+                : t('home.closed')
+              : o.level === SECRET
+                ? t('kz.stamp')
+                : lang() === 'ru'
+                  ? isExtra(o.level)
+                    ? '1976'
+                    : '1976–1977'
+                  : t(isExtra(o.level) ? 'x.stamp' : 'done.stamp'),
+          ),
         ),
         h('p', { class: 'o' }, o.probe ? t('done.probe') : o.outro),
         h(

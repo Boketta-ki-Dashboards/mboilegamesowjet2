@@ -186,7 +186,7 @@ export class AudioEngine {
       this.ready = true;
       // Schluessel, Schloesser und Schubladen gibt es seit 0.16 in jeder Stadt
       this.extra ??= this.pack(4, 'sfx5');
-      void Promise.all([this.pack(7, 'sfx8'), this.pack(5, 'sfx6'), this.pack(6, 'sfx7'), this.extra]).then(() =>
+      void Promise.all([this.pack(7, 'sfx8'), this.pack(8, 'sfx9'), this.pack(5, 'sfx6'), this.pack(6, 'sfx7'), this.extra]).then(() =>
         this.prefetch(Object.keys(this.lines).map((l) => 'voice/' + l)),
       );
       if (this.wantExtra) void this.loadExtra();

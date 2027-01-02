@@ -13,8 +13,9 @@ import { GEAR, geared, type GearId } from './gameplay/gear';
 import type { AwardId } from './gameplay/awards';
 import type { PaperId } from './story/ask';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
+import { prizes } from './story/collection';
 import { entry, isExtra, LEVELS, native } from './levels';
-import { FINALE } from './levels/order';
+import { FINALE, SECRET } from './levels/order';
 import { buildLevel, type BuiltLevel } from './levels/types';
 import { SHOUT_CS } from './story/czech';
 import { Arrival } from './ui/arrival';
@@ -624,7 +625,7 @@ export class App {
             P,
             n,
             from,
-            { done: [...this.save.data.completed, ...this.save.data.extra.completed] },
+            { done: [...this.save.data.completed, ...this.save.data.extra.completed], secret: this.save.open(SECRET) },
             {
               still: this.settings.reducedMotion || this.settings.calmCam,
               quick: quick && !scene,
@@ -1120,14 +1121,15 @@ export class App {
       loud = geared(s.gear),
       was2 = B.stats[this.level]?.geared ?? 0,
       next = this.scene ? null : this.save.complete(this.level, s.time, s.gear),
-      still = this.settings.calmCam || this.settings.reducedMotion;
+      still = this.settings.calmCam || this.settings.reducedMotion,
+      gifts = this.scene || had ? [] : prizes(this.level);
     this.result = {
       next,
       fresh: !had && !!next,
       newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
       item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
-      charm: !this.scene && !had && isExtra(this.level) ? 'c' + this.level : '',
-      pieces: this.pieces,
+      charm: gifts[0] ?? '',
+      pieces: [...this.pieces, ...gifts.slice(1)],
       awards: this.scene ? [] : [...this.early, ...this.save.file(this.level, s.bureau.tally, s.bureau.susp.level)],
     };
     this.early = [];
@@ -1193,7 +1195,7 @@ export class App {
       this.paper,
       this.built,
       this.level,
-      { done: [...d.completed, ...d.extra.completed] },
+      { done: [...d.completed, ...d.extra.completed], secret: this.save.open(SECRET) },
       this.settings.calmCam || this.settings.reducedMotion,
     );
     this.home.el.addEventListener('click', () => this.skipOutro());

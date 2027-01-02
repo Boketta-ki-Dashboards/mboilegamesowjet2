@@ -7,7 +7,7 @@ interface Glove {
   cuff: number;
   /** Staerke des Stoffs in Metern */ thick: number;
   rough: number;
-  style: 'plain' | 'knit' | 'palm' | 'seam' | 'stripe' | 'zigzag' | 'stain' | 'holes' | 'ikat' | 'tips' | 'rope';
+  style: 'plain' | 'knit' | 'palm' | 'seam' | 'stripe' | 'zigzag' | 'stain' | 'holes' | 'ikat' | 'tips' | 'rope' | 'mosaic' | 'worn';
 }
 export const GLOVES: Record<string, Glove> = {
   'g-wolle': { base: 0x45474a, cuff: 0x36383b, thick: 0.0016, rough: 1, style: 'knit' },
@@ -28,6 +28,8 @@ export const GLOVES: Record<string, Glove> = {
   'g-ikat': { base: 0x9a2c4a, cuff: 0x2a5d6e, thick: 0.0012, rough: 0.8, style: 'ikat', trim: 0xe3b23a },
   'g-samt': { base: 0x161d3a, cuff: 0xa98b4a, thick: 0.001, rough: 0.7, style: 'plain' },
   'g-berg': { base: 0x59574f, cuff: 0x403e38, thick: 0.0026, rough: 1, style: 'rope', trim: 0xb02a1c },
+  g20: { base: 0x14503c, cuff: 0xc9a24a, thick: 0.0011, rough: 0.42, style: 'mosaic', trim: 0xd9b04a },
+  'g-zone': { base: 0x56604e, cuff: 0x3d4538, thick: 0.0021, rough: 0.6, style: 'worn', trim: 0xa9aea0 },
   'g-oel': { base: 0xc99a1e, cuff: 0x8f6c12, thick: 0.0018, rough: 0.55, style: 'tips', trim: 0x17150f },
 };
 const LUMA = (r: number, g: number, b: number): number => 0.3 * r + 0.55 * g + 0.15 * b,
@@ -91,6 +93,15 @@ export function dress(g: THREE.BufferGeometry, id: string, along: THREE.Vector3,
       if (q > 0.55 && q < 0.8) a.set(G.cuff);
     } else if (G.style === 'tips') k = u > 0.118 || up < -0.5 ? 0.9 : 0;
     else if (G.style === 'rope') k = Math.abs(u - 0.03) < 0.004 || Math.abs(u - 0.088) < 0.0035 ? 1 : 0;
+    else if (G.style === 'mosaic') {
+      // Ledermosaik: Ranken in Rot und Blau auf Gruen, jede Flaeche mit Goldfaden umstochen
+      const q = Math.sin(w * 230 + Math.sin(u * 150) * 1.5) * Math.cos(u * 128 - Math.sin(w * 160));
+      if (q > 0.34) a.set(0x8e1f2a);
+      else if (q < -0.46) a.set(0x1f3f78);
+      k = Math.abs(q - 0.34) < 0.11 || Math.abs(q + 0.46) < 0.1 ? 0.95 : 0;
+      if (up < -0.35) ((k = 0), a.set(0x5a2f1c));
+    } else if (G.style === 'worn')
+      k = Math.min(0.85, Math.max(0, (u - 0.1) * 16) + (hash(Math.round(u * 160), Math.round(w * 160)) > 0.82 ? 0.35 : 0));
     if (G.style === 'holes' && k) th = 0;
     if (G.style === 'rope' && k) th += 0.0012;
     a.lerp(t, k).multiplyScalar(shade * m);

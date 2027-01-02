@@ -1,10 +1,12 @@
+import { sealedFile } from './sealed';
 import { h, set, time } from './dom';
 import { atlas, AtlasPainter, pick, type View } from './atlasmap';
 import { SITES, site } from './geo';
 import { lang, t } from '../i18n/strings';
-import { entry, EXTRA, isExtra, LEVELS, native, numberOf } from '../levels';
-import { placeOf, riskOf } from '../levels/order';
+import { entry, EXTRA, isExtra, LEVELS, native, numberOf, headline } from '../levels';
+import { ID, placeOf, riskOf, SECRET } from '../levels/order';
 import { PIECES } from '../story/collection';
+import { owns } from '../gameplay/save';
 import { BASE } from '../render/assets';
 import BRIEF from '../levels/brief.json';
 import type { App } from '../app';
@@ -32,6 +34,7 @@ export class AtlasScreen {
   private v: View = { x: 0, y: 0, k: 1 };
   private to: View = { x: 0, y: 0, k: 1 };
   private sel = 0;
+  /** Kapitel 11 ist freigegeben */ private secret = false;
   private pins = new Map<number, HTMLButtonElement>();
   private panel = h('aside', { class: 'akte' });
   private P: AtlasPainter | null = null;
@@ -52,25 +55,28 @@ export class AtlasScreen {
       open = (n: number): boolean => a.dev || a.save.open(n),
       done = (n: number): boolean => (isExtra(n) ? S.extra.completed : S.completed).includes(n),
       all = PIECES.filter((q) => q.rarity !== 'free').map((q) => q.id),
-      own = all.filter((id) => S.collection.own.includes(id)).length,
+      own = all.filter((id) => owns(S, id)).length,
       layer = h('div', { class: 'pins' });
+    this.secret = open(SECRET);
     for (const q of SITES) {
+      // Kapitel 11 steht erst auf der Karte, wenn seine Akte offen ist
+      if (q.num === SECRET && !this.secret) continue;
       const L = entry(q.num)!,
         b = h(
           'button',
           {
-            class: 'pin' + (isExtra(q.num) ? ' extra' : '') + (open(q.num) ? '' : ' lock') + (done(q.num) ? ' done' : ''),
+            class:
+              'pin' +
+              (isExtra(q.num) ? ' extra' : '') +
+              (q.num === SECRET ? ' elf' : q.num === ID.pripyat ? ' zone' : '') +
+              (open(q.num) ? '' : ' lock') +
+              (done(q.num) ? ' done' : ''),
             title: L.city[lang()],
             onfocus: () => this.select(q.num),
             onclick: () => this.tap(q.num),
           },
           h('i', {}, done(q.num) ? '✓' : open(q.num) ? String(placeOf(q.num)) : '×'),
-          h(
-            'span',
-            { class: q.side[0] < 0 ? 'l' : '' },
-            h('b', {}, native(L).toUpperCase()),
-            lang() === 'ru' ? null : h('small', {}, L.city[lang()]),
-          ),
+          h('span', { class: q.side[0] < 0 ? 'l' : '' }, h('b', {}, headline(L)), lang() === 'ru' ? null : h('small', {}, L.city[lang()])),
         );
       b.dataset.n = String(q.num);
       this.pins.set(q.num, b);
@@ -94,6 +100,14 @@ export class AtlasScreen {
           h('span', {}, `${t('at.extra')} ${S.extra.completed.length}/${EXTRA.length}`),
           h('span', {}, `${t('menu.collection')} ${own}/${all.length}`),
         ),
+        this.secret
+          ? null
+          : h(
+              'button',
+              { class: 'btn akte11b', onclick: () => this.select(SECRET) },
+              `${t('at.case')} 11 · `,
+              h('span', { class: 'zensur' }),
+            ),
         h('button', { class: 'btn', onclick: () => a.back() }, t('ui.back')),
       ),
       h(
@@ -109,7 +123,7 @@ export class AtlasScreen {
     this.events();
     const next = (n: number): boolean => open(n) && !done(n),
       first =
-        last.num ||
+        (last.num === SECRET && !this.secret ? 0 : last.num) ||
         (S.checkpoint?.level ?? 0) ||
         LEVELS.map((q) => q.num).find(next) ||
         EXTRA.map((q) => q.num).find(next) ||
@@ -162,7 +176,7 @@ export class AtlasScreen {
     last.num = n;
     this.pins.forEach((b, k) => b.classList.toggle('sel', k === n));
     this.file(n);
-    if (fly && this.P) {
+    if (fly && this.P && this.pins.has(n)) {
       const q = site(n),
         k = Math.max(this.to.k, AtlasPainter.fit(this.w, this.hh, this.right).k * 1.7);
       this.to = AtlasPainter.clamp({ k, x: q.x + this.right / 2 / k, y: q.y }, this.w, this.hh, this.right);
@@ -171,6 +185,9 @@ export class AtlasScreen {
   }
   /** Missionsakte mit allem, was vor dem Start zaehlt */
   private file(n: number): void {
+    this.panel.classList.toggle('zone', n === ID.pripyat);
+    this.panel.classList.toggle('elf', n === SECRET);
+    if (n === SECRET && !this.secret) return void this.panel.replaceChildren(...sealedFile(this.a));
     const a = this.a,
       l = lang(),
       L = entry(n)!,
@@ -180,7 +197,7 @@ export class AtlasScreen {
       st = bk.stats[n],
       cp = bk.checkpoint?.level === n,
       P = PIECES.filter((q) => q.city === n && q.rarity !== 'free'),
-      got = P.filter((q) => a.save.data.collection.own.includes(q.id)).length,
+      got = P.filter((q) => owns(a.save.data, q.id)).length,
       row = (k: string, v: string | Node, cls = ''): HTMLElement => h('div', { class: 'r ' + cls }, h('dt', {}, t(k)), h('dd', {}, v)),
       risk = riskOf(n);
     this.panel.replaceChildren(
@@ -188,11 +205,14 @@ export class AtlasScreen {
       h(
         'div',
         { class: 'pic' + (ok ? '' : ' lock'), style: `background-image:url(${BASE}ui/ch${String(n).padStart(2, '0')}.webp)` },
-        h('em', {}, native(L).toUpperCase()),
+        h('em', {}, headline(L)),
       ),
+      n === ID.pripyat
+        ? h('div', { class: 'sonder', title: t('zn.mark') }, h('span', { lang: 'ru' }, 'СПЕЦДЕЛО'), h('span', {}, '1986'))
+        : '',
       // Lageplan der echten Karte, angeheftet
       ok ? h('div', { class: 'plan', style: `background-image:url(${BASE}ui/plan${String(n).padStart(2, '0')}.webp)` }) : '',
-      h('h3', {}, L.city[l]),
+      h('h3', {}, L.city[l], n === ID.sverdlovsk ? h('small', {}, ` ${native(L)} · 1976`) : ''),
       h('h4', {}, B.title[l]),
       h('p', {}, ok ? B.text[l].split('\n').slice(0, 2).join(' ') : t(isExtra(n) ? 'x.locked' : 'ch.unlockHint')),
       h(
@@ -270,7 +290,7 @@ export class AtlasScreen {
       this.drag.delete(e.pointerId);
       this.gap = 0;
       if (q && this.moved < 6 && e.type === 'pointerup') {
-        const n = pick(this.v, this.w, this.hh, q.x, q.y);
+        const n = pick(this.v, this.w, this.hh, q.x, q.y, 26, this.secret ? 0 : SECRET);
         if (n) set(this.el, this.pins.get(n)!);
       }
     };
@@ -325,12 +345,13 @@ export class AtlasScreen {
       this.cv.height = H;
     }
     const D = this.a.save.data;
-    this.P!.paint(this.g, W, H, { ...this.v, k: this.v.k * s }, { done: [...D.completed, ...D.extra.completed] });
+    this.P!.paint(this.g, W, H, { ...this.v, k: this.v.k * s }, { done: [...D.completed, ...D.extra.completed], secret: this.secret });
     const wide = this.v.k > AtlasPainter.fit(this.w, this.hh, this.right).k * 1.35;
     this.el.classList.toggle('near', wide);
     for (const q of SITES) {
-      const [x, y] = AtlasPainter.at(this.v, this.w, this.hh, q.x, q.y),
-        b = this.pins.get(q.num)!;
+      const b = this.pins.get(q.num);
+      if (!b) continue;
+      const [x, y] = AtlasPainter.at(this.v, this.w, this.hh, q.x, q.y);
       b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       b.style.setProperty('--dx', q.side[0] + 'px');
       b.style.setProperty('--dy', q.side[1] + 'px');

@@ -14,6 +14,8 @@ export interface LevelEntry {
 export { isExtra, numberOf } from './order';
 const OLD: Record<number, string> = { [ID.prague]: 'Praha', [ID.sverdlovsk]: 'Свердловск', [ID.pripyat]: 'Припять' };
 export const native = (q: { num: number; city: L10n }): string => OLD[q.num] ?? q.city.ru;
+/** Titel in der Ankunft: Jekaterinburg steht gross unter seinem heutigen Namen, der damalige darunter (Nachtrag §2) */
+export const headline = (q: { num: number; city: L10n }): string => (q.num === ID.sverdlovsk ? q.city.ru : native(q)).toUpperCase();
 /** Jahr der Handlung: 1976, nur die Sonderakte Prypjat spielt zehn Jahre spaeter */
 export const yearOf = (n: number): number => (n === ID.pripyat ? 1986 : 1976);
 const E = (

@@ -1,6 +1,7 @@
 import { clamp, lerp, smooth } from '../engine/math';
 import { lang, t } from '../i18n/strings';
-import { entry, isExtra, native } from '../levels';
+import { entry, isExtra, native, yearOf } from '../levels';
+import { ID, SECRET } from '../levels/order';
 import type { BuiltLevel } from '../levels/types';
 import { AtlasPainter, type Trail } from './atlasmap';
 import { h } from './dom';
@@ -68,8 +69,16 @@ export class Homecoming {
     this.mark = h(
       'div',
       { class: 'seal', style: `left:${clamp(end.x, 190, this.w - 190)}px;top:${clamp(end.y - 8, 120, this.hh - 110)}px` },
-      h('b', { lang: 'ru' }, x ? 'НОЧЬ ПЕРЕЖИТА' : 'ЗАДАНИЕ ВЫПОЛНЕНО'),
-      h('span', {}, `${native(E).toUpperCase()} · ${lang() === 'ru' ? '1976' : t(x ? 'home.night' : 'home.done')}`),
+      h(
+        'b',
+        { lang: 'ru' },
+        num === ID.pripyat ? 'АКТ ЗАКРЫТ' : num === SECRET ? 'АРХИВ ЗАКРЫТ' : x ? 'НОЧЬ ПЕРЕЖИТА' : 'ЗАДАНИЕ ВЫПОЛНЕНО',
+      ),
+      h(
+        'span',
+        {},
+        `${native(E).toUpperCase()} · ${lang() === 'ru' ? yearOf(num) : t(num === ID.pripyat ? 'home.closed' : x ? 'home.night' : 'home.done')}`,
+      ),
     );
     this.el = h('div', { class: 'scr homecoming' }, this.mark);
     H.view.style.zIndex = '2';

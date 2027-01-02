@@ -1,5 +1,6 @@
 import { rng } from '../engine/math';
 import { lang } from '../i18n/strings';
+import { beforeOf, CAMPAIGN, FINALE, nextOf, NIGHTS, SECRET } from '../levels/order';
 import { MARKS, NOTE, project, SHEET, site, SITES } from './geo';
 
 /** Inhalt von atlas-geo.json, erzeugt von tools/atlas-geo.py; Linien als Zehntelschritte */
@@ -20,6 +21,7 @@ export interface View {
 }
 export interface Trail {
   /** Abgeschlossene Staedte; die Verbindung dorthin ist ausgezogen */ done: readonly number[];
+  /** Die Akte von Kapitel 11 ist offen */ secret?: boolean;
 }
 type G = CanvasRenderingContext2D;
 const INK = { cream: '#d9cfa9', dim: 'rgba(217,207,169,.55)', red: '#c8362a', blue: '#8fb0b4' },
@@ -313,12 +315,16 @@ export class AtlasPainter {
       g.stroke();
       g.setLineDash([]);
     };
-    for (let n = 1; n < 10; n++) {
-      const ok = T.done.includes(n);
-      line(n, n + 1, ok ? [] : [6, 6], ok ? 'rgba(200,54,42,.85)' : 'rgba(200,54,42,.42)', ok ? 1.8 : 1.2);
+    for (const n of CAMPAIGN) {
+      const ok = T.done.includes(n),
+        to = nextOf(n);
+      if (to === null) continue;
+      line(n, to, ok ? [] : [6, 6], ok ? 'rgba(200,54,42,.85)' : 'rgba(200,54,42,.42)', ok ? 1.8 : 1.2);
     }
-    for (let n = 11; n <= 18; n++)
-      line(n === 11 ? 10 : n - 1, n, [2, 5], T.done.includes(n) ? 'rgba(217,207,169,.7)' : 'rgba(217,207,169,.32)', 1.3);
+    for (const n of NIGHTS)
+      line(beforeOf(n) ?? FINALE, n, [2, 5], T.done.includes(n) ? 'rgba(217,207,169,.7)' : 'rgba(217,207,169,.32)', 1.3);
+    // Kapitel 11: goldener Faden, erst sichtbar, wenn die Akte offen ist
+    if (T.secret) line(FINALE, SECRET, [1.5, 4], T.done.includes(SECRET) ? 'rgba(226,184,84,.95)' : 'rgba(226,184,84,.6)', 1.6);
   }
   private text(g: G, k: number, l: 'de' | 'en' | 'ru'): void {
     g.textAlign = 'center';
@@ -451,10 +457,11 @@ export const atlas = (): Promise<AtlasPainter> =>
     document.fonts?.load?.('600 20px Caveat', 'a').catch(() => null),
   ]).then(([m]) => new AtlasPainter((m.default ?? m) as unknown as Geo)));
 /** Welche Stadt liegt unter einem Bildpunkt? */
-export function pick(v: View, w: number, h: number, x: number, y: number, reach = 26): number {
+export function pick(v: View, w: number, h: number, x: number, y: number, reach = 26, skip = 0): number {
   let b = 0,
     bd = reach;
   for (const q of SITES) {
+    if (q.num === skip) continue;
     const [a, c] = AtlasPainter.at(v, w, h, q.x, q.y),
       d = Math.hypot(a - x, c - y);
     if (d < bd) [b, bd] = [q.num, d];

@@ -5,10 +5,10 @@ import { buildLevel } from '../../src/levels/types';
 
 /** Ankunftsfahrten (Auftrag 0.17, 15.5/15.6): eigener Weg je Stadt, nie durch Haus, Mauer oder Boden */
 describe('Ankunftsfahrten', () => {
-  it('achtzehn verschiedene Wege, keiner eine Kopie', () => {
-    expect(Object.keys(FLIGHTS)).toHaveLength(18);
+  it('ein eigener Weg fuer jede gebaute Karte, keiner eine Kopie', () => {
+    expect(Object.keys(FLIGHTS).map(Number)).toEqual(ALL_MAPS.map((q) => q.num).sort((a, b) => a - b));
     const P = Object.values(FLIGHTS).map((f) => JSON.stringify(f.path));
-    expect(new Set(P).size).toBe(18);
+    expect(new Set(P).size).toBe(ALL_MAPS.length);
   });
   it.each(ALL_MAPS.map((q) => q.num))('Stadt %i: freie Fahrt, freie Schleife, freier Uebergang zum Startplatz', async (n) => {
     const { b } = buildLevel(await entry(n)!.load()),
