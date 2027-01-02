@@ -20,6 +20,8 @@ const RISK = [0, 1, 1, 2, 2, 3, 2, 3, 4, 4, 5, 2, 3, 3, 4, 3, 3, 4, 5];
 /** Zuletzt gewaehlter Ort und Ausschnitt: Nach einer Mission liegt die Karte noch so da, wie man sie verlassen hat. */
 const last: { num: number; view: View | null } = { num: 0, view: null };
 export const lastView = (): View | null => last.view;
+/** Beim naechsten Oeffnen liegt diese Akte oben */
+export const lookAt = (n: number): void => void (last.num = n);
 /**
  * Missionsauswahl als Kartentisch. Die Staedte sind echte Schaltflaechen ueber der gezeichneten Karte; so gehen Maus, Finger,
  * Tastatur und Controller denselben Weg, und ein Vorleseprogramm kennt sie auch.

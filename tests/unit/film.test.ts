@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { along, doorAt, ride, RIDE, SHOT, travel, type RideKind } from '../../src/gameplay/film';
+import { along, doorAt, kerbside, ride, RIDE, SHOT, travel, type RideKind } from '../../src/gameplay/film';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { levelIds } from '../../src/gameplay/progress';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -35,7 +35,7 @@ describe('Abfahrtsfilm', () => {
     expect(d).toBeGreaterThan(20);
     expect(travel(-1, 7)).toBe(0);
     // Tuer zu, bevor es losgeht
-    for (let t = 0; t < 13; t += 0.05) if (ride(f, t).d > 0.05) expect(ride(f, t).door).toBeLessThan(0.05);
+    for (let t = 0; t < SHOT.end; t += 0.05) if (ride(f, t).d > 0.05) expect(ride(f, t).door).toBeLessThan(0.05);
   });
   it.each(rides)('Stadt %i, Ausgang %i: der Weg ist frei, fuehrt nicht durch Haeuser und nicht uebers Wasser', async (i, way) => {
     const B = await get(i),
@@ -45,7 +45,7 @@ describe('Abfahrtsfilm', () => {
     const own = (x: number, z: number): boolean =>
       Math.hypot(x - f.board[0], z - f.board[1]) < R.L / 2 + 2 || (!!f.gate && Math.hypot(x - f.gate.x, z - f.gate.z) < f.gate.w / 2 + 1.6);
     const hits: string[] = [];
-    for (let t = 4.1; t < SHOT.dark + 0.6; t += 0.1) {
+    for (let t = SHOT.out; t < SHOT.dark + 0.6; t += 0.1) {
       const p = ride(f, t),
         y = f.y ?? B.b.baseH(p.x, p.z);
       for (const u of [-0.5, -0.25, 0, 0.25, 0.5])
@@ -96,19 +96,25 @@ describe('Abfahrtsfilm', () => {
       );
     const said: string[] = [];
     s.bus.on('line', (q) => said.push(q.id));
-    let foe = 0;
+    let foe = 0,
+      near = 99;
+    s.late = true;
     for (let t = 0; t < SHOT.end; t += DT) {
       s.epilogue(DT, t);
       expect(Number.isFinite(s.friend.x + s.friend.y + s.friend.z)).toBe(true);
       if (s.enemy.visible) {
         foe++;
         expect(t).toBeGreaterThanOrEqual(SHOT.inside - 0.02);
-        // In Odessa stehen am Ende beide Beamte am Kai
-        if (i !== 13 && i !== 17) expect(t).toBeLessThan(SHOT.out + 0.05);
+        // Gejagt: Er laeuft bis an die Haltestelle, und erst als das Fahrzeug schon rollt
+        if (t > SHOT.out) near = Math.min(near, Math.hypot(s.enemy.x - d.x, s.enemy.z - d.z));
+        if (Math.hypot(s.enemy.x - d.x, s.enemy.z - d.z) < 1.6) expect(ride(f, t).d).toBeGreaterThan(0.4);
       }
     }
     expect(said).toEqual(['BEG_08']);
     expect(foe).toBeGreaterThan(100);
+    expect(near, 'so nah kommt er').toBeLessThan(5.2);
+    // Kamera an der Haltestelle: freier Platz, Blick auf die Tuer
+    expect(kerbside(f, B.b, e).ok, 'Kameraplatz').toBe(true);
     expect(s.state).toBe('complete');
   });
   it.each(['allein', 'tot'])('Abfahrt ohne Mischa (%s): leerer Platz, eigener stiller Satz, kein Zuruf', async (how) => {
@@ -125,6 +131,21 @@ describe('Abfahrtsfilm', () => {
     heard.length = 0;
     for (let t = 0; t < SHOT.end; t += DT) s.epilogue(DT, t);
     expect(heard).toEqual([how === 'tot' ? 'end.dead' : 'end.alone']);
+  });
+  it('ungestoerte Flucht: er kommt nur ein paar Schritte heraus; die Tuer des Wagens geht erst beim Naeherkommen auf', async () => {
+    const B = await get(0),
+      e = B.b.exit,
+      s = new GameSession(B, { collected: levelIds(1), quiet: true, seed: 3 }),
+      hail: string[] = [];
+    s.bus.on('hail', (q) => hail.push(q.kind));
+    s.tick(DT, NO_INPUT);
+    expect(hail).toEqual([]);
+    s.player.place(e.x, e.y, e.z, 0);
+    s.tick(DT, NO_INPUT);
+    expect(hail).toEqual([B.def.night.film.kind]);
+    expect(s.late).toBe(false);
+    for (let t = 0; t < SHOT.end; t += DT) s.epilogue(DT, t);
+    expect(Math.hypot(s.enemy.x - e.x, s.enemy.z - e.z)).toBeLessThan(4);
   });
   it('die Kurve laeuft durch ihre Wegpunkte', () => {
     const P: [number, number][] = [

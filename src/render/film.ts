@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import { doorAt, ride, RIDE, SHOT, type Film } from '../gameplay/film';
+import { doorAt, kerbside, ride, RIDE, SHOT, type Film } from '../gameplay/film';
 import { lerp, smooth } from '../engine/math';
 import type { LevelView } from './levelview';
 import { patch } from './material';
 import { Vehicle } from './vehicle';
 
 const V = new THREE.Vector3(),
-  W = new THREE.Vector3();
+  W = new THREE.Vector3(),
+  Q = new THREE.Quaternion();
 /** Fahrzeug, Tor und Kamera der Abfahrt. Das Fahrzeug steht schon waehrend des Spiels mit offener Tuer am Platz. */
 export class FilmView {
   readonly root = new THREE.Group();
@@ -63,10 +64,18 @@ export class FilmView {
     this.pose(0, 0, -1);
   }
   private ground = (x: number, z: number): number => this.L.b.baseH(x, z);
+  /** Oeffnung der Tuer am wartenden Fahrzeug */ private open = 0;
+  /** Im Spiel: Die Tuer geht auf, sobald der Spieler in die Naehe kommt */
+  hail(dt: number, clock: number, on: boolean): void {
+    if (!on || this.open >= 1 || !this.root.visible) return;
+    this.open = Math.min(1, this.open + dt / 0.9);
+    this.pose(dt, clock, -1);
+  }
   /** Zustand zur Filmzeit t; negative Zeiten = geparkt. */
   pose(dt: number, clock: number, t: number): void {
     const f = this.f,
       p = ride(f, t);
+    if (t < 0) p.door = smooth(0, 1, this.open);
     this.light = p.light;
     if (t >= 0) this.root.visible = true;
     this.cars[0].update(dt, clock, p, this.ground, f.y);
@@ -89,6 +98,11 @@ export class FilmView {
     this.cars[0].root.updateMatrixWorld(true);
     return this.cars[0].root.localToWorld(o.set(x, y, z));
   }
+  private kerb: { x: number; y: number; z: number } | null = null;
+  /** Freier Standort an der Haltestelle mit Blick auf Tuer und Fahrzeug, Werte in film.ts */
+  place(): { x: number; y: number; z: number } {
+    return kerbside(this.f, this.L.b, this.L.b.exit);
+  }
   /** Kamera zur Filmzeit t. `still`: ruhige, stehende Einstellungen statt Fahrten. */
   shoot(cam: THREE.PerspectiveCamera, t: number, clock: number, s: GameSession, still: boolean): void {
     const f = this.f,
@@ -97,11 +111,13 @@ export class FilmView {
       gy = f.y === undefined ? this.ground(f.board[0], f.board[1]) : f.y,
       P = s.player;
     if (t < SHOT.inside) {
-      // Vom letzten Schritt des Spielers auf die offene Tuer zu
+      // Vom letzten Schritt des Spielers auf die offene Tuer zu, dann die Stufe hinauf
       const a = doorAt(f, 1.9),
         d = doorAt(f, -0.3),
         h = f.board[2],
         k = still ? 0.75 : smooth(0, 1.95, t),
+        // In einen Wagen ohne Stufe beugt man sich nur hinein
+        up = still || f.kind === 'car' || f.kind === 'truck' ? 0 : smooth(1.75, 2.7, t),
         // Liegt der Anleger weiter weg, beginnt die Einstellung ein paar Meter vor der Tuer: der Schnitt ueberbrueckt den Rest
         l = Math.hypot(P.x - a.x, P.z - a.z),
         m = Math.min(1, 7 / Math.max(l, 0.01));
@@ -110,22 +126,49 @@ export class FilmView {
       V.y = g + 1.64 + (still ? 0 : -Math.abs(Math.sin(t * 8.6)) * 0.035);
       // Tuer und Mischa daneben gemeinsam im Bild
       W.set(d.x - Math.cos(h) * 0.42, gy + R.step + 0.72, d.z + Math.sin(h) * 0.42);
+      if (up) {
+        const q = doorAt(f, 0.15);
+        V.x = lerp(V.x, q.x, up);
+        V.z = lerp(V.z, q.z, up);
+        V.y = lerp(V.y, gy + R.step + 1.5, up);
+        W.x = lerp(W.x, doorAt(f, -2.4).x - Math.cos(h) * 1.6, up);
+        W.z = lerp(W.z, doorAt(f, -2.4).z + Math.sin(h) * 1.6, up);
+        W.y = lerp(W.y, gy + R.step + 1.25, up);
+      }
       cam.position.copy(V);
       cam.lookAt(W);
       cam.fov = 66;
     } else if (t < SHOT.out) {
-      // Rueckbank: durch die beschlagene Scheibe zurueck zum Ausgang
+      // Vom Platz aus: erst die Tuer, die sich schliesst, dann durch die beschlagene Scheibe zurueck zum Ausgang
       const u = (t - SHOT.inside) / (SHOT.out - SHOT.inside),
-        e = b.exit;
+        e = b.exit,
+        turn = still ? 1 : smooth(SHOT.pan - 0.5, SHOT.pan + 0.5, t);
       this.inside(R.seat[0], R.seat[1], R.seat[2] * -f.side, V);
       cam.position.copy(V);
       if (!still) cam.position.y += Math.sin(clock * 1.3) * 0.006;
       W.set(e.x, Math.max(e.y, 0) + 1.15, e.z);
       cam.lookAt(W);
-      cam.fov = still ? 52 : lerp(56, 49, smooth(0, 1, u));
+      if (turn < 1) {
+        Q.copy(cam.quaternion);
+        this.inside(R.door, R.step + 1.05, f.side * R.w, W);
+        cam.lookAt(W);
+        cam.quaternion.slerp(Q, turn);
+      }
+      cam.fov = still ? 52 : lerp(60, 49, smooth(0, 1, u));
+    } else if (t < SHOT.rise) {
+      // An der Haltestelle: Das Fahrzeug zieht an, der Beamte kommt zu spaet
+      const K = (this.kerb ??= this.place()),
+        u = smooth(SHOT.out, SHOT.rise, t),
+        car = this.cars[0].root.position,
+        d = doorAt(f, 1.2);
+      cam.position.set(K.x, K.y + (still ? 0 : u * 0.35), K.z);
+      V.set(car.x, car.y + R.step + 0.7, car.z);
+      W.set(d.x, gy + 1.1, d.z).lerp(V, still ? 0.5 : 0.35 + 0.4 * u);
+      cam.lookAt(W);
+      cam.fov = lerp(62, 54, still ? 0.5 : u);
     } else {
-      const u = Math.min(1, (t - SHOT.out) / (SHOT.end - SHOT.out)),
-        k = still ? 0.55 : smooth(0.12, 0.92, u),
+      const u = Math.min(1, (t - SHOT.rise) / (SHOT.end - SHOT.rise)),
+        k = still ? 0.55 : smooth(0.06, 0.95, u),
         c = f.crane,
         car = this.cars[0].root.position,
         at = still ? 0.55 : smooth(0.3, 0.92, u);
@@ -137,8 +180,8 @@ export class FilmView {
       cam.lookAt(W);
       cam.fov = lerp(50, 60, k);
     }
-    cam.near = t >= SHOT.inside && t < SHOT.out ? 0.04 : 0.1;
-    cam.far = t >= SHOT.out ? 420 : cam.far;
+    cam.near = t >= SHOT.inside - 0.6 && t < SHOT.out ? 0.04 : 0.1;
+    cam.far = t >= SHOT.rise ? 420 : cam.far;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }

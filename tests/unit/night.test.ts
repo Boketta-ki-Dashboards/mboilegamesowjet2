@@ -859,7 +859,7 @@ describe('Mischa', () => {
       seed: 1,
       energy: 40,
       misha: { phase: 'start', first: false, second: false, met: false },
-      tally: { stuns: 0, escapes: 0, talks: 0, feat: 0 },
+      tally: { stuns: 0, escapes: 0, talks: 0, feat: 0, items: 0 },
       gear: { body: null, kit: null },
       spent: { spare: false, vest: false },
     });

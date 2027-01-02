@@ -1,3 +1,4 @@
+import { SHOT } from '../../gameplay/film';
 import { clamp, rng, smooth } from '../../engine/math';
 import { L3, Mission, type Mark, type MissionHost, type MissionSave, type Next, type Paper, type Prompt } from '../../gameplay/mission';
 import type { Civilian } from '../../gameplay/civilians';
@@ -715,7 +716,7 @@ export class Tashkent extends Mission {
   }
   /** Schlussbild: alle Gitter unten, dann hebt sich im geschlossenen Markt ein einziges. */
   epilogue(t: number): void {
-    this.grids.forEach((_, i) => (this.part('grid' + i).v = i === 3 && t > 8 ? 1 - smooth(8, 10.6, t) * 0.8 : 1));
+    this.grids.forEach((_, i) => (this.part('grid' + i).v = i === 3 ? 1 - smooth(SHOT.rise + 3, SHOT.rise + 5.6, t) * 0.8 : 1));
   }
   fact(name: string): boolean {
     if (name === 'closing') return !!this.falling || (this.aimed >= 0 && this.closed < this.grids.length);

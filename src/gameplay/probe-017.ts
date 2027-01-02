@@ -277,4 +277,33 @@ export const PROBES17: Probe[] = [
     ),
     setup: (s) => away(s, 10),
   }),
+  T(13, 'abfahrt', {
+    level: 7,
+    posters: 9,
+    at: { x: 0, z: 0, yaw: 0 },
+    seed: 111,
+    name: L('Nowosibirsk: das ganze Missionsende', 'Novosibirsk: the whole mission ending', 'Новосибирск: весь финал задания'),
+    todo: L(
+      'Geh die letzten Schritte zum Ausgang. Der Bus macht auf, Mischa steigt mit ein, die Miliz kommt zu spät. Danach folgen Karte, Stempel und Akte.',
+      'Walk the last steps to the exit. The bus opens up, Misha gets in with you, the militia arrives too late. Then come the map, the stamp and the file.',
+      'Сделай последние шаги к выходу. Автобус откроет двери, Миша сядет с тобой, милиция опоздает. Потом карта, печать и дело.',
+    ),
+    setup: (s) => {
+      const e = s.level.b.exit,
+        N = s.level.nav,
+        w = N.path(s.level.b.spawn.x, s.level.b.spawn.y, s.level.b.spawn.z, e.x, e.y, e.z, 200000) ?? [];
+      // Zehn Meter vor dem Ausgang, den Blick dorthin; der Beamte ist ihm gerade noch auf den Fersen
+      let d = 0,
+        k = w.length - 1;
+      while (k > 0 && d < 10) d += Math.hypot(w[k].x - w[k - 1].x, w[k].z - w[--k].z);
+      const p = w[k] ?? s.level.b.spawn;
+      place(s, p, e);
+      s.friend.order = 1;
+      Object.assign(s.friend, { x: p.x + 0.8, y: p.y, z: p.z, phase: 'follow' });
+      for (const E of s.foes) {
+        E.grace = 30;
+        E.sinceSeen = 0;
+      }
+    },
+  }),
 ];

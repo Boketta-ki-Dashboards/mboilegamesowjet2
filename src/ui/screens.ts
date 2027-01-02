@@ -237,7 +237,7 @@ export class Screens {
     return this.file(t('new.title'), box);
   }
   /** Umschalter ueber der Missionsauswahl; die Wahl bleibt gespeichert */
-  private views(): HTMLElement {
+  private views(now: 'chapters' | 'map'): HTMLElement {
     const a = this.a,
       e = h('div', { class: 'seg views' });
     for (const k of ['chapters', 'map'] as const)
@@ -245,9 +245,9 @@ export class Screens {
         h(
           'button',
           {
-            class: a.settings.missions === k ? 'on' : '',
+            class: now === k ? 'on' : '',
             onclick: () => {
-              if (a.settings.missions === k) return;
+              if (now === k) return;
               a.settings.missions = k;
               a.save.write();
               a.audio.play('page_0', { gain: 0.5, dry: true });
@@ -259,8 +259,11 @@ export class Screens {
       );
     return e;
   }
+  atlas(): HTMLElement {
+    return new AtlasScreen(this.a, this.views('map')).el;
+  }
   chapters(): HTMLElement {
-    if (this.a.settings.missions === 'map') return new AtlasScreen(this.a, this.views()).el;
+    if (this.a.settings.missions === 'map') return this.atlas();
     const a = this.a,
       d = a.save.data,
       g = h('div', { class: 'cards' });
@@ -338,7 +341,7 @@ export class Screens {
           ]),
         ),
       ),
-      this.views(),
+      this.views('chapters'),
     );
   }
   /** Zusatzkampagne: fuenf Naechte mit eigenem Fortschritt, Zwischenstand und Andenken. */
@@ -1056,6 +1059,10 @@ export class Screens {
     /** Ueberwachungsakte dieses Laufs */ state: StateTally;
     awards: AwardId[];
     /** Fehlerstufe des Laufs */ errors?: number;
+    /** Gefundene Gegenstaende und durchsuchte Wohnungen von allen */ items: number;
+    flats: [number, number];
+    /** Naechste Mission ist in diesem Lauf frei geworden */ fresh: boolean;
+    /** Die gestempelte Landkarte liegt dahinter */ over: boolean;
   }): HTMLElement {
     const a = this.a,
       L = entry(o.level)!,
@@ -1063,10 +1070,14 @@ export class Screens {
       l = lang(),
       item = o.item ? gearOf(o.item) : null,
       timed = ['horn', 'crowd', 'gusts'].includes(o.rule),
-      row = (k: string, v: string, em = ''): Node[] => [h('dt', {}, k), h('dd', {}, v, em ? h('em', {}, em) : null)];
+      row = (k: string, v: string, em = ''): Node[] => {
+        const d = `--i:${line++}`;
+        return [h('dt', { style: d }, k), h('dd', { style: d }, v, em ? h('em', {}, em) : null)];
+      };
+    let line = 0;
     return h(
       'div',
-      { class: 'scr slipbg' },
+      { class: 'scr slipbg' + (o.over ? ' over' : '') },
       h(
         'div',
         { class: 'slip' },
@@ -1085,20 +1096,24 @@ export class Screens {
           h(
             'dl',
             {},
-            ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
-            ...(o.goal?.note ? row(t('x.result'), o.goal.note[l]) : []),
+            ...row(t('done.alive'), t('done.alive.yes')),
             ...row(t('over.time'), time(o.time)),
             ...(o.probe
               ? []
               : row(t('done.best') + (o.gear ? ` (${t('gear.with')})` : ''), time(o.best), o.newBest ? t('done.newBest') : '')),
-            ...row(t('done.stuns'), String(o.stuns)),
+            ...(o.goal ? row(o.goal.unit[l], o.goal.count.join('/')) : row(t('hud.posters'), '9/9')),
+            ...(o.goal?.note ? row(t('x.result'), o.goal.note[l]) : []),
+            ...row(t('done.items'), String(o.items)),
+            ...row(t('done.pieces'), String(o.pieces?.length ?? 0), o.pieces?.length ? '★' : ''),
             ...row(t('done.escapes'), String(o.escapes)),
-            ...(o.rule === 'sweep' || isExtra(o.level)
-              ? []
-              : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
+            ...row(t('done.stuns'), String(o.stuns)),
+            ...(o.flats[1] ? row(t('done.flats'), `${o.flats[0]} / ${o.flats[1]}`) : []),
             ...(o.secrets && o.secrets[1]
               ? row(t('done.secrets'), `${o.secrets[0]} / ${o.secrets[1]}`, o.secrets[0] === o.secrets[1] ? '★' : '')
               : []),
+            ...(o.rule === 'sweep' || isExtra(o.level)
+              ? []
+              : row(t('feat.' + o.rule), timed ? `${Math.round(o.feat)} s` : `${Math.round(o.feat)}×`)),
             ...row(t('done.misha'), t('done.misha.' + o.misha)),
             ...(o.gear
               ? row(
@@ -1109,6 +1124,7 @@ export class Screens {
                     .join(', '),
                 )
               : []),
+            ...(N && o.fresh && !o.probe ? row(t('done.unlock'), N.city[l], '★') : []),
             ...(o.probe ? [] : row(t('done.runs'), `${o.runs}×`, o.badge ? '★' : '')),
           ),
           // Zweites Blatt: was der Staat in dieser Nacht notiert hat
@@ -1177,13 +1193,62 @@ export class Screens {
         h(
           'div',
           { class: 'row' },
-          N && !o.probe ? btn(`${t('done.next')} ${N.city[lang()]}`, () => a.play(o.next!), 'btn main') : '',
+          N && !o.probe
+            ? btn(`${t('done.next')}: ${N.city[lang()]}`, () => a.play(o.next!, false, a.settings.missions === 'map'), 'btn main')
+            : '',
           o.probe ? '' : btn(t('done.again'), () => a.restart(), N ? 'btn' : 'btn main'),
-          o.probe ? '' : isExtra(o.level) ? btn(t('menu.extra'), () => a.show('extra')) : btn(t('gear.title'), () => a.show('gear')),
+          o.probe ? '' : btn(t('done.map'), () => a.toMap(o.level)),
           btn(t('ui.menu'), () => a.toMenu(), o.probe ? 'btn main' : 'btn'),
         ),
+        o.probe
+          ? null
+          : h(
+              'div',
+              { class: 'more' },
+              isExtra(o.level)
+                ? h('button', { class: 'lnk', onclick: () => a.show('extra') }, t('menu.extra'))
+                : h('button', { class: 'lnk', onclick: () => a.show('gear') }, t('gear.title')),
+            ),
       ),
+      this.finds([...(o.pieces ?? []), ...(o.charm ? [o.charm] : [])]),
     );
+  }
+  /** Neue Sammlerstuecke: kurze eigene Einblendung vor der Akte, eines nach dem anderen, jederzeit wegzudruecken */
+  private finds(ids: string[]): HTMLElement | null {
+    if (!ids.length) return null;
+    const l = lang(),
+      a = this.a,
+      box = h('button', { class: 'fund', 'aria-live': 'polite' });
+    let n = -1,
+      wait = 0;
+    const next = (): void => {
+      clearTimeout(wait);
+      n++;
+      if (n >= ids.length) {
+        box.classList.add('bye');
+        setTimeout(() => box.remove(), 350);
+        return;
+      }
+      const p = piece(ids[n])!,
+        c = h('canvas', { width: 420, height: 420 });
+      drawPiece(c, p);
+      box.replaceChildren(
+        h('div', { class: 'glow' }),
+        h('div', { class: 'thing' }, c),
+        h('small', {}, `${t('col.found')}${ids.length > 1 ? ` · ${n + 1}/${ids.length}` : ''}`),
+        h('b', {}, p.name[l]),
+        h('span', {}, p.text[l]),
+        h('i', { lang: 'ru' }, 'НАЙДЕНО'),
+      );
+      a.audio.play('item_pick', { gain: 0.5, dry: true });
+      wait = window.setTimeout(next, 3400);
+    };
+    box.addEventListener('click', (e) => {
+      e.stopPropagation();
+      next();
+    });
+    setTimeout(next, 250);
+    return box;
   }
   /** Kapiteluebersicht des Epilogs: persoenliche Bestzeiten und ihre Summe. */
   private summary(): HTMLElement {

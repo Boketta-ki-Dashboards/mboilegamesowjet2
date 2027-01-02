@@ -133,7 +133,8 @@ export const night: NightDef = {
       [26, -89.2],
       [8, -88.6],
     ],
-    speed: 6,
+    // Langsam: Das Bild endet, bevor er die Werksmauer erreicht
+    speed: 4.5,
     crane: { from: [64.5, 2.7, -91], to: [84, 24, -106], look: [54, 1.6, -88.4], end: [44, 0, -62] },
 
     fog: 0.4,

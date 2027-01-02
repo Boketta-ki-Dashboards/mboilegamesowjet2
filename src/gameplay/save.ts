@@ -35,7 +35,7 @@ export interface Checkpoint {
   seed: number | null;
   energy: number;
   /** Mischa: Phase und beide Vorraete (seit 0.11). Aeltere Staende mit helped=true gelten als vollstaendig verbraucht */ misha: FriendSave;
-  tally: { stuns: number; escapes: number; talks: number; feat: number };
+  tally: { stuns: number; escapes: number; talks: number; feat: number; items: number };
   /** Ausruestung dieses Laufs und was davon schon verbraucht ist (seit 0.11) */ gear: Loadout;
   spent: { spare: boolean; vest: boolean };
   /** Stand der Aufgabe in der Zusatzkampagne (seit 0.12) */ mission?: MissionSave;
@@ -127,6 +127,7 @@ const tally = (v: unknown): Checkpoint['tally'] => {
     escapes: num(o.escapes, 0, 1e4, 0),
     talks: num(o.talks, 0, 1e4, 0),
     feat: num(o.feat, 0, 1e5, 0),
+    items: num(o.items, 0, 1e4, 0),
   };
 };
 const misha = (c: Record<string, unknown>): FriendSave => {

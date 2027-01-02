@@ -22,7 +22,14 @@ export interface Film {
   /** Nebel in der Fernsicht relativ zum Spiel */ fog?: number;
 }
 type V3 = [number, number, number];
-export const SHOT = { door: 0, inside: 2, out: 5, dark: 11, end: 13 };
+/**
+ * Einstellungen der Abfahrt: auf die Tuer zu, von innen (Tuer schliesst, Blick zurueck), an der Haltestelle mit dem anfahrenden
+ * Fahrzeug, dann der Aufstieg ueber die Stadt.
+ */
+export const SHOT = { door: 0, inside: 2.6, pan: 4.2, out: 6.4, rise: 9.8, dark: 16.4, end: 17.8 };
+/** Beginn der Fahrt und Zeitmass: Der Weg reicht so bis ins letzte Bild */
+const DRIVE = 6.9,
+  PACE = 0.76;
 /** Laenge, halbe Breite, Ort der Tuer in Laengsrichtung, Einstiegshoehe, Radradius (0 = keine Raeder zu sehen). */
 export const RIDE: Record<RideKind, { L: number; w: number; door: number; step: number; r: number; seat: V3 }> = {
   bus: { L: 9.2, w: 1.25, door: 3.25, step: 0.75, r: 0.46, seat: [-3.7, 1.95, -0.35] },
@@ -114,11 +121,10 @@ export interface RidePose {
 }
 /** Zustand des Fahrzeugs zur Filmzeit; vor dem Film steht es mit offener Tuer am Platz. */
 export function ride(f: Film, t: number): RidePose {
-  // Der Motor zieht schon an, bevor die Aussenaufnahme beginnt: der Schnitt zeigt ein bereits rollendes Fahrzeug
-  const m = t - 4.1,
+  const m = (t - DRIVE) * PACE,
     d = travel(m, f.speed),
-    v = (travel(m + 0.05, f.speed) - travel(m - 0.05, f.speed)) / 0.1,
-    a = (travel(m + 0.3, f.speed) - 2 * travel(m, f.speed) + travel(m - 0.3, f.speed)) / 0.09,
+    v = ((travel(m + 0.05, f.speed) - travel(m - 0.05, f.speed)) / 0.1) * PACE,
+    a = ((travel(m + 0.3, f.speed) - 2 * travel(m, f.speed) + travel(m - 0.3, f.speed)) / 0.09) * PACE * PACE,
     // Zwei Achsen auf der Kurve bestimmen Lage und Richtung; so schneidet das Heck nicht durch Ecken
     ax = RIDE[f.kind].L * 0.3,
     p = along(f.path, d),
@@ -133,9 +139,9 @@ export function ride(f: Film, t: number): RidePose {
     v,
     a,
     steer: clamp(angDiff(h, front.h) * 1.3, -0.5, 0.5),
-    door: t < 0 ? 1 : 1 - smooth(3.3, 4.1, t),
+    door: t < 0 ? 1 : 1 - smooth(3.1, 3.9, t),
     light: 1 - smooth(SHOT.dark, SHOT.dark + 0.5, t),
-    gate: smooth(3.6, 5.6, t),
+    gate: smooth(6.4, 8.4, t),
   };
 }
 /** Ort vor der Tuer (draussen) und auf der Stufe. */
@@ -148,4 +154,79 @@ export function doorAt(f: Film, out: number): { x: number; z: number } {
     lx = f.kind === 'truck' ? R.door - out : R.door,
     lz = f.kind === 'truck' ? 0 : f.side * (R.w + out);
   return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
+}
+
+interface Ground {
+  baseH(x: number, z: number): number;
+  col: {
+    boxes: { x: number; z: number; c: number; s: number; hx: number; hz: number; y0: number; y1: number; on: boolean }[];
+    los(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  };
+}
+/**
+ * Kameraplatz an der Haltestelle: auf der Seite der Tuer, mit freier Sicht auf Einstieg und Fahrzeug. Gerechnet statt von Hand
+ * gesetzt, damit er auch stimmt, wenn sich eine Karte aendert.
+ */
+export function kerbside(f: Film, b: Ground, exit?: { x: number; z: number }): { x: number; y: number; z: number; ok: boolean } {
+  const R = RIDE[f.kind],
+    [bx, bz, h] = f.board,
+    c = Math.cos(h),
+    s = Math.sin(h),
+    gy = f.y ?? b.baseH(bx, bz),
+    d = doorAt(f, 1.2),
+    door = f.kind === 'truck' ? -R.L / 2 : R.door,
+    sea = f.kind === 'ferry',
+    front = ride(f, SHOT.rise - 0.6),
+    /** Ort auf dem Dach des stehenden Fahrzeugs: auf einem Boot sieht man die Tuer hinter der Kaimauer oft nicht */
+    roof = [bx, gy + (sea ? 3.4 : 2.2), bz] as const,
+    Q = b.col.boxes.filter((q) => q.on && Math.hypot(q.x - bx, q.z - bz) < 40 + Math.max(q.hx, q.hz)),
+    hit = (x: number, y: number, z: number, m: number): boolean =>
+      Q.some((q) => {
+        if (q.y1 < y - m || q.y0 > y + m) return false;
+        const dx = x - q.x,
+          dz = z - q.z;
+        return Math.abs(dx * q.c - dz * q.s) < q.hx + m && Math.abs(dx * q.s + dz * q.c) < q.hz + m;
+      });
+  let best = { x: d.x, y: gy + 2, z: d.z, ok: false },
+    bs = -1e9;
+  for (const along of [-9, -7, -5.5, 6, 8, -11, 10])
+    for (const off of sea ? [3.4, 4.6, 6.2, 8, -10, -13] : [3.4, 4.6, 6.2, 8])
+      for (const up of [1.55, 2.6, 4.2]) {
+        const lx = door + along,
+          lz = f.side * (off > 0 ? R.w + off : off - R.w),
+          x = bx + lx * c + lz * s,
+          z = bz - lx * s + lz * c,
+          wet = b.baseH(x, z) < gy - 0.3,
+          y = Math.max(b.baseH(x, z), wet ? gy : -99) + up;
+        // Ueber dem Wasser nur an einem Anleger, nie in einer Wand
+        if ((wet && !sea) || hit(x, y, z, 0.45)) continue;
+        const see = (px: number, py: number, pz: number): number => (b.col.los(x, y, z, px, py, pz) ? 1 : 0),
+          sd = see(d.x, gy + 1.2, d.z),
+          sr = see(...roof);
+        // Gitter, Zaeune und Gelaender versperren nicht die Sicht der Miliz, aber das Bild
+        let bars = 0;
+        for (const [tx, ty, tz] of [[d.x, gy + 1.2, d.z] as const, roof, [front.x, gy + 2, front.z] as const])
+          for (let k = 1; k <= 12; k++) {
+            const u = (k * 0.5) / Math.hypot(tx - x, tz - z);
+            if (u < 1 && hit(x + (tx - x) * u, y + (ty - y) * u, z + (tz - z) * u, 0.08)) {
+              bars++;
+              break;
+            }
+          }
+        const e = exit ? Math.hypot(x - exit.x, z - exit.z) : 99,
+          score =
+            sd * 5 +
+            sr * 4 +
+            see(front.x, gy + 2.4, front.z) * 2 -
+            bars * 2.2 -
+            (e < 4.5 ? (4.5 - e) * 1.4 : 0) -
+            (along > 0 ? 0.6 : 0) -
+            (up - 1.55) * 0.25 -
+            Math.abs(Math.abs(off) - 4.6) * 0.1;
+        if (score > bs) {
+          bs = score;
+          best = { x, y, z, ok: sd === 1 || (sea && sr === 1) };
+        }
+      }
+  return best;
 }

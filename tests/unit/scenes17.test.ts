@@ -91,4 +91,23 @@ describe('Testszenen 0.17: jede stellt her, was sie verspricht', () => {
     expect(r.task.de).toMatch(/Schaltraum/);
     expect(w.foes).toHaveLength(2);
   });
+  it('12 Ankunft beginnt auf der Karte; 13 Missionsende: Ausgang offen, Miliz auf den Fersen, Mischa dabei', async () => {
+    const P = PROBES.find((q) => q.id === 'n12ankunft')!;
+    expect(P.film).toBe(true);
+    const a = await open('n12ankunft'),
+      sp = a.level.b.spawn;
+    expect(Math.hypot(a.player.x - sp.x, a.player.z - sp.z)).toBeLessThan(1);
+    const s = await open('n13abfahrt'),
+      e = s.level.b.exit;
+    expect(s.exitOpen).toBe(true);
+    expect(Math.hypot(s.player.x - e.x, s.player.z - e.z)).toBeLessThan(16);
+    tick(s, 3);
+    expect(s.state).toBe('playing');
+    s.player.place(e.x, e.y, e.z, 0);
+    Object.assign(s.friend, { x: e.x + 1, y: e.y, z: e.z });
+    tick(s, 0.1);
+    expect(s.state).toBe('complete');
+    expect(s.late).toBe(true);
+    expect(s.friend.absent).toBe(false);
+  });
 });

@@ -250,7 +250,7 @@ describe('Zusatzkampagne im Spielstand', () => {
         seed: 5,
         energy: 70,
         misha: { phase: 'start' as const, first: true, second: false, met: true },
-        tally: { stuns: 0, escapes: 0, talks: 0, feat: 0 },
+        tally: { stuns: 0, escapes: 0, talks: 0, feat: 0, items: 0 },
         gear: { body: null, kit: null },
         spent: { spare: false, vest: false },
       };

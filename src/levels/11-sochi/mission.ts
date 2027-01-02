@@ -1,4 +1,5 @@
 import { clamp, rng } from '../../engine/math';
+import { SHOT } from '../../gameplay/film';
 import { SHAPES, type Shape } from '../../ui/shapes';
 import type { Militia } from '../../enemies/militia';
 import { L3, Mission, type Mark, type MissionHost, type MissionSave, type Next, type Paper, type Prompt } from '../../gameplay/mission';
@@ -698,8 +699,8 @@ export class Sochi extends Mission {
   /** Schlussbild: das Haus ist dunkel, dann geht in genau einem Zimmer das Licht an. */
   window(k: number): boolean | null {
     const w = this.m.level.b.windows[k];
-    if (this.film < 5 || Math.abs(w.x) > 26 || w.z < -14 || w.z > 3) return null;
-    return this.film > 8.6 && k === this.last;
+    if (this.film < SHOT.rise || Math.abs(w.x) > 26 || w.z < -14 || w.z > 3) return null;
+    return this.film > SHOT.rise + 3.6 && k === this.last;
   }
   private get last(): number {
     if (this.lastK < 0) {

@@ -5,8 +5,8 @@ import type { BuiltLevel } from '../levels/types';
 import { h } from './dom';
 import { AtlasPainter, type Trail, type View } from './atlasmap';
 import { site } from './geo';
-import { paintMap } from './hud';
 import { brief } from './atlas';
+import { planSheet, regionSheet, regionView } from './sheets';
 
 /**
  * Zielerfassung und Ankunft (Auftrag 0.17, §15). Drei Annaeherungen nach demselben Muster: zwei waagerechte, dann zwei senkrechte
@@ -117,59 +117,13 @@ export class Arrival {
       [x, y] = AtlasPainter.at(v, this.w, this.hh, q.x, q.y);
     this.target = { x: clamp(x, 40, this.w - 40), y: clamp(y, 40, this.hh - 40) };
   }
-  /** Das Gebiet um die Stadt: Fluesse, Bahn, Grenzen und Hoehenlinien treten hervor */
   private region(): HTMLCanvasElement {
-    const q = site(this.num),
-      v = { x: q.x + 0.09 * (this.w / 15), y: q.y - 0.07 * (this.hh / 15), k: 15 };
-    return this.sheet((g, w, k) => {
-      this.P.paint(g, w, k, { ...v, k: v.k * this.s }, this.trail);
-      const [x, y] = AtlasPainter.at(v, this.w, this.hh, q.x, q.y),
-        r = 9 * this.s;
-      g.strokeStyle = '#e8dcb4';
-      g.lineWidth = 2 * this.s;
-      g.beginPath();
-      g.arc(x * this.s, y * this.s, r, 0, 7);
-      g.stroke();
-      g.fillStyle = '#c8362a';
-      g.beginPath();
-      g.arc(x * this.s, y * this.s, r * 0.5, 0, 7);
-      g.fill();
-      g.font = `600 ${22 * this.s}px Oswald`;
-      g.textAlign = 'left';
-      g.fillStyle = '#efe4c0';
-      g.shadowColor = '#10160f';
-      g.shadowBlur = 6 * this.s;
-      g.fillText(native(entry(this.num)!).toUpperCase(), (x + 18) * this.s, (y - 12) * this.s);
-      g.shadowBlur = 0;
-    });
+    return regionSheet(this.P, this.num, this.trail, this.w, this.hh, this.s);
   }
-  /** Lageplan aus den Kartendaten der geladenen Stadt, umgefaerbt wie die Karte */
   private plan(L: BuiltLevel): HTMLCanvasElement {
-    const src = paintMap(L, 1100),
-      half = L.def.terrain.half,
-      sp = L.b.spawn;
-    return this.sheet((g, w, k) => {
-      g.fillStyle = '#39442f';
-      g.fillRect(0, 0, w, k);
-      const d = Math.max(w * 1.06, k * 1.35),
-        sc = d / src.width,
-        top = Math.round(1100 * 0.085),
-        px = (v: number): number => ((v / half + 1) / 2) * 1100,
-        // Startgebiet etwas neben die Mitte, damit die Linien wieder wandern
-        ox = clamp(w * 0.44 - px(sp.x) * sc, w - d, 0),
-        oy = clamp(k * 0.56 - (top + px(sp.z)) * sc, k - src.height * sc, 0);
-      g.drawImage(src, ox, oy, d, src.height * sc);
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = '#747f60';
-      g.fillRect(0, 0, w, k);
-      g.globalCompositeOperation = 'source-over';
-      const s = g.createRadialGradient(w / 2, k / 2, k * 0.35, w / 2, k / 2, w * 0.66);
-      s.addColorStop(0, 'rgba(0,0,0,0)');
-      s.addColorStop(1, 'rgba(6,9,7,.86)');
-      g.fillStyle = s;
-      g.fillRect(0, 0, w, k);
-      this.spot = { x: (ox + px(sp.x) * sc) / this.s, y: (oy + (top + px(sp.z)) * sc) / this.s };
-    });
+    const q = planSheet(L, this.w, this.hh, this.s);
+    this.spot = q.spot;
+    return q.c;
   }
   private spot = { x: 0, y: 0 };
   // ---------------------------------------------------------------- Ladefortschritt: gleiche Aufrufe wie beim Ladebild
@@ -383,7 +337,7 @@ export class Arrival {
     if (this.step === 0) {
       this.step = 1;
       const k = site(this.num),
-        v = { x: k.x + 0.09 * (this.w / 15), y: k.y - 0.07 * (this.hh / 15), k: 15 };
+        v = regionView(k, this.w, this.hh);
       this.here(v);
     } else {
       this.step = 2;

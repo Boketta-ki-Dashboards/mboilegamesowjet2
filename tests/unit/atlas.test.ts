@@ -85,7 +85,7 @@ describe('Atlas', () => {
 class El {
   style: Record<string, string> = {};
   className = '';
-  classList = { add: (c: string): void => void (this.className += ' ' + c) };
+  classList = { add: (...c: string[]): void => void (this.className += ' ' + c.join(' ')) };
   kids: unknown[] = [];
   textContent = '';
   width = 0;
@@ -238,6 +238,52 @@ describe('Zielerfassung', () => {
     A.update(1 / 60);
     A.dispose();
     for (const k of ['zIndex', 'visibility', 'transform', 'opacity']) expect(view.style[k]).toBe('');
+  });
+  it('Heimkehr: Plan, Gebiet, Uebersicht, dann genau ein Stempel; fertige Karte auch nach dem Ueberspringen', async () => {
+    const { HOME, Homecoming } = await import('../../src/ui/homecoming');
+    const make = (num: number, still = false): { H: InstanceType<typeof Homecoming>; view: El; log: string[] } => {
+      const view = new El('canvas'),
+        log: string[] = [];
+      return {
+        view,
+        log,
+        H: new Homecoming(
+          { stage: new El('div') as unknown as HTMLElement, view: view as unknown as HTMLCanvasElement, sound: (k) => void log.push(k) },
+          new AtlasPainter(GEO as unknown as Geo),
+          L,
+          num,
+          { done: [num] },
+          still,
+        ),
+      };
+    };
+    const a = make(14),
+      mark = (a.H.el as unknown as El).kids[0] as El;
+    // Erst schrumpft das Spielbild, dann ist es weg
+    for (let i = 0; i < 20; i++) a.H.update(1 / 60);
+    expect(a.view.style.transform).toMatch(/scale\(0\.\d/);
+    expect(mark.className).not.toContain('on');
+    for (let t = 0.33; t < HOME.stamp - 0.05; t += 1 / 60) a.H.update(1 / 60);
+    expect(a.view.style.visibility).toBe('hidden');
+    expect(a.log.filter((k) => k === 'stamp')).toHaveLength(0);
+    for (let i = 0; i < 300; i++) a.H.update(1 / 60);
+    expect(a.H.done).toBe(true);
+    expect(a.log.filter((k) => k === 'stamp')).toHaveLength(1);
+    a.H.dispose();
+    for (const k of ['zIndex', 'visibility', 'transform', 'opacity']) expect(a.view.style[k]).toBe('');
+    // Sonderakte und Hauptkapitel tragen verschiedene Stempel
+    const text = (q: El): string => q.kids.map((k) => (k instanceof El ? text(k) : String(k))).join(' ');
+    expect(text(mark)).toContain('НОЧЬ ПЕРЕЖИТА');
+    const b = make(1);
+    expect(text((b.H.el as unknown as El).kids[0] as El)).toContain('ЗАДАНИЕ ВЫПОЛНЕНО');
+    b.H.finish();
+    expect(b.H.done).toBe(true);
+    expect(((b.H.el as unknown as El).kids[0] as El).className).toContain('now');
+    // Weniger Bewegung: das Spielbild faehrt nicht, der Stempel kommt sofort
+    const c = make(1, true);
+    for (let i = 0; i < 40; i++) c.H.update(1 / 60);
+    expect(c.view.style.transform).toBeUndefined();
+    expect(c.log).toEqual(['stamp']);
   });
   it('jede Stadt hat eine Fahrt', () => expect(Object.keys(FLIGHTS)).toHaveLength(LEVEL_TOTAL));
 });

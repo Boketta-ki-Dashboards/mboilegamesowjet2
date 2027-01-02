@@ -394,6 +394,7 @@ export class GameView {
     this.glitch = damp(this.glitch, 0, 1.5, dt);
     // Das wartende Fahrzeug steht hinter dem Ausgang: weiter weg verdeckt es der Nebel, dann wird es nicht gezeichnet
     for (const f of this.films) f.near(p.x, p.z, this.L.def.env.vis);
+    this.film.hail(dt, this.t, s.hailed);
     if (o.intro > 0 && o.intro < 1) this.body.dangle(this.t, p.speed);
     this.mission?.update(dt, this.t);
     this.mirrors?.update(cam.position, (x, y, z) => this.level.shows(x, y, z));
@@ -808,7 +809,8 @@ export class GameView {
    * u = 0..1; `still` haelt die Kamera fest (weniger Kamerabewegung).
    */
   /** Abfahrtsfilm zur Zeit `t` in Sekunden, siehe gameplay/film.ts. */
-  outro(dt: number, t: number, s: GameSession, still: boolean): void {
+  /** `dark`: am Ende abblenden; sonst uebernimmt die Landkarte das letzte Bild */
+  outro(dt: number, t: number, s: GameSession, still: boolean, dark = true): void {
     this.t += dt;
     const F2 = this.film,
       cam = this.cam,
@@ -822,10 +824,11 @@ export class GameView {
     this.body.c.root.visible = false;
     this.hands.visible = false;
     // Eine Gestalt tritt aus dem Licht des Ausgangs; nur in der Einstellung von der Rueckbank
-    const both = s.foes.length > 1 && t >= SHOT.out;
-    if (both) this.views.forEach((v, i) => v.update(dt, s.foes[i], this.t));
-    else if (inside) this.enemy.update(dt, s.enemy, this.t);
-    this.views.forEach((v) => (v.c.root.visible = both || (v === this.enemy && inside && s.enemy.visible)));
+    const seen = inside || t >= SHOT.out;
+    this.views.forEach((v, i) => {
+      v.c.root.visible = seen && s.foes[i].visible;
+      if (v.c.root.visible) v.update(dt, s.foes[i], this.t);
+    });
     this.spot.intensity = this.scareL.intensity = 0;
     this.spot.visible = true;
     // Die Punktleuchte der Taschenlampe wird zur Innenleuchte, der Strahler zum Scheinwerfer
@@ -842,20 +845,20 @@ export class GameView {
       this.spot.target.position.copy(W);
       this.spot.target.updateMatrixWorld();
       this.spot.color.set(0xffe6bc);
-      this.spot.intensity = t > SHOT.inside + 2 ? 34 : 0;
+      this.spot.intensity = t > SHOT.pan ? 34 : 0;
     }
     this.beam.visible = false;
     this.flash.i = 0;
     this.haunt.act = null;
     this.haunt.update(dt, this.t, s, cam, 0);
-    if (t >= SHOT.out) this.haunt.friend.c.root.visible = false;
+    if (t >= SHOT.rise) this.haunt.friend.c.root.visible = false;
     this.rules.update(dt, s, cam);
     const T = this.pipe.p,
       e = this.L.def.env;
     // Fernsicht: duennerer, eigener Nebel, damit die Daecher und der Fluchtweg lesbar werden
-    this.level.moving = t >= SHOT.inside + 2;
+    this.level.moving = t >= SHOT.pan;
     this.level.whole = true;
-    this.level.shared.uFogD.value = e.fogDensity * lerp(1, f.fog ?? 0.4, t < SHOT.out ? 0 : smooth(SHOT.out, SHOT.out + 2.5, t));
+    this.level.shared.uFogD.value = e.fogDensity * lerp(1, f.fog ?? 0.4, t < SHOT.rise ? 0 : smooth(SHOT.rise, SHOT.rise + 2.5, t));
     Object.assign(T, {
       t: this.t,
       sat: e.sat * 0.94,
@@ -876,7 +879,13 @@ export class GameView {
     T.gamma = this.set.gamma;
     // Kurze Schwarzblenden zwischen den Einstellungen, am Ende bleibt es dunkel
     const cut = (c: number): number => 1 - smooth(0, 0.14, Math.abs(t - c));
-    T.fade = Math.max(1 - smooth(0, 0.25, t), cut(SHOT.inside), cut(SHOT.out), smooth(SHOT.dark + 0.6, SHOT.end - 0.1, t));
+    T.fade = Math.max(
+      1 - smooth(0, 0.25, t),
+      cut(SHOT.inside),
+      cut(SHOT.out),
+      cut(SHOT.rise),
+      dark ? smooth(SHOT.dark + 0.6, SHOT.end - 0.1, t) : 0,
+    );
     this.level.update(dt, this.t, s, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
   private guest: Vehicle | null = null;

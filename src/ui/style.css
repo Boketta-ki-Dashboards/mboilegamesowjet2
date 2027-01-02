@@ -1708,7 +1708,199 @@ input[type='range'].f::-moz-range-thumb {
 .slip .btn:hover {
   box-shadow: 0 0 0 3px rgba(20, 16, 10, 0.55);
 }
+/* Zeilen erscheinen nacheinander, als wuerden sie getippt */
+.slip dt,
+.slip dd {
+  animation: typed 0.3s ease-out both;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.055s);
+}
+@keyframes typed {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}
+.slip .stamp {
+  animation: seal 0.22s cubic-bezier(0.3, 1.4, 0.5, 1) 0.42s backwards;
+}
+@keyframes seal {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(2.3);
+  }
+}
+.slip .row {
+  position: sticky;
+  bottom: -1.4rem;
+  margin: 0.6rem -2.1rem 0;
+  padding: 0.7rem 2.1rem 0.9rem;
+  background: linear-gradient(rgba(200, 189, 153, 0), #c8bd99 28%);
+}
+.slip .more {
+  margin-top: 0.2rem;
+}
+.slip .lnk {
+  border: 0;
+  background: none;
+  padding: 0.2rem 0;
+  color: #5c3a22;
+  font: 400 0.95rem var(--s);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.slipbg.over {
+  background: rgba(6, 8, 7, 0.52);
+}
+.slipbg.over .slip {
+  animation: opened 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes opened {
+  from {
+    opacity: 0;
+    transform: translateY(5rem) rotate(2.5deg);
+  }
+}
+.calm .slip *,
+.calm .slipbg.over .slip,
+.calm .seal,
+.calm .fund * {
+  animation: none !important;
+}
+/* Rueckkehr zur Karte: roter Stempel auf der Stadt */
+.homecoming {
+  cursor: pointer;
+  animation: none;
+  opacity: 1;
+}
+.seal {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  border: 5px double #c4281d;
+  color: #d8392b;
+  background: rgba(20, 8, 6, 0.28);
+  padding: 0.7rem 1.3rem 0.6rem;
+  text-align: center;
+  text-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.6);
+  opacity: 0;
+}
+.seal b {
+  display: block;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.seal span {
+  color: #f2c9b4;
+  font: 400 1rem var(--m);
+  white-space: nowrap;
+}
+.seal.on {
+  opacity: 0.95;
+  animation: slam 0.2s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.seal.now {
+  animation: none;
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(3deg) scale(2.8);
+  }
+}
+/* Fund eines Sammlerstuecks */
+.fund {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border: 0;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 40%, rgba(40, 32, 20, 0.94), rgba(4, 5, 6, 0.97) 62%);
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.35s;
+}
+.fund.bye {
+  opacity: 0;
+  pointer-events: none;
+}
+.fund .glow {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  width: 60vh;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 8%,
+    rgba(232, 196, 120, 0.14) 12% 15%,
+    transparent 19% 40%,
+    rgba(232, 196, 120, 0.1) 46% 49%,
+    transparent 54% 76%,
+    rgba(232, 196, 120, 0.13) 80% 84%,
+    transparent 88%
+  );
+  border-radius: 50%;
+  animation: turn 14s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: translate(-50%, -50%) rotate(1turn);
+  }
+}
+.fund .thing {
+  position: relative;
+  animation: rise 0.7s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+.fund canvas {
+  display: block;
+  width: min(17rem, 42vh);
+  height: auto;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6rem) scale(0.5) rotate(-14deg);
+  }
+}
+.fund small {
+  position: relative;
+  font: 400 0.95rem var(--m);
+  color: #d9a441;
+}
+.fund b {
+  position: relative;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.fund span {
+  position: relative;
+  max-width: 34rem;
+  padding: 0 1rem;
+  font: italic 400 1.1rem/1.4 var(--s);
+  color: #cbc2a4;
+}
+.fund i {
+  position: relative;
+  margin-top: 0.8rem;
+  border: 3px double #c4281d;
+  color: #d8392b;
+  font: 700 1.2rem var(--f);
+  padding: 0.2rem 0.8rem;
+  transform: rotate(-6deg);
+}
 @media (max-width: 760px), (max-height: 430px) {
+  .seal b {
+    font-size: 1.35rem;
+  }
   .slip {
     padding: 0.9rem 1.2rem;
   }

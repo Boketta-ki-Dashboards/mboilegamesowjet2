@@ -18,7 +18,8 @@ import { buildLevel, type BuiltLevel } from './levels/types';
 import { SHOUT_CS } from './story/czech';
 import { Arrival } from './ui/arrival';
 import { atlas, AtlasPainter } from './ui/atlasmap';
-import { lastView } from './ui/atlas';
+import { lastView, lookAt } from './ui/atlas';
+import { Homecoming } from './ui/homecoming';
 import { FLIGHTS } from './gameplay/flights';
 import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
@@ -50,31 +51,60 @@ export type GameState =
 /** [Filmzeit, Klang, Lautstaerke, langer Clip] */
 type Cue = [number, string, number, boolean?];
 const DOORS: Cue[] = [
-    [0.05, 'brake_air', 0.8],
-    [3.3, 'door_fold', 0.8],
+    [1.95, 'step_metal_1', 0.5],
+    [2.3, 'step_metal_3', 0.45],
+    [3.1, 'door_fold', 0.8],
   ],
   RIDE_CUES: Record<RideKind, Cue[]> = {
-    bus: [...DOORS, [3.9, 'ride_bus', 0.9, true]],
-    tram: [...DOORS, [3.8, 'ride_tram', 0.9, true]],
-    train: [...DOORS, [3.9, 'ride_train', 0.9, true]],
+    bus: [...DOORS, [6.7, 'ride_bus', 0.9, true]],
+    tram: [...DOORS, [6.6, 'ride_tram', 0.9, true]],
+    train: [...DOORS, [6.7, 'ride_train', 0.9, true]],
     truck: [
-      [0.1, 'crate', 0.4],
-      [3.4, 'hook', 0.6],
-      [3.8, 'ride_truck', 0.9, true],
+      [1.9, 'crate', 0.4],
+      [3.2, 'hook', 0.6],
+      [6.6, 'ride_truck', 0.9, true],
     ],
     ferry: [
-      [0.1, 'hook', 0.5],
-      [3.3, 'door_heavy', 0.5],
-      [3.6, 'ride_ferry', 0.95, true],
+      [1.9, 'step_wood_1', 0.5],
+      [2.3, 'step_wood_3', 0.45],
+      [3.1, 'door_heavy', 0.5],
+      [6.4, 'ride_ferry', 0.95, true],
     ],
     car: [
-      [0.3, 'handle', 0.5],
-      [3.3, 'door_close_1', 0.8],
-      [3.8, 'ride_car', 0.85, true],
+      [1.9, 'coat_0', 0.4],
+      [3.1, 'car_close', 0.8],
+      [6.6, 'ride_car', 0.85, true],
     ],
+  },
+  /** Die Tuer am wartenden Fahrzeug, im Spiel aus der Ferne zu hoeren */
+  HAIL: Record<RideKind, string[]> = {
+    bus: ['brake_air', 'door_fold'],
+    tram: ['brake_air', 'door_fold'],
+    train: ['brake_air', 'train_door'],
+    truck: ['hook'],
+    ferry: ['door_heavy'],
+    car: ['car_open'],
   };
+/** Der Beamte kommt zu spaet: Schritte, Pfiff, Keuchen */
+const LATE: Cue[] = [
+  ...Array.from({ length: 7 }, (_, i): Cue => [6.95 + i * 0.29, 'step_enemy_snow_' + (i % 5), 0.16 + i * 0.035]),
+  [7.3, 'whistle', 0.3],
+  [9.1, 'mil_pant_1', 0.5],
+];
 type Page =
-  'collection' | 'menu' | 'new' | 'chapters' | 'settings' | 'controls' | 'archive' | 'credits' | 'listen' | 'gear' | 'extra' | 'pause';
+  | 'collection'
+  | 'atlas'
+  | 'menu'
+  | 'new'
+  | 'chapters'
+  | 'settings'
+  | 'controls'
+  | 'archive'
+  | 'credits'
+  | 'listen'
+  | 'gear'
+  | 'extra'
+  | 'pause';
 const STEP = 1 / 60;
 const MENU_CAM = { x: -30.5, y: 2.35, z: 40, lx: -33.5, ly: 5.4, lz: 58 };
 /** localStorage kann fehlen oder gesperrt sein (privater Modus): dann Spielstand nur im Speicher. */
@@ -210,6 +240,7 @@ export class App {
   // ---------------------------------------------------------------- Start
   async boot(): Promise<void> {
     document.documentElement.classList.toggle('big', this.settings.bigText);
+    document.documentElement.classList.toggle('calm', this.settings.reducedMotion);
     try {
       const g = this.canvas.getContext('webgl2', {
         antialias: false,
@@ -358,6 +389,7 @@ export class App {
   applySettings(k?: keyof Settings): void {
     this.audio.apply();
     document.documentElement.classList.toggle('big', this.settings.bigText);
+    document.documentElement.classList.toggle('calm', this.settings.reducedMotion);
     if (this.view) this.view.set = this.viewSettings();
     if (this.menuView) this.menuView.set = this.viewSettings();
     if (k === undefined || k === 'scale' || k === 'quality') {
@@ -388,6 +420,8 @@ export class App {
       this.ui.append(e);
       const f = e.querySelector<HTMLElement>('.btn.main,.mi,.choice,.card,.tab.on');
       if (f) set(e, f);
+      // Der Fokus auf dem Knopf unten soll die Akte nicht nach unten rollen
+      e.querySelector('.slip')?.scrollTo(0, 0);
     }
   }
   show(p: Page, replace = false): void {
@@ -399,6 +433,7 @@ export class App {
         menu: () => S.menu(),
         new: () => S.newGame(),
         chapters: () => S.chapters(),
+        atlas: () => S.atlas(),
         settings: () => S.settings(),
         controls: () => S.controls(),
         archive: () => S.archive(),
@@ -743,6 +778,7 @@ export class App {
         H.sound('hint.checkpoint');
       }
     });
+    b.on('hail', (e) => HAIL[e.kind].forEach((id, i) => setTimeout(() => this.audio.play(id, { at: e, ref: 5, gain: 0.8 }), i * 260)));
     b.on('exitUnlocked', () => {
       void this.audio.preload(['ride_' + s.film.kind]);
       H.objective(t(s.goal ? 'hint.extraExit' : 'hint.exit'), (s.goal?.exitLine ?? this.built!.def.exitText)[lang()], 7);
@@ -958,6 +994,7 @@ export class App {
     this.audio.suspend(false);
   }
   private closeSession(): void {
+    this.leaveHome();
     this.dir?.dispose();
     this.dir = null;
     this.hud?.dispose();
@@ -1070,6 +1107,7 @@ export class App {
       still = this.settings.calmCam || this.settings.reducedMotion;
     this.result = {
       next,
+      fresh: !had && !!next,
       newBest: !this.scene && (!(loud ? was2 : was) || s.time < (loud ? was2 : was)),
       item: this.scene || had ? null : (GEAR.find((g) => g.level === this.level)?.id ?? null),
       charm: !this.scene && !had && isExtra(this.level) ? 'c' + this.level : '',
@@ -1081,6 +1119,13 @@ export class App {
     if (this.result.charm && !this.save.data.collection.charm) this.save.wear('charm', this.result.charm);
     this.state = 'OUTRO';
     this.finishes++;
+    if (this.settings.arrival)
+      void atlas().then(
+        (P) => {
+          if (this.state === 'OUTRO') this.paper = P;
+        },
+        () => undefined,
+      );
     this.outroT = 0;
     this.input.game = false;
     this.input.release();
@@ -1090,11 +1135,20 @@ export class App {
     this.hud?.toggleInventory(false);
     this.hud?.el.classList.add('off');
     this.audio.stopLoops([d.env.ambience], 1.6);
-    this.cues = [...(RIDE_CUES[this.session!.film.kind] ?? RIDE_CUES.bus)];
+    this.cues = [...(RIDE_CUES[s.film.kind] ?? RIDE_CUES.bus), ...(s.late ? LATE : [])].sort((a, b) => a[0] - b[0]);
     this.swap(this.scr.outro({ level: this.level, outro: (this.session!.goal?.outro ?? d.outro)[lang()], still }, () => this.skipOutro()));
   }
-  private result: { next: number | null; newBest: boolean; item: GearId | null; charm: string; pieces: string[]; awards: AwardId[] } = {
+  private result: {
+    next: number | null;
+    fresh: boolean;
+    newBest: boolean;
+    item: GearId | null;
+    charm: string;
+    pieces: string[];
+    awards: AwardId[];
+  } = {
     next: null,
+    fresh: false,
     newBest: false,
     item: null,
     charm: '',
@@ -1113,11 +1167,39 @@ export class App {
     if (clip) void this.audio.clip(id, { gain, bus: 'sfx', dry: true });
     else this.audio.play(id, { gain, dry: true });
   }
+  /** Landkarte fuer die Heimkehr; geladen, waehrend die Abfahrt laeuft */ private paper: AtlasPainter | null = null;
+  private home: Homecoming | null = null;
+  private goHome(): void {
+    if (this.home || !this.paper || !this.built) return;
+    const d = this.save.data;
+    this.home = new Homecoming(
+      { stage: this.ui, view: this.canvas, sound: (k, g = 0.5) => this.audio.play(k, { gain: g, dry: true }) },
+      this.paper,
+      this.built,
+      this.level,
+      { done: [...d.completed, ...d.extra.completed] },
+      this.settings.calmCam || this.settings.reducedMotion,
+    );
+    this.home.el.addEventListener('click', () => this.skipOutro());
+  }
+  private leaveHome(): void {
+    this.home?.dispose();
+    this.home = this.paper = null;
+  }
+  /** Vom Ergebnis zurueck auf die Landkarte, die Akte dieser Stadt aufgeschlagen */
+  toMap(n: number): void {
+    this.toMenu();
+    lookAt(n);
+    this.show('atlas');
+  }
   private skipOutro(): void {
     if (this.state === 'OUTRO' && this.outroT > 0.7) this.showResult();
   }
   private showResult(): void {
     if (this.state !== 'OUTRO') return;
+    // Die gestempelte Karte liegt hinter der Akte, auch wenn die Abfahrt uebersprungen wurde
+    if (!this.home) this.goHome();
+    this.home?.finish();
     const s = this.session!,
       d = this.built!.def,
       { next, newBest, item, charm, pieces, awards } = this.result,
@@ -1158,6 +1240,10 @@ export class App {
         pieces,
         state: { ...s.bureau.tally },
         secrets: [s.homes.secretsFound, s.homes.secrets],
+        items: s.tally.items,
+        flats: [s.homes.combed, s.homes.list.length],
+        fresh: this.result.fresh,
+        over: !!this.home,
         errors: s.bureau.errors,
         awards,
       }),
@@ -1243,16 +1329,23 @@ export class App {
         if (n === 8) this.acc = 0;
       }
       const paused = this.state === 'PAUSED';
-      if (this.state === 'OUTRO') {
+      if (this.state === 'OUTRO' && this.home) {
+        this.home.update(dt);
+        if (this.home.done) this.showResult();
+      } else if (this.state === 'OUTRO') {
         const D = SHOT.end;
         this.outroT += dt;
         while (this.cues.length && this.cues[0][0] <= this.outroT) this.cue(this.cues.shift()!);
         s.epilogue(dt, this.outroT);
-        v.outro(dt, Math.min(D, this.outroT), s, this.settings.calmCam || this.settings.reducedMotion);
+        v.outro(dt, Math.min(D, this.outroT), s, this.settings.calmCam || this.settings.reducedMotion, !this.paper);
         this.cur?.classList.toggle('inside', this.outroT >= SHOT.inside && this.outroT < SHOT.out);
         this.cur?.classList.toggle('out', this.outroT >= SHOT.out);
         v.render();
-        if (this.outroT >= D) this.showResult();
+        if (this.outroT >= D) {
+          this.goHome();
+          if (this.home) this.swap(this.home.el);
+          else this.showResult();
+        }
       } else if (this.session && this.state !== 'CHAPTER_COMPLETE' && this.state !== 'CAMPAIGN_COMPLETE') {
         if (!paused) {
           const draw = (): void =>
@@ -1392,6 +1485,14 @@ export class App {
       this.view.render();
       return FLIGHTS[this.level].dur;
     },
+    /** Heimkehr auf der Karte bis zur Sekunde t vorspulen (Bildproben) */
+    homeward: async (t: number) => {
+      this.paper ??= await atlas();
+      this.goHome();
+      if (!this.home) return;
+      if (this.cur !== this.home.el) this.swap(this.home.el);
+      for (let i = 0; i < t / 0.05; i++) this.home.update(0.05);
+    },
     /** Menuegeschichte auf Sekunde t eines Durchlaufs stellen und zeichnen */
     menuAt: (t: number, seed = 0) => {
       const v = this.menuView,
@@ -1409,7 +1510,7 @@ export class App {
       this.outroT = u * D;
       // Vom Anfang her aufbauen: Federung, Tueren und Figuren haben dann ihren wirklichen Zustand
       for (let t = Math.max(0, u * D - 1.5); t < u * D; t += 0.05) this.session.epilogue(0.05, t);
-      for (let i = 0; i < 6; i++) this.view.outro(0.05, u * D, this.session, false);
+      for (let i = 0; i < 6; i++) this.view.outro(0.05, u * D, this.session, false, !this.paper);
       this.view.render();
     },
     /** Aufbau einer Spieltest-Szene in der laufenden Sitzung (fuer Bildnachweise) */

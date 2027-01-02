@@ -97,12 +97,12 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| I1 | Hauptmenüszene: Wolga, zwei Männer, Treppenhauslicht, Wohnung; 60 s, sauberer Übergang | Offen |  |  |  |  |
-| I2 | Mehrere Varianten; Menü jederzeit bedienbar, keine Last im Spiel | Offen |  |  |  |  |
-| I3 | Abschlussszenen aufgewertet, passend zu Stadt und Fluchtweg, Mischa dabei, Miliz zu spät | Offen |  |  |  |  |
-| I4 | Rückkehr zur Karte, Stempel, Missionsakte | Offen |  |  |  |  |
-| I5 | Ergebnisbildschirm mit allen Werten und vier Knöpfen; Fundanimation | Offen |  |  |  |  |
-| I6 | Gespeichert vor dem Überspringen, keine doppelte Belohnung | Offen |  |  |  |  |
+| I1 | Hauptmenüszene: Wolga, zwei Männer, Treppenhauslicht, Wohnung; 60 s, sauberer Übergang | Getestet | `src/gameplay/menustory.ts`, `src/render/menufilm.ts`, `gaz24.ts` (zweite Tür), `levelview.ts` `stage` | `menustory.test.ts` (Zeiten, Wege, Fenster, Kamera), Bildfolge | Hauptmenü eine Minute stehen lassen | Auf der Grafikstufe Low und bei reduzierter Bewegung bleibt das Standbild |
+| I2 | Mehrere Varianten; Menü jederzeit bedienbar, keine Last im Spiel | Getestet | `menustory.ts` `tale()` | `menustory.test.ts`: 200 Startwerte, jede Variante kommt vor | Hauptmenü mehrere Minuten offen lassen | Unter der Landkarte steht die Szene still, damit sie nichts kostet |
+| I3 | Abschlussszenen aufgewertet, passend zu Stadt und Fluchtweg, Mischa dabei, Miliz zu spät | Getestet | `src/gameplay/film.ts` `SHOT`, `kerbside()`, `session.ts` `epilogue()`, `straggle()`, `src/render/film.ts` | `film.test.ts` für alle 21 Abfahrten, Bildfolge aller Städte | Testszene 13 | Die Miliz rennt nur bis an die Haltestelle, wenn sie den Spieler in den letzten 14 Sekunden gesehen hat |
+| I4 | Rückkehr zur Karte, Stempel, Missionsakte | Getestet | `src/ui/homecoming.ts`, `sheets.ts` | `atlas.test.ts`, Echtzeitlauf Testszene 13 | Testszene 13 oder jeder Abschluss | Abschaltbar mit „Filmischer Missionsbeginn“ |
+| I5 | Ergebnisbildschirm mit allen Werten und vier Knöpfen; Fundanimation | Getestet | `src/ui/screens.ts` `slip()`, `finds()`, `session.tally.items`, `homes.combed` | Browserlauf Workuta und Prag, Bildprobe | Nach jedem Abschluss | Ausrüstung und Sonderakten sind jetzt kleine Verweise unter den vier Knöpfen |
+| I6 | Gespeichert vor dem Überspringen, keine doppelte Belohnung | Getestet | `App.complete()` speichert vor der Sequenz | Browserlauf: dreimal überspringen und neu laden, Stand unverändert; `save.test.ts` | Während der Abfahrt neu laden |  |
 
 ## J – Ton, Leistung, Spielstand, Tests (§18–§22)
 

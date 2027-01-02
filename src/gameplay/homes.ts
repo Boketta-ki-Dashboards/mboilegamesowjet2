@@ -655,7 +655,12 @@ export class Homes {
       this.bag.set(id, Math.min(max, (this.bag.get(id) ?? 0) + (id === 'forged' ? 2 : 1)));
       this.wear(id);
     }
+    if (id !== 'note' && id !== 'doc') s.tally.items++;
     this.emit('loot', id, p, doc);
+  }
+  /** Wohnungen, in denen heute etwas durchsucht wurde */
+  get combed(): number {
+    return new Set([...this.done].map((i) => this.defs[i].home)).size;
   }
   private feed(): void {
     const p = this.s.player;

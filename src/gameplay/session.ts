@@ -43,7 +43,7 @@ import { Everyday, type LifeEvent } from './everyday';
 import type { Volga } from './volga';
 import { Hours } from './hours';
 import { DemoPlay, type DemoFx } from './demo';
-import { doorAt, RIDE, SHOT, type Film } from './film';
+import { doorAt, RIDE, SHOT, type Film, type RideKind, ride } from './film';
 import type { HintSrc } from '../enemies/militia';
 import { choose, portals, type Plan } from '../enemies/plan';
 import { HorrorDirector, type HorrorEvent, type HorrorHost } from './horror';
@@ -106,6 +106,7 @@ export interface SessionEvents {
   /** Aufgabe der Zusatzkampagne weitergekommen oder zum ersten Mal gestellt */ goal: { phase: number; stage: number };
   mapUpdated: { active: string[] };
   exitUnlocked: object;
+  hail: { x: number; y: number; z: number; kind: RideKind };
   hint: { key: string; dur?: number };
   inventory: { swap?: number };
   light: { on: boolean };
@@ -222,6 +223,7 @@ export interface Tally {
   /** Jagden, in denen er auf unter 7 m herankam und doch abgehaengt wurde */ escapes: number;
   /** Ansprachen, die schon stattgefunden haben */ talks: number;
   /** Wie oft bzw. wie lange der Vorteil der Stadt genutzt wurde, je nach Regel in Malen oder Sekunden */ feat: number;
+  /** Gefundene Gegenstaende, ohne Zettel (seit 0.17) */ items: number;
 }
 interface LampFx {
   t0: number;
@@ -290,6 +292,7 @@ export class GameSession {
   readonly fov = { w: 0.9, h: 0.62 };
   private readonly script: Fx[][];
   exitOpen = false;
+  /** Das wartende Fahrzeug hat die Tuer geoeffnet */ hailed = false;
   readonly civ: Civilians;
   /** Informanten, Ermittler, Kontrollen */ readonly bureau: Bureau;
   /** Verhindert, dass zwei erzwungene Ereignisse zusammenfallen */ readonly arbiter: Arbiter;
@@ -341,7 +344,7 @@ export class GameSession {
     this.stage = this.collected.size;
     for (const i of o.batteries ?? []) this.batteriesTaken.add(i);
     if (o.energy !== undefined) this.light.energy = clamp(o.energy, 0, 100);
-    this.tally = { stuns: o.tally?.stuns ?? 0, escapes: o.tally?.escapes ?? 0, talks: o.tally?.talks ?? 0, feat: o.tally?.feat ?? 0 };
+    this.tally = { stuns: 0, escapes: 0, talks: 0, feat: 0, items: 0, ...o.tally };
     const seed = (this.seed = o.seed ?? def.seed);
     this.night = def.night;
     this.variant = def.night.variants[Math.floor(rng(seed ^ 0x1f35)() * def.night.variants.length)];
@@ -850,8 +853,16 @@ export class GameSession {
                 ? clamp(0.3 - d / 90, 0, 0.3)
                 : 0;
     this.threat = damp(this.threat, T, T > this.threat ? 3 : 0.5, dt);
-    if (this.exitOpen && this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) {
-      this.finish();
+    if (this.exitOpen) {
+      if (!this.hailed) {
+        // Der Fahrer sieht ihn kommen und macht die Tuer auf
+        const d = doorAt(this.film, 1);
+        if (Math.hypot(p.x - d.x, p.z - d.z) < 13 || Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < 7) {
+          this.hailed = true;
+          this.bus.emit('hail', { x: d.x, y: p.y + 1, z: d.z, kind: this.film.kind });
+        }
+      }
+      if (this.hidden < 0 && Math.hypot(p.x - b.exit.x, p.z - b.exit.z) < b.exit.r && Math.abs(p.y - b.exit.y) < 1.6) this.finish();
     }
   }
   // ---------------------------------------------------------------- Fenster und niedrige Mauern
@@ -975,9 +986,11 @@ export class GameSession {
     } else this.heard(p.x, p.y, p.z, 2.4 * this.mods.steps);
   }
   private lastWord = false;
+  /** Wurde der Spieler bis zuletzt gejagt? Dann kommt die Miliz an der Haltestelle zu spaet */ late = false;
+  private run: { p: { x: number; y: number; z: number }[]; l: number } | null = null;
   /**
-   * Abfahrt zur Filmzeit `t`: Mischa haelt die Tuer, steigt mit ein und sagt den letzten Satz; hinten tritt der Beamte aus dem
-   * Licht des Ausgangs. Uhr, Miliz-KI und Ereignisse stehen dabei still.
+   * Abfahrt zur Filmzeit `t`: Mischa haelt die Tuer, steigt vor dem Spieler ein und sagt den letzten Satz; hinten tritt der Beamte
+   * aus dem Licht des Ausgangs und laeuft dem Fahrzeug nach. Uhr, Miliz-KI und Ereignisse stehen dabei still.
    */
   epilogue(dt: number, t: number): void {
     if (this.state !== 'complete') return;
@@ -990,67 +1003,130 @@ export class GameSession {
       step = doorAt(f, -0.55),
       c = Math.cos(f.board[2]),
       s = Math.sin(f.board[2]),
-      k = smooth(1, 1.9, t),
-      // Er steht seitlich neben der Oeffnung und gibt sie frei
+      k = smooth(0.9, 1.8, t),
+      // Er steht seitlich neben der Oeffnung, gibt sie frei und geht dann nach hinten durch
       sx = out.x - c * 0.98 * (1 - k),
-      sz = out.z + s * 0.98 * (1 - k);
-    let x = sx + (step.x - sx) * k,
-      z = sz + (step.z - sz) * k,
+      sz = out.z + s * 0.98 * (1 - k),
+      deep = f.kind === 'car' || f.kind === 'truck' ? 0 : 1.7 * smooth(1.7, 2.6, t);
+    let x = sx + (step.x - sx) * k - c * deep,
+      z = sz + (step.z - sz) * k + s * deep,
       y = (f.y === undefined ? b.baseH(x, z) : Math.max(b.baseH(out.x, out.z), base + R.step)) * (1 - k) + (base + R.step) * k,
-      yaw = Math.atan2(this.player.x - x, this.player.z - z);
+      yaw = t < 0.9 ? Math.atan2(this.player.x - x, this.player.z - z) : Math.atan2(step.x - out.x - c * deep, step.z - out.z + s * deep);
     if (t >= SHOT.inside) {
       // Neben der Rueckbank, dem Fenster zugewandt
       const lx = R.seat[0] + (f.kind === 'car' ? 0.15 : 1.15),
-        lz = -f.side * (f.kind === 'car' ? 0.42 : 0.05);
-      x = f.board[0] + lx * c + lz * s;
-      z = f.board[1] - lx * s + lz * c;
+        lz = -f.side * (f.kind === 'car' ? 0.42 : 0.05),
+        // Er faehrt mit
+        p = ride(f, t),
+        pc = Math.cos(p.h),
+        ps = Math.sin(p.h);
+      x = p.x + lx * pc + lz * ps;
+      z = p.z - lx * ps + lz * pc;
       y = base + R.step - (f.kind === 'car' ? 0.62 : 0);
       yaw = Math.atan2(b.exit.x - x, b.exit.z - z);
     }
     if (F.absent) {
       // Leerer Platz neben dem Spieler und ein eigener stiller Satz
       F.speed = F.wave = 0;
-      if (t >= 2.9 && !this.lastWord) {
+      if (t >= 4.4 && !this.lastWord) {
         this.lastWord = true;
         this.bus.emit('notice', { key: F.dead ? 'end.dead' : 'end.alone', dur: 5 });
       }
     } else {
-      F.speed = t > 1 && t < 1.9 ? 1.3 : 0;
+      F.speed = t > 0.9 && t < SHOT.inside ? 1.3 : 0;
       Object.assign(F, { x, y, z, yaw, head: 0, duck: 0 });
-      F.wave = t < 1 ? 1 : 0;
-      if (t >= 2.9 && !this.lastWord) {
+      F.wave = t < 0.9 ? 1 : 0;
+      if (t >= 4.4 && !this.lastWord) {
         this.lastWord = true;
         this.speak('BEG_08', 'friend', F);
       }
     }
-    // Der Beamte tritt aus der Tuer und bleibt am Rand des Lichts stehen
-    const E = this.enemy,
+    this.straggle(t);
+    this.goal?.epilogue(t);
+    if (t > SHOT.rise) b.doors.forEach((q, i) => void (q.locked === 'exit' && (this.doorOn[i] = false)));
+    for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 1.7, dt);
+  }
+  /**
+   * Der Beamte tritt aus der Tuer. War er dem Spieler dicht auf den Fersen, rennt er noch bis an die Haltestelle und bleibt dort
+   * stehen; sonst kommt er nur ein paar Schritte heraus. In Odessa und Grosny sind es zwei.
+   */
+  private straggle(t: number): void {
+    const f = this.film,
+      b = this.level.b,
       e = b.exit,
       g = b.doors.find((q) => q.locked === 'exit' && (q.way ?? 0) === this.way) ?? e,
       gx = e.x - g.x,
       gz = e.z - g.z,
-      gl = Math.hypot(gx, gz) || 1,
-      u = smooth(2.1, 4.6, t);
-    if (t >= SHOT.inside && t < SHOT.out) {
-      const px = g.x + (gx / gl) * (-1.6 + u * 2.6),
-        pz = g.z + (gz / gl) * (-1.6 + u * 2.6);
-      E.speed = t < 4.4 ? 1.1 : 0;
-      E.gait += Math.hypot(px - E.x, pz - E.z) < 1 ? Math.hypot(px - E.x, pz - E.z) / E.pace : 0;
-      Object.assign(E, { x: px, z: pz, y: b.col.ground(px, pz, g.y + 0.5, 0.8).y, state: 'PATROL', yaw: Math.atan2(gx, gz), headYaw: 0 });
-    } else if (E.state !== 'DORMANT') E.standDown();
-    this.goal?.epilogue(t);
-    // Odessa: aus der Ferne stehen beide zum ersten Mal nebeneinander
-    if (this.foes.length > 1 && t >= SHOT.out)
-      this.foes.forEach((q, i) => {
-        const w = Math.atan2(f.board[0] - e.x, f.board[1] - e.z),
-          a = (i ? 1 : -1) * 0.75,
-          px = e.x + Math.cos(w) * a - Math.sin(w) * 1.2,
-          pz = e.z - Math.sin(w) * a - Math.cos(w) * 1.2;
-        q.speed = 0;
-        Object.assign(q, { x: px, z: pz, y: b.col.ground(px, pz, e.y + 0.5, 0.9).y, state: 'PATROL', yaw: w, headYaw: 0 });
-      });
-    if (t > 5) b.doors.forEach((q, i) => void (q.locked === 'exit' && (this.doorOn[i] = false)));
-    for (let i = 0; i < this.doorA.length; i++) this.doorA[i] = damp(this.doorA[i], this.doorOn[i] ? 1 : 0, 1.7, dt);
+      gl = Math.hypot(gx, gz) || 1;
+    if (t < SHOT.inside) {
+      for (const E of this.foes) if (E.state !== 'DORMANT') E.standDown();
+      return;
+    }
+    if (!this.run) {
+      // Der Weg aus der Tuer an die Bordsteinkante; liegt der Einstieg jenseits der begehbaren Flaeche, bis an deren Rand
+      const d = doorAt(f, 1.7),
+        N = this.level.nav;
+      let m = -1,
+        best = 1e9;
+      for (let i = 0; i < N.size; i++) {
+        const q = Math.hypot(N.x[i] - d.x, N.z[i] - d.z) + Math.abs(N.y[i] - e.y) * 0.5;
+        if (q < best && Math.abs(N.y[i] - e.y) < 2.5) [m, best] = [i, q];
+      }
+      const w = m < 0 ? null : N.path(e.x, e.y, e.z, N.x[m], N.y[m], N.z[m], 20000),
+        p = [
+          { x: g.x - (gx / gl) * 1.2, y: g.y, z: g.z - (gz / gl) * 1.2 },
+          { x: g.x + gx, y: e.y, z: g.z + gz },
+          ...(w ?? []).map((q) => ({ x: q.x, y: q.y, z: q.z })),
+        ];
+      let l = 0;
+      for (let i = 1; i < p.length; i++) l += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z);
+      this.run = { p, l };
+    }
+    const W = this.run,
+      v = 4.6,
+      stop = SHOT.rise - 0.9,
+      reach = this.late ? W.l : Math.min(W.l, 4.4);
+    this.foes.forEach((E, n) => {
+      const a = (n ? 1 : -1) * (this.foes.length > 1 ? 0.75 : 0);
+      let x: number,
+        z: number,
+        yaw = Math.atan2(gx, gz),
+        speed: number;
+      if (t < SHOT.out) {
+        // Einer genuegt am Fenster, der zweite kommt dahinter
+        const q = smooth(4.1 + n * 0.7, 6.2 + n * 0.4, t) * 1.9 - 1.6;
+        x = g.x + (gx / gl) * q + (gz / gl) * a * 0.6;
+        z = g.z + (gz / gl) * q - (gx / gl) * a * 0.6;
+        speed = t < 6 ? 1.1 : 0;
+      } else {
+        // So losgelaufen, dass er genau zu spaet kommt
+        const pace = this.late ? v : 1.2,
+          left = Math.max(0, (stop + n * 0.25 - t) * pace);
+        let d = Math.max(0, reach - left);
+        speed = left > 0 && d > 0 ? pace : 0;
+        let i = 1;
+        while (i < W.p.length - 1 && d > Math.hypot(W.p[i].x - W.p[i - 1].x, W.p[i].z - W.p[i - 1].z)) {
+          d -= Math.hypot(W.p[i].x - W.p[i - 1].x, W.p[i].z - W.p[i - 1].z);
+          i++;
+        }
+        const A = W.p[i - 1],
+          B = W.p[Math.min(i, W.p.length - 1)],
+          s = Math.hypot(B.x - A.x, B.z - A.z) || 1,
+          u = Math.min(1, d / s);
+        x = A.x + (B.x - A.x) * u + ((B.z - A.z) / s) * a;
+        z = A.z + (B.z - A.z) * u - ((B.x - A.x) / s) * a;
+        yaw = Math.atan2(B.x - A.x, B.z - A.z);
+        if (!speed) {
+          // Steht und sieht dem Fahrzeug nach
+          const p = ride(f, t);
+          yaw = Math.atan2(p.x - x, p.z - z);
+        }
+      }
+      const went = Math.hypot(x - E.x, z - E.z);
+      E.speed = speed;
+      E.gait += went < 1 ? went / E.pace : 0;
+      Object.assign(E, { x, z, y: b.col.ground(x, z, Math.max(e.y, g.y) + 0.5, 0.9).y, state: 'PATROL', yaw, headYaw: 0 });
+    });
   }
   /** Ausgang ueberschritten: genau einmal. Uhr steht, alle Gefahren und offenen Einblendungen enden. */
   private finish(): void {
@@ -1065,6 +1141,7 @@ export class GameSession {
     this.daze = 0;
     this.threat = 0;
     this.queueQuote = Infinity;
+    this.late = this.foes.some((E) => E.sinceSeen < 14);
     for (const E of this.foes) E.standDown();
     this.bus.emit('complete', {});
   }
@@ -1481,6 +1558,7 @@ export class GameSession {
       }
       this.batteriesTaken.add(f.id);
       this.sack.add('battery');
+      this.tally.items++;
       this.bus.emit('battery', { id: f.id });
     }
   }
