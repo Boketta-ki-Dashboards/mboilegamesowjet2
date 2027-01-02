@@ -1241,9 +1241,11 @@ export class GameSession {
             : this.doorOn[q.id]
               ? 'prompt.doorClose'
               : this.homes.shut(q.id)
-                ? this.homes.bag.get('key')
-                  ? 'prompt.homeUnlock'
-                  : 'prompt.homeLocked'
+                ? this.homes.latch(q.id)
+                  ? 'prompt.homeLatch'
+                  : this.homes.bag.get('key')
+                    ? 'prompt.homeUnlock'
+                    : 'prompt.homeLocked'
                 : this.homes.hiddenShelf(q.id)
                   ? 'prompt.shelf'
                   : 'prompt.doorOpen',

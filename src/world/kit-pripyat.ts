@@ -19,8 +19,8 @@ export function ferrisWheel(b: WorldBuilder, x: number, z: number, yaw: number, 
     N = 20;
   b.flatten(f, 0, 0, 14, 10, 3);
   b.box(f, 'concrete', 0, 0.14, 0, 13, 0.28, 8, { tint: [0.6, 0.6, 0.58] });
-  b.solid(f, 0, 0, 13, 8, -1, 0.28, { see: true });
-  b.walk(f, 0, 0, 13, 8, 0.28, 0.28, 'concrete');
+  // Nur begehbar, kein Kasten: Ein Kasten in Stufenhoehe sperrt im Wegenetz den Rand
+  b.walk(f, 0, 0, 13.4, 8.4, 0.28, 0.28, 'concrete');
   // Stuetzen: je Seite ein steiles A
   for (const s of [-1, 1]) {
     for (const q of [-1, 1]) {
@@ -91,6 +91,8 @@ export function ferrisWheel(b: WorldBuilder, x: number, z: number, yaw: number, 
       5,
       STEEL,
     );
+    // Die untersten Gondeln haengen in Kopfhoehe ueber dem Podest
+    if (gy < 4.2) b.solid(f, gx, 0, 1.7, 1.7, gy - 2.2, gy, { see: true });
     // Gondel: runder Boden, Bruestung, vier Stangen, Dach
     b.lathe(
       g,
@@ -245,6 +247,7 @@ export function swingBoats(b: WorldBuilder, x: number, z: number, yaw: number): 
     b.solid(f, px, 0, 0.24, 3.2, 0, 2.4, { see: true });
     if (i === 4) break;
     const g = f.sub(px + 1.3, 1.1, [0.5, -0.3, 0, 0.7][i], 0);
+    b.solid(f, px + 1.3, [0.5, -0.3, 0, 0.7][i], 1, 2.5, 0, 1.7, { see: true });
     b.box(g, 'mpaint', 0, 0, 0, 0.8, 0.5, 2.2, { tint: i % 2 ? [0.66, 0.18, 0.14] : [0.24, 0.4, 0.58] });
     for (const s of [-1, 1]) {
       b.box(g, 'mpaint', 0, 0.3, s * 1.15, 0.8, 0.5, 0.14, { tint: [0.8, 0.76, 0.66], rx: s * 0.4 });
@@ -366,7 +369,8 @@ export function tower16(
       for (let k = 0; k < 6; k++) {
         const px = -W / 2 + ((k + 0.5) * W) / 6,
           y = 1 + i * h + 1.5,
-          lo = k % 3 === 1;
+          // Im Erdgeschoss keine Balkone, sonst liefe man hindurch
+          lo = i > 0 && k % 3 === 1;
         b.box(g, 'winDark', px, y, 0.02, lo ? 2.1 : 1.3, 1.35, 0.04, { uv: 3, skip: 'kb' });
         // Fenster, von denen am Ende der Nacht genau eines angeht
         if (lights.some((q) => q[0] === s && q[1] === i && q[2] === k))

@@ -457,6 +457,10 @@ export class Homes {
     for (const i of this.locked) if (this.list[i].door === door) return true;
     return false;
   }
+  /** Steht der Spieler hinter dieser verschlossenen Tuer, also in der Wohnung? Dann genuegt der Riegel. */
+  latch(door: number): boolean {
+    return this.shut(door) && this.here?.door === door;
+  }
   /** Ein Regal, von dem noch niemand weiss, dass es eine Tuer ist */
   hiddenShelf(door: number): boolean {
     return this.s.level.b.doors[door]?.style === 'shelf' && !this.found.has(door);
@@ -494,6 +498,11 @@ export class Homes {
   /** Regal oder Schloss: dieselbe Fortschrittsanzeige wie beim Suchen */
   door(id: number): boolean {
     const d = this.s.level.b.doors[id];
+    if (this.latch(id)) {
+      this.job = { id, t: 0, need: 0.7, kind: 'unlock' };
+      this.emit('start', 'key', { x: d.x, y: d.y + 1, z: d.z });
+      return true;
+    }
     if (this.shut(id)) {
       if (!this.bag.get('key')) {
         this.emit('locked', 'key', { x: d.x, y: d.y + 1, z: d.z });
@@ -605,7 +614,8 @@ export class Homes {
       const h = this.list.find((q) => q.door === J.id)!;
       this.locked.delete(h.id);
       this.unlocked.add(h.id);
-      this.bag.set('key', (this.bag.get('key') ?? 1) - 1);
+      // Von innen kostet es keinen Schluessel
+      if (this.here !== h) this.bag.set('key', (this.bag.get('key') ?? 1) - 1);
       this.emit('unlock', 'key', at);
       this.s.setDoor(J.id, true, 'player');
       return;

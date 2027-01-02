@@ -1,7 +1,7 @@
 /**
  * Prueft sichtbare Geometrie gegen begehbare Punkte: Liegt zwischen Knie und Augen eine waagerechte Flaeche, oder steht eine
  * sichtbare Wand quer im Weg, durch die man hindurchgeht? Die Kollision allein merkt solche Fehler nicht.
- *   npx tsx tools/visual-check.ts [stadt …]
+ *   npx tsx tools/visual-check.ts [stadt …]      mit ORTE=1 jede Haeufung einzeln: Mitte, Ausdehnung, Hoehe
  */
 import { buildLevel } from '../src/levels/types';
 import { entry, ALL_MAPS } from '../src/levels/index';
@@ -73,8 +73,18 @@ for (const n of nums.length ? nums : ALL_MAPS.map((q) => q.num)) {
     const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
     return t > 0.001 && t < 0.999;
   };
-  const R = new Map<string, { c: number; x: number; y: number; z: number; h: number }>(),
+  const spots: { k: string; c: number; x0: number; x1: number; z0: number; z1: number; h: number }[] = [],
+    R = new Map<string, { c: number; x: number; y: number; z: number; h: number }>(),
     note = (k: string, i: number, h: number): void => {
+      const [x, z] = [N.x[i], N.z[i]],
+        w = spots.find((q) => q.k === k && x > q.x0 - 2.5 && x < q.x1 + 2.5 && z > q.z0 - 2.5 && z < q.z1 + 2.5);
+      if (w) {
+        w.c++;
+        w.x0 = Math.min(w.x0, x);
+        w.x1 = Math.max(w.x1, x);
+        w.z0 = Math.min(w.z0, z);
+        w.z1 = Math.max(w.z1, z);
+      } else spots.push({ k, c: 1, x0: x, x1: x, z0: z, z1: z, h });
       const e = R.get(k);
       if (e) e.c++;
       else R.set(k, { c: 1, x: N.x[i], y: N.y[i], z: N.z[i], h });
@@ -109,5 +119,10 @@ for (const n of nums.length ? nums : ALL_MAPS.map((q) => q.num)) {
   bad += all.length;
   console.log(`${n} ${L.def.city.de}: ${T.length} Flaechen, ${all.length ? '' : 'in Ordnung'}`);
   for (const [k, e] of all) console.log(`    ${k}: ${e.c}x, zuerst ${e.x}, ${e.y.toFixed(2)}, ${e.z}, ${e.h.toFixed(2)} m ueber dem Boden`);
+  if (process.env.ORTE)
+    for (const q of spots.sort((a, c) => c.c - a.c))
+      console.log(
+        `      ${q.k.replace(' in outside', '')}: ${q.c}x bei ${((q.x0 + q.x1) / 2).toFixed(1)}, ${((q.z0 + q.z1) / 2).toFixed(1)} (${(q.x1 - q.x0).toFixed(1)} x ${(q.z1 - q.z0).toFixed(1)}), ${q.h.toFixed(2)} m`,
+      );
 }
 process.exitCode = bad ? 1 : 0;

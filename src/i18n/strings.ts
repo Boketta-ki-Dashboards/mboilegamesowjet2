@@ -198,6 +198,7 @@ export const STR = {
   'prompt.search.secret': ['Genauer ansehen', 'Look closer', 'Осмотреть внимательнее'],
   'prompt.secret': ['Versteck öffnen', 'Open hiding place', 'Открыть тайник'],
   'prompt.homeLocked': ['Verschlossen · Klinke drücken', 'Locked · try the handle', 'Заперто · дёрнуть ручку'],
+  'prompt.homeLatch': ['Riegel aufdrehen', 'Turn the latch', 'Открыть защёлку'],
   'prompt.homeUnlock': ['Aufschließen', 'Unlock', 'Отпереть'],
   'prompt.shelf': ['Bücherregal untersuchen', 'Examine bookcase', 'Осмотреть книжный шкаф'],
   'find.common': ['Gefunden', 'Found', 'Найдено'],

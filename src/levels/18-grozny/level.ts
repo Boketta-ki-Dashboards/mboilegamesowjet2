@@ -94,10 +94,10 @@ export const level: LevelDef = {
     echo: 0.5,
     vis: 30,
   },
-  civil: 0.6,
+  civil: 0.42,
   dress: { news: 1, mail: 1, speakers: 2, laundry: 1 },
   terrain: { half: 78, drift: 0.06, berm: 0, ground: 'gravel', pathSurf: 'concrete', roadSurf: 'asphalt' },
-  mods: { sight: 0.76, hearing: 0.8, speed: 0.96 },
+  mods: { sight: 0.68, hearing: 0.72, speed: 0.89 },
   night,
   mission: (h, n, v, s) => new Grozny(h, n, v, s),
   build(b) {

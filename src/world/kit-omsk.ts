@@ -39,6 +39,7 @@ export function fireTower(b: WorldBuilder, x: number, z: number, yaw = 0): void 
     20,
     BRICK,
   );
+  for (const a of [0, Math.PI / 4]) b.solid(f.sub(0, 0, 0, a), 0, 0, 5.9, 5.9, -1, 1.5);
   b.solid(f, 0, 0, 4.9, 4.9, -1, H);
   for (const a of [0, 2.1, 4.2]) {
     const g = f.sub(Math.sin(a) * 2.62, 0, Math.cos(a) * 2.62, a);
@@ -220,7 +221,8 @@ export function hummocks(
     }
   }
   const f = new Frame((x0 + x1) / 2, y((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));
-  b.solid(f, 0, 0, L + 0.6, 1, -2, 2.4, { see: true });
+  // Die Schollen liegen bis anderthalb Meter neben der Linie
+  b.solid(f, 0, 0, L + 0.6, 2.9, -2, 2.4, { see: true });
   b.mapPolys.push({
     kind: 'fence',
     pts: [

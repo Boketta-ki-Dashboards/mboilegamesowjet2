@@ -1,4 +1,4 @@
-import { type Frame, type Lot, type WorldBuilder } from './builder';
+import { Frame, type Lot, type WorldBuilder } from './builder';
 import { FLAT, floorPlan, innerWindow, radiator, railing, stairsVis, STOREY, DADO, type Gap, type Room } from './kit-interior';
 import { GLASSDOOR, PANE } from './kit-building';
 import { ceiling, curtains, HOME, item, type Item, type ItemId, type Look } from './kit-home';
@@ -676,7 +676,14 @@ function flat(
       } else if (d.to === 0) {
         b.portal(zone, g, d.x, d.h / 2, d.z, Math.PI, d.w, d.h, id);
         home.outs.push({ kind: 'balcony', id });
-      } else if (d.style === 'shelf') home.outs.push({ kind: 'pass', id });
+      } else if (d.style === 'shelf') {
+        home.outs.push({ kind: 'pass', id });
+        // Die Nische gehoert zur linken Wohnung. Das Regal der rechten oeffnet sich in sie hinein: Ohne diese Oeffnung saehe man ins Leere
+        const mate = R ? null : b.homes.find((q) => q.lot === li && q.storey === storey && q.zone !== zone),
+          shelf = mate?.outs.find((q) => q.kind === 'pass'),
+          q = shelf && b.doors[shelf.id];
+        if (mate && q) b.portal(mate.zone, new Frame(q.x, q.y, q.z, L.f.yaw), 0, q.h / 2, 0, -Math.PI / 2, q.w, q.h, q.id, zone);
+      }
     }
     for (const p of panes) {
       const q = g.sub(p.x, 0, p.z, p.ry);

@@ -87,7 +87,8 @@ export function roundTower(b: WorldBuilder, x: number, z: number, y: number, r =
     b.box(g, 'flat', 0, h - 1.9, 0.02, 0.2, 0.7, 0.06, { tint: [0.06, 0.06, 0.07], skip: 'kb' });
     b.box(g, 'flat', 0, 3.4, 0.02, 0.2, 0.7, 0.06, { tint: [0.06, 0.06, 0.07], skip: 'kb' });
   }
-  b.solid(f, 0, 0, r * 1.75, r * 1.75, -3, h + 2);
+  // Rund: zwei gekreuzte Quadrate bis an den Sockel
+  for (const a of [0, Math.PI / 4]) b.solid(f.sub(0, 0, 0, a), 0, 0, (r + 0.3) * 1.88, (r + 0.3) * 1.88, -3, h + 2);
   b.mapRect('building', f, 0, 0, r * 1.8, r * 1.8);
 }
 /** Spasski-Turm: weisser Torturm mit Uhr und Zeltspitze; die Durchfahrt laeuft entlang der lokalen z-Achse. */
@@ -527,7 +528,7 @@ export function circus(b: WorldBuilder, x: number, z: number, yaw: number): void
   b.sign(s, 'ЦИРК', 'neon', 0, 9.1, 0.4, 5.6, 1.6);
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 4;
-    b.solid(f.sub(0, 0, 0, a), 0, 0, R * 1.52, R * 0.66, -1, 8);
+    b.solid(f.sub(0, 0, 0, a), 0, 0, R * 1.66, R * 0.68, -1, 8);
   }
   b.lamp(f, 0, 2.6, R * 0.62 + 1.6, AMBER, 22, 22);
   b.lamp(f, 0, 9, R + 2.4, [1, 0.34, 0.26], 20, 24, { kind: 'accent' });
@@ -587,7 +588,7 @@ export function canal(b: WorldBuilder, x: number, z0: number, z1: number, half: 
           f = new Frame(x + s * (half + 0.3), 0, (a + g0) / 2, Math.PI / 2);
         b.box(f, 'graniteW', 0, bed / 2 - 0.3, 0, L, -bed + 0.8, 0.6, { tint: [0.56, 0.55, 0.54] });
         b.box(f, 'concrete', 0, 0.14, 0, L + 0.1, 0.16, 0.74, { tint: [0.7, 0.69, 0.66] });
-        b.solid(f, 0, 0, L, 0.5, bed - 2, 1.2, { see: true });
+        b.solid(f, 0, 0, L, 0.84, bed - 2, 1.2, { see: true });
         railing(
           b,
           f,
@@ -618,7 +619,7 @@ export function footbridge(b: WorldBuilder, x: number, z: number, half: number, 
   }
   for (const s of [-1, 1]) {
     const g = f.sub(0, 0, (s * w) / 2);
-    b.solid(g, 0, 0, L, 0.3, -0.4, 1.3, { see: true });
+    b.solid(g, 0, 0, L, 0.3, -0.12, 1.3, { see: true });
     railing(
       b,
       g,

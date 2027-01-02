@@ -120,9 +120,10 @@ export const level: LevelDef = {
     echo: 0.6,
     vis: 34,
   },
-  civil: 0.55,
+  civil: 0.4,
   terrain: { half: 78, base, drift: 0.04, berm: 0, ground: 'stone', pathSurf: 'stone', roadSurf: 'wet' },
-  mods: { sight: 0.88, hearing: 0.9 },
+  // Testspieler 0 von 15: enge Gassen, wenig Ausweichraum. Darum langsamer und weniger Zeugen als anderswo
+  mods: { sight: 0.74, hearing: 0.78, speed: 0.9 },
   night,
   mission: (h, n, v, s) => new Prague(h, n, v, s),
   build(b) {

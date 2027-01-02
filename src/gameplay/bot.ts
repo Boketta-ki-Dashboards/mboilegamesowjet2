@@ -300,7 +300,7 @@ export class Bot {
         const D = b.doors[q.door];
         if (Math.hypot(D.x - p.x, D.z - p.z) < 1.7) {
           const e = this.turn(f, D.x, D.y + 1.1, D.z);
-          if (e < 0.12 && this.press === 0 && s.focus?.kind === 'door') {
+          if (e < 0.12 && this.press === 0 && s.focus?.kind === 'door' && !s.homes.job) {
             f.interact = true;
             this.press = 20;
           }
@@ -508,7 +508,7 @@ export class Bot {
         }
         if (Math.hypot(D.x - p.x, D.z - p.z) < 1.8) {
           const e = this.turn(f, D.x, D.y + 1.1, D.z, 0.6);
-          if (e < 0.15 && this.press === 0 && s.focus?.kind === 'door') {
+          if (e < 0.15 && this.press === 0 && s.focus?.kind === 'door' && !s.homes.job) {
             f.interact = true;
             this.press = 12;
           }

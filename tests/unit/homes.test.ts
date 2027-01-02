@@ -65,6 +65,31 @@ describe('Wohnungen: gebaut, begehbar, eingerichtet', () => {
     for (const n of [1, 2, 4, 9]) for (const h of (await level(n)).b.homes) plans.add(h.plan);
     expect(plans.size).toBeGreaterThanOrEqual(8);
   });
+  it('hinter jedem Geheimregal geht es sichtbar weiter: Nische und Nachbarwohnung haengen zusammen', async () => {
+    let n = 0;
+    for (const q of ALL_MAPS) {
+      const { b } = await level(q.num);
+      for (const h of b.homes)
+        for (const o of h.outs.filter((k) => k.kind === 'pass')) {
+          const mate = b.homes.find((k) => k.lot === h.lot && k.storey === h.storey && k !== h)!,
+            P = b.portals.filter((p) => p.to && [p.zone, p.to].includes(h.zone) && [p.zone, p.to].includes(mate.zone));
+          expect(P, `${q.num}/${h.no}`).toHaveLength(1);
+          const d = b.doors[P[0].door];
+          expect([o.id, mate.outs.find((k) => k.kind === 'pass')!.id]).toContain(d.id);
+          // Von der Wohnung mit dem Regal aus gesehen zeigt die Oeffnung zur anderen
+          const own = b.homes.find((k) => k.zone === P[0].zone)!,
+            far = b.homes.find((k) => k.zone === P[0].to)!,
+            mid = (k: typeof own): { x: number; z: number } => ({
+              x: k.rooms.reduce((a, r) => a + r.x, 0) / k.rooms.length,
+              z: k.rooms.reduce((a, r) => a + r.z, 0) / k.rooms.length,
+            });
+          const [a, c] = [mid(own), mid(far)];
+          expect(Math.sin(P[0].yaw) * (c.x - a.x) + Math.cos(P[0].yaw) * (c.z - a.z), `${q.num}/${h.no}: Richtung`).toBeGreaterThan(0);
+          n++;
+        }
+    }
+    expect(n).toBeGreaterThan(40);
+  }, 60_000);
   it('gleicher Bau bei jedem Laden', async () => {
     const def = await entry(6)!.load(),
       A = buildLevel(def).b,
@@ -296,6 +321,30 @@ describe('Wohnungen in der Verfolgung', () => {
       }
     }
     expect(seen).toBeGreaterThan(10);
+  });
+  it('von innen laesst sich eine verschlossene Wohnung ohne Schluessel oeffnen', async () => {
+    const L = await level(19);
+    let n = 0;
+    for (let seed = 1; seed < 30 && n < 3; seed++) {
+      const s = new GameSession(L, { seed, quiet: true });
+      for (const i of s.homes.locked) {
+        const h = s.homes.list[i],
+          D = L.b.doors[h.door],
+          r = h.rooms[0],
+          k = L.nav.nearest(D.x + (r.x - D.x) * 0.4, D.y, D.z + (r.z - D.z) * 0.4, 1.5);
+        if (L.nav.zone[k] !== h.zone) continue;
+        Object.assign(s.player, { x: L.nav.x[k], y: L.nav.y[k], z: L.nav.z[k], zone: h.zone });
+        expect(s.homes.latch(h.door)).toBe(true);
+        const keys = s.homes.bag.get('key') ?? 0;
+        expect(s.homes.door(h.door)).toBe(true);
+        for (let t = 0; t < 90 && s.homes.job; t++) s.tick(1 / 60, I());
+        expect(s.doorOn[h.door]).toBe(true);
+        expect(s.homes.shut(h.door)).toBe(false);
+        expect(s.homes.bag.get('key') ?? 0).toBe(keys);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(1);
   });
   it('ein Buecherregal ist erst nach dem Verschieben ein Weg, dann fuer alle', async () => {
     const L = await level(1),

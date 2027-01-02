@@ -339,6 +339,21 @@ describe('Prypjat 1986: die Zone des Schweigens', () => {
       for (const q of p!) expect(D.level(q.x, q.z), d.name).toBeLessThan(DOSE.edge[2] + 0.02);
     }
   });
+  it('jeder Bedienpunkt ist wirklich zu Fuss zu erreichen: vom Start aus geflutet', async () => {
+    const { s } = await zone(),
+      N = s.level.nav,
+      b = s.level.b,
+      seen = new Uint8Array(N.size),
+      Q = [N.nearest(b.spawn.x, b.spawn.y, b.spawn.z, 3)];
+    seen[Q[0]] = 1;
+    for (let i = 0; i < Q.length; i++) N.each(Q[i], (k) => void (seen[k] || ((seen[k] = 1), Q.push(k))));
+    for (const d of b.devices) {
+      let ok = false;
+      for (let i = 0; i < N.size && !ok; i++)
+        ok = !!seen[i] && Math.hypot(N.x[i] - d.at.x, N.z[i] - d.at.z) < 0.9 && Math.abs(N.y[i] - (d.at.y - 0.3)) < 0.6;
+      expect(ok, d.name).toBe(true);
+    }
+  });
   it('elf Stationen; Schule und Kulturpalast gehen in beiden Reihenfolgen, Strom auf zwei Wegen, zwei Ausgaenge', async () => {
     for (const [a, b, power, way] of [
       ['tafel', 'kabinett', 'trafo', 'ruf'],

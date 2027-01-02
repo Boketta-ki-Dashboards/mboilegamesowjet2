@@ -389,6 +389,7 @@ export const level: LevelDef = {
     fishTent(b, -80, 22, 1.2, BED, [0.5, 0.42, 0.3]);
     fishTent(b, -70.4, -10, 2.4, BED, [0.3, 0.36, 0.44]);
     ship(b, -79, BED + 0.3, 56, H + 0.12, 0.5, [0.16, 0.18, 0.2]);
+    b.solid(new Frame(-79, BED, 56, H + 0.12), 0, 0, 27, 6.4, -1, 5);
     b.solid(new Frame(-79, BED, 56, H + 0.12), 0, 0, 17, 4, -1, 3);
     b.locker(new Frame(-74.2, BED, 54, H), 0, 0, 0);
     hummocks(b, -90.4, -62, -90.4, 92, base);
