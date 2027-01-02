@@ -7,7 +7,8 @@ import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { charmGeo } from '../../src/render/charmkit';
 import { dress, GLOVES } from '../../src/render/gloves';
 import { handShape } from '../../src/render/hands';
-import { findable, FREE, PIECES } from '../../src/story/collection';
+import { ARCHIVED, PLAYABLE } from '../../src/levels/order';
+import { findable, FREE, PIECES, prizes } from '../../src/story/collection';
 
 /** Sammlung (Auftrag 0.17, §6) */
 const levels = new Map<number, BuiltLevel>(),
@@ -28,17 +29,22 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('Umfang', () => {
-  it('fuenf freie Anhaenger, fuenf freie Handschuhe, je mindestens zwoelf zu finden, jede der 18 Staedte mit eigenem Stueck', () => {
+  it('fuenf freie Anhaenger, fuenf freie Handschuhe, je mindestens zwoelf zu finden, jede Stadt mit eigenem Stueck, nichts unerreichbar', () => {
     for (const k of ['charm', 'glove'] as const) {
       const L = PIECES.filter((p) => p.kind === k);
       expect(L.filter((p) => p.rarity === 'free')).toHaveLength(5);
       expect(L.filter((p) => p.rarity === 'rare' || p.rarity === 'epic').length).toBeGreaterThanOrEqual(12);
     }
-    for (let n = 1; n <= 18; n++)
+    for (const n of PLAYABLE)
       expect(
         findable(n).some((p) => p.city === n),
         `Stadt ${n}`,
       ).toBe(true);
+    // Nichts haengt an einer archivierten Karte
+    for (const p of PIECES) expect(ARCHIVED, p.id).not.toContain(p.city);
+    expect(prizes(20)).toEqual(['c20', 'g20']);
+    expect(prizes(21)).toEqual(['c21']);
+    expect(findable(21).map((p) => p.id)).not.toContain('c-riesenrad');
     expect(new Set(PIECES.map((p) => p.id)).size).toBe(PIECES.length);
     for (const p of PIECES) for (const l of ['de', 'en', 'ru'] as const) expect(p.name[l] && p.text[l]).toBeTruthy();
   });
@@ -56,7 +62,8 @@ describe('Umfang', () => {
       expect(B.max.y, p.id).toBeLessThan(0.004);
       expect(B.min.y, p.id).toBeGreaterThan(-0.072);
       expect(B.max.x - B.min.x, p.id).toBeLessThan(0.05);
-      expect(g.attributes.position.count / 3, p.id).toBeLessThan(2200);
+      // Der Zilant ist das Prunkstueck und darf mehr
+      expect(g.attributes.position.count / 3, p.id).toBeLessThan(p.id === 'c20' ? 3200 : 2200);
     }
   });
   it('Handschuhe lassen sich wechseln und wieder ausziehen, die nackte Hand bleibt unversehrt', () => {

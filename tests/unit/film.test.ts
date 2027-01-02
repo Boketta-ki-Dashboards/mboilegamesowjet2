@@ -1,3 +1,4 @@
+import { isExtra } from '../../src/levels/order';
 import { describe, expect, it } from 'vitest';
 import { along, doorAt, kerbside, ride, RIDE, SHOT, travel, type RideKind } from '../../src/gameplay/film';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
@@ -10,8 +11,8 @@ const L: BuiltLevel[] = [];
 const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await entry(i + 1)!.load()));
 const cities = Array.from({ length: 10 }, (_, i) => i),
   every = ALL_MAPS.map((q) => q.num - 1),
-  /** Jede Abfahrt: Stadt und Ausgang; die drei Staedte seit 0.17 haben zwei */
-  rides: [number, 0 | 1][] = [...every.map((i): [number, 0 | 1] => [i, 0]), [15, 1], [16, 1], [17, 1]];
+  /** Jede Abfahrt: Stadt und Ausgang; die drei Staedte seit 0.17 und Prypjat haben zwei */
+  rides: [number, 0 | 1][] = [...every.map((i): [number, 0 | 1] => [i, 0]), [15, 1], [16, 1], [17, 1], [20, 1]];
 describe('Abfahrtsfilm', () => {
   it('mindestens vier verschiedene Abfahrten, jede Stadt mit eigener Zieltafel', async () => {
     const F = await Promise.all(cities.map(async (i) => (await get(i)).def.night.film));
@@ -64,7 +65,7 @@ describe('Abfahrtsfilm', () => {
           }
         }
     }
-    expect(hits.slice(0, 4)).toEqual([]);
+    expect([...new Set(hits.map((h) => h.replace(/^.*in /, '')))].slice(0, 6), hits[0]).toEqual([]);
     if (f.kind === 'ferry') expect(f.y).toBeLessThan(0);
     // Gleise auf Schwellen und die Fahrbahn einer Bruecke liegen hoechstens eine Handbreit hoeher als der Boden
     else if (i >= 15) expect(Math.abs(f.y ?? 0)).toBeLessThan(0.15);
@@ -75,9 +76,10 @@ describe('Abfahrtsfilm', () => {
       f = way ? B.def.night.film2! : B.def.night.film,
       s = new GameSession(B, {
         seed: 2,
-        collected: i < 10 ? levelIds(i + 1) : [],
+        // Neun Plakate in der Kampagne, sonst die geloeste Aufgabe der Nacht
+        collected: isExtra(B.def.num) ? [] : levelIds(B.def.num),
         quiet: true,
-        mission: i < 10 ? null : i >= 15 ? { step: 40, v: { way } } : { step: i === 11 ? 5 : 4, v: { line: 0, seen: 3 } },
+        mission: !isExtra(B.def.num) ? null : i >= 15 ? { step: 40, v: { way } } : { step: i === 11 ? 5 : 4, v: { line: 0, seen: 3 } },
       }),
       e = B.b.exit;
     expect(s.film).toBe(f);
@@ -110,7 +112,8 @@ describe('Abfahrtsfilm', () => {
         if (Math.hypot(s.enemy.x - d.x, s.enemy.z - d.z) < 1.6) expect(ride(f, t).d).toBeGreaterThan(0.4);
       }
     }
-    expect(said).toEqual(['BEG_08']);
+    // In Prypjat meldet sich am Ende noch einmal der Funk
+    expect(said).toEqual(B.def.night.deserted ? ['BEG_08', 'PRI_09'] : ['BEG_08']);
     expect(foe).toBeGreaterThan(100);
     expect(near, 'so nah kommt er').toBeLessThan(5.2);
     // Kamera an der Haltestelle: freier Platz, Blick auf die Tuer

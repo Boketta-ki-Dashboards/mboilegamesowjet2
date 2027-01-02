@@ -225,6 +225,50 @@ export function ruleGlyph(g: G, id: RuleId, x: number, y: number, r: number, ink
       line(0, 4, 0, 16);
       line(-6, 10, 0, 17, 6, 10);
       break;
+    // Prypjat: Zaehlrohr mit Zeiger, darunter die Stufen
+    case 'zone':
+      g.beginPath();
+      g.arc(0, 8, 19, Math.PI * 1.08, Math.PI * 1.92);
+      g.stroke();
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (1.12 + i * 0.19);
+        line(Math.cos(a) * 15, 8 + Math.sin(a) * 15, Math.cos(a) * 19, 8 + Math.sin(a) * 19);
+      }
+      line(-20, 17, 20, 17);
+      g.strokeStyle = g.fillStyle = red;
+      line(0, 10, 12, -6);
+      dot(0, 10, 3);
+      break;
+    // Omsk: Sturmboe ueber einer Fussspur
+    case 'buran':
+      for (const [y, a] of [
+        [-16, 14],
+        [-8, 20],
+        [0, 16],
+      ]) {
+        g.beginPath();
+        g.moveTo(-21, y);
+        g.bezierCurveTo(-6, y - 5, 4, y + 5, a, y);
+        g.stroke();
+      }
+      g.fillStyle = red;
+      for (const [x, y] of [
+        [-13, 11],
+        [-4, 17],
+        [6, 10],
+        [15, 16],
+      ])
+        dot(x, y, 2.6);
+      break;
+    // Kasan: Schranke mit Gegengewicht, die versetzt wird
+    case 'closed':
+      line(-14, 18, -14, -6);
+      g.strokeRect(-20, 2, 11, 9);
+      for (let i = 0; i < 4; i++) line(-8 + i * 7.5, -5 - i * 2.6, -3 + i * 7.5, -7 - i * 2.6);
+      g.strokeStyle = red;
+      line(-4, 14, 14, 14);
+      line(8, 8, 15, 14, 8, 20);
+      break;
   }
   g.restore();
 }

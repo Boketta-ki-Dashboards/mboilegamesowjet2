@@ -1025,7 +1025,10 @@ function east(b: WorldBuilder): void {
   garages(b, 84, 62, -H, 4);
 }
 function west(b: WorldBuilder): void {
-  tower16(b, -62, 24, H);
+  tower16(b, -62, 24, H, true, [
+    [2, 5, 0],
+    [0, 11, 3],
+  ]);
   // Kaufhaus am Platz
   const A = hall(b, -48, -8, H, {
     w: 32,
@@ -1184,11 +1187,13 @@ function depot(b: WorldBuilder): void {
     [
       [-98, 80],
       [-98, 68],
-      [-107, 68],
+      [-99.4, 68],
     ],
     'mesh',
     2.6,
   );
+  // Ausfahrt der Kolonne nach Norden: im Spiel geschlossen, in der Abfahrt offen
+  b.solid(b.frame(-103.1, 68, 0, b.baseH(-103.1, 68)), 0, 0, 7.4, 0.2, 0, 2.6, { see: true });
   const K = b.frame(-88, 82.6, 2.4);
   b.box(K, 'mpaint', 0, 1.25, 0, 2.4, 2.5, 1.8, { tint: [0.44, 0.48, 0.42] });
   b.box(K, 'sheet', 0, 2.6, 0, 2.8, 0.16, 2.2, { tint: [0.5, 0.5, 0.5] });

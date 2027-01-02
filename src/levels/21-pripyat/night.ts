@@ -119,7 +119,10 @@ export const night: NightDef = {
     // Spiegelbild in der Scheibe des Kaufhauses, hinter dem niemand steht
     { id: 'scheibe', near: [-26, -8, 16], at: [-35, -10, 1.6], figure: [-37.6, -11, H], kind: 'man', sound: 'gh_inhale' },
   ],
-  lone: [-22, 64.6, 10.7],
+  lone: [
+    [-68.5, 15.25, 16.2],
+    [-55.4, 22.25, 32.75],
+  ],
   film: {
     // Der letzte Raeumungsbus
     kind: 'bus',
@@ -129,16 +132,18 @@ export const night: NightDef = {
     side: 1,
     path: [
       [-102.6, 84],
-      [-102.4, 74],
-      [-98, 62],
-      [-97, 40],
-      [-97, 14],
-      [-99, -12],
+      [-102.9, 74],
+      [-103.1, 60],
+      [-102.9, 30],
+      [-102.7, 4],
       [-104, -40],
     ],
-    speed: 7.4,
-    crane: { from: [-93, 2, 88], to: [-66, 30, 78], look: [-102, 1.4, 78], end: [-25, 12, -80] },
-    fog: 0.5,
+    gate: { x: -103.1, z: 68, yaw: 0, w: 7.4 },
+    speed: 16,
+    // Die Kamera bleibt am Strassenrand zurueck: der Bus zieht vorbei, hinten das Riesenrad, rechts geht ein Licht an
+    stay: { look: [-74, 9, -20], until: 13.4 },
+    crane: { from: [-92.6, 1.9, 36], to: [-88, 33, 52], look: [-74, 9, -20], end: [-52, 9, -70] },
+    fog: 0.42,
   },
   film2: {
     // Gueterzug ueber die Weiche nach Westen
@@ -156,7 +161,7 @@ export const night: NightDef = {
       [156, 93],
     ],
     speed: 8,
-    crane: { from: [84, 2.2, 92], to: [66, 30, 78], look: [92, 1.6, 97], end: [-10, 10, -50] },
-    fog: 0.5,
+    crane: { from: [84, 2.2, 92], to: [62, 30, 74], look: [92, 1.6, 97], end: [-34, 10, -50] },
+    fog: 0.34,
   },
 };

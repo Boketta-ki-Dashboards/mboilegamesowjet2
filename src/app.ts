@@ -820,7 +820,8 @@ export class App {
       }
     });
     b.on('say', (e) => {
-      if (e.id !== 'static') H.spoken('say.' + e.id, this.level === 16 ? SHOUT_CS[e.id] : STR[`say.${e.id}`][2]);
+      if (e.id !== 'static' && s.night.guise !== 'unknown')
+        H.spoken('say.' + e.id, this.level === 16 ? SHOUT_CS[e.id] : STR[`say.${e.id}`][2]);
     });
     b.on('talk', (e) => H.talk(e.open, this.input.device));
     // Der Untertitel erscheint, wenn die Zeile wirklich beginnt, und bleibt, solange sie laeuft

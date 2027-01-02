@@ -18,6 +18,10 @@ export interface Film {
   /** Stromabnehmer auf dem Dach (Trolleybus) */ poles?: boolean;
   /** Wasserlinie oder Gleishoehe; sonst folgt das Fahrzeug dem Boden */ y?: number;
   crane: { from: V3; to: V3; look: V3; end: V3 };
+  /** Die Kamera bleibt bis `until` (Filmzeit) am Anfangspunkt der Kranfahrt stehen und sieht dem Wagen nicht nach */ stay?: {
+    look: V3;
+    until: number;
+  };
   /** Tor auf dem Fahrweg: im Spiel geschlossen, im Film offen */ gate?: { x: number; z: number; yaw: number; w: number };
   /** Nebel in der Fernsicht relativ zum Spiel */ fog?: number;
 }

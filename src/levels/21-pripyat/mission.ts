@@ -788,9 +788,9 @@ export class Pripyat extends StationMission {
   /** Schlussbild: In einem dunklen Wohnblock geht genau ein Licht an. */
   window(k: number): boolean | null {
     const w = this.m.level.b.windows[k],
-      q = this.n.lone;
+      q = this.n.lone?.[this.way === 1 ? 1 : 0];
     if (!this.film || !q) return null;
-    return this.film > 7.4 && Math.hypot(w.x - q[0], w.z - q[1]) < 1.9 && Math.abs(w.y - q[2]) < 1.6;
+    return this.film > (this.way === 1 ? 15.2 : 11.2) && Math.hypot(w.x - q[0], w.z - q[1]) < 1.9 && Math.abs(w.y - q[2]) < 1.6;
   }
   protected own(): Record<string, number> {
     return { dose: this.dose.v, top: this.dose.max, power: this.power, foto: this.foto, cape: this.cape };

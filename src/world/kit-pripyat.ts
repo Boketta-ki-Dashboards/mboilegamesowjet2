@@ -343,7 +343,14 @@ export function tape(b: WorldBuilder, pts: [number, number][]): void {
   }
 }
 /** Sechzehngeschosser: schmaler Turm mit Loggien und dem Emblem auf dem Dach; nur von aussen. */
-export function tower16(b: WorldBuilder, x: number, z: number, yaw: number, emblem = true): void {
+export function tower16(
+  b: WorldBuilder,
+  x: number,
+  z: number,
+  yaw: number,
+  emblem = true,
+  lights: [side: 0 | 2, floor: number, col: number][] = [],
+): void {
   const f = b.frame(x, z, yaw),
     W = 21,
     D = 13,
@@ -361,6 +368,9 @@ export function tower16(b: WorldBuilder, x: number, z: number, yaw: number, embl
           y = 1 + i * h + 1.5,
           lo = k % 3 === 1;
         b.box(g, 'winDark', px, y, 0.02, lo ? 2.1 : 1.3, 1.35, 0.04, { uv: 3, skip: 'kb' });
+        // Fenster, von denen am Ende der Nacht genau eines angeht
+        if (lights.some((q) => q[0] === s && q[1] === i && q[2] === k))
+          b.pane(g, px, y, 0.055, 1.25, 1.3, true, [1, 0.9, 0.7], [0, 0, 1, 0, 1, 1, 0, 1]);
         if (lo) {
           b.box(g, 'sheet', px, y - 0.86, 0.5, 2.5, 0.9, 0.06, { tint: (i + k) % 3 ? [0.66, 0.7, 0.72] : [0.52, 0.62, 0.66], skip: 'k' });
           b.box(g, 'concrete', px, y - 1.32, 0.28, 2.6, 0.1, 0.6, { tint: [0.6, 0.6, 0.6], skip: 'k' });

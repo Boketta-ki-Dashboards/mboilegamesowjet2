@@ -142,7 +142,7 @@ export const night: NightDef = {
     plate: 'ПОЧТА · ТАРА',
     tint: 0xa8412c,
     board: [-62, -77, Math.PI],
-    side: 1,
+    side: -1,
     path: [
       [-62, -77],
       [-68.5, -75],

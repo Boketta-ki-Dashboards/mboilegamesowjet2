@@ -4,6 +4,7 @@ import BRIEF from '../../src/levels/brief.json';
 import { SITES, site } from '../../src/ui/geo';
 import { AtlasPainter, pick, type Geo, type View } from '../../src/ui/atlasmap';
 import { ALL_MAPS, entry } from '../../src/levels';
+import { MAP_IDS, PLAYABLE } from '../../src/levels/order';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { DEFAULTS } from '../../src/engine/settings';
 import { FLIGHTS } from '../../src/gameplay/flights';
@@ -20,16 +21,18 @@ const geoKm = (a: number, b: number): number => {
 };
 const mapKm = (a: number, b: number): number => Math.hypot(site(a).x - site(b).x, site(a).y - site(b).y) * 10;
 describe('Atlas', () => {
-  it('kennt alle achtzehn Staedte an ihrem Ort: Entfernungen stimmen auf ein Zehntel, Norden ist oben', () => {
-    expect(SITES).toHaveLength(LEVEL_TOTAL);
-    SITES.forEach((s, i) => expect(s.num).toBe(i + 1));
+  it('kennt alle neunzehn Staedte an ihrem Ort: Entfernungen stimmen auf ein Zehntel, Norden ist oben', () => {
+    expect(SITES.map((s) => s.num).sort((a, b) => a - b)).toEqual([...PLAYABLE].sort((a, b) => a - b));
+    expect(SITES).toHaveLength(19);
     for (const [a, b] of [
       [1, 2],
       [10, 4],
       [10, 16],
       [13, 14],
-      [12, 17],
-      [17, 18],
+      [12, 18],
+      [6, 20],
+      [13, 21],
+      [7, 19],
       [5, 11],
       [6, 7],
     ])
@@ -39,17 +42,23 @@ describe('Atlas', () => {
       [10, 4],
       [10, 16],
       [13, 14],
-      [12, 17],
+      [20, 10],
+      [13, 21],
       [5, 11],
     ])
       expect(mapKm(a, b) / geoKm(a, b), `${a}–${b}`).toBeLessThan(1.1);
     expect(site(3).y).toBeLessThan(site(10).y); // Murmansk noerdlich von Moskau
     expect(site(16).x).toBeLessThan(site(13).x); // Prag westlich von Kiew
-    expect(site(17).y).toBeLessThan(site(12).y); // Ordschonikidse noerdlich von Tbilissi
-    expect(site(18).x).toBeGreaterThan(site(17).x); // Grosny oestlich davon
+    expect(site(18).y).toBeLessThan(site(12).y); // Grosny noerdlich von Tbilissi
+    expect(site(21).y).toBeLessThan(site(13).y); // Prypjat noerdlich von Kiew
+    expect(geoKm(13, 21)).toBeGreaterThan(90);
+    expect(geoKm(13, 21)).toBeLessThan(125);
+    expect(site(20).x).toBeGreaterThan(site(10).x); // Kasan zwischen Moskau
+    expect(site(20).x).toBeLessThan(site(6).x); // und dem Ural
+    expect(site(19).x).toBeGreaterThan(site(6).x); // Omsk dahinter
   });
   it('die Missionsakten stimmen mit den Karten ueberein', async () => {
-    for (let n = 1; n <= LEVEL_TOTAL; n++) {
+    for (const n of MAP_IDS) {
       const d = await entry(n)!.load();
       expect((BRIEF as unknown as Record<string, unknown>)[n], d.id).toEqual({ date: d.date, title: d.title, text: d.intro });
     }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
 import { doorAt, kerbside, ride, RIDE, SHOT, type Film } from '../gameplay/film';
-import { lerp, smooth } from '../engine/math';
+import { clamp, lerp, smooth } from '../engine/math';
 import type { LevelView } from './levelview';
 import { patch } from './material';
 import { Vehicle } from './vehicle';
@@ -167,7 +167,8 @@ export class FilmView {
       cam.lookAt(W);
       cam.fov = lerp(62, 54, still ? 0.5 : u);
     } else {
-      const u = Math.min(1, (t - SHOT.rise) / (SHOT.end - SHOT.rise)),
+      const t0 = f.stay?.until ?? SHOT.rise,
+        u = clamp((t - t0) / (SHOT.end - t0), 0, 1),
         k = still ? 0.55 : smooth(0.06, 0.95, u),
         c = f.crane,
         car = this.cars[0].root.position,
@@ -175,7 +176,9 @@ export class FilmView {
       cam.position.set(lerp(c.from[0], c.to[0], k), lerp(c.from[1], c.to[1], k ** 0.85), lerp(c.from[2], c.to[2], k));
       cam.position.y += Math.max(0, this.ground(c.from[0], c.from[2])) * (1 - k * 0.5);
       V.set(car.x, car.y + 1.5, car.z);
-      W.set(...c.look).lerp(V, smooth(0, 0.25, u));
+      W.set(...c.look);
+      if (!f.stay) W.lerp(V, smooth(0, 0.25, u));
+      else if (!still) W.x += Math.sin(clock * 0.5) * 0.12;
       W.lerp(V.set(...c.end), at * 0.86);
       cam.lookAt(W);
       cam.fov = lerp(50, 60, k);

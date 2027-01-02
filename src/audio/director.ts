@@ -37,6 +37,8 @@ export const LAND: Record<number, readonly string[]> = {
 /** Uebersetzt Simulationsereignisse in raeumlichen Klang. Entscheidet nichts ueber den Spielverlauf. */
 export class AudioDirector {
   private heartT = 0;
+  private maskT = 2;
+  /** Sein Atem ist schon angezeigt, solange man in der Naehe bleibt */ private masked = false;
   private breathT = 0;
   private farT = 6;
   private hornT = 20;
@@ -259,6 +261,9 @@ export class AudioDirector {
           },
         });
     });
+    // Der Unbekannte in Prypjat atmet durch eine Maske; er ruft nicht, pfeift nicht und meldet nichts
+    const masked = L.def.night.guise === 'unknown',
+      puff = (): string => (masked ? 'mask_breath_' : 'breath_enemy_') + r(2);
     b.on('enemyStep', (e) => {
       const m = e.surface === 'metal',
         q = this.src(e.x, e.y + 0.1, e.z);
@@ -412,7 +417,7 @@ export class AudioDirector {
         A.hush(0.03, 1.5, 0.8);
       } else if (e.e === 'rattle' || e.e === 'peek') {
         A.play('locker_creak', { ...q, gain: 1 });
-        A.play('breath_enemy_0', { ...q, gain: 1 });
+        A.play(puff(), { ...q, gain: 1 });
         this.cue({ key: 'cue.rattle', dir });
       } else if (e.e === 'knife') {
         A.play('knife_draw', { ...q, gain: 1.2, ref: 5 });
@@ -445,7 +450,7 @@ export class AudioDirector {
       else if (e.e === 'tell') {
         // Vorzeichen eines Hinterhalts: Atem oder Funkknacken, immer mit sichtbarem Hinweis
         const radio = this.tells++ % 3 === 2;
-        A.play(radio ? 'rad_static_' + r(4) : 'breath_enemy_' + r(2), {
+        A.play(radio ? 'rad_static_' + r(4) : puff(), {
           ...q,
           gain: radio ? 0.8 : 1.25,
           ref: 2.4,
@@ -482,7 +487,7 @@ export class AudioDirector {
         this.cue({ key: 'cue.rage', dir });
       } else if (e.e === 'closeup') {
         // Unmittelbar vor der Tuer: Atem und Stoff, dann der Griff
-        A.play('breath_enemy_' + r(2), { ...q, gain: 1.5, ref: 1.6 });
+        A.play(puff(), { ...q, gain: 1.5, ref: 1.6 });
         A.play('gear_0', { ...q, gain: 0.7 });
       } else if (e.e === 'climb' && near()) A.play('locker_open', { ...q, gain: 0.7 });
     });
@@ -497,7 +502,16 @@ export class AudioDirector {
         v = Math.random() < 0.6 ? 0 : 1;
       // Sein Ruf geht vor: Was sonst gerade gesprochen wird, bricht ab
       if (e.mode === 'shout') this.desk.clear();
-      if (L.def.num === 16)
+      if (masked)
+        A.play(e.mode === 'shout' ? 'mask_breath_1' : 'rad_static_' + r(4), {
+          ...q,
+          bus: 'enemy',
+          gain: 1.3,
+          ref: 5,
+          limit: 1,
+          id: e.mode,
+        });
+      else if (L.def.num === 16)
         // Keine russischen Rufe in Prag: Trillerpfeife und rauschender Funk, der Wortlaut steht im Untertitel
         A.play(e.mode === 'shout' ? 'whistle' : 'rad_static_' + Math.floor(Math.random() * 4), {
           ...q,
@@ -1488,6 +1502,23 @@ export class AudioDirector {
         this.heartT = 1.05 - k * 0.55;
         A.play('heart', { gain: (s.threat > 0.34 || this.shaken > 0 ? 0.35 : 0.16) + k * 0.55, limit: 2, dry: true });
       }
+    }
+    // Der Unbekannte ist zu hoeren, ehe man ihn sieht
+    if (this.L.def.night.guise === 'unknown' && E.visible && (this.maskT -= dt) < 0) {
+      this.maskT = (chase ? 1.9 : 3.4) + Math.random() * 1.6;
+      if (d < 20) {
+        A.play('mask_breath_' + (chase ? 1 : Math.floor(Math.random() * 2)), {
+          ...this.src(E.x, E.y + 1.6, E.z),
+          bus: 'enemy',
+          gain: 1.25,
+          ref: 3.2,
+          roll: 1.2,
+          limit: 1,
+          id: 'mask',
+        });
+        if (!chase && !s.canSee && !this.masked) this.cue({ key: 'cue.mask', dir: this.dir(E.x, E.z) });
+        this.masked = !chase;
+      } else this.masked = false;
     }
     this.breathT -= dt;
     if (this.breathT <= 0) {

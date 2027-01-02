@@ -127,7 +127,7 @@ export interface NightDef {
     sound?: string;
     cue?: string;
   }[];
-  /** Fenster, in dem im Schlussbild ein Licht angeht: x, z, Hoehe */ lone?: [number, number, number];
+  /** Fenster, in dem im Schlussbild ein Licht angeht, je Ausgang: x, z, Hoehe */ lone?: [number, number, number][];
   /** Kontrollstellen (Kasan): Mitte der Schranke, Platz der Wache, Breite, Name und Funkspruch */ posts?: {
     x: number;
     z: number;

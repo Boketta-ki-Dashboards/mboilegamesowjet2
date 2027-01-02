@@ -2750,6 +2750,7 @@ export class GameSession {
   }
   /** Sirene mit Weg: Bogen um den Spieler, weit ausserhalb der Sichtweite. */
   private siren(kind: SirenKind, gain: number): void {
+    if (this.night.deserted) return;
     const S = SIRENS[kind],
       p = this.player,
       plant = this.level.b.spots.find((q) => q.kind === 'plant'),

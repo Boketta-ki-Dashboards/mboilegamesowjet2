@@ -986,6 +986,17 @@ export const level: LevelDef = {
       [
         [36.4, -91],
         [91, -91],
+        [91, 5.6],
+      ],
+      'concrete',
+      2.6,
+    );
+    // Tor der Arsker Strasse: im Spiel zu, in der Abfahrt offen
+    b.solid(b.frame(91, 9.3, H, b.baseH(91, 9.3)), 0, 0, 7.4, 0.2, 0, 2.6, { see: true });
+    perimeter(
+      b,
+      [
+        [91, 13],
         [91, 91],
         [36.4, 91],
       ],

@@ -4068,3 +4068,27 @@ body.tch .qk canvas {
     0 0 0 3px #8a6b28,
     0 1.5rem 4rem rgb(0 0 0 / 0.7);
 }
+
+/* Bleibende Kennzeichnung im Profil: Kapitel 11 abgeschlossen */
+.elfmark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.1rem;
+  color: #e2c26a;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+.elfmark i {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  font: 700 0.9rem var(--f);
+  color: #241a07;
+  background: radial-gradient(circle at 35% 30%, #ffe9a6, #cf9f38 55%, #7c5a17);
+  box-shadow:
+    0 0 0 2px #0d0c0a,
+    0 0 0 3px #b98c30;
+}

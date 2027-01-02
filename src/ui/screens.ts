@@ -11,7 +11,7 @@ import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
 import { ALL_MAPS, entry, EXTRA, isExtra, LEVELS, native, numberOf, yearOf } from '../levels';
 import { ripe, sealedCard, unseal } from './sealed';
-import { CAMPAIGN, ID, placeOf, SECRET } from '../levels/order';
+import { ARCHIVED, CAMPAIGN, ID, placeOf, SECRET } from '../levels/order';
 import { piece, PIECES } from '../story/collection';
 import { owns } from '../gameplay/save';
 import { collectionView, drawPiece } from './collection';
@@ -40,6 +40,11 @@ const glyph = (id: RuleId): HTMLElement => {
   return c;
 };
 const pic = (n: number): string => `background-image:url(${BASE}ui/ch${String(n).padStart(2, '0')}.webp)`;
+/** Gefundene Plakate der heutigen Kampagne samt Kapitel 11; Magadans Blaetter zaehlen nicht mehr mit, bleiben aber im Archiv */
+const sheets = (got: readonly string[]): string => {
+  const on = POSTERS.filter((q) => placeOf(q.level) > 0 && !isExtra(q.level));
+  return `${on.filter((q) => got.includes(q.id)).length}/${on.length}`;
+};
 /** Alle Menueseiten. Jede liefert ein Element; die Navigation (zurueck, Fokus) steuert die App zentral. */
 export class Screens {
   constructor(private a: App) {}
@@ -103,7 +108,7 @@ export class Screens {
         () => a.show('collection'),
         `${PIECES.filter((p) => owns(d, p.id)).length}/${PIECES.length}${d.collection.fresh.length ? ' · ' + t('col.new') : ''}`,
       ),
-      mi(t('menu.archive'), () => a.show('archive'), `${d.archive.length}/90`),
+      mi(t('menu.archive'), () => a.show('archive'), sheets(d.archive)),
       mi(t('menu.settings'), () => a.show('settings')),
       mi(t('menu.controls'), () => a.show('controls')),
       mi(t('menu.credits'), () => a.show('credits')),
@@ -140,6 +145,9 @@ export class Screens {
         h('h1', { class: 'brand' }, 'Vorkuta', h('small', {}, '1976')),
         h('p', { class: 'sub' }, 'THE NINE POSTERS'),
         h('p', { class: 'ru' }, 'ВОРКУТА 1976 — ДЕВЯТЬ ПЛАКАТОВ'),
+        d.completed.includes(SECRET)
+          ? h('p', { class: 'elfmark', title: t('kz.mark') }, h('i', { lang: 'ru' }, 'XI'), h('span', {}, t('kz.stamp')))
+          : '',
         l,
       ),
       h(
@@ -774,7 +782,13 @@ export class Screens {
     G.append(
       ...shelf(
         'archive.file',
-        DOCS.filter((d) => d.city).map((d) => ({ id: d.id, name: d.title[l], text: d.text[l], tag: entry(d.city)!.city[l] })),
+        // Blaetter archivierter Staedte zeigt die Akte nur, wenn man sie schon hatte
+        DOCS.filter((d) => d.city && (own.has(d.id) || !ARCHIVED.includes(d.city))).map((d) => ({
+          id: d.id,
+          name: d.title[l],
+          text: d.text[l],
+          tag: entry(d.city)!.city[l],
+        })),
       ),
       ...shelf(
         'archive.small',
@@ -786,7 +800,7 @@ export class Screens {
       ),
     );
     show(a.save.data.archive[a.save.data.archive.length - 1] ?? 'l01-p01');
-    return this.file(`${t('arc.title')} · ${got.size}/90`, h('div', { class: 'arc' }, G, det));
+    return this.file(`${t('arc.title')} · ${sheets([...got])}`, h('div', { class: 'arc' }, G, det));
   }
   private creditBody(): Node[] {
     return [
