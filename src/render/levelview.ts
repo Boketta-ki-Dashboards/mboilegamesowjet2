@@ -1533,8 +1533,10 @@ export class LevelView {
   swell(x: number, z: number): void {
     for (const g of this.swings) if (Math.hypot(g.position.x - x, g.position.z - z) < 2.6) g.userData.sw = g === this.swings[0] ? 1 : 0.85;
   }
+  /** Regie ohne laufende Sitzung (Menueszene): Lampen, Fenster und Haustueren nach Drehbuch */
+  stage: { lampLevel(i: number): number; windowOn(i: number): boolean; door(i: number): number } | null = null;
   /** Einzelne Fenster an- und ausschalten: aendert nur vier Eckpunktfarben im Stapel. */
-  private dimWindows(dt: number, s: GameSession): void {
+  private dimWindows(dt: number, s: Pick<GameSession, 'windowOn'>): void {
     const W = this.L.b.windows;
     for (let i = 0; i < W.length; i++) {
       const to = s.windowOn(i) ? 1 : 0.025;
@@ -1616,7 +1618,7 @@ export class LevelView {
     this.lampZone = zone;
     for (let i = 0; i < L.length; i++) {
       const l = L[i],
-        v = this.beacon[i] ? (Math.sin(t * 2.1 + l.phase) > 0 ? 1 : 0.15) : s ? s.lampLevel(i) : 1,
+        v = this.beacon[i] ? (Math.sin(t * 2.1 + l.phase) > 0 ? 1 : 0.15) : ((s ?? this.stage)?.lampLevel(i) ?? 1),
         was = this.lampV[i];
       if (was === v) continue;
       const now = damp(was, v, v > was ? 22 : 34, dt);
@@ -1706,7 +1708,8 @@ export class LevelView {
       u.sw = damp(u.sw ?? 0, 0, 0.16, dt);
       g.rotation.x = Math.sin(t * (1.35 + u.sw * 0.6) + u.ph) * (0.07 + u.sw * 0.42);
     });
-    if (s) this.dimWindows(dt, s);
+    const play = s ?? this.stage;
+    if (play) this.dimWindows(dt, play);
     this.fadePrints(t);
     const e = this.L.def.env;
     this.hemi.intensity = e.hemi;
@@ -1721,16 +1724,18 @@ export class LevelView {
       this.moon.target.updateMatrixWorld();
       this.moon.shadow.needsUpdate = true;
     }
-    if (s) {
+    const A = s ? (i: number): number => s.doorA[i] : this.stage ? (i: number): number => this.stage!.door(i) : null;
+    if (A)
       for (let i = 0; i < this.doors.length; i++) {
         const d = this.doors[i],
-          a = s.doorA[i] < 0.003 ? 0 : s.doorA[i] * 1.75;
+          a = A(i) < 0.003 ? 0 : A(i) * 1.75;
         if (d.a === a) continue;
         d.a = a;
         if (d.rest >= 0) this.rest.wake(d.rest, a !== 0);
         if (d.leaves[0]) d.leaves[0].rotation.y = a;
         if (d.leaves[1]) d.leaves[1].rotation.y = -a;
       }
+    if (s) {
       for (let i = 0; i < this.lockers.length; i++) {
         const l = this.lockers[i],
           E = s.enemy,

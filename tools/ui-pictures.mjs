@@ -12,7 +12,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 for (const n of list) {
   const p = await b.newPage({ viewport: { width: 960, height: 600 } });
   await p.addInitScript(
-    (s) => localStorage.setItem('vorkuta1976.save', s),
+    (s) => window.localStorage.setItem('vorkuta1976.save', s),
     JSON.stringify({ schemaVersion: 3, warned: true, settings: { lang: 'de', quality: SHOT[n] ? 'high' : 'low', grain: false } }),
   );
   await p.goto(url + '?test=1&seed=2&dev=1');

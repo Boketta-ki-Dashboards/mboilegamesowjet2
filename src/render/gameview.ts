@@ -2,6 +2,7 @@ import { FilmView } from './film';
 import { pose, type Flight } from '../gameplay/flights';
 import { Vehicle } from './vehicle';
 import { MissionView } from './missionview';
+import { MenuFilm } from './menufilm';
 import { DAILY_ACT } from '../gameplay/things';
 import { Mirrors } from './mirror';
 import { along, locate, RIDE, SHOT } from '../gameplay/film';
@@ -116,12 +117,13 @@ export class GameView {
   t = 0;
   constructor(
     readonly L: BuiltLevel,
-    q: Quality,
+    private quality: Quality,
     private A: Assets,
     private pipe: Pipeline,
     renderer: THREE.WebGLRenderer,
     public set: ViewSettings,
   ) {
+    const q = quality;
     this.level = new LevelView(L, q, A, renderer);
     this.scene.add(this.level.root, this.spot, this.spot.target, this.fill, this.scareL, this.scareL.target);
     this.haunt = new HauntView(L, this.level, q);
@@ -966,18 +968,51 @@ export class GameView {
     this.guest = null;
     this.greet = 0;
   }
+  /** Geschichte hinter dem Hauptmenue (menufilm.ts) */ tale: MenuFilm | null = null;
+  async loadTale(): Promise<void> {
+    const f = new MenuFilm(this.L, this.level, this.A, this.quality);
+    await f.load();
+    this.tale = f;
+  }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
-  menu(dt: number, t: number, still: boolean, at: { x: number; y: number; z: number; lx: number; ly: number; lz: number }): void {
+  menu(
+    dt: number,
+    t: number,
+    still: boolean,
+    at: { x: number; y: number; z: number; lx: number; ly: number; lz: number },
+    play: (id: string, gain: number, x: number, z: number, rate?: number) => void = () => undefined,
+  ): void {
     this.t += dt;
     const a = still ? 0 : t * 0.045,
       cam = this.cam;
     cam.position.set(at.x + Math.sin(a) * 1.6, at.y + Math.sin(a * 1.7) * 0.18, at.z + Math.cos(a * 0.8) * 0.9);
     cam.lookAt(at.lx + Math.sin(a * 0.7) * 1.4, at.ly, at.lz);
+    const F = this.tale;
+    if (F) {
+      F.update(dt, this.t, play);
+      const c = F.beat.cam,
+        sway = still ? 0 : 1;
+      cam.position.set(c.at[0] + Math.sin(a) * 0.35 * sway, c.at[1] + Math.sin(a * 1.7) * 0.08 * sway, c.at[2]);
+      cam.lookAt(c.look[0] + Math.sin(a * 0.7) * 0.5 * sway, c.look[1], c.look[2]);
+    }
     cam.fov = 52;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    this.spot.visible = this.beam.visible = false;
-    this.flash.i = 0;
+    this.spot.visible = true;
+    this.beam.visible = false;
+    // Scheinwerfer des Wagens: dieselbe Lichtquelle, die sonst die Taschenlampe ist
+    const lamp = F ? F.lights(this.flash.p, this.flash.d) : 0;
+    this.flash.i = lamp * 0.7;
+    this.spot.intensity = lamp * 46;
+    this.spot.shadow.autoUpdate = lamp > 0;
+    if (lamp) {
+      this.spot.angle = 0.5;
+      this.spot.distance = 42;
+      this.spot.color.set(0xffe6bc);
+      this.spot.position.copy(this.flash.p);
+      this.spot.target.position.copy(this.flash.p).addScaledVector(this.flash.d, 6);
+      this.spot.target.updateMatrixWorld();
+    }
     if (this.body) this.body.c.root.visible = false;
     if (this.hands) this.hands.visible = false;
     const T = this.pipe.p,
@@ -994,7 +1029,8 @@ export class GameView {
     T.danger = 0;
     T.retro = 0;
     T.gamma = this.set.gamma;
-    T.fade = T.blur = 0;
+    T.fade = F ? F.beat.fade : 0;
+    T.blur = 0;
     this.haunt.root.visible = this.rules.root.visible = false;
     this.level.update(dt, this.t, null, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
@@ -1062,6 +1098,7 @@ export class GameView {
     this.haunt.dispose();
     this.films.forEach((f) => f.dispose());
     this.guest?.dispose();
+    this.tale?.dispose();
     this.mission?.dispose();
     this.mirrors?.dispose();
     this.hands?.dispose();

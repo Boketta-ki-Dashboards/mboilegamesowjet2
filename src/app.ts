@@ -502,6 +502,23 @@ export class App {
     if (!this.test && !this.menuView && !this.settings.reducedMotion && this.q.name !== 'low') void this.menuScene();
   }
   /** Echter 3D-Hintergrund, nachgeladen hinter dem Standbild. Waermt zugleich Kapitel 1 vor. */
+  private fwd = new THREE.Vector3();
+  private menuSound(): void {
+    const v = this.menuView!,
+      c = v.tale?.beat.car,
+      p = v.cam.position,
+      f = this.fwd.set(0, 0, -1).applyQuaternion(v.cam.quaternion);
+    this.audio.listener(p.x, p.y, p.z, f.x, f.y, f.z);
+    if (c)
+      this.audio.loop('loop_volga', c.active ? 0.5 : 0, 'ambient', 0.8, {
+        x: c.x,
+        y: 0.6,
+        z: c.z,
+        rate: 0.86 + c.v * 0.05,
+        muffle: 0.1,
+        ref: 8,
+      });
+  }
   private async menuScene(): Promise<void> {
     const id = ++this.loadId;
     try {
@@ -516,6 +533,7 @@ export class App {
       v.aspect(innerWidth, innerHeight);
       this.menuView = v;
       this.still.style.opacity = '0';
+      await v.loadTale();
     } catch (e) {
       console.warn('Menueszene', e);
     }
@@ -1191,9 +1209,13 @@ export class App {
       v = this.view;
     this.r.info.reset();
     if (this.arrival) this.arrive(dt);
-    else if (this.state === 'MAIN_MENU' && this.menuView) {
+    else if (this.state === 'MAIN_MENU' && this.menuView && !this.root()?.classList.contains('atlas')) {
+      // Unter der Landkarte ist die Szene nicht zu sehen und steht still
       this.menuT += dt;
-      this.menuView.menu(dt, this.menuT, this.settings.reducedMotion, MENU_CAM);
+      this.menuView.menu(dt, this.menuT, this.settings.reducedMotion, MENU_CAM, (id, gain, x, z, rate) =>
+        this.audio.play(id, { gain: gain * 0.8, at: { x, y: 1.2, z }, ref: 9, rate, bus: 'ambient', limit: 2 }),
+      );
+      this.menuSound();
       this.menuView.render();
     } else if (s && v && this.state !== 'LOADING') {
       if (this.state === 'INTRO') {
@@ -1369,6 +1391,16 @@ export class App {
       for (let i = 4; i >= 0; i--) this.view.arrive(0.1, this.session, FLIGHTS[this.level], Math.max(0, t - i * 0.1), mix, false);
       this.view.render();
       return FLIGHTS[this.level].dur;
+    },
+    /** Menuegeschichte auf Sekunde t eines Durchlaufs stellen und zeichnen */
+    menuAt: (t: number, seed = 0) => {
+      const v = this.menuView,
+        F = v?.tale;
+      if (!v || !F) return null;
+      F.seek(Math.max(0, t - 1.2), seed);
+      for (let i = 0; i < 24; i++) v.menu(0.05, 0, false, MENU_CAM);
+      v.render();
+      return F.beat;
     },
     /** Schlussbild an die Stelle u (0..1) setzen und zeichnen. */
     outro: (u: number) => {

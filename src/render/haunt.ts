@@ -32,7 +32,7 @@ const V = new THREE.Vector3(),
   M = new THREE.Matrix4();
 
 /** Atemwolken und Dampf: ein Instanzpuffer, Bewegung vollstaendig in der Grafikkarte. */
-class Puffs {
+export class Puffs {
   readonly obj: THREE.Mesh;
   private g: THREE.InstancedBufferGeometry;
   private a: THREE.InstancedBufferAttribute;

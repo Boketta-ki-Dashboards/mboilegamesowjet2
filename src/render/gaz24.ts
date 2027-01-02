@@ -67,7 +67,9 @@ export class Gaz24 {
   private res: { dispose(): void }[] = [];
   private wheels: { spin: THREE.Object3D; steer: THREE.Object3D; front: boolean }[] = [];
   private doorR = new THREE.Group();
+  private doorL = new THREE.Group();
   private mate = new THREE.Group();
+  private driver = new THREE.Group();
   private mats = {} as Record<Mat, THREE.MeshStandardMaterial>;
   private bag: Partial<Record<Mat, THREE.BufferGeometry[]>> = {};
   private head: THREE.MeshBasicMaterial;
@@ -78,7 +80,8 @@ export class Gaz24 {
   private beam: THREE.ShaderMaterial;
   private pitch = 0;
   private roll = 0;
-  constructor(S: Shared) {
+  /** Zweite bewegliche Tuer links und ein Fahrer, der aussteigen kann (Menueszene) */
+  constructor(S: Shared, twin = false) {
     const own = <T extends { dispose(): void }>(o: T): T => {
         this.res.push(o);
         return o;
@@ -196,7 +199,7 @@ export class Gaz24 {
     ];
     put(
       'paint',
-      ...flank(-0.2, 0.72, -1),
+      ...(twin ? [] : flank(-0.2, 0.72, -1)),
       ...flank(-1.0, -0.24, -1),
       ...flank(-1.0, -0.24, 1),
       box(-0.12, 0.33, -W / 2 + 0.05, 1.76, 0.07, 0.09),
@@ -249,7 +252,7 @@ export class Gaz24 {
           s < 0,
         ),
       );
-      if (s < 0)
+      if (s < 0 && !twin)
         gl.push(
           tile(
             [
@@ -391,7 +394,7 @@ export class Gaz24 {
         ],
       };
     };
-    for (const [k, g] of Object.entries(man(-0.36, true)) as [Mat, THREE.BufferGeometry[]][]) put(k, ...g);
+    if (!twin) for (const [k, g] of Object.entries(man(-0.36, true)) as [Mat, THREE.BufferGeometry[]][]) put(k, ...g);
     const add = (to: THREE.Object3D, B: Partial<Record<Mat, THREE.BufferGeometry[]>>): void => {
       for (const [k, l] of Object.entries(B) as [Mat, THREE.BufferGeometry[]][]) {
         const o = new THREE.Mesh(own(mergeGeometries(l.map(strip))), this.mats[k]);
@@ -404,43 +407,51 @@ export class Gaz24 {
     add(this.body, this.bag);
     add(this.mate, man(0.36, false));
     this.body.add(this.mate);
+    if (twin) add(this.driver, man(-0.36, true));
+    this.body.add(this.driver);
     // Glut einer Zigarette am Beifahrerfenster
     const em = new THREE.Mesh(own(new THREE.SphereGeometry(0.011, 6, 5)), this.glow);
     em.position.set(0.19, 1.29, 0.4);
     this.mate.add(em);
-    // Beifahrertuer mit Scheibe, angeschlagen an der A-Saeule
-    this.doorR.position.set(0.72, 0, W / 2 - 0.03);
-    const shift = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.translate(-0.72, 0, -(W / 2 - 0.03));
-    add(this.doorR, {
-      paint: [
-        ...flank(-0.2, 0.72, 1).map(shift),
-        shift(rod([0.76, 0.965, 0.82], [0.24, 1.41, 0.685], 0.016)),
-        shift(rod([0.24, 1.41, 0.685], [-0.2, 1.41, 0.69], 0.016)),
-        shift(rod([-0.2, 0.96, 0.835], [-0.2, 1.41, 0.69], 0.016)),
-      ],
-      chrome: [
-        shift(box(0.26, 0.735, W / 2 + 0.01, 0.88, 0.022, 0.014)),
-        shift(box(-0.1, 0.845, W / 2 + 0.022, 0.13, 0.024, 0.026)),
-        shift(box(0.5, 1.03, W / 2 + 0.06, 0.03, 0.08, 0.13)),
-      ],
-      seat: [shift(box(0.26, 0.66, W / 2 - 0.085, 0.8, 0.44, 0.02))],
-    });
-    const dg = new THREE.Mesh(
-      own(
-        shift(
-          tile([
-            [-0.2, 0.965, 0.835],
-            [0.76, 0.965, 0.82],
-            [0.24, 1.41, 0.685],
-            [-0.2, 1.41, 0.69],
-          ]),
+    // Vordertuer mit Scheibe, angeschlagen an der A-Saeule; rechts immer beweglich, links nur beim doppelten Modell
+    for (const [door, q] of [[this.doorR, 1] as const, ...(twin ? [[this.doorL, -1] as const] : [])]) {
+      const Z = q * (W / 2 - 0.03),
+        shift = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.translate(-0.72, 0, -Z);
+      door.position.set(0.72, 0, Z);
+      add(door, {
+        paint: [
+          ...flank(-0.2, 0.72, q).map(shift),
+          shift(rod([0.76, 0.965, q * 0.82], [0.24, 1.41, q * 0.685], 0.016)),
+          shift(rod([0.24, 1.41, q * 0.685], [-0.2, 1.41, q * 0.69], 0.016)),
+          shift(rod([-0.2, 0.96, q * 0.835], [-0.2, 1.41, q * 0.69], 0.016)),
+        ],
+        chrome: [
+          shift(box(0.26, 0.735, q * (W / 2 + 0.01), 0.88, 0.022, 0.014)),
+          shift(box(-0.1, 0.845, q * (W / 2 + 0.022), 0.13, 0.024, 0.026)),
+          shift(box(0.5, 1.03, q * (W / 2 + 0.06), 0.03, 0.08, 0.13)),
+        ],
+        seat: [shift(box(0.26, 0.66, q * (W / 2 - 0.085), 0.8, 0.44, 0.02))],
+      });
+      const dg = new THREE.Mesh(
+        own(
+          shift(
+            tile(
+              [
+                [-0.2, 0.965, q * 0.835],
+                [0.76, 0.965, q * 0.82],
+                [0.24, 1.41, q * 0.685],
+                [-0.2, 1.41, q * 0.69],
+              ],
+              q < 0,
+            ),
+          ),
         ),
-      ),
-      glass,
-    );
-    dg.renderOrder = 4;
-    this.doorR.add(dg);
-    this.body.add(this.doorR);
+        glass,
+      );
+      dg.renderOrder = 4;
+      door.add(dg);
+      this.body.add(door);
+    }
     for (const [l, m, o] of [
       [gl, glass, 4],
       [hd, this.head, 0],
@@ -587,13 +598,13 @@ export class Gaz24 {
   update(
     dt: number,
     t: number,
-    car: Volga,
+    car: Pick<Volga, 'active'> & { pose(): ReturnType<Volga['pose']> & { doorL?: number; driver?: boolean } },
     ground: (x: number, z: number) => number,
     puff: (x: number, y: number, z: number, vx: number, vz: number) => void,
   ): void {
     this.root.visible = car.active;
     if (!car.active) return;
-    const p = car.pose(),
+    const p: ReturnType<Volga['pose']> & { doorL?: number; driver?: boolean } = car.pose(),
       c = Math.cos(p.h),
       s = Math.sin(p.h),
       yf = ground(p.x + c * CAR.axle, p.z - s * CAR.axle),
@@ -612,7 +623,10 @@ export class Gaz24 {
     }
     this.doorR.rotation.y = -p.door * 1.12;
     this.mate.visible = p.mate;
-    this.dome.color.setRGB(2.4 * p.door, 1.9 * p.door, 1.2 * p.door);
+    this.doorL.rotation.y = (p.doorL ?? 0) * 1.12;
+    this.driver.visible = p.driver ?? true;
+    const lamp = Math.max(p.door, p.doorL ?? 0);
+    this.dome.color.setRGB(2.4 * lamp, 1.9 * lamp, 1.2 * lamp);
     this.glow.color.setRGB(4 * p.ember, 0.9 * p.ember, 0.15 * p.ember);
     this.head.color.setRGB(3.7, 3.2, 2.4);
     const brake = p.a < -0.35 || p.v < 0.05 ? 3 : 1.3;
