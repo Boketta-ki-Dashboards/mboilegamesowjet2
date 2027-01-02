@@ -1,0 +1,554 @@
+VERBINDLICHER NACHTRAG ZUM ENTWICKLUNGSAUFTRAG
+VORKUTA 1976 — RESIDENTIAL INTERIORS UPDATE
+
+HÖCHSTE PRIORITÄT VOR DEN WEITEREN ARBEITEN AN 0.16
+
+Bei der Kontrolle des GitHub-Repositorys wurde festgestellt,
+dass der aktuelle dokumentierte Entwicklungsstand weiterhin
+Version 0.14.1 ist.
+
+Ein bereits gewünschtes zentrales Feature fehlt weiterhin:
+vollständig begehbare und durchsuchbare Wohnungen innerhalb
+der sowjetischen Wohnblöcke.
+
+Überprüfe deshalb zuerst, welche Anforderungen aus dem
+vorherigen 0.15-Auftrag tatsächlich implementiert wurden.
+
+Hole die fehlenden Arbeiten vollständig nach.
+
+Die Wohnungen sind ein verbindlicher Hauptbestandteil
+dieses Entwicklungsauftrags.
+
+============================================================
+1. VOLLSTÄNDIG BEGEHBARE WOHNUNGEN
+============================================================
+
+Alle geeigneten bestehenden begehbaren Khrushchovkas
+und Wohnhochhäuser müssen erweitert werden.
+
+Die aktuelle Möglichkeit, lediglich das Treppenhaus
+zu betreten, reicht ausdrücklich nicht aus.
+
+Auf jedem tatsächlich spielbaren Wohngeschoss eines
+geeigneten begehbaren Wohnblocks soll mindestens eine
+vollständig betretbare Wohnung vorhanden sein.
+
+Bei geeigneten größeren Gebäuden auch zwei Wohnungen
+pro Stockwerk.
+
+Dies gilt für sämtliche 15 Karten, auf denen entsprechende
+Wohngebäude vorhanden sind.
+
+Reine Hintergrundkulissen müssen nicht vollständig
+ausgebaut werden.
+
+Jede Wohnung muss physisch mit dem entsprechenden
+Treppenhaus verbunden sein.
+
+Keine Ladebildschirme.
+Keine sichtbaren Teleportationen.
+Keine separaten abstrakten Inventarräume.
+Keine lediglich dekorativen offenen Türen.
+
+Der Spieler muss die Tür öffnen, die Wohnung betreten,
+durch die verschiedenen Räume laufen und sie wieder
+verlassen können.
+
+Bestehende Gebäudekollisionen müssen dafür korrekt
+angepasst werden.
+
+Insbesondere die bisherigen massiven Gebäudekörper
+mit ausgesparten Treppenhäusern müssen echte Aussparungen
+für die jeweiligen Wohnungen erhalten.
+
+Prüfe:
+
+- Wandstärken
+- Stockwerkshöhen
+- Fußbodenpositionen
+- Fensterpositionen
+- Raumdecken
+- Türrahmen
+- Türöffnungsrichtungen
+- Treppenabsätze
+- Möbelkollisionen
+- Sichtlinien
+- Außenfassaden
+- Gegnernavigation
+- Kamerakollisionen
+
+Keine Überschneidungen zwischen Wohnungen und anderen
+Stockwerken.
+
+============================================================
+2. AUTHENTISCHE SOWJETISCHE WOHNUNGEN VON 1976
+============================================================
+
+Entwickle ein modulares System für authentische Wohnungen
+der Sowjetunion der 1970er-Jahre.
+
+Die wichtigste visuelle Referenz ist eine klassische
+Wohnung einer sowjetischen Babuschka.
+
+Jede Wohnung benötigt eine nachvollziehbare Raumaufteilung.
+
+Je nach Wohnungstyp:
+
+- Kleiner Eingangsbereich
+- Schmaler Flur
+- Garderobe
+- Kleine Küche
+- Wohnzimmer
+- Schlafzimmer
+- Badezimmer
+- Toilette
+- Balkon
+- Abstellkammer
+
+Entwickle mindestens acht unterschiedliche Grundrisse
+und mehrere Einrichtungsvarianten.
+
+Die Wohnungen sollen sich in Grundriss, Zustand,
+Bewohnern, Beleuchtung und Einrichtung unterscheiden.
+
+Erstelle mindestens 60 unterschiedliche wiederverwendbare
+Innenraumobjekte.
+
+WOHNZIMMER
+
+- Gemusterte rote Wandteppiche
+- Unterschiedliche Bodenteppiche
+- Sowjetische Schrankwände
+- Glasvitrinen
+- Kristallgläser
+- Alte Bücher
+- Röhrenfernseher
+- Radios
+- Sofas
+- Sessel
+- Couchtische
+- Stehlampen
+- Tischlampen
+- Häkeldeckchen
+- Familienfotografien
+- Schwarz-Weiß-Porträts
+- Gardinen
+- Zimmerpflanzen
+- Wanduhren
+- Zeitungen
+
+KÜCHE
+
+- Alte Küchenschränke
+- Gasherd
+- Emailletöpfe
+- Wasserkessel
+- Samowar
+- Alte Kühlschränke
+- Einmachgläser
+- Gurkengläser
+- Teegläser
+- Tassen
+- Zuckerdosen
+- Brotkästen
+- Schneidebretter
+- Besteck
+- Küchentische
+- Holzstühle
+- Gemusterte Tischdecken
+- Spülbecken
+- Geschirrtücher
+
+SCHLAFZIMMER
+
+- Metallbetten
+- Alte Holzbetten
+- Gemusterte Bettdecken
+- Kopfkissen
+- Nachttische
+- Kleiderschränke
+- Spiegel
+- Kommoden
+- Koffer
+- Persönliche Briefe
+- Kleidung
+- Kleine Nachttischlampen
+
+WEITERE DETAILS
+
+- Wählscheibentelefone
+- Sowjetische Abreißkalender von 1976
+- Heizkörper
+- Sichtbare Heizungsrohre
+- Lichtschalter
+- Alte Steckdosen
+- Schuhregale
+- Hausschuhe
+- Wintermäntel
+- Regenschirme
+- Handtücher
+- Wäscheleinen
+- Waschbecken
+- Badewannen
+- Alte Toiletten
+- Putzutensilien
+- Werkzeugkästen
+- Unterschiedliche Tapeten
+- Unterschiedliche Bodenbeläge
+
+Alle Objekte im etablierten PS1-Low-Poly-Stil.
+
+Keine modernen Einrichtungsgegenstände.
+Keine Smartphones, Flachbildfernseher oder moderne Küchen.
+
+============================================================
+3. WOHNUNGSTYPEN UND EIGENE GESCHICHTEN
+============================================================
+
+Implementiere mindestens folgende Wohnungstypen:
+
+01. Klassische Babuschka-Wohnung
+02. Arbeiterfamilie
+03. Wohnung eines Milizionärs
+04. Wohnung eines KGB-Informanten
+05. Verlassene Wohnung
+06. Wohnung eines Eisenbahnarbeiters
+07. Wohnung eines Sammlers
+08. Wohnung eines Musikers
+09. Wohnung eines Parteifunktionärs
+10. Unheimliche Wohnung mit Verbindung zum Spieler
+
+Jede Wohnung benötigt eine kleine visuell erzählte
+Geschichte.
+
+Beispiele:
+
+Ein gedeckter Tisch für zwei Personen, obwohl niemand
+in der Wohnung ist.
+
+Eine halb gepackte Reisetasche neben einem offenen
+Kleiderschrank.
+
+Eine Milizuniform hängt neben einem Funkgerät.
+
+Eine Wohnung enthält Fotos des Spielers, obwohl der
+Spieler dort noch nie gewesen ist.
+
+Ein Fernseher läuft in einem vollständig dunklen Zimmer.
+
+Eine Babuschka sitzt in ihrem Sessel und beobachtet
+den Spieler beim Betreten der Wohnung.
+
+Keine vollständig identischen Kopien über mehrere Etagen.
+
+============================================================
+4. DURCHSUCHEN VON MÖBELN
+============================================================
+
+Implementiere ein vollständig funktionierendes und
+sichtbares Durchsuchungssystem.
+
+Interaktion über E, Touch und Controller.
+
+Durchsuchbare Gegenstände:
+
+- Nachttische
+- Kleiderschränke
+- Küchenschubladen
+- Kommoden
+- Schreibtische
+- Reisekoffer
+- Medikamentenschränke
+- Werkzeugkästen
+- Bücherregale
+- Kühlschränke
+- Manteltaschen
+- Bettkästen
+- Geheimfächer
+
+Beim Durchsuchen:
+
+- Sichtbare Öffnungsanimation
+- Passende Handbewegung
+- Passendes räumliches Geräusch
+- Dezente Fortschrittsanzeige
+- Suchdauer zwischen 1 und 3 Sekunden
+- Jederzeit abbrechbar
+- Möglichkeit der Entdeckung durch Bewohner oder Miliz
+
+Geöffnete Schubladen und Schranktüren sollen nach
+Möglichkeit räumlich sichtbar geöffnet bleiben.
+
+Bereits durchsuchte Gegenstände werden gespeichert.
+
+Keine unbegrenzte Wiederverwendung.
+
+============================================================
+5. WERTVOLLE BELOHNUNGEN
+============================================================
+
+Das Durchsuchen muss einen spürbaren Gameplayvorteil bieten.
+
+Jede vollständig erkundbare Wohnung soll mindestens
+einen sinnvollen Fund enthalten.
+
+Implementiere unterschiedliche Seltenheitsstufen.
+
+GEWÖHNLICH
+
+- Batterie mit 25 Prozentpunkten
+- Proviant
+- Ausdauerregeneration
+- Kleine Hinweise
+
+SELTEN
+
+- Militärbatterie mit 50 Prozentpunkten
+- Reservebatterie
+- Schlüssel für Abkürzungen
+- Gefälschter Ausweis für zwei Kontrollen
+- Beruhigungsmittel gegen einen Geistereffekt
+- Polizeifunkgerät für 20 Sekunden Gegnerortung
+
+SEHR SELTEN
+
+- Sportschuhe mit 10 Prozent höherer Sprintgeschwindigkeit
+- Dienstmantel mit reduziertem Verdacht
+- Spezialkondensator für eine kostenlose Blendung
+- Schutzweste gegen einen tödlichen Treffer
+- Geheime Dokumente über die Operation der Miliz
+
+Integriere alles in die bestehende Gegenstandsarchitektur.
+
+Bereits vorhandene Gegenstände intelligent wiederverwenden.
+
+Gleichartige permanente Boni nicht unbegrenzt stapeln.
+
+Seltene Gegenstände sollen die Schwierigkeit verändern,
+ohne die gesamte Verfolgungsmechanik auszuhebeln.
+
+============================================================
+6. BEWOHNER UND HAUSFRIEDENSBRUCH
+============================================================
+
+Einige Wohnungen sind bewohnt.
+
+Mögliche Bewohner:
+
+- Babuschka
+- Arbeiter
+- Rentner
+- Hausmeister
+- Milizionär außer Dienst
+- Informant
+- Nervöser Bewohner
+- Heimlicher Unterstützer
+
+Ein Bewohner kann beim Betreten der Wohnung reagieren.
+
+Beispieldialog:
+
+«Молодой человек, что вы здесь делаете?»
+
+„Junger Mann, was machen Sie hier?“
+
+Antwortmöglichkeiten:
+
+1. Entschuldigung, ich bin im falschen Stockwerk.
+2. Ich suche einen Freund.
+3. Ich muss mich kurz verstecken.
+
+Je nach Persönlichkeit und bisherigem Verdacht können
+unterschiedliche Konsequenzen eintreten.
+
+- Bewohner lässt den Spieler gehen.
+- Bewohner erlaubt ein kurzes Verstecken.
+- Bewohner schenkt dem Spieler eine Batterie.
+- Bewohner bietet Tee zur Ausdauerregeneration an.
+- Bewohner verlangt, dass der Spieler verschwindet.
+- Bewohner ruft die Miliz über das Telefon.
+- Bewohner verrät das Versteck.
+- Bewohner schließt eine Tür auf.
+- Bewohner gibt einen Hinweis auf ein Geheimnis.
+
+Bewohner reagieren auch auf das Durchsuchen ihrer Möbel.
+
+Der Spieler soll entscheiden müssen, ob sich das Risiko
+eines weiteren Fundes lohnt.
+
+============================================================
+7. SECRET-SYSTEM UND VERSTECKTE GESCHICHTEN
+============================================================
+
+Implementiere echte Geheimnisse innerhalb der Wohnungen.
+
+Beispiele:
+
+- Versteckter Schlüssel hinter einem Wandteppich.
+- Geheimes Fach im Bücherregal.
+- Dokument unter einer Matratze.
+- Versteckte Batterie in einem alten Radio.
+- Foto von Mischa in einer fremden Wohnung.
+- Schwarze Liste mit Namen von Bürgern.
+- Akte über den Spieler.
+- Verschlossene Schatulle mit einem Zahlenrätsel.
+- Geheimer Durchgang zwischen zwei Wohnungen.
+- Versteckte Verbindung zu einem anderen Treppenhaus.
+- Alter KGB-Bericht über die Geistererscheinungen.
+- Handschriftliche Warnung eines früheren Bewohners.
+
+Mindestens ein individuell gestaltetes größeres Geheimnis
+pro geeigneter Stadt mit Wohnbebauung.
+
+Zusätzlich zufällig verteilte kleinere Geheimnisse.
+
+Einige Geheimnisse können sich über mehrere Städte hinweg
+zu einer zusammenhängenden Hintergrundgeschichte ergänzen.
+
+Optional gefundene Dokumente dauerhaft in einem Archiv
+des Hauptmenüs sammeln.
+
+Zeige in der Kapitelauswertung die Anzahl gefundener
+Geheimnisse an.
+
+Die Hauptmission muss ohne das Finden dieser Geheimnisse
+vollständig abschließbar bleiben.
+
+============================================================
+8. WOHNUNGEN ALS TEIL DER VERFOLGUNG
+============================================================
+
+Die Miliz muss Wohnungen tatsächlich betreten können.
+
+Sie kann:
+
+- Die Wohnungstür öffnen
+- Durch einzelne Räume laufen
+- Schränke kontrollieren
+- Bewohner befragen
+- Geräusche untersuchen
+- Einen Bereich absuchen
+- Den Spieler durch ein Fenster verfolgen
+- Vor einer Wohnungstür warten
+
+Der Spieler kann:
+
+- Türen schließen
+- Sich in geeigneten Schränken verstecken
+- Durch geeignete Erdgeschossfenster flüchten
+- Über sichere Balkonverbindungen entkommen
+- Eine alternative Wohnungstür benutzen
+- Sich mit Unterstützung eines Bewohners verstecken
+
+Keine Sprünge aus unrealistisch hohen Stockwerken.
+
+Keine unerreichbaren Gegner durch fehlerhafte Navigation.
+
+Mischa muss ebenfalls geeignete Wohnungen betreten
+und verlassen können.
+
+============================================================
+9. PSYCHOLOGISCHER HORROR IN WOHNUNGEN
+============================================================
+
+Nutze die neuen Räume für besondere Horrorereignisse.
+
+- Ein Fernseher schaltet sich selbstständig ein.
+- Eine Wohnungstür fällt plötzlich zu.
+- Ein leeres Schaukelgestell bewegt sich.
+- Ein Telefon klingelt.
+- Ein Wasserhahn läuft.
+- Eine Stimme flüstert hinter einer Wand.
+- Ein Bewohner verschwindet nach dem Wegschauen.
+- Eine Person steht regungslos in der Küchentür.
+- Ein Familienfoto verändert sich.
+- Im Spiegel erscheint kurz eine zusätzliche Gestalt.
+- Im Schlafzimmer sitzt plötzlich eine Person.
+- Aus einem Küchenschrank kommen Kratzgeräusche.
+- Eine zuvor leere Wohnung ist plötzlich beleuchtet.
+
+Diese Ereignisse sparsam, unvorhersehbar und passend
+zum vorhandenen Geistersystem einsetzen.
+
+============================================================
+10. PERFORMANCE UND TECHNISCHE UMSETZUNG
+============================================================
+
+Die Wohnungen dürfen die bisherigen Performancegewinne
+nicht wieder zerstören.
+
+Verwende ein modulares Interior-System.
+
+- Wohnungsgrundrisse deterministisch erzeugen.
+- Einrichtung aus wiederverwendbaren Modulen aufbauen.
+- Innenräume nur bei Sichtbarkeit oder tatsächlichem
+  Bedarf vollständig aktivieren.
+- Benachbarte Räume rechtzeitig vorbereiten.
+- Keine sichtbaren Ladepausen beim Türöffnen.
+- Räume außerhalb des Sichtfelds effizient ausblenden.
+- Statische Einrichtung räumlich zusammenfassen.
+- Bewegliche Schubladen und Türen separat verwalten.
+- Materialien und Texturen wiederverwenden.
+- Keine Echtzeitschatten für jeden einzelnen Gegenstand.
+- Keine permanenten KI-Berechnungen in weit entfernten
+  Wohnungen.
+- Zustände beim Ausblenden eines Raums erhalten.
+
+Ein bereits durchsuchter Raum darf beim erneuten Betreten
+nicht plötzlich wieder vollständig zurückgesetzt sein.
+
+============================================================
+11. VERBINDLICHE ABNAHMEKRITERIEN
+============================================================
+
+Dieses Feature gilt erst als umgesetzt, wenn tatsächlich
+folgende Situationen spielbar sind:
+
+- Ich betrete einen mehrstöckigen Wohnblock.
+- Ich laufe über das Treppenhaus in den ersten Stock.
+- Ich öffne eine echte Wohnungstür.
+- Ich betrete eine vollständig eingerichtete Wohnung.
+- Ich kann Wohnzimmer, Küche und Schlafzimmer erkunden.
+- Ich kann Möbel öffnen und durchsuchen.
+- Ich kann einen wertvollen Gegenstand finden.
+- Ich kann einen Bewohner antreffen.
+- Ich kann mich innerhalb der Wohnung verstecken.
+- Die Miliz kann mich innerhalb der Wohnung verfolgen.
+- Ich kann die Wohnung wieder verlassen.
+- Ich kann im nächsten begehbaren Wohngeschoss eine
+  weitere individuelle Wohnung betreten.
+
+Erstelle zusätzlich reproduzierbare Spieltest-Szenen:
+
+1. Babuschka-Wohnung mit Bewohnerin
+2. Verlassene Wohnung mit Geist
+3. Milizwohnung mit wertvollem Gegenstand
+4. KGB-Wohnung mit Geheimakte
+5. Wohnungsverfolgung mit Schrank
+6. Wohnung mit alternativem Fluchtweg
+7. Wohnung mit verstecktem Geheimfach
+
+Erstelle eine Übersicht pro Karte mit:
+
+- Anzahl begehbarer Wohngebäude
+- Anzahl begehbarer Wohngeschosse
+- Anzahl tatsächlich erreichbarer Wohnungen
+- Anzahl verschiedener Wohnungstypen
+- Anzahl durchsuchbarer Möbel
+- Anzahl besonderer Geheimnisse
+- Anzahl funktionierender alternativer Fluchtwege
+
+Erstelle nach Möglichkeit Screenshots der wichtigsten
+Wohnungstypen für die visuelle Abnahme.
+
+Dokumentiere technische Einschränkungen ehrlich.
+
+Sichere diese Erweiterung mit einem eigenen Commit,
+bevor du die weiteren Gameplay-Arbeiten abschließt.
+
+Anschließend den vollständigen Auftrag für 0.16 mit
+Miliz, Bürgern, Animationen, Clash-System, Geistern,
+Taschenlampe und Schrankkontrollen weiterbearbeiten.
+
+Beide Aufträge gehören zusammen und sollen vollständig
+umgesetzt werden.

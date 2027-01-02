@@ -1,0 +1,610 @@
+{
+  "version": 1,
+  "voices": {
+    "mischa": {
+      "de": "Mischa: ruhig, warm, um die vierzig",
+      "accent": "ru",
+      "style": 0.2,
+      "stability": 0.62,
+      "speed": 0.95
+    },
+    "pendler": {
+      "de": "Pendler: außer Atem, um die dreißig",
+      "accent": "ru",
+      "style": 0.45,
+      "stability": 0.35,
+      "speed": 1.08
+    },
+    "frau": {
+      "de": "Ältere Frau: müde, freundlich, um die sechzig",
+      "accent": "ru",
+      "style": 0.2,
+      "stability": 0.6,
+      "speed": 0.92
+    },
+    "zeuge": {
+      "de": "Zeuge: aufgeregt, laut, um die fünfzig",
+      "accent": "ru",
+      "style": 0.6,
+      "stability": 0.3,
+      "speed": 1.1
+    },
+    "miliz": {
+      "de": "Beamter: knapp, tief, kontrolliert",
+      "accent": "ru",
+      "style": 0.35,
+      "stability": 0.55,
+      "speed": 1
+    }
+  },
+  "lines": [
+    {
+      "id": "MISCHA_01",
+      "voice": "mischa",
+      "ru": "Держи. Я тебе батарейку оставил.",
+      "de": "Hier. Ich hab dir eine Batterie aufgehoben.",
+      "en": "Here. I saved you a battery."
+    },
+    {
+      "id": "MISCHA_02",
+      "voice": "mischa",
+      "ru": "Тише. Он за углом.",
+      "de": "Leise. Er ist gleich um die Ecke.",
+      "en": "Quiet. He's just around the corner."
+    },
+    {
+      "id": "MISCHA_03",
+      "voice": "mischa",
+      "ru": "Я здесь. Давай, быстрее!",
+      "de": "Hier drüben! Komm, schnell!",
+      "en": "Over here! Come on, quickly!"
+    },
+    {
+      "id": "MISCHA_04",
+      "voice": "mischa",
+      "ru": "Это я, Миша. Я жду у каждого выхода.",
+      "de": "Ich bin's, Mischa. Ich warte an jedem Ausgang.",
+      "en": "It's me, Misha. I wait at every exit."
+    },
+    {
+      "id": "MISCHA_05",
+      "voice": "mischa",
+      "ru": "У тебя полная. Я приберегу.",
+      "de": "Deine ist voll. Ich heb sie dir auf.",
+      "en": "Yours is full. I'll keep it for you."
+    },
+    {
+      "id": "PENDLER_01",
+      "voice": "pendler",
+      "ru": "Слушайте, последний автобус уже ушёл?",
+      "de": "Entschuldigung, ist der letzte Bus schon weg?",
+      "en": "Excuse me, has the last bus already left?"
+    },
+    {
+      "id": "PENDLER_02",
+      "voice": "pendler",
+      "ru": "А, спасибо. Извините.",
+      "de": "Ah, danke. Entschuldigung.",
+      "en": "Ah, thanks. Sorry."
+    },
+    {
+      "id": "PENDLER_03",
+      "voice": "pendler",
+      "ru": "Простите, вы не видели здесь автобус?",
+      "de": "Verzeihung, haben Sie hier einen Bus gesehen?",
+      "en": "Pardon me, have you seen a bus here?"
+    },
+    {
+      "id": "PENDLER_04",
+      "voice": "pendler",
+      "ru": "Ладно. Побегу дальше.",
+      "de": "Na gut. Ich lauf weiter.",
+      "en": "All right. I'll run on."
+    },
+    {
+      "id": "FRAU_01",
+      "voice": "frau",
+      "ru": "Вы кого-то ищете?",
+      "de": "Suchen Sie jemanden?",
+      "en": "Are you looking for someone?"
+    },
+    {
+      "id": "FRAU_02",
+      "voice": "frau",
+      "ru": "Идите домой. Поздно уже.",
+      "de": "Gehen Sie nach Hause. Es ist spät.",
+      "en": "Go home. It's late."
+    },
+    {
+      "id": "WARNUNG_01",
+      "voice": "frau",
+      "ru": "Не ходите туда. Там милиция.",
+      "de": "Gehen Sie da nicht lang. Da ist die Miliz.",
+      "en": "Don't go that way. The militia is there."
+    },
+    {
+      "id": "WARNUNG_02",
+      "voice": "pendler",
+      "ru": "Осторожно. За вами смотрят.",
+      "de": "Vorsicht. Man beobachtet Sie.",
+      "en": "Careful. They're watching you."
+    },
+    {
+      "id": "ZEUGE_01",
+      "voice": "zeuge",
+      "ru": "Товарищ милиционер! Он туда побежал!",
+      "de": "Herr Wachtmeister! Er ist da langgelaufen!",
+      "en": "Officer! He ran that way!"
+    },
+    {
+      "id": "ZEUGE_02",
+      "voice": "zeuge",
+      "ru": "Эй! Он плакат сорвал!",
+      "de": "He! Er hat das Plakat abgerissen!",
+      "en": "Hey! He tore down the poster!"
+    },
+    {
+      "id": "MILIZ_01",
+      "voice": "miliz",
+      "ru": "Гражданин, остановитесь!",
+      "de": "Bürger, bleiben Sie stehen!",
+      "en": "Citizen, stop!"
+    },
+    {
+      "id": "MILIZ_02",
+      "voice": "miliz",
+      "ru": "Проверьте двор.",
+      "de": "Überprüfen Sie den Hof.",
+      "en": "Check the courtyard."
+    },
+    {
+      "id": "MILIZ_03",
+      "voice": "miliz",
+      "ru": "Я знаю, что ты здесь.",
+      "de": "Ich weiß, dass du hier bist.",
+      "en": "I know you're here."
+    },
+    {
+      "id": "WOR_01",
+      "voice": "frau",
+      "ru": "Следы ваши?",
+      "de": "Sind das Ihre Spuren?",
+      "en": "Are those your tracks?"
+    },
+    {
+      "id": "WOR_02",
+      "voice": "frau",
+      "ru": "По асфальту идите.",
+      "de": "Bleiben Sie auf dem Asphalt.",
+      "en": "Stay on the asphalt."
+    },
+    {
+      "id": "WOR_03",
+      "voice": "frau",
+      "ru": "А за вами кто шёл?",
+      "de": "Und wer lief hinter Ihnen?",
+      "en": "Who was walking behind you?"
+    },
+    {
+      "id": "NOR_01",
+      "voice": "pendler",
+      "ru": "Видите красный вентиль?",
+      "de": "Sehen Sie das rote Ventil?",
+      "en": "See that red valve?"
+    },
+    {
+      "id": "NOR_02",
+      "voice": "pendler",
+      "ru": "Откройте и сразу уходите.",
+      "de": "Aufdrehen und gleich weiter.",
+      "en": "Open it and move on."
+    },
+    {
+      "id": "NOR_03",
+      "voice": "pendler",
+      "ru": "На шум он прибежит.",
+      "de": "Bei dem Lärm kommt er angerannt.",
+      "en": "He’ll come running when he hears it."
+    },
+    {
+      "id": "MUR_01",
+      "voice": "zeuge",
+      "ru": "Вон огонь замигал.",
+      "de": "Da blinkt das Licht.",
+      "en": "That light’s flashing."
+    },
+    {
+      "id": "MUR_02",
+      "voice": "zeuge",
+      "ru": "Сейчас загудит.",
+      "de": "Gleich geht das Horn los.",
+      "en": "The horn’s about to sound."
+    },
+    {
+      "id": "MUR_03",
+      "voice": "zeuge",
+      "ru": "Бегите, пока он вас не слышит.",
+      "de": "Laufen Sie, solange er Sie nicht hört.",
+      "en": "Run while he can’t hear you."
+    },
+    {
+      "id": "LEN_01",
+      "voice": "frau",
+      "ru": "Вы тоже на тот берег?",
+      "de": "Wollen Sie auch rüber?",
+      "en": "Going across too?"
+    },
+    {
+      "id": "LEN_02",
+      "voice": "frau",
+      "ru": "Он у ближнего моста.",
+      "de": "Er steht an der ersten Brücke.",
+      "en": "He’s at the near bridge."
+    },
+    {
+      "id": "LEN_03",
+      "voice": "frau",
+      "ru": "Через двор быстрее.",
+      "de": "Durch den Hof geht’s schneller.",
+      "en": "It’s quicker through the courtyard."
+    },
+    {
+      "id": "WOL_01",
+      "voice": "pendler",
+      "ru": "Стойте. Видите свет?",
+      "de": "Halt. Sehen Sie das Licht?",
+      "en": "Wait. See the light?"
+    },
+    {
+      "id": "WOL_02",
+      "voice": "pendler",
+      "ru": "Я вчера так попался.",
+      "de": "So hat er mich gestern erwischt.",
+      "en": "That’s how he caught me yesterday."
+    },
+    {
+      "id": "WOL_03",
+      "voice": "pendler",
+      "ru": "Всё, теперь можно.",
+      "de": "So, jetzt geht’s.",
+      "en": "All right, now’s your chance."
+    },
+    {
+      "id": "SWE_01",
+      "voice": "zeuge",
+      "ru": "Слышали, как звякнуло?",
+      "de": "Haben Sie das Klirren gehört?",
+      "en": "Did you hear that clang?"
+    },
+    {
+      "id": "SWE_02",
+      "voice": "zeuge",
+      "ru": "Он пошёл проверять.",
+      "de": "Er sieht nach.",
+      "en": "He’s gone to check."
+    },
+    {
+      "id": "SWE_03",
+      "voice": "zeuge",
+      "ru": "Дважды он на это не купится.",
+      "de": "Zweimal fällt er darauf nicht rein.",
+      "en": "He won’t fall for it twice."
+    },
+    {
+      "id": "NOW_01",
+      "voice": "frau",
+      "ru": "Вы с ночной смены?",
+      "de": "Kommen Sie von der Nachtschicht?",
+      "en": "Coming off the night shift?"
+    },
+    {
+      "id": "NOW_02",
+      "voice": "frau",
+      "ru": "Идите с нами. Не спешите.",
+      "de": "Gehen Sie mit uns. Ganz ruhig.",
+      "en": "Walk with us. Take it easy."
+    },
+    {
+      "id": "NOW_03",
+      "voice": "frau",
+      "ru": "И фонарик погасите.",
+      "de": "Und machen Sie die Lampe aus.",
+      "en": "And switch off that torch."
+    },
+    {
+      "id": "MAG_01",
+      "voice": "pendler",
+      "ru": "Слышите, как провода гудят?",
+      "de": "Hören Sie die Leitungen summen?",
+      "en": "Hear those wires humming?"
+    },
+    {
+      "id": "MAG_02",
+      "voice": "pendler",
+      "ru": "Сейчас опять свет погаснет.",
+      "de": "Gleich geht wieder das Licht aus.",
+      "en": "The lights will go out again."
+    },
+    {
+      "id": "MAG_03",
+      "voice": "pendler",
+      "ru": "Держитесь за перила.",
+      "de": "Halten Sie sich am Geländer fest.",
+      "en": "Hold on to the rail."
+    },
+    {
+      "id": "WLA_01",
+      "voice": "zeuge",
+      "ru": "Вам наверх?",
+      "de": "Müssen Sie nach oben?",
+      "en": "Heading up?"
+    },
+    {
+      "id": "WLA_02",
+      "voice": "zeuge",
+      "ru": "Он снизу обойдёт.",
+      "de": "Er nimmt den Weg unten herum.",
+      "en": "He’ll take the lower path."
+    },
+    {
+      "id": "WLA_03",
+      "voice": "zeuge",
+      "ru": "На площадке не стойте.",
+      "de": "Bleiben Sie nicht auf dem Absatz stehen.",
+      "en": "Don’t linger on the landing."
+    },
+    {
+      "id": "MOS_01",
+      "voice": "frau",
+      "ru": "У вас есть график дежурств?",
+      "de": "Haben Sie den Wachplan?",
+      "en": "Do you have the duty roster?"
+    },
+    {
+      "id": "MOS_02",
+      "voice": "frau",
+      "ru": "Проверьте дату.",
+      "de": "Prüfen Sie das Datum.",
+      "en": "Check the date."
+    },
+    {
+      "id": "MOS_03",
+      "voice": "frau",
+      "ru": "Вчера всё было иначе.",
+      "de": "Gestern war alles anders.",
+      "en": "Yesterday it was different."
+    },
+    {
+      "id": "SOC_01",
+      "voice": "frau",
+      "ru": "В санатории все спят.",
+      "de": "Im Sanatorium schlafen alle.",
+      "en": "Everyone at the sanatorium is asleep."
+    },
+    {
+      "id": "SOC_02",
+      "voice": "frau",
+      "ru": "А в зеркале кто?",
+      "de": "Und wer ist da im Spiegel?",
+      "en": "Then who’s in the mirror?"
+    },
+    {
+      "id": "SOC_03",
+      "voice": "frau",
+      "ru": "Задёрните штору.",
+      "de": "Ziehen Sie den Vorhang zu.",
+      "en": "Draw the curtain."
+    },
+    {
+      "id": "TBI_01",
+      "voice": "pendler",
+      "ru": "Кабина уже наверху?",
+      "de": "Ist die Kabine schon oben?",
+      "en": "Is the car up there yet?"
+    },
+    {
+      "id": "TBI_02",
+      "voice": "pendler",
+      "ru": "Я бы пошёл пешком.",
+      "de": "Ich würde zu Fuß gehen.",
+      "en": "I’d take the stairs."
+    },
+    {
+      "id": "TBI_03",
+      "voice": "pendler",
+      "ru": "Звонок слышен на весь двор.",
+      "de": "Die Klingel hört man im ganzen Hof.",
+      "en": "The bell carries across the courtyard."
+    },
+    {
+      "id": "KIE_01",
+      "voice": "zeuge",
+      "ru": "Билет у вас?",
+      "de": "Haben Sie die Fahrkarte?",
+      "en": "Have you got your ticket?"
+    },
+    {
+      "id": "KIE_02",
+      "voice": "zeuge",
+      "ru": "Смотрите на номер пути.",
+      "de": "Achten Sie auf die Gleisnummer.",
+      "en": "Check the platform number."
+    },
+    {
+      "id": "KIE_03",
+      "voice": "zeuge",
+      "ru": "Диктор опять перепутал.",
+      "de": "Der Sprecher hat sie wieder verwechselt.",
+      "en": "The announcer’s mixed it up again."
+    },
+    {
+      "id": "ODE_01",
+      "voice": "pendler",
+      "ru": "Они всегда вдвоём.",
+      "de": "Die sind immer zu zweit.",
+      "en": "They always work in pairs."
+    },
+    {
+      "id": "ODE_02",
+      "voice": "pendler",
+      "ru": "Один идёт за вами.",
+      "de": "Einer folgt Ihnen.",
+      "en": "One follows you."
+    },
+    {
+      "id": "ODE_03",
+      "voice": "pendler",
+      "ru": "А второй ждёт у ворот.",
+      "de": "Der andere wartet am Tor.",
+      "en": "The other waits at the gate."
+    },
+    {
+      "id": "TAS_01",
+      "voice": "frau",
+      "ru": "Что ищете на рынке?",
+      "de": "Was suchen Sie auf dem Markt?",
+      "en": "What are you looking for at the market?"
+    },
+    {
+      "id": "TAS_02",
+      "voice": "frau",
+      "ru": "Скоро закроют этот ряд.",
+      "de": "Diese Reihe macht gleich zu.",
+      "en": "This aisle’s about to close."
+    },
+    {
+      "id": "TAS_03",
+      "voice": "frau",
+      "ru": "Под навесом есть проход.",
+      "de": "Unter dem Vordach ist ein Durchgang.",
+      "en": "There’s a passage under the awning."
+    },
+    {
+      "id": "BEG_01",
+      "voice": "mischa",
+      "ru": "Я у подъезда. Видишь меня?",
+      "de": "Ich bin am Hauseingang. Siehst du mich?",
+      "en": "I’m by the entrance. Can you see me?"
+    },
+    {
+      "id": "BEG_02",
+      "voice": "mischa",
+      "ru": "Одну оставлю на обратный путь.",
+      "de": "Eine hebe ich für den Rückweg auf.",
+      "en": "I’ll save one for the way back."
+    },
+    {
+      "id": "BEG_03",
+      "voice": "mischa",
+      "ru": "Встретимся у выхода.",
+      "de": "Wir treffen uns am Ausgang.",
+      "en": "Meet me at the exit."
+    },
+    {
+      "id": "BEG_04",
+      "voice": "mischa",
+      "ru": "Вот и ты. Держи вторую.",
+      "de": "Da bist du ja. Hier, die zweite.",
+      "en": "There you are. Here’s the second one."
+    },
+    {
+      "id": "BEG_05",
+      "voice": "mischa",
+      "ru": "Остался один. Я с тобой.",
+      "de": "Noch eins. Ich komme mit.",
+      "en": "One left. I’m coming with you."
+    },
+    {
+      "id": "BEG_06",
+      "voice": "mischa",
+      "ru": "Не оборачивайся. Это я.",
+      "de": "Dreh dich nicht um. Ich bin’s.",
+      "en": "Don’t turn around. It’s me."
+    },
+    {
+      "id": "BEG_07",
+      "voice": "mischa",
+      "ru": "Восьмой! Скорее, садись!",
+      "de": "Die Acht! Schnell, steig ein!",
+      "en": "Number eight! Quick, get on!"
+    },
+    {
+      "id": "BEG_08",
+      "voice": "mischa",
+      "ru": "Всё. Мы уехали.",
+      "de": "Geschafft. Wir sind weg.",
+      "en": "That’s it. We’re away."
+    },
+    {
+      "id": "JAG_01",
+      "voice": "miliz",
+      "ru": "Проверьте второй выход.",
+      "de": "Prüfen Sie den zweiten Ausgang.",
+      "en": "Check the second exit."
+    },
+    {
+      "id": "JAG_02",
+      "voice": "miliz",
+      "ru": "Кто там у двери?",
+      "de": "Wer ist da an der Tür?",
+      "en": "Who’s at the door?"
+    },
+    {
+      "id": "JAG_03",
+      "voice": "miliz",
+      "ru": "Глаза! Ничего не вижу!",
+      "de": "Meine Augen! Ich sehe nichts!",
+      "en": "My eyes! I can’t see!"
+    },
+    {
+      "id": "JAG_04",
+      "voice": "miliz",
+      "ru": "Проверю лестницу.",
+      "de": "Ich sehe im Treppenhaus nach.",
+      "en": "I’ll check the stairs."
+    },
+    {
+      "id": "JAG_05",
+      "voice": "miliz",
+      "ru": "След обрывается.",
+      "de": "Hier endet die Spur.",
+      "en": "The trail ends here."
+    },
+    {
+      "id": "JAG_06",
+      "voice": "miliz",
+      "ru": "Потерял его. Ищу.",
+      "de": "Hab ihn verloren. Ich suche weiter.",
+      "en": "Lost him. Still looking."
+    },
+    {
+      "id": "JAG_07",
+      "voice": "miliz",
+      "ru": "Я у ворот. Ты где?",
+      "de": "Ich bin am Tor. Wo bist du?",
+      "en": "I’m at the gate. Where are you?"
+    }
+  ],
+  "answers": {
+    "A": {
+      "ru": "Ещё нет.",
+      "de": "Noch nicht.",
+      "en": "Not yet."
+    },
+    "B": {
+      "ru": "Не знаю.",
+      "de": "Weiß ich nicht.",
+      "en": "I don't know."
+    },
+    "C": {
+      "ru": "Нет, спасибо.",
+      "de": "Nein, danke.",
+      "en": "No, thank you."
+    },
+    "D": {
+      "ru": "Друга.",
+      "de": "Einen Freund.",
+      "en": "A friend."
+    }
+  }
+}

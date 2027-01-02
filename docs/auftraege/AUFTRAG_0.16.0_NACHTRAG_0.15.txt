@@ -1,0 +1,207 @@
+VERBINDLICHER ZUSATZAUFTRAG — FEHLENDE INHALTE AUS 0.15.0
+
+Da Version 0.15.0 offenbar nicht umgesetzt wurde, müssen
+zusätzlich folgende ursprünglich beauftragte Funktionen
+vollständig in das aktuelle Update integriert werden.
+
+Dieser Zusatzauftrag ergänzt sämtliche vorherigen Aufträge.
+Keine bisherigen Anforderungen ersetzen oder streichen.
+Bereits vollständig umgesetzte Funktionen nicht doppelt
+implementieren.
+
+============================================================
+1. KIEW — UMFASSENDE BAHNHOFSÜBERARBEITUNG
+============================================================
+
+Der Bahnhof in Kiew wirkt beim Spielen weiterhin zu leer.
+
+Erweitere ihn zu einem glaubwürdigen sowjetischen Bahnhof
+des Jahres 1976.
+
+Ergänze:
+
+- Reisende mit Koffern
+- Wartende Familien und Personengruppen
+- Bahnhofspersonal und Fahrkartenkontrolleure
+- Warteschlangen an Fahrkartenschaltern
+- Gepäckwagen und abgestellte Reisetaschen
+- Zeitungsstände und kleine Verkaufskioske
+- Bahnhofskantine und Getränkestände
+- Gepäckschließfächer
+- Dienstzimmer und Wartungsräume
+- Funktionierende Bahnhofsuhren
+- Beleuchtete Zugabteile mit Fahrgästen
+- Zusätzliche historische Beschilderungen
+
+Implementiere dynamische Betriebszustände:
+
+- Normaler Nachtbetrieb
+- Ankommende und abfahrende Züge
+- Ein- und aussteigende Reisende
+- Verspätungen
+- Polizeikontrollen
+- Plötzlich unnatürliche Stille
+- Zeitweise nahezu verlassene Bahnsteige
+
+Diese Zustände sollen die Mission, Fluchtmöglichkeiten
+und Horroratmosphäre tatsächlich beeinflussen.
+
+============================================================
+2. ALLE 15 STÄDTE LEBENDIGER GESTALTEN
+============================================================
+
+Jede Stadt erhält zusätzlich mindestens:
+
+- Drei stadtspezifische dynamische Alltagssituationen
+- Zwei neue erkundbare Nebenorte, wo räumlich möglich
+- Individuelle Aktivitäten der Bevölkerung
+- Zusätzliche regionale Umgebungsgeräusche
+- Kleine visuell erzählte Geschichten
+
+Beispiele:
+
+- Arbeiter verlassen eine Fabrik nach Schichtende.
+- Ein Bus hält und Personen steigen aus.
+- Ein Hausmeister fegt einen Hauseingang.
+- Bürger stehen vor einem geschlossenen Geschäft.
+- Ein Lieferwagen wird entladen.
+- Zwei Männer unterhalten sich an einer Telefonzelle.
+- Ein Bewohner hängt Wäsche auf.
+- Jemand repariert ein sowjetisches Fahrzeug.
+- Eine Straßenbahn fährt im Hintergrund vorbei.
+- Vögel werden durch einen plötzlichen Lärm aufgeschreckt.
+
+Alle Situationen passend zur jeweiligen Stadt gestalten.
+
+Keine identischen standardisierten Abläufe auf allen Maps.
+
+============================================================
+3. ZUSÄTZLICHE FLUCHTMÖGLICHKEITEN
+============================================================
+
+Als Ausgleich für die deutlich aggressivere Miliz,
+die aktiveren Bürger und die schwächere Taschenlampe
+müssen sämtliche Karten auf sinnvolle Fluchtmöglichkeiten
+überprüft und erweitert werden.
+
+Zusätzliche Zielwerte pro Karte:
+
+- 4–8 weitere Überstiegsmöglichkeiten
+- 3–6 weitere sinnvoll platzierte Verstecke
+- 2–3 alternative Fluchtrouten
+
+Beispiele:
+
+- Offene Erdgeschossfenster
+- Niedrige Mauern
+- Hinterhöfe
+- Durchquerbare Geschäfte
+- Verbindungswege zwischen Wohnhäusern
+- Hinterausgänge
+- Treppenhäuser mit mehreren Ausgängen
+- Durchquerbare Wohnungen
+- Schmale Durchgänge zwischen Gebäuden
+
+Die Miliz muss diese Wege ebenfalls intelligent nutzen.
+
+Bestehende Mechaniken gegen endlose Fensterschleifen
+vollständig erhalten.
+
+============================================================
+4. PSYCHOLOGISCHER HORROR
+============================================================
+
+Ergänze mindestens 25 unterschiedliche dynamische
+Horrorereignisse über das bestehende Geistersystem hinaus.
+
+Beispiele:
+
+- Ein Mann verschwindet nach dem Wegschauen.
+- Eine Menschenmenge verstummt gleichzeitig.
+- Alle Fenster eines Wohnblocks erlöschen.
+- Ein einziges Fenster bleibt beleuchtet.
+- Eine Person erscheint plötzlich hinter einer Gardine.
+- Ein Telefon klingelt und überträgt eigene Schritte.
+- Eine Warteschlange verschwindet vollständig.
+- Ein Plakat verändert sein Motiv.
+- Eine Person steht plötzlich an einem anderen Ort.
+- Eine vermeintlich bekannte Stimme ruft den Spieler.
+- Ein Schatten bewegt sich entgegen der Lichtquelle.
+- Die Miliz scheint für einen Moment doppelt vorhanden.
+- Eine ganze Straße verstummt.
+- Ein Radio beschreibt den Aufenthaltsort des Spielers.
+- Ein zuvor leerer Bahnsteig ist plötzlich voller Menschen.
+
+Kleine Ereignisse durchschnittlich alle 30–60 Sekunden
+während geeigneter ruhiger Spielphasen.
+
+Größere Ereignisse deutlich seltener.
+
+Keine permanente Wiederholung derselben Ereignisse.
+Keine Veränderung, die Missionen unlösbar macht.
+
+============================================================
+5. ERWEITERTES SOUNDDESIGN
+============================================================
+
+Ergänze die bestehende räumliche Geräuschkulisse um:
+
+- Gespräche hinter Wohnungstüren
+- Fernseher und Radios
+- Geschirr und Wasserleitungen
+- Schritte in oberen Stockwerken
+- Rollende Koffer
+- Bahnhofsdurchsagen
+- Zugbremsen und Türen
+- Entfernte Fahrzeugmotoren
+- Sowjetische Sirenen
+- Schlüsselgeräusche
+- Klopfen und leises Flüstern
+- Unterschiedliche Geräusche beim Durchsuchen
+- Gedämpfte Gespräche hinter Wänden
+
+Überprüfe außerdem die noch vorhandenen künstlich
+klingenden Computerstimmen, insbesondere Durchsagen,
+Funkmeldungen, Milizaufrufe und Flüstern.
+
+Bereite deren Ersatz mit dem vorhandenen
+ElevenLabs-System vollständig vor.
+
+Keine kostenpflichtige Generierung ohne Freigabe.
+
+============================================================
+6. VERBINDLICHE VOLLSTÄNDIGKEITSPRÜFUNG
+============================================================
+
+Erstelle vor Beginn eine gemeinsame Aufgabenliste für:
+
+- Sämtliche fehlenden Anforderungen aus 0.15.0
+- Das vollständige Wohnungs- und Durchsuchungssystem
+- Den vollständigen Gameplayauftrag für 0.16.0
+- Diesen ergänzenden Auftrag
+
+Speichere diese Aufgabenliste dauerhaft im Repository.
+
+Ordne jede Anforderung einem nachvollziehbaren
+Implementierungsstatus zu:
+
+- Offen
+- In Bearbeitung
+- Implementiert
+- Getestet
+- Technisch eingeschränkt
+
+Eine Versionsnummer oder ein Dokument allein gilt
+nicht als Umsetzung eines Features.
+
+Überprüfe am Ende jede einzelne Anforderung anhand
+des tatsächlich vorhandenen und spielbaren Codes.
+
+Erhalte sämtliche bisherigen Performanceoptimierungen.
+
+Aktualisiere die private Vorschau mit dem vollständigen
+neuen Build und nenne mir den zugehörigen Commit.
+
+Arbeite alle übergebenen Aufträge eigenständig ab.
+Keine erneute Bestätigung zwischen den einzelnen Phasen
+erforderlich.

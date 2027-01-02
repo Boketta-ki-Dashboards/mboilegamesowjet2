@@ -1,0 +1,10 @@
+node_modules
+dist
+test-results
+playwright-report
+.vite
+*.log
+
+# Casting: geladene Hoerbeispiele und Zwischenergebnisse
+.voice-cache/
+__pycache__/

@@ -1,0 +1,436 @@
+MASTER-PRODUKTIONSAUFTRAG
+VORKUTA 1976 – THE NINE POSTERS
+
+VERSION 0.13.1 – RUSSIAN VOICE PRODUCTION
+
+Boketta International
+Niklas Boketta
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. PRODUKTIONSAUFTRAG
+
+Übernimm ab sofort vollständig und selbstständig
+das professionelle Voice Casting und die Vorbereitung
+der russischen Sprachproduktion meines Spiels.
+
+Ich möchte keine Stimmen manuell heraussuchen,
+keine Voice-IDs recherchieren und keine einzelnen
+Sprachdateien selbst erstellen müssen.
+
+Verbinde dich über die offizielle ElevenLabs-API
+mit meinem vorhandenen ElevenLabs-Account.
+
+Verwende dafür den sicher hinterlegten API-Schlüssel.
+
+Falls die Zugangsdaten noch fehlen, fordere mich
+ausschließlich über die sichere Secret-Eingabe
+von Claude Code dazu auf.
+
+Ich verwende Claude Code ausschließlich über die
+Cloud und teilweise über mein iPhone.
+
+Die gesamte Produktion muss remote funktionieren.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2. BESTEHENDER ENTWICKLUNGSSTAND
+
+Repository:
+Boketta-ki-Dashboards/mboilegamesowjet2
+
+Aktueller Entwicklungsbranch:
+claude/modest-wozniak-1sgyq0
+
+Zuletzt bestätigter Commit:
+5ffc93f
+
+Aktuelle Version:
+0.13.0 – Die Augen des Staates
+
+Prüfe insbesondere folgende Dateien:
+
+- docs/STIMMEN.md
+- docs/PRODUCTION_STATUS.md
+- src/story/lines.json
+- tools/voice/voices.json
+- tools/voice/regie.json
+- tools/voice/export.mjs
+- .github/workflows/voice.yml
+
+Der aktuelle Sprachbestand umfasst:
+
+176 russische Dialogzeilen
+4.277 Textzeichen
+8 unterschiedliche Sprecherrollen
+
+Bewahre die bestehenden russischen Dialoge sowie
+die deutschen und englischen Untertitel.
+
+Keine Veränderungen am bestehenden Gameplay,
+Balancing, Leveldesign oder Fortschrittssystem.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3. AUTOMATISCHES ELEVENLABS CASTING
+
+Implementiere ein eigenständiges Casting-System,
+das die offizielle ElevenLabs-API verwendet.
+
+Verwende insbesondere die verfügbaren offiziellen
+API-Endpunkte für:
+
+- Auflisten vorhandener Stimmen
+- Durchsuchen der öffentlichen Voice Library
+- Abrufen von Stimmeninformationen
+- Abrufen verfügbarer Hörbeispiele
+- Hinzufügen öffentlicher Stimmen zur Bibliothek
+- Text-to-Speech-Produktion
+
+Relevante Endpunkte sind unter anderem:
+
+GET /v2/voices
+GET /v1/shared-voices
+GET /v1/voices/{voice_id}
+POST /v1/voices/add/{public_user_id}/{voice_id}
+
+Prüfe die aktuelle offizielle API-Dokumentation
+vor der Implementierung.
+
+Berücksichtige bei der Authentifizierung, dass
+Claude Code Cloud Network Secrets den xi-api-key
+Header automatisch außerhalb der Arbeitsumgebung
+hinzufügen können.
+
+Unterstütze hierfür einen expliziten sicheren
+Proxy-Modus im bestehenden Exporter.
+
+Die bisherigen Sicherheitsprüfungen und
+Verbrauchsobergrenzen müssen erhalten bleiben.
+
+Durchsuche sowohl meine vorhandene Bibliothek
+als auch die öffentliche ElevenLabs Voice Library.
+
+Suche möglichst mindestens zehn geeignete Kandidaten
+pro Sprecherrolle, sofern verfügbar.
+
+Bewerte die Kandidaten eigenständig nach:
+
+- Russischer Muttersprache
+- Verifiziertem russischem Sprachprofil
+- Natürlichkeit
+- Alter
+- Geschlecht
+- Emotionaler Eignung
+- Passender Stimmlage
+- Charakteristischer Aussprache
+- Schauspielerischer Ausdruckskraft
+- Technischer Audioqualität
+- Eignung für ein sowjetisches Horrorspiel
+- Verfügbarkeit für das bestehende Sprachmodell
+- Regulären Generierungskosten
+
+Nutze vorhandene Preview-Aufnahmen, sofern technisch
+zugänglich und auswertbar.
+
+Unterscheide zwischen tatsächlich angehörten
+Hörbeispielen und einer Vorauswahl anhand von
+Metadaten.
+
+Behaupte niemals, eine Stimme angehört zu haben,
+wenn du nur ihre Beschreibung auswerten konntest.
+
+Stimmen mit zusätzlichen individuellen Preisaufschlägen
+sollen ausgeschlossen werden.
+
+Keine Stimmen realer bekannter Persönlichkeiten
+imitieren oder klonen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4. KÜNSTLERISCHE VISION
+
+Das Spiel spielt im Jahr 1976 in der Sowjetunion.
+
+Die Stimmen müssen sich anfühlen wie echte Menschen,
+denen man nachts in einer sowjetischen Stadt begegnet.
+
+Keine moderne Influencer-Stimme.
+Keine amerikanische Werbestimme.
+Keine künstliche Nachrichtensprecher-Intonation.
+Keine übertriebene Synchronsprecher-Ästhetik.
+Keine automatisch eingesetzte Browser-Sprachausgabe.
+
+Die Charaktere müssen glaubwürdig, menschlich und
+voneinander unterscheidbar wirken.
+
+Das Ziel ist die Atmosphäre eines düsteren,
+psychologischen Survival-Horrorspiels mit der
+ästhetischen Identität eines frühen
+PlayStation-2-Horrorspiels.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5. DIE ACHT SPRECHERROLLEN
+
+ROLLE 01 – MISCHA
+
+Männlich, ungefähr 35 bis 45 Jahre.
+
+Warme, leicht raue, sympathische Stimme.
+Vertrauenswürdig und bodenständig.
+Ein gewöhnlicher sowjetischer Arbeiter.
+
+Mischa ist der beste Freund des Spielers.
+
+Seine Stimme soll in einer ansonsten bedrohlichen
+Spielwelt Sicherheit und Vertrautheit vermitteln.
+
+Er darf gelegentlich nervös, erschöpft oder außer
+Atem klingen.
+
+ROLLE 02 – PENDLER
+
+Männlich, ungefähr 25 bis 35 Jahre.
+
+Natürlich, leicht hektisch, etwas unsicher.
+
+Ein gewöhnlicher Bürger, der nach einer langen
+Arbeitsschicht nach Hause möchte.
+
+ROLLE 03 – ÄLTERE FRAU
+
+Weiblich, ungefähr 55 bis 70 Jahre.
+
+Müde, freundlich, fürsorglich und gelegentlich
+besorgt.
+
+Die Stimme soll eine glaubwürdige ältere Frau
+aus einem sowjetischen Wohnviertel vermitteln.
+
+ROLLE 04 – ZEUGE
+
+Männlich, ungefähr 40 bis 55 Jahre.
+
+Aufgeregt, durchsetzungsfähig und laut.
+
+Kann glaubwürdig nach einem Milizionär rufen
+oder auf einen Vorfall aufmerksam machen.
+
+ROLLE 05 – MILIZIONÄR
+
+Männlich, ungefähr 35 bis 50 Jahre.
+
+Tiefe, dominante, autoritäre Stimme.
+
+Eine Stimme, die der Spieler bereits aus der
+Entfernung erkennt und mit Gefahr verbindet.
+
+Er soll glaubwürdig Befehle erteilen, jemanden
+anschreien und während einer Verfolgung zunehmend
+aggressiver werden können.
+
+Keine künstliche Monsterstimme.
+
+ROLLE 06 – KGB-ERMITTLER
+
+Männlich, ungefähr 45 bis 60 Jahre.
+
+Besonders wichtige Sprecherrolle.
+
+Sehr ruhig, kontrolliert, gebildet, emotionsarm,
+tief und psychologisch einschüchternd.
+
+Er muss selbst bei höflichen Fragen ein Gefühl
+von Unbehagen vermitteln.
+
+Er spricht langsam und überlegt.
+
+Eine leichte Pause zwischen einzelnen Aussagen
+kann bedrohlicher wirken als ein Schrei.
+
+Seine Stimme muss sich deutlich von der regulären
+Miliz unterscheiden.
+
+ROLLE 07 – INFORMANT
+
+Männlich, ungefähr 30 bis 45 Jahre.
+
+Freundlich, gewöhnlich, unauffällig.
+
+Der Spieler darf anhand der Stimme nicht erkennen,
+ob dieser Charakter ihm gefährlich werden könnte.
+
+ROLLE 08 – INFORMANTIN
+
+Weiblich, ungefähr 40 bis 60 Jahre.
+
+Neugierig, scheinbar hilfsbereit und alltäglich.
+
+Sie soll wie eine freundliche Nachbarin wirken,
+die sich auffällig stark für das Leben anderer
+Menschen interessiert.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+6. AUTOMATISCHE STIMMENAUSWAHL
+
+Entscheide selbstständig, welche acht Stimmen
+am besten zu den Rollen passen.
+
+Ich übertrage dir ausdrücklich die kreative
+Verantwortung für die Stimmenauswahl.
+
+Verwende nach Möglichkeit acht unterschiedliche
+Voice-IDs.
+
+Erstelle für jede Rolle intern eine Rangliste
+mit mindestens drei geeigneten Alternativen,
+sofern verfügbar.
+
+Wähle anschließend automatisch den besten
+Kandidaten jeder Rolle aus.
+
+Falls notwendig, darfst du geeignete öffentliche
+Stimmen ohne zusätzliche Gebühren zu meiner
+ElevenLabs-Bibliothek hinzufügen, sofern dafür
+freie Plätze vorhanden sind.
+
+Keine bestehenden Stimmen löschen.
+Keine bestehenden Stimmen ersetzen.
+Keine Abonnements ändern.
+Keine Zusatzkäufe oder Tarifänderungen durchführen.
+
+Speichere die ausgewählten Voice-IDs in:
+
+tools/voice/voices.json
+
+Dokumentiere die Auswahl in:
+
+docs/VOICE_CASTING.md
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+7. ERSTE HÖRPRODUKTION
+
+Erstelle zunächst einen Trockenlauf für folgende
+acht Sprachzeilen.
+
+MISCHA_01
+PENDLER_01
+FRAU_01
+ZEUGE_01
+MILIZ_01
+KGB_02
+INF_01
+INW_01
+
+Gesamtumfang derzeit 220 Textzeichen.
+
+Verwende für diese erste Hörproduktion eine
+absolute Obergrenze von 250 Textzeichen.
+
+Prüfe vor der kostenpflichtigen Generierung
+das Modell, die ausgewählten Stimmen, mögliche
+Preisaufschläge und den erwarteten Verbrauch.
+
+Fordere mich anschließend ausschließlich zur
+Freigabe dieser acht Sprachproben auf.
+
+Die Stimmenauswahl selbst soll bereits vollständig
+durch dich erfolgt sein.
+
+Nach meiner Freigabe erzeuge die acht Hörproben
+und stelle sie gemeinsam im bestehenden Hörraum
+sowie als abspielbare Audiodateien bereit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+8. VOLLSTÄNDIGE SPRACHPRODUKTION
+
+Nach erfolgreicher Hörprobe und meiner separaten
+Freigabe produziere sämtliche noch ausstehenden
+russischen Sprachzeilen.
+
+Verwende grundsätzlich das bereits konfigurierte
+ElevenLabs-Modell eleven_multilingual_v2.
+
+Optimiere die individuellen Einstellungen je Rolle.
+
+Berücksichtige insbesondere:
+
+- Stability
+- Similarity Boost
+- Style
+- Speed
+- Speaker Boost
+- Individuelle emotionale Wirkung
+
+Verwende natürliche Sprechgeschwindigkeiten.
+
+Die für FrankfurtRedNews verwendete Geschwindigkeit
+von 1,20 darf nicht pauschal übernommen werden.
+
+Die vollständige Produktion soll möglichst nur
+ein einziges Mal erfolgen.
+
+Bereits erfolgreich produzierte und unveränderte
+Sprachdateien müssen wiederverwendet werden.
+
+Implementiere weiterhin zuverlässiges Caching und
+eine Wiederaufnahme nach Unterbrechungen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+9. INTEGRATION IN DIE SPIELWELT
+
+Sämtliche Sprachdateien müssen dauerhaft innerhalb
+des Spielprojekts gespeichert werden.
+
+Während des Spielens dürfen keine kostenpflichtigen
+ElevenLabs-Anfragen stattfinden.
+
+Die fertigen Aufnahmen werden einmal produziert
+und anschließend lokal im Browser abgespielt.
+
+Implementiere beziehungsweise überprüfe:
+
+- Räumliche Positionierung der Stimmen
+- Natürliches Distance Attenuation
+- Dämpfung durch Wände
+- Dämpfung innerhalb von Spinden
+- Leichten Raumhall in Treppenhäusern
+- Offene Akustik im Außenbereich
+- Unterschiedliche Lautstärke je Entfernung
+- Lippensynchronisation oder dezente Mundbewegungen
+- Synchronisierte Untertitel
+- Vermeidung überlappender Dialoge
+- Priorisierung wichtiger Warnungen
+- Individuelle Lautstärkeregler
+
+Die bestehenden atmosphärischen Geräusche,
+Fußschritte, Sirenen und Musik bleiben erhalten.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+10. ABSCHLUSS UND SICHERHEIT
+
+Keine API-Schlüssel in GitHub-Dateien.
+Keine API-Schlüssel in Protokollen.
+Keine API-Schlüssel im Browser.
+Keine API-Schlüssel im Spiel.
+Keine Veröffentlichung.
+Kein automatischer Merge nach main.
+
+Keine erneuten stundenlangen GPU-intensiven Tests.
+
+Verwende gezielte Audio-, Logik- und Buildtests.
+
+Beginne jetzt unmittelbar mit dem automatischen
+Casting aller acht russischen Sprecherrollen.
+
+Ich möchte keine manuelle Kandidatensuche
+durchführen müssen.
+
+Meine einzige Aufgabe soll die abschließende
+Hör- und Kostenfreigabe sein.

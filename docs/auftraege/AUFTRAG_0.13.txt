@@ -1,0 +1,1015 @@
+WICHTIG – ANSCHLUSSAUFTRAG VERSION 0.13
+
+Unterbrich deinen aktuellen Entwicklungsauftrag nicht.
+
+Beende zunächst vollständig die laufende Entwicklung
+von Version 0.11 und 0.12 einschließlich aller
+Bugfixes, Tests und der spielbaren Browservorschau.
+
+Vermeide endlose Wiederholungen identischer Tests,
+wenn nachweislich die fehlende GPU des GitHub-Runners
+die Ursache ist. Dokumentiere verbleibende technische
+Testeinschränkungen ehrlich.
+
+Sichere anschließend den funktionierenden Stand
+mit einem eigenen Git-Commit.
+
+Beginne danach automatisch und ohne erneute Rückfrage
+mit dem nachfolgenden Entwicklungsauftrag für
+Version 0.13.
+
+Falls das Kontingent zwischenzeitlich aufgebraucht
+ist, dokumentiere den vollständigen verbleibenden
+Auftrag und den aktuellen Entwicklungsstand in
+docs/NEXT_RUN.md, damit die Entwicklung anschließend
+nahtlos fortgesetzt werden kann.
+
+Alle bisherigen Funktionen müssen erhalten bleiben.
+
+Hier folgt der neue Produktionsauftrag: MASTER-ENTWICKLUNGSAUFTRAG
+VORKUTA 1976 – THE NINE POSTERS
+
+VERSION 0.13 – ГЛАЗА ГОСУДАРСТВА
+DIE AUGEN DES STAATES
+
+A Game by Niklas Boketta
+Boketta International
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. PRODUKTIONSAUFTRAG
+
+Entwickle ein umfangreiches Gameplay-Update für das
+bestehende sowjetische Survival-Horrorspiel VORKUTA 1976.
+
+Der Schwerpunkt liegt auf psychologischem Horror,
+staatlicher Überwachung, Misstrauen gegenüber NPCs,
+dynamischen Verhören und neuen Hindernissen während
+der Flucht.
+
+Arbeite auf dem neuesten tatsächlich vorhandenen
+Entwicklungsstand des GitHub-Repositories weiter.
+
+Prüfe insbesondere die vollständige Integration der
+vorherigen Updates 0.11 und 0.12.
+
+Alle bestehenden Spielmechaniken, Städte, Animationen,
+Modelle, Dialoge, Einstellungen, Speicherstände,
+Grafikfilter und Fortschrittssysteme müssen erhalten
+bleiben.
+
+Der bestehende PS1-Grafikstil muss unbedingt
+beibehalten werden.
+
+Das Spiel bleibt ein vollständig browserbasiertes
+3D-Einzelspieler-Horrorspiel.
+
+Keine neue Engine.
+Keine Veröffentlichung.
+Kein automatischer Merge nach main.
+
+Implementiere die folgenden Systeme vollständig und
+teste sie anschließend im tatsächlichen Spiel.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2. DAS NEUE KGB-SYSTEM
+
+In sämtlichen geeigneten Städten existiert ab sofort
+ein verdecktes staatliches Überwachungssystem.
+
+Die Spielwelt soll beim Spieler zunehmend das Gefühl
+erzeugen, permanent beobachtet zu werden.
+
+Der Spieler soll niemals vollständig sicher sein,
+welchen Bürgern er vertrauen kann.
+
+Die bisherige Miliz bleibt weiterhin der primäre
+tödliche Gegner.
+
+Der KGB übernimmt eine eigenständige Rolle innerhalb
+des psychologischen Horrors.
+
+Es existieren folgende NPC-Typen:
+
+• Gewöhnliche sowjetische Bürger
+• Hilfsbereite Bürger
+• Ängstliche Bürger
+• Opportunistische Informanten
+• Verdeckte KGB-Mitarbeiter
+• Zivile Ermittler
+• Offizielle KGB-Beamte
+• Mischa als vertrauenswürdiger Freund
+
+Die tatsächliche Identität eines NPCs darf dem
+Spieler vor einer entsprechenden Begegnung niemals
+durch ein Symbol, einen Namen oder das HUD verraten
+werden.
+
+Die Rollen werden beim Beginn eines Versuchs anhand
+des jeweiligen Seeds verteilt.
+
+Ein Bürger, der niemals auffällig geworden ist,
+kann beim nächsten Durchspielen ein Informant sein.
+
+Mischa bleibt unter allen Umständen loyal.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3. VERDECKTE INFORMANTEN
+
+Ungefähr 15 bis 25 Prozent der dafür geeigneten
+Zivilisten können verdeckte Informanten sein.
+
+Diese Bürger unterscheiden sich äußerlich zunächst
+kaum von normalen NPCs.
+
+Mögliche Erscheinungsbilder:
+
+• Älterer Mann mit Zeitung
+• Frau mit Einkaufstasche
+• Arbeiter auf dem Heimweg
+• Mann mit Aktentasche
+• Wartender Fahrgast
+• Bewohner eines Wohnblocks
+• Raucher vor einem Hauseingang
+• Verkäufer an einem Kiosk
+
+Informanten besitzen individuelle Verhaltensweisen.
+
+Sie können den Spieler beobachten, sich nach ihm
+umdrehen, ihm kurzfristig folgen oder auffällig
+lange in seiner Nähe stehen bleiben.
+
+Ein Informant kann ein Gespräch beginnen oder vom
+Spieler selbst angesprochen werden.
+
+Wenn der Informant einen ausreichenden Verdacht hat,
+kann er folgende Handlungen durchführen:
+
+• Zur nächsten Telefonzelle gehen
+• Einen Milizionär ansprechen
+• Einen KGB-Beamten verständigen
+• Auf den Spieler zeigen
+• Einen anderen Bürger informieren
+• Sich vor einen relevanten Durchgang stellen
+
+Diese Aktionen sollen sichtbar und nachvollziehbar
+in der Spielwelt stattfinden.
+
+Ein Informant darf den Standort des Spielers nur
+melden, wenn er ihn tatsächlich gesehen hat.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4. DYNAMISCHES VERDACHTSSYSTEM
+
+Implementiere ein internes Verdachtssystem mit einem
+Wertebereich zwischen 0 und 100.
+
+Der Zahlenwert bleibt standardmäßig unsichtbar.
+
+Die folgenden Werte dienen als Ausgangspunkt für
+das Balancing.
+
+VERDACHTSERHÖHUNG
+
+• Auffällige Antwort im Gespräch +10
+• Widersprüchliche Aussage +20
+• Gespräch abrupt abbrechen +5
+• Vor einer Kontrolle wegrennen +25
+• Bürger gewaltsam beiseiteschieben +15
+• Beobachtetes Abreißen eines Plakats +30
+• Beobachtetes Blenden eines Beamten +25
+• Befreiung aus einem KGB-Griff +35
+• Beobachtetes Betreten eines gesperrten Bereichs +15
+
+VERDACHTSREDUZIERUNG
+
+• Glaubwürdige Antwort −10
+• Erfolgreiche Kontrolle −20
+• Unauffälliges Verhalten über längere Zeit
+• Untertauchen in einer Menschenmenge
+• Erfolgreiches Entkommen ohne erneute Sichtung
+
+STUFE 1 – 0 BIS 19
+
+Normale Stadtatmosphäre.
+Vereinzelte neugierige Bürger.
+
+STUFE 2 – 20 BIS 39
+
+Bürger beobachten den Spieler länger.
+Erste misstrauische Fragen.
+Gelegentliche Blicke über die Schulter.
+
+STUFE 3 – 40 BIS 59
+
+Informanten melden verdächtiges Verhalten.
+Erste gezielte Personenkontrollen.
+Zivile Ermittler erscheinen.
+
+STUFE 4 – 60 BIS 79
+
+KGB-Beamte suchen aktiv nach dem Spieler.
+Kontrollen werden anspruchsvoller.
+Einzelne Durchgänge werden überwacht.
+
+STUFE 5 – 80 BIS 100
+
+Gezielte Fahndung.
+Mehrere Informanten können zusammenarbeiten.
+Die Miliz erhält konkrete Hinweise.
+Straßensperren und Personenkontrollen treten
+häufiger auf.
+
+Der Verdacht soll grundsätzlich pro Kapitel gelten.
+
+Die Anzahl der eingesammelten Plakate erhöht den
+allgemeinen Druck, darf aber niemals automatisch
+bedeuten, dass sämtliche Bürger die Identität des
+Spielers kennen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5. DYNAMISCHE BÜRGERGESPRÄCHE
+
+Erweitere das vorhandene Dialogsystem um mindestens
+30 neue Gesprächssituationen mit unterschiedlichen
+Antwortmöglichkeiten.
+
+Ein Gespräch soll spontan und natürlich wirken.
+
+Beispiele:
+
+NPC:
+«Куда вы идёте в такой час?»
+
+„Wohin gehen Sie um diese Uhrzeit?“
+
+Antwort 1:
+„Ich komme gerade von der Nachtschicht.“
+
+Antwort 2:
+„Ich besuche einen Freund.“
+
+Antwort 3:
+„Das geht Sie nichts an.“
+
+Antwort 4:
+Gespräch verlassen.
+
+Ein Informant merkt sich die Aussage des Spielers.
+
+Wenn der Spieler später behauptet, arbeitslos zu
+sein, obwohl er zuvor von einer Nachtschicht
+berichtet hat, kann dies erkannt werden.
+
+Implementiere dafür ein kleines, strukturiertes
+Gesprächsgedächtnis.
+
+Speichere beispielsweise:
+
+• Angeblicher Beruf
+• Angeblicher Wohnort
+• Grund für den nächtlichen Aufenthalt
+• Angebliches Ziel
+• Bereits erwähnte Personen
+• Beobachtete Handlungen
+• Zeitpunkt der Begegnung
+
+Die Antworten müssen logisch zusammenpassen.
+
+Es darf keine grundsätzlich richtige Antwort geben,
+die immer auf derselben Taste liegt.
+
+Vermeide Quizfragen, die historisches Spezialwissen
+voraussetzen.
+
+Der Spieler soll aufmerksam sein und sich an seine
+eigenen Aussagen erinnern müssen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+6. KGB-PERSONENKONTROLLE
+
+Bei ausreichendem Verdacht oder einer glaubwürdigen
+Meldung kann ein KGB-Ermittler eine Kontrolle
+durchführen.
+
+Der Ermittler soll sich optisch von der regulären
+Miliz unterscheiden.
+
+CHARAKTERDESIGN
+
+• Dunkler langer Mantel
+• Schwarze Lederschuhe
+• Zeittypischer Anzug
+• Hemd und Krawatte
+• Aktentasche oder Dokumentenmappe
+• Handschuhe
+• Unterschiedliche Kopfbedeckungen
+• Ernster, kontrollierter Gesichtsausdruck
+
+Der Ermittler nähert sich dem Spieler ruhig und
+bestimmt.
+
+Er darf nicht permanent wie der Hauptgegner rennen.
+
+Mögliche Eröffnungen:
+
+«Гражданин, остановитесь.»
+
+„Bürger, bleiben Sie stehen.“
+
+«Ваши документы, пожалуйста.»
+
+„Ihre Papiere, bitte.“
+
+«Нам нужно поговорить.»
+
+„Wir müssen uns unterhalten.“
+
+«Вы здесь не живёте, верно?»
+
+„Sie wohnen nicht hier, richtig?“
+
+Eine Kontrolle besteht aus zwei bis vier Fragen.
+
+Mögliche Themen:
+
+• Wo wohnen Sie?
+• Wo arbeiten Sie?
+• Warum sind Sie nachts unterwegs?
+• Wen besuchen Sie?
+• Was haben Sie unter Ihrem Mantel?
+• Warum haben Sie eine Taschenlampe?
+• Kennen Sie diesen Mann?
+• Warum haben Sie versucht wegzulaufen?
+
+Einige Fragen beziehen sich auf vorherige Gespräche
+mit Informanten.
+
+Erfolgreiche Kontrolle:
+
+Der Ermittler gibt den Weg frei, senkt den Verdacht
+und entfernt sich langsam.
+
+Verdächtige Kontrolle:
+
+Der Ermittler betrachtet den Spieler kritisch,
+stellt eine Nachfrage und beobachtet ihn anschließend.
+
+Gescheiterte Kontrolle:
+
+Der Ermittler versucht, den Spieler festzuhalten.
+
+Die Kontrolle muss mit Tastatur, Controller und
+Touch vollständig spielbar sein.
+
+Während eines unfreiwilligen Verhörs darf die Miliz
+den Spieler nicht unvermeidbar töten.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+7. KÖRPERLICHER BEFREIUNGSMECHANISMUS
+
+Scheitert eine Kontrolle, greift der KGB-Beamte nach
+dem Spieler und versucht, ihn festzuhalten.
+
+Eine kurze körperliche First-Person-Animation beginnt.
+
+• Hand greift an den Mantel
+• Kamera wird leicht zurückgezogen
+• Taschenlampe gerät ins Wackeln
+• Angespannte Atemgeräusche
+• Stoffgeräusche
+• Sichtbare Hände des Ermittlers
+• Russische Aufforderung stehenzubleiben
+
+Auf dem Bildschirm erscheint eine zum Spielstil
+passende Anzeige.
+
+[ LEERTASTE WIEDERHOLT DRÜCKEN ]
+
+Der Spieler muss sich aktiv befreien.
+
+Ausgangswerte für Standard:
+
+• Dauer ungefähr 2,5 Sekunden
+• Erforderlich ungefähr acht einzelne Tastendrücke
+• Gedrückthalten zählt standardmäßig nur einmal
+• Jeder Tastendruck bewegt die Animation sichtbar
+• Fortschrittsanzeige im sowjetischen Aktenstil
+
+Eine alternative Haltefunktion muss in den
+Barrierefreiheitseinstellungen verfügbar sein.
+
+Controller und Touch erhalten eine gleichwertige
+Eingabemöglichkeit.
+
+BEI ERFOLG
+
+Der Spieler stößt den Beamten von sich.
+
+Der Beamte verliert das Gleichgewicht, fällt auf
+den Boden und bleibt einige Sekunden liegen.
+
+Er richtet sich anschließend langsam auf.
+
+Der Beamte beginnt KEINE dauerhafte Verfolgung.
+
+Er bleibt in seinem ursprünglichen Bereich.
+
+Der Spieler kann sofort wegrennen.
+
+BEI MISSERFOLG
+
+Der Ermittler hält den Spieler länger fest und
+ruft die Miliz.
+
+Der Spieler erhält eine letzte erschwerte
+Befreiungsmöglichkeit, sofern die Miliz noch
+nicht eingetroffen ist.
+
+Eine tatsächliche Festnahme kann zum bisherigen
+Game-Over-System führen.
+
+Vermeide unvermeidbare Kombinationen aus mehreren
+gleichzeitigen Angriffen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+8. WIEDERERKENNUNG DES SPIELERS
+
+Ein KGB-Beamter, aus dessen Griff sich der Spieler
+befreit hat, merkt sich dessen Identität.
+
+Wenn der Spieler später erneut in seine Nähe kommt
+und erkannt wird, ruft er beispielsweise:
+
+«Вот он! Это он!»
+
+„Da ist er! Er ist es!“
+
+«Держите его!»
+
+„Haltet ihn fest!“
+
+«Я его узнал!»
+
+„Ich habe ihn erkannt!“
+
+«Он побежал туда!»
+
+„Er ist dort entlanggelaufen!“
+
+Der Beamte zeigt mit dem Finger in die entsprechende
+Richtung.
+
+Eine tatsächlich in Hörweite befindliche Miliz
+kann darauf reagieren.
+
+Der Beamte selbst bleibt grundsätzlich in seinem
+Bereich.
+
+Der Spieler kann dadurch Orte erzeugen, die für ihn
+im weiteren Verlauf besonders gefährlich werden.
+
+Implementiere ein dauerhaftes NPC-Gedächtnis für die
+Dauer des jeweiligen Kapitelversuchs.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+9. DYNAMISCHE WEGVERSPERRUNGEN
+
+Einzelne Bürger, Informanten und KGB-Beamte können
+dem Spieler zeitweise den Weg versperren.
+
+Geeignete Orte:
+
+• Hauseingänge
+• Treppenhäuser
+• Schmale Gassen
+• Straßenbahnhaltestellen
+• Werkstore
+• Brücken
+• Durchgänge zwischen Wohnblöcken
+• Eingang eines Kulturhauses
+• Zugänge zu Fluchtwegen
+
+Ein NPC stellt sich nachvollziehbar vor den Spieler
+und bleibt dort stehen.
+
+Der Spieler hat mehrere Möglichkeiten.
+
+OPTION A
+
+Ausweichen und einen längeren Weg wählen.
+
+OPTION B
+
+Mit E ansprechen und versuchen, die Person zum
+Weggehen zu bewegen.
+
+OPTION C
+
+Mit der Leertaste körperlich beiseiteschieben.
+
+Beim Beiseiteschieben beginnt eine kurze Animation
+von ungefähr 0,6 bis 1,0 Sekunden.
+
+Der Spieler verliert kurz Geschwindigkeit.
+
+Der NPC taumelt zur Seite und gibt den Weg frei.
+
+Er kann sich beschweren, nach Hilfe rufen oder den
+Spieler später wiedererkennen.
+
+Diese Mechanik soll besonders während einer
+Verfolgung für Stress sorgen.
+
+Beispiel:
+
+Der Spieler rennt vor der Miliz durch einen
+Wohnblock.
+
+Ein Bürger blockiert plötzlich den Ausgang.
+
+Der Spieler muss ihn schnell beiseiteschieben.
+
+Währenddessen hört man hinter sich die immer
+näherkommenden Stiefelschritte der Miliz.
+
+Die Miliz darf während dieser kurzen Aktion
+weiterlaufen.
+
+Sorge durch ausreichenden Anfangsabstand und
+Vorwarnung dafür, dass die Situation lösbar bleibt.
+
+Es darf keine unvermeidbare Sackgasse entstehen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+10. NEUE PSYCHOLOGISCHE HORROREREIGNISSE
+
+Ergänze mindestens 15 unterschiedliche, seltene
+Überwachungsereignisse.
+
+1. Ein Mann beobachtet den Spieler aus einem Fenster.
+
+2. Eine Gardine schließt sich, sobald der Spieler
+   zum Fenster blickt.
+
+3. Ein schwarzer sowjetischer Dienstwagen hält
+   langsam am Straßenrand.
+
+4. Zwei Männer unterhalten sich und verstummen,
+   sobald der Spieler vorbeigeht.
+
+5. Ein Informant betritt eine Telefonzelle.
+
+6. Ein Mann liest eine Zeitung und beobachtet
+   den Spieler über den oberen Rand.
+
+7. Ein Bürger wechselt auffällig die Straßenseite.
+
+8. Ein Ermittler wartet regungslos unter einer
+   Straßenlaterne.
+
+9. Eine Wohnungstür öffnet sich einen Spalt und
+   wird wieder geschlossen.
+
+10. Ein Telefon klingelt in einem leeren Treppenhaus.
+
+11. Aus einem Funkgerät ertönt eine Beschreibung
+    der Kleidung des Spielers.
+
+12. Ein Dienstwagen fährt langsam parallel zum Spieler.
+
+13. Zwei Beamte kontrollieren einen anderen Bürger.
+
+14. Ein vermeintlich gewöhnlicher Passant zieht
+    einen Dienstausweis aus seinem Mantel.
+
+15. Ein bereits bekannter Informant erkennt den
+    Spieler auf der anderen Straßenseite wieder.
+
+Diese Ereignisse dürfen die normalen Geister und
+die Miliz nicht ersetzen.
+
+Setze sie gezielt und unvorhersehbar ein.
+
+Einige müssen ausschließlich Atmosphäre erzeugen,
+damit der Spieler nicht bei jedem Ereignis weiß,
+ob tatsächlich eine Gefahr entsteht.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+11. DER SCHWARZE WOLGA
+
+Implementiere ein eigenständiges, detailliertes
+3D-Fahrzeug nach dem Erscheinungsbild eines
+zeittypischen schwarzen GAZ-24 Wolga.
+
+Das Fahrzeug erhält:
+
+• Schwarze Lackierung
+• Chromstoßstangen
+• Zeittypischen Kühlergrill
+• Runde Scheinwerfer
+• Innenraum
+• Fahrer und Beifahrer
+• Bewegliche Türen
+• Drehende Räder
+• Motorengeräusche
+• Abgaswolken bei kaltem Wetter
+• Dynamische Scheinwerfer
+
+Das Fahrzeug kann während einer Nacht an
+unterschiedlichen Stellen erscheinen.
+
+Manchmal steht es nur mit laufendem Motor am
+Straßenrand.
+
+Manchmal fährt es langsam hinter dem Spieler.
+
+Gelegentlich steigt ein Ermittler aus.
+
+Der Spieler soll bereits beim Hören des Motors
+unsicher werden.
+
+Die Fahrzeugbewegung muss mit den Straßen,
+Kollisionen und der tatsächlichen Stadtgeometrie
+übereinstimmen.
+
+Keine schwebenden Fahrzeuge.
+Keine Fahrzeuge in Gebäuden.
+Kein sichtbares Spawning direkt vor dem Spieler.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+12. MISCHA UND DER KGB
+
+Mischa erhält zusätzliche Dialoge und
+Verhaltensweisen.
+
+Er kann den Spieler gelegentlich vor verdächtigen
+Personen warnen.
+
+«Не доверяй ему.»
+
+„Vertrau ihm nicht.“
+
+«За нами следят.»
+
+„Wir werden beobachtet.“
+
+«Видишь чёрную машину?»
+
+„Siehst du den schwarzen Wagen?“
+
+«Не разговаривай с ними слишком долго.»
+
+„Rede nicht zu lange mit denen.“
+
+«Скажи, что идёшь со смены.»
+
+„Sag, dass du von der Schicht kommst.“
+
+Mischa darf einmal pro Kapitel versuchen, eine
+Kontrolle durch eine glaubwürdige Aussage zu
+entschärfen, sofern er tatsächlich anwesend ist.
+
+Beispielsweise:
+
+„Er gehört zu mir. Wir arbeiten zusammen.“
+
+Dies soll ein zusätzliches Vertrauensverhältnis
+zwischen Spieler und Mischa erzeugen.
+
+Die bisherige Batterie- und Begleitmechanik muss
+vollständig erhalten bleiben.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+13. NEUE INVENTARGEGENSTÄNDE
+
+Erweitere das bestehende Ausrüstungssystem um
+passende Gegenstände.
+
+• Betriebsausweis
+  Erleichtert eine glaubwürdige Arbeitskontrolle.
+
+• Straßenbahnfahrkarte
+  Ermöglicht zusätzliche Antworten auf Fragen
+  nach dem Reiseziel.
+
+• Gefaltete Zeitung
+  Ermöglicht zeitweilig unauffälliges Warten
+  an dafür vorgesehenen Stellen.
+
+• Ersatzmantel
+  Reduziert einmalig die Wiedererkennung durch
+  einen bereits bekannten Informanten.
+
+• Empfehlungsschreiben
+  Bietet eine zusätzliche Gesprächsoption bei
+  einer offiziellen Kontrolle.
+
+Diese Gegenstände sollen im normalen Gameplay
+auffindbar oder freischaltbar sein.
+
+Sie müssen sichtbare, nachvollziehbare Auswirkungen
+haben und dürfen keine Pflichtvoraussetzung für
+einen erfolgreichen Spieldurchlauf darstellen.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+14. INDIVIDUELLE KGB-MECHANIKEN PRO STADT
+
+Jede vorhandene Stadt erhält eine eigene Ausprägung
+des Überwachungssystems.
+
+WORKUTA
+Beobachter an beleuchteten Fenstern und Informanten,
+die Fußspuren im Schnee entdecken.
+
+NORILSK
+Kontrollen an Werkstoren und Fragen nach der
+Arbeitsstelle.
+
+MURMANSK
+Hafenkontrollen und Überprüfung von Reisezielen.
+
+LENINGRAD
+Zivilbeamte an Brücken, Kanälen und Innenhöfen.
+
+WOLGOGRAD
+Beobachtung von Denkmälern und öffentlichen Plätzen.
+
+SWERDLOWSK
+Werksausweise, Arbeiterkontrollen und Informanten
+an Straßenbahnhaltestellen.
+
+NOWOSIBIRSK
+Verdeckte Ermittler innerhalb von Pendlergruppen.
+
+MAGADAN
+Seltene, dafür besonders unangenehme Kontrollen
+an isolierten Straßenzügen.
+
+WLADIWOSTOK
+Beobachter auf höher gelegenen Treppenabsätzen
+und Kontrollen an Hafenzugängen.
+
+MOSKAU
+Höchste Überwachungsdichte der Hauptkampagne.
+Mehrere Ermittler, Dienstwagen und koordinierte
+Personenkontrollen.
+
+SOTSCHI
+Zivile Mitarbeiter innerhalb des Sanatoriums.
+
+TBILISSI
+Observation von Balkonen und Kontrollen an den
+Stationen der Seilbahn.
+
+KIEW
+Dokumentenkontrollen am Bahnhof.
+
+ODESSA
+KGB-Beamte, die mit den beiden bestehenden
+Milizionären Informationen austauschen.
+
+TASCHKENT
+Informanten innerhalb des Marktes und Befragungen
+durch vermeintliche Händler.
+
+Integriere die Zusatzstädte nur, wenn diese bereits
+vollständig implementiert sind.
+
+Die grundlegenden individuellen Stadtmechaniken
+müssen bestehen bleiben.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+15. SOUND UND SPRACHAUFNAHMEN
+
+Erweitere das vorhandene ElevenLabs-System um
+mindestens drei neue eigenständige Sprecherrollen.
+
+• KGB-Ermittler
+  Männlich, ungefähr 45 bis 55 Jahre,
+  ruhig, kontrolliert und einschüchternd.
+
+• Verdeckter Informant
+  Männlich, ungefähr 30 bis 45 Jahre,
+  zunächst freundlich und vollkommen gewöhnlich.
+
+• Informantin
+  Weiblich, ungefähr 40 bis 60 Jahre,
+  neugierig und scheinbar hilfsbereit.
+
+Erstelle mindestens 60 neue russische Sprachzeilen
+mit deutschen und englischen Untertiteln.
+
+Alle Dialoge sollen natürlich und grammatikalisch
+korrekt formuliert sein.
+
+Ergänze passende Umgebungsgeräusche:
+
+• Lederschuhe auf Asphalt
+• Mantelbewegungen
+• Raschelndes Papier
+• Umblättern von Dokumenten
+• Öffnen einer Ledermappe
+• Telefonwählscheibe
+• Autotüren
+• Leerlauf eines Wolga-Motors
+• Entfernte Funkgespräche
+• Körperliche Befreiungsgeräusche
+• Aufprall auf Schnee und Beton
+
+Die Stimmen müssen räumlich aus der korrekten
+Richtung kommen.
+
+Verwende das bestehende Sprachmanifest und den
+bestehenden Offline-Exporter.
+
+Bereite sämtliche Sprachaufnahmen vollständig vor.
+
+Keine kostenpflichtige Generierung ohne ausdrückliche
+Freigabe.
+
+Keine API-Schlüssel im Browser oder Repository.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+16. BALANCING UND SCHWIERIGKEIT
+
+Die neuen Mechaniken sollen das Spiel anspruchsvoller
+und weniger vorhersehbar machen.
+
+ERKUNDUNG
+
+• Wenige Informanten
+• Lange Antwortzeit
+• Einfache Befreiung
+• Sehr seltene Wegversperrungen
+
+STANDARD
+
+• 15 bis 25 Prozent geeignete Informanten
+• Zwei bis vier Kontrollfragen
+• Moderate Befreiungsschwierigkeit
+• Gelegentliche Wegversperrungen
+• Ein bis zwei gezielte Kontrollen in einem
+  durchschnittlichen verdächtigen Durchlauf
+
+ALBTRAUM
+
+• Mehr Informanten
+• Kürzere Reaktionszeit
+• Häufigere Wiedererkennung
+• Anspruchsvollere Kontrollen
+• Koordinierte Ermittler
+• Mehr dynamische Hindernisse
+
+Implementiere ein zentrales Ereignissystem, das
+unfaire Kombinationen verhindert.
+
+Insbesondere dürfen folgende Ereignisse niemals
+unkontrolliert gleichzeitig ausgelöst werden:
+
+• Geist-Jumpscare
+• KGB-Festhalten
+• Erzwungener Dialog
+• Spindhinterhalt
+• Tödliche Milizanimation
+• Kapitelabschluss
+
+Eine erfolgreiche Flucht muss mit guter Spielweise
+auf jeder Schwierigkeitsstufe möglich bleiben.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+17. NEUE STATISTIKEN
+
+Erweitere die bestehende Ergebnisakte nach jedem
+Kapitelabschluss.
+
+Zusätzliche Statistiken:
+
+• Geführte Gespräche
+• Erfolgreiche Kontrollen
+• Gescheiterte Kontrollen
+• Erfolgreiche Befreiungen
+• Gemeldete Vorfälle
+• Höchste Verdachtsstufe
+• Erkannte Informanten
+• Umgangene Straßensperren
+
+Ergänze zusätzliche Auszeichnungen:
+
+UNSICHTBAR
+Kapitel ohne gemeldeten Vorfall abgeschlossen.
+
+GUTER LÜGNER
+Drei anspruchsvolle Kontrollen bestanden.
+
+STAATSFEIND
+Kapitel bei maximalem Fahndungsdruck beendet.
+
+ENTKOMMEN
+Erfolgreich aus einem KGB-Griff befreit.
+
+NIEMANDEM VERTRAUEN
+Kapitel ohne freiwilliges Bürgergespräch geschafft.
+
+Diese Auszeichnungen müssen dauerhaft gespeichert
+und im bestehenden Menü einsehbar sein.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+18. QUALITÄTSSICHERUNG
+
+Teste insbesondere folgende Situationen:
+
+• Gewöhnliches NPC-Gespräch
+• Verdeckter Informant
+• Widersprüchliche Antwort
+• Erfolgreiche Personenkontrolle
+• Gescheiterte Personenkontrolle
+• Erfolgreiche körperliche Befreiung
+• Gescheiterte Befreiung
+• Wiedererkennung eines Spielers
+• Beiseiteschieben während einer Verfolgung
+• Gemeinsame Flucht mit Mischa
+• Schwarzer Wolga mit aussteigendem Ermittler
+• Zwei Gegner in Odessa
+• Laden eines älteren Spielstands
+• Kapitelneustart
+• Controllersteuerung
+• Touchsteuerung
+• PS1-Grafikmodus
+• Fehlende Sprachdateien
+
+Erstelle im vorhandenen Spieltest-Menü spezielle
+Testszenen für sämtliche neuen Kernmechaniken.
+
+Prüfe alle begehbaren Gebäude, Fluchtwege,
+Spinde und Plakatpositionen weiterhin auf
+Erreichbarkeit.
+
+Die bestehende Performance soll möglichst
+erhalten bleiben.
+
+Führe die vorhandenen automatisierten Tests,
+Browserprüfungen, Build-Prüfungen und
+Performance-Vergleiche durch.
+
+Dokumentiere die tatsächlich erzielten Ergebnisse.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+19. ABSCHLIESSENDE UMSETZUNG
+
+Arbeite selbstständig und sorgfältig.
+
+Speichere regelmäßig funktionierende Zwischenstände
+im bestehenden Entwicklungsbranch.
+
+Dokumentiere den Arbeitsfortschritt so, dass bei
+einer Kontingentunterbrechung unmittelbar
+weitergearbeitet werden kann.
+
+Priorisiere in folgender Reihenfolge:
+
+1. NPC-Gedächtnis und Verdachtssystem
+2. Verdeckte Informanten
+3. Personenkontrollen und Dialoge
+4. Befreiungsmechanik
+5. Dynamische Wegversperrungen
+6. Wiedererkennung
+7. Individuelle Stadtintegration
+8. Schwarzer Wolga
+9. Audio und zusätzliche Ausrüstung
+10. Balancing und vollständige Qualitätssicherung
+
+Am Ende möchte ich eine tatsächlich spielbare,
+aktualisierte private Browservorschau erhalten.
+
+Berichte ehrlich, welche Funktionen vollständig
+implementiert und getestet wurden.
+
+Keine funktionslosen Platzhalter.
+Keine unbegründeten Kürzungen.
+Keine Entfernung bestehender Features.
+
+Das Ziel ist ein sowjetisches Survival-Horrorspiel,
+in dem selbst ein vollkommen gewöhnliches Gespräch
+auf einer verschneiten Straße beängstigender sein
+kann als eine direkte Begegnung mit einem Monster.
+
+BEGINNE MIT DER IMPLEMENTIERUNG.

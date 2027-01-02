@@ -1,0 +1,884 @@
+{
+ "clips": {
+  "BEG_01": {
+   "hash": "0c42781a81d01888",
+   "dur": 1.67,
+   "voice": "mischa"
+  },
+  "BEG_02": {
+   "hash": "48879bcf53dfbb8e",
+   "dur": 1.72,
+   "voice": "mischa"
+  },
+  "BEG_03": {
+   "hash": "4e948fc3a581497a",
+   "dur": 1.35,
+   "voice": "mischa"
+  },
+  "BEG_04": {
+   "hash": "3e4f041bc27232d9",
+   "dur": 1.63,
+   "voice": "mischa"
+  },
+  "BEG_05": {
+   "hash": "fdf7953c5be03595",
+   "dur": 1.67,
+   "voice": "mischa"
+  },
+  "BEG_06": {
+   "hash": "4daa8dcfeeeb0692",
+   "dur": 1.8,
+   "voice": "mischa"
+  },
+  "BEG_07": {
+   "hash": "851141cd37466ece",
+   "dur": 1.58,
+   "voice": "mischa"
+  },
+  "BEG_08": {
+   "hash": "76acbe830e5bba4f",
+   "dur": 1.36,
+   "voice": "mischa"
+  },
+  "BUE_01": {
+   "hash": "d3a0207a7309c946",
+   "dur": 2.28,
+   "voice": "pendler"
+  },
+  "BUE_02": {
+   "hash": "bb9021f3a666991c",
+   "dur": 1.62,
+   "voice": "pendler"
+  },
+  "BUE_03": {
+   "hash": "6c87497459e87d9e",
+   "dur": 1.49,
+   "voice": "pendler"
+  },
+  "BUE_04": {
+   "hash": "3cbf55a702d9c0aa",
+   "dur": 2.03,
+   "voice": "pendler"
+  },
+  "BUE_05": {
+   "hash": "c372f472377511dd",
+   "dur": 1.99,
+   "voice": "pendler"
+  },
+  "BUE_06": {
+   "hash": "c52e6095caca2e4e",
+   "dur": 2.03,
+   "voice": "pendler"
+  },
+  "BUE_07": {
+   "hash": "96ecc5a420149c4c",
+   "dur": 2.18,
+   "voice": "pendler"
+  },
+  "BUE_08": {
+   "hash": "c8a67ded1ac2d38b",
+   "dur": 1.94,
+   "voice": "pendler"
+  },
+  "BUE_09": {
+   "hash": "c0fd89a0077d0128",
+   "dur": 1.09,
+   "voice": "pendler"
+  },
+  "BUE_10": {
+   "hash": "1af7a9b26bade6c9",
+   "dur": 1.81,
+   "voice": "pendler"
+  },
+  "BUE_11": {
+   "hash": "d85ea9a2d2ba658c",
+   "dur": 1.61,
+   "voice": "pendler"
+  },
+  "BUE_12": {
+   "hash": "4492bef7f00d0429",
+   "dur": 1.16,
+   "voice": "pendler"
+  },
+  "FRAU_01": {
+   "hash": "c27fb97c810c561d",
+   "dur": 1.46,
+   "voice": "frau"
+  },
+  "FRAU_02": {
+   "hash": "f4fc3dc72eda0043",
+   "dur": 2.19,
+   "voice": "frau"
+  },
+  "FRA_01": {
+   "hash": "ccc65253fe8cf633",
+   "dur": 4.09,
+   "voice": "frau"
+  },
+  "FRA_02": {
+   "hash": "e790f5648e635258",
+   "dur": 2.58,
+   "voice": "frau"
+  },
+  "FRA_03": {
+   "hash": "7c341ecbf008c5b1",
+   "dur": 1.46,
+   "voice": "frau"
+  },
+  "FRA_04": {
+   "hash": "0c88c7ba06bf7b9f",
+   "dur": 1.83,
+   "voice": "frau"
+  },
+  "FRA_05": {
+   "hash": "2b398a5705f06dba",
+   "dur": 3.28,
+   "voice": "frau"
+  },
+  "FRA_06": {
+   "hash": "abcae311037696a9",
+   "dur": 1.87,
+   "voice": "frau"
+  },
+  "FRA_09": {
+   "hash": "1bc8ee12904f0462",
+   "dur": 1.94,
+   "voice": "frau"
+  },
+  "FRA_10": {
+   "hash": "a0e1144b20343d18",
+   "dur": 2.07,
+   "voice": "frau"
+  },
+  "FRA_11": {
+   "hash": "2347b2619bbb8eba",
+   "dur": 2,
+   "voice": "frau"
+  },
+  "FRA_12": {
+   "hash": "af78f07b5db31866",
+   "dur": 1.56,
+   "voice": "frau"
+  },
+  "INF_01": {
+   "hash": "a95ad89561824055",
+   "dur": 1.81,
+   "voice": "informant"
+  },
+  "INF_02": {
+   "hash": "a3a12fd559c9c551",
+   "dur": 1.53,
+   "voice": "informant"
+  },
+  "INF_03": {
+   "hash": "e060f1e5fa0d8748",
+   "dur": 2.37,
+   "voice": "informant"
+  },
+  "INF_04": {
+   "hash": "c07969dae1285965",
+   "dur": 2.32,
+   "voice": "informant"
+  },
+  "INF_05": {
+   "hash": "3f2dae4be322a0d7",
+   "dur": 1.25,
+   "voice": "informant"
+  },
+  "INF_06": {
+   "hash": "f0af99ede54d2076",
+   "dur": 1.63,
+   "voice": "informant"
+  },
+  "INF_07": {
+   "hash": "59bc94d1f38aff99",
+   "dur": 2.55,
+   "voice": "informant"
+  },
+  "INF_08": {
+   "hash": "d75777d8438ae918",
+   "dur": 3.07,
+   "voice": "informant"
+  },
+  "INF_09": {
+   "hash": "61ab385759b5f77b",
+   "dur": 2.37,
+   "voice": "informant"
+  },
+  "INF_10": {
+   "hash": "6c24f0c0a8ca95aa",
+   "dur": 2.32,
+   "voice": "informant"
+  },
+  "INF_20": {
+   "hash": "0660ea5149b0d6f8",
+   "dur": 1.53,
+   "voice": "informant"
+  },
+  "INF_21": {
+   "hash": "1fe351cdccdd95f0",
+   "dur": 1.44,
+   "voice": "informant"
+  },
+  "INF_22": {
+   "hash": "23e7ac22b3dae46d",
+   "dur": 2.97,
+   "voice": "informant"
+  },
+  "INF_23": {
+   "hash": "d69a20642deb696d",
+   "dur": 1.66,
+   "voice": "informant"
+  },
+  "INF_24": {
+   "hash": "cad2e5f3e4aca632",
+   "dur": 2.14,
+   "voice": "informant"
+  },
+  "INF_25": {
+   "hash": "e29c0a0b1ff3a357",
+   "dur": 1.9,
+   "voice": "informant"
+  },
+  "INF_26": {
+   "hash": "ee1777e1265665a5",
+   "dur": 2.32,
+   "voice": "informant"
+  },
+  "INF_27": {
+   "hash": "52f2d94ca018932e",
+   "dur": 1.67,
+   "voice": "informant"
+  },
+  "INW_01": {
+   "hash": "7ac46dae2ad6b64d",
+   "dur": 1.58,
+   "voice": "informantin"
+  },
+  "INW_02": {
+   "hash": "8cbd8a2edcd7208d",
+   "dur": 0.8,
+   "voice": "informantin"
+  },
+  "INW_03": {
+   "hash": "643033e93fbef5a2",
+   "dur": 2.6,
+   "voice": "informantin"
+  },
+  "INW_04": {
+   "hash": "3db3126267af7420",
+   "dur": 2.01,
+   "voice": "informantin"
+  },
+  "INW_05": {
+   "hash": "9b1a3d82a60ed56c",
+   "dur": 1.96,
+   "voice": "informantin"
+  },
+  "INW_06": {
+   "hash": "86f0567a2192d227",
+   "dur": 1.42,
+   "voice": "informantin"
+  },
+  "INW_07": {
+   "hash": "e3d96c06a2b004ab",
+   "dur": 2.09,
+   "voice": "informantin"
+  },
+  "INW_08": {
+   "hash": "c15529859dc7e1a2",
+   "dur": 2.28,
+   "voice": "informantin"
+  },
+  "INW_20": {
+   "hash": "624d19b94a76e61b",
+   "dur": 1.59,
+   "voice": "informantin"
+  },
+  "INW_21": {
+   "hash": "aaf0e165fc68a4ef",
+   "dur": 1.89,
+   "voice": "informantin"
+  },
+  "INW_22": {
+   "hash": "ec4ef54379c106f9",
+   "dur": 2.03,
+   "voice": "informantin"
+  },
+  "INW_23": {
+   "hash": "897ed59f1e0fd5d1",
+   "dur": 1.33,
+   "voice": "informantin"
+  },
+  "INW_24": {
+   "hash": "4d826fff18c355fc",
+   "dur": 1.7,
+   "voice": "informantin"
+  },
+  "INW_25": {
+   "hash": "4217579f1e99dab1",
+   "dur": 1.47,
+   "voice": "informantin"
+  },
+  "INW_26": {
+   "hash": "623b5f1078cd250d",
+   "dur": 1.73,
+   "voice": "informantin"
+  },
+  "INW_27": {
+   "hash": "b8f46d132d4e3a9e",
+   "dur": 0.8,
+   "voice": "informantin"
+  },
+  "JAG_01": {
+   "hash": "cf9a41406586df94",
+   "dur": 1.35,
+   "voice": "miliz"
+  },
+  "JAG_02": {
+   "hash": "05f5bf76d72212dd",
+   "dur": 1.25,
+   "voice": "miliz"
+  },
+  "JAG_03": {
+   "hash": "c306e8eb4ed2a1bb",
+   "dur": 2.45,
+   "voice": "miliz"
+  },
+  "JAG_04": {
+   "hash": "9dc116cc0245dac9",
+   "dur": 1.27,
+   "voice": "miliz"
+  },
+  "JAG_05": {
+   "hash": "071e18cc7b0c54ca",
+   "dur": 1.31,
+   "voice": "miliz"
+  },
+  "JAG_06": {
+   "hash": "e3bcd2878d4395ec",
+   "dur": 1.74,
+   "voice": "miliz"
+  },
+  "JAG_07": {
+   "hash": "9575d006f0c9e621",
+   "dur": 1.57,
+   "voice": "miliz"
+  },
+  "KGB_01": {
+   "hash": "bb0525e6b3d9a37e",
+   "dur": 1.81,
+   "voice": "kgb"
+  },
+  "KGB_02": {
+   "hash": "f7c69fa61ea4f928",
+   "dur": 2.09,
+   "voice": "kgb"
+  },
+  "KGB_03": {
+   "hash": "bc0941d93351c0da",
+   "dur": 1.83,
+   "voice": "kgb"
+  },
+  "KGB_04": {
+   "hash": "d5b3e2a3a5fce0f7",
+   "dur": 2.19,
+   "voice": "kgb"
+  },
+  "KGB_10": {
+   "hash": "a759fc597810cb1c",
+   "dur": 1.21,
+   "voice": "kgb"
+  },
+  "KGB_11": {
+   "hash": "842155e704007814",
+   "dur": 1.41,
+   "voice": "kgb"
+  },
+  "KGB_12": {
+   "hash": "d32c7c3a38e0e30a",
+   "dur": 1.93,
+   "voice": "kgb"
+  },
+  "KGB_13": {
+   "hash": "5c31c7d1f7027689",
+   "dur": 1.5,
+   "voice": "kgb"
+  },
+  "KGB_14": {
+   "hash": "44eabd6eaa81b6fa",
+   "dur": 1.61,
+   "voice": "kgb"
+  },
+  "KGB_15": {
+   "hash": "25f4e34fb9cc32e7",
+   "dur": 1.36,
+   "voice": "kgb"
+  },
+  "KGB_16": {
+   "hash": "18203037ba886ac6",
+   "dur": 1.96,
+   "voice": "kgb"
+  },
+  "KGB_17": {
+   "hash": "e0423e42d45caad2",
+   "dur": 1.89,
+   "voice": "kgb"
+  },
+  "KGB_18": {
+   "hash": "3088b81ad594a907",
+   "dur": 1.67,
+   "voice": "kgb"
+  },
+  "KGB_19": {
+   "hash": "223c469f8fd6ceae",
+   "dur": 2.89,
+   "voice": "kgb"
+  },
+  "KGB_20": {
+   "hash": "8497320e496b8e4c",
+   "dur": 3.2,
+   "voice": "kgb"
+  },
+  "KGB_21": {
+   "hash": "af4439a26f6b6a1e",
+   "dur": 5.19,
+   "voice": "kgb"
+  },
+  "KGB_22": {
+   "hash": "7ddddc80ebdcf6ec",
+   "dur": 3.53,
+   "voice": "kgb"
+  },
+  "KGB_23": {
+   "hash": "056253dbe9d883b6",
+   "dur": 1.99,
+   "voice": "kgb"
+  },
+  "KGB_24": {
+   "hash": "06ea05e685180e0c",
+   "dur": 2.22,
+   "voice": "kgb"
+  },
+  "KGB_30": {
+   "hash": "bf696b6b35f838ca",
+   "dur": 2.28,
+   "voice": "kgb"
+  },
+  "KGB_31": {
+   "hash": "2f1dc391bf5a7f23",
+   "dur": 2.15,
+   "voice": "kgb"
+  },
+  "KGB_32": {
+   "hash": "8e22b5ebcc0a6ab3",
+   "dur": 2.67,
+   "voice": "kgb"
+  },
+  "KGB_33": {
+   "hash": "22c8af5ea93fe3c4",
+   "dur": 1.39,
+   "voice": "kgb"
+  },
+  "KGB_34": {
+   "hash": "5d3375e7b2a5cc6a",
+   "dur": 1.4,
+   "voice": "kgb"
+  },
+  "KGB_35": {
+   "hash": "0321ea1958167510",
+   "dur": 1.41,
+   "voice": "kgb"
+  },
+  "KGB_40": {
+   "hash": "54210161f3cf5dcb",
+   "dur": 1.84,
+   "voice": "kgb"
+  },
+  "KGB_41": {
+   "hash": "c1d69e96f02ff4fd",
+   "dur": 2.37,
+   "voice": "kgb"
+  },
+  "KGB_42": {
+   "hash": "bf0edcb31158774e",
+   "dur": 2.11,
+   "voice": "kgb"
+  },
+  "KGB_50": {
+   "hash": "9d64cca5d4e71e8b",
+   "dur": 1.48,
+   "voice": "kgb"
+  },
+  "KGB_51": {
+   "hash": "1f0c2cd551afad34",
+   "dur": 1.29,
+   "voice": "kgb"
+  },
+  "KGB_52": {
+   "hash": "3339dbb0947a16d7",
+   "dur": 1.2,
+   "voice": "kgb"
+  },
+  "KGB_53": {
+   "hash": "d64da30924cff27e",
+   "dur": 1.16,
+   "voice": "kgb"
+  },
+  "KGB_60": {
+   "hash": "663c3fa29e5cd42a",
+   "dur": 3.15,
+   "voice": "kgb"
+  },
+  "KGB_61": {
+   "hash": "25cf2a17724a6f50",
+   "dur": 4.02,
+   "voice": "kgb"
+  },
+  "KGB_62": {
+   "hash": "47c1369b85b2e10f",
+   "dur": 1.89,
+   "voice": "kgb"
+  },
+  "KIE_01": {
+   "hash": "f970853bf6a46666",
+   "dur": 0.89,
+   "voice": "zeuge"
+  },
+  "KIE_02": {
+   "hash": "ccda14d54e539a7a",
+   "dur": 1.45,
+   "voice": "zeuge"
+  },
+  "KIE_03": {
+   "hash": "bbf825a82805f4bf",
+   "dur": 1.29,
+   "voice": "zeuge"
+  },
+  "KMI_01": {
+   "hash": "61aee96b4477f358",
+   "dur": 1.25,
+   "voice": "mischa"
+  },
+  "KMI_02": {
+   "hash": "69297f7a45642d44",
+   "dur": 1.25,
+   "voice": "mischa"
+  },
+  "KMI_03": {
+   "hash": "415417afb7992269",
+   "dur": 1.33,
+   "voice": "mischa"
+  },
+  "KMI_04": {
+   "hash": "018f14565ad3ca36",
+   "dur": 2.28,
+   "voice": "mischa"
+  },
+  "KMI_05": {
+   "hash": "f1e56986a9fc1694",
+   "dur": 1.49,
+   "voice": "mischa"
+  },
+  "KMI_06": {
+   "hash": "d5f9168de26e2a3a",
+   "dur": 1.97,
+   "voice": "mischa"
+  },
+  "KMI_07": {
+   "hash": "267e466ef8498013",
+   "dur": 2.33,
+   "voice": "mischa"
+  },
+  "LEN_01": {
+   "hash": "eb26870648a2afea",
+   "dur": 1.62,
+   "voice": "frau"
+  },
+  "LEN_02": {
+   "hash": "9182c3350ccbe968",
+   "dur": 1.93,
+   "voice": "frau"
+  },
+  "LEN_03": {
+   "hash": "26ccb7322e98d6ee",
+   "dur": 1.71,
+   "voice": "frau"
+  },
+  "MAG_01": {
+   "hash": "ffbac9eab7807b58",
+   "dur": 1.57,
+   "voice": "pendler"
+  },
+  "MAG_02": {
+   "hash": "861f7dfbc9519276",
+   "dur": 1.74,
+   "voice": "pendler"
+  },
+  "MAG_03": {
+   "hash": "61004d09c905cd2b",
+   "dur": 1.28,
+   "voice": "pendler"
+  },
+  "MILIZ_01": {
+   "hash": "f15f5d595187b7bf",
+   "dur": 1.88,
+   "voice": "miliz"
+  },
+  "MILIZ_02": {
+   "hash": "c76ffaa30651a62b",
+   "dur": 1,
+   "voice": "miliz"
+  },
+  "MILIZ_03": {
+   "hash": "3199a1a9c512221a",
+   "dur": 1.49,
+   "voice": "miliz"
+  },
+  "MISCHA_01": {
+   "hash": "a683c6b80d9abf30",
+   "dur": 2.18,
+   "voice": "mischa"
+  },
+  "MISCHA_02": {
+   "hash": "81c85f158f35a50a",
+   "dur": 1.63,
+   "voice": "mischa"
+  },
+  "MISCHA_03": {
+   "hash": "7b6d12661c473736",
+   "dur": 1.49,
+   "voice": "mischa"
+  },
+  "MISCHA_04": {
+   "hash": "74550330cb6f54e1",
+   "dur": 2.63,
+   "voice": "mischa"
+  },
+  "MISCHA_05": {
+   "hash": "fe25c74ef29081e8",
+   "dur": 1.84,
+   "voice": "mischa"
+  },
+  "MOS_01": {
+   "hash": "c77946059391038f",
+   "dur": 2.03,
+   "voice": "frau"
+  },
+  "MOS_02": {
+   "hash": "a259448f19975781",
+   "dur": 1.21,
+   "voice": "frau"
+  },
+  "MOS_03": {
+   "hash": "2ba7f7690ef1bde6",
+   "dur": 1.51,
+   "voice": "frau"
+  },
+  "MUR_01": {
+   "hash": "bcfaced317e5f389",
+   "dur": 1.17,
+   "voice": "zeuge"
+  },
+  "MUR_02": {
+   "hash": "ee830c97eb1b87a9",
+   "dur": 1.1,
+   "voice": "zeuge"
+  },
+  "MUR_03": {
+   "hash": "218ceca9b27fb8a4",
+   "dur": 1.6,
+   "voice": "zeuge"
+  },
+  "NOR_01": {
+   "hash": "f1592e8b0fd4a5ce",
+   "dur": 1.45,
+   "voice": "pendler"
+  },
+  "NOR_02": {
+   "hash": "fc0eafda1e18f421",
+   "dur": 1.52,
+   "voice": "pendler"
+  },
+  "NOR_03": {
+   "hash": "f704fd062215c4e2",
+   "dur": 1.34,
+   "voice": "pendler"
+  },
+  "NOW_01": {
+   "hash": "53b395a6e7f3f58f",
+   "dur": 1.9,
+   "voice": "frau"
+  },
+  "NOW_02": {
+   "hash": "44805b7c0d8f214a",
+   "dur": 2.13,
+   "voice": "frau"
+  },
+  "NOW_03": {
+   "hash": "ddc3cd104ceade84",
+   "dur": 1.98,
+   "voice": "frau"
+  },
+  "ODE_01": {
+   "hash": "90811d1174cd097a",
+   "dur": 1.29,
+   "voice": "pendler"
+  },
+  "ODE_02": {
+   "hash": "261ce39dcee2b13c",
+   "dur": 1.28,
+   "voice": "pendler"
+  },
+  "ODE_03": {
+   "hash": "6ddb2de954b29974",
+   "dur": 1.24,
+   "voice": "pendler"
+  },
+  "PENDLER_01": {
+   "hash": "a278dad8600e2bee",
+   "dur": 2.21,
+   "voice": "pendler"
+  },
+  "PENDLER_02": {
+   "hash": "77a43ccb923feb97",
+   "dur": 1.57,
+   "voice": "pendler"
+  },
+  "PENDLER_03": {
+   "hash": "a859081c6b13eae1",
+   "dur": 2.03,
+   "voice": "pendler"
+  },
+  "PENDLER_04": {
+   "hash": "4df3bab030e34377",
+   "dur": 1.34,
+   "voice": "pendler"
+  },
+  "SOC_01": {
+   "hash": "01ba6aac1dadc4cb",
+   "dur": 1.88,
+   "voice": "frau"
+  },
+  "SOC_02": {
+   "hash": "d4c1498536d63aec",
+   "dur": 1.5,
+   "voice": "frau"
+  },
+  "SOC_03": {
+   "hash": "b171aaad5b5dc15a",
+   "dur": 1.71,
+   "voice": "frau"
+  },
+  "SWE_01": {
+   "hash": "ce0e3dde52b8fabd",
+   "dur": 1.23,
+   "voice": "zeuge"
+  },
+  "SWE_02": {
+   "hash": "1b62c4ab291d8566",
+   "dur": 1.18,
+   "voice": "zeuge"
+  },
+  "SWE_03": {
+   "hash": "665a218a847258f0",
+   "dur": 1.33,
+   "voice": "zeuge"
+  },
+  "TAS_01": {
+   "hash": "4ecaa4680ed53708",
+   "dur": 1.86,
+   "voice": "frau"
+  },
+  "TAS_02": {
+   "hash": "634f39f5d4930636",
+   "dur": 2.23,
+   "voice": "frau"
+  },
+  "TAS_03": {
+   "hash": "ba380c1c0c811cdd",
+   "dur": 2.08,
+   "voice": "frau"
+  },
+  "TBI_01": {
+   "hash": "4d9de75b74ad6091",
+   "dur": 1.33,
+   "voice": "pendler"
+  },
+  "TBI_02": {
+   "hash": "fdba50655e60b18c",
+   "dur": 1.4,
+   "voice": "pendler"
+  },
+  "TBI_03": {
+   "hash": "d9c7ee3798edff6b",
+   "dur": 1.52,
+   "voice": "pendler"
+  },
+  "WARNUNG_01": {
+   "hash": "abb288e6f0e24bfe",
+   "dur": 2.85,
+   "voice": "frau"
+  },
+  "WARNUNG_02": {
+   "hash": "94ea749b61ddf93b",
+   "dur": 1.71,
+   "voice": "pendler"
+  },
+  "WLA_01": {
+   "hash": "196268f40155bf14",
+   "dur": 0.9,
+   "voice": "zeuge"
+  },
+  "WLA_02": {
+   "hash": "d51c62c5d9fcecb3",
+   "dur": 1.14,
+   "voice": "zeuge"
+  },
+  "WLA_03": {
+   "hash": "c6744f432fbc4c10",
+   "dur": 1.38,
+   "voice": "zeuge"
+  },
+  "WOL_01": {
+   "hash": "25d22de196529741",
+   "dur": 1.3,
+   "voice": "pendler"
+  },
+  "WOL_02": {
+   "hash": "89d5b7586283920d",
+   "dur": 1.39,
+   "voice": "pendler"
+  },
+  "WOL_03": {
+   "hash": "54d8d67201eb763d",
+   "dur": 1.37,
+   "voice": "pendler"
+  },
+  "WOR_01": {
+   "hash": "6814b017cf89cbc7",
+   "dur": 1.04,
+   "voice": "frau"
+  },
+  "WOR_02": {
+   "hash": "32e229e9218260e5",
+   "dur": 1.38,
+   "voice": "frau"
+  },
+  "WOR_03": {
+   "hash": "e2ddb202cdf834c2",
+   "dur": 1.71,
+   "voice": "frau"
+  },
+  "ZEUGE_01": {
+   "hash": "0573ebf90b27c93c",
+   "dur": 2.26,
+   "voice": "zeuge"
+  },
+  "ZEUGE_02": {
+   "hash": "5d04ee50bd4aef4a",
+   "dur": 1.24,
+   "voice": "zeuge"
+  }
+ }
+}

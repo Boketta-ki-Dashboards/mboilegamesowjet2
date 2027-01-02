@@ -1,0 +1,323 @@
+VORKUTA 1976 — THE NINE POSTERS
+Produktionsauftrag für Claude Code im Browser · Niklas Boketta
+0.11 „Bleib dicht hinter mir“ und 0.12 „Fünf Nächte außer Plan“ (Arbeitstitel)
+
+AUFTRAG
+
+Arbeite im vorhandenen GitHub-Projekt. Implementiere, spiele und prüfe die Änderungen. Ich möchte am Ende eine funktionierende private Browservorschau mit sichtbarer Build- und Versionskennung. Bewahre meinen Fortschritt, die zehn bisherigen Kapitel, das UI der Papierakte, den PS1-Filter, die vorhandenen Modelle, das Lampengefühl, die Steuerung und die funktionierenden Innenräume. Erhalte Branding und Credits aus dem Projekt. Keine neue Engine, keine lokale Installation auf meinem MacBook Pro M1, kein öffentlicher Release, kein Merge nach main, Pages bleibt aus.
+
+Der wichtigste Test für dieses Update ist eine Frage nach der zweiten Minute jeder Stadt. Was habe ich hier gerade anders gemacht als in der vorherigen Stadt? Die Antwort muss eine Handlung sein. „Andere Schneefarbe“, „mehr Gegner“ und „noch ein Textfenster“ reichen dafür nicht. Die neuen Gespräche und Mischas Begleitung sollen einen zweiten Wunsch wecken. Ich will wissen, wer heute Nacht noch auf der Straße steht.
+
+ARBEITSWEISE UND FORTSETZUNG
+
+1. Prüfe Repository Boketta-ki-Dashboards/mboilegamesowjet2, Arbeitsbaum, Branch und Vorfahren. Bekannter Ausgangspunkt ist claude/modest-wozniak-1sgyq0 mit 0.10.0. Der tatsächliche jüngste kompatible Stand im Projekt zählt. Bestehende Änderungen respektieren, nichts hart zurücksetzen. Lies AGENTS.md und CLAUDE.md soweit vorhanden, docs/PRODUCTION_STATUS.md, CHANGELOG.md, docs/STIMMEN.md und die ausführbaren Tests. Prüfe, dass der Arbeitszweig die zehn Stadtregeln enthält. Bei älterem main auf dem autorisierten Entwicklungszweig vom richtigen Stand weiterbauen. Keinen Fortschritt überschreiben.
+2. Lege den Auftrag samt Dialoganhang im Projekt unter docs ab und führe docs/NEXT_RUN.md mit Basis, abgeschlossenem Schritt, Testbefehlen und Ergebnissen, offenen Risiken, nächstem konkretem Arbeitsschritt, betroffenen Dateien und Status der Sprachfreigabe. Sichere nach jeder spielbaren Etappe einen separaten Commit im Entwicklungszweig, synchronisiere im Rahmen der eingerichteten privaten Cloud-Arbeitsweise und halte den aktuellen Stand wiederauffindbar. Kein Force-Push. Ein Reset darf kein Neustart des Projekts werden.
+3. Arbeite die Etappen A bis E in Reihenfolge ab. Nach A zuerst eine spielbare Version, nach C ein vollständiges Hauptspiel-Update, dann D und E. Bei genug Kapazität ohne Rückfrage weiter. Bei Unterbrechung zuerst letzten funktionierenden Stand testen und offene Aufgabe fortsetzen. Keine künstliche Wartezeit und keine Abhängigkeit von einer geschätzten Reset-Uhrzeit. Keine halbfertigen Karten im normalen Menü.
+4. Eine externe Vertonung braucht eine gesonderte Freigabe. Die gesamte Entwicklung einschließlich Abspielpfad, Testszene, Trockenlauf und Untertiteln ist unabhängig davon möglich. Warte dafür nicht auf den Nutzer.
+
+WAS DER SPIELTEST GEZEIGT HAT
+
+Die Aufnahme ist beschleunigt. Nutze für alle Zeiten die echte Simulationszeit. Auf dem Swerdlowsker Ergebnisblatt stehen 9/9, 05:33, neun erfolgreiche Blendungen und dreimal knapp entkommen. Die Lampe macht Spaß. Gib mir Gründe, auch auf anderem Weg zu entkommen. Die Testzahlen im Projekt zeigen, dass gerade Swerdlowsk ohnehin anspruchsvoll ist.
+
+Besonders stark ist die Szene an der rot-cremefarbenen Straßenbahn um 01:51–01:57 der bereitgestellten Schnittfassung. Jemand rennt von hinten heran. Ich wende mich den Gleisen zu. Ein Passant bedankt sich. Schon meldet die Miliz „Проверьте двор.“ Diese Abfolge aus Zweifel, Erleichterung und neuer Gefahr soll aus der laufenden Simulation entstehen. Keine ständig identische Ereignisfolge. Am Anschlagbrett erscheint auch „Dieser Abschnitt ist noch nicht an der Reihe“. Künftig bereits vor der Interaktion zeigen, welches Plakat gerade zählt.
+
+ETAPPE A · ZUERST DER SPIELBARE BEWEIS
+
+Baue je eine schnell startbare Testszene in Swerdlowsk für Passant, Ablenkung und Zimmerhinterhalt, in Workuta für Geist und Spuren, in Nowosibirsk für Mischa ab 7/9, Gedränge und gemeinsame Busflucht. Bestehende Spieltest-Szenen erweitern. Der normale Fortschritt und die Bestzeiten bleiben in Tests unberührt. Jede Szene muss dieselben Systeme verwenden wie die Kampagne. Übertrage systemische Änderungen anschließend auf alle Kapitel.
+
+A1 · MISCHA IST MEIN FREUND
+
+Prüfe src/gameplay/friend.ts, src/gameplay/session.ts, NightDef, Speicherlogik, UI und Endsequenzen. Heute gibt es HELP = 50 und ein einzelnes used bzw. helped. Teile es in zwei getrennte Begegnungen auf. Es gibt genau einen Mischa pro Versuch.
+
+• Bei 0 bis einschließlich 6 gesammelten Plakaten wartet Mischa in unmittelbarer Nähe des Starts, etwa 4–8 begehbare Meter entfernt. Ein Hausvorsprung, Kiosk oder eine beleuchtete Haltestelle macht seinen Standort merkbar. Das Kartensymbol М zeigt den tatsächlich erreichbaren Interaktionspunkt. Prüfe im NavGrid Strecke, Höhe, Sicht und Abstand zur Spielgrenze. Ein Punkt auf der falschen Seite des Zauns gilt als Fehler.
+• E beginnt ein kurzes Gespräch. „Batterie nehmen (+25)“ oder „Später“. Bei Annahme +25 Prozentpunkte, maximal 100. Bei 90 gibt es +10 mit klarer Anzeige. Bei 100 keine Ladung verbrauchen. Ablehnung, Weggehen oder Unterbrechung vor Annahme verbrauchen nichts. Erster Dialog kann den örtlichen Vorteil erklären. Kein Zwangsgespräch.
+• Ab 7/9 bricht er zum inneren Treffpunkt auf der Ausgangsseite auf. Zeige ihn vorher auf der Karte als unterwegs. Wähle pro Stadt einen Punkt auf dem gemeinsamen Weg vor der A/Б-Verzweigung oder einen begehbaren Knoten zwischen dem Ausgang und der letzten Dreiergruppe. Mischa erreicht den Treffpunkt sichtbar laufend, auch wenn die Karte offen ist. Der zweite Vorrat ist dort verfügbar. Wieder maximal +25 Prozentpunkte. Eine ausgelassene erste Ladung wird nicht verdoppelt.
+• Sobald das achte beliebige Plakat abgerissen wird, läuft er zum Spieler und bleibt über 9/9 bis zur Flucht dabei. Prüfe die Anzahl, nie die ID. Wenn ich bei 7/9 keine Zeit für ihn hatte, kann ich die zweite Ladung auch unterwegs bei ihm abholen. Bei einer sehr schnellen Abfolge 7→8 seine Route neu berechnen. Er ruft mir kurz zu, sobald er in Hörweite ist. Keine Begrüßung aus 100 Metern.
+• Er hält etwa 2–3 m Abstand schräg hinter mir. Er nimmt Treppen, wartet neben dem Spind, lässt mich an Türen zuerst durch und duckt sich bei Gefahr. Seine weichen Schritte, der Schal und die Stimme heben ihn vom Beamten ab. Kein Blockieren, keine zusätzliche Entdeckung, kein ungewolltes Auslösen von Fallen. Bei Kontaktverlust Wege neu planen. Nur bei festgefahrener KI außerhalb jeder Kamerasicht an einen geprüften, bereits passierten Wegpunkt anschließen. Kein sichtbares Versetzen. Mein Erfolg hängt nie von seiner Wegfindung ab.
+• Speichere Phase, beide Verbrauchsflags und Folgezustand. Beim Laden Positionen prüfen. Für alte Saves mit helped=true gelten beide Vorräte als verbraucht, sonst abhängig vom Fortschritt verfügbar. Ein Laden erzeugt keine neue Batterie. Überarbeite MISCHA_04 für diese Fassung oder lasse die alte Zeile als ungenutzten Altbestand stehen. „Ich warte an jedem Ausgang“ passt nicht mehr.
+
+A2 · DER BLICK ZUM GEIST
+
+Behalte das aktuelle Modell, das russische Zitat mit Quelle und den nicht tödlichen Treffer. Untersuche src/enemies/phantom.ts und ghostEvent in der Session. Die bisherige zusätzliche NOTICE-Phase von 1,7 s macht sogar den direkten Blick leicht rückgängig. Stelle die folgenden Startwerte zentral ein und belege das Timing mit Tests.
+
+• Direkt im Zentrum, etwa 0–12 Grad, Kopf oder oberer Körper tatsächlich im Bild, freie Sicht. Nach 0,10–0,16 s zusammenhängendem Blick ist die Entscheidung gefallen. Der Kopf schnellt hoch, für ca. 0,08 s reißt der Raumton ab, dann schießt die Gestalt ins Gesicht. Ziel bei freiem kurzem Weg sind 0,4–0,65 s vom ersten direkten Blick bis zum Gesicht. Die bisherige lange Warnung entfällt für diesen Fall. Wegschauen nach der Entscheidung hebt ihn nicht mehr auf. Eine echte, rechtzeitig geschlossene Tür oder massive Deckung bleibt wirksam.
+• Bei 12–45 Grad baut sich die Gefahr langsamer auf. Seitlich 0,65–1,1 s, hörbares Einatmen und Kopfdrehung. Wer sich bewusst abwendet, kann entkommen. Vom Rand ins Zentrum schauen löst sofort die kurze Frist aus. Den Blick leicht zu senken hilft wenig, solange die Gestalt deutlich im Bild ist. Kein Angriff durch Beton, hinter der Kamera, ausschließlich durch einen einzelnen Pixel, während Dialogauswahl, Ladeblende oder unübersichtlichem Kartenbild. Keine unsichtbaren Treffer. Prüfe auch schmales Hochformat.
+• Die Gestalt überbrückt den freien Raum mit rascher, körperlicher Vorwärtsbewegung, greifenden Händen und Kopfbewegung. Die letzten Zentimeter kameranah so inszenieren, dass die Near-Plane das Gesicht nicht wegschneidet. Beim Aufprall für ca. 0,35 s 75–85 % der Sicht mit Gesicht, dunklem Filmabriss und versetzten Bildspuren verdecken. Anschließend von den Rändern her aufbrechen. Nach ca. 1 s ist der Laufweg in der Mitte lesbar. Das Zitat bleibt für 3–4 s groß auf dem oberen Bilddrittel, mit kurzem Nachbild und einem einzelnen dumpfen Schlag. Kein hektisches Dauerblitzen.
+• Der Spieler kann durchgehend laufen und nach dem Aufprall sofort lenken und sprinten. Bestehenden kurzen Lampenaussetzer und Schutz vor unmittelbarem Zugriff der Miliz erhalten, auch bei zwei Gegnern. Keine Kette mit Schrank-, Zimmer- oder Todesanimation. Reduzierte Effekte als Einstellung, gleiches Timing und gleiche spielerische Wirkung. Prüfung mit 30, 60 und 120 gerenderten Bildern pro Sekunde.
+
+A3 · EIN BEAMTER, DER ENTSCHEIDUNGEN TRIFFT
+
+Erweitere die vorhandene Navigation, Sicht, Geräuschhinweise und Varianten. Ab dem ersten Fund muss seine Anwesenheit spürbar sein. Ab dem zweiten untersucht er aktiv. Ab dem dritten bedeutet klare gegenseitige Sicht im Erkennungsbereich Jagd, außer während begründeter Schutz- und Rückzugsphasen. Auch frühes unvorsichtiges Spiel kann gefährlich sein. Vermeide die immer gleiche Grenze „ab vier geht es los“.
+
+• Nutze letzte gesicherte Sichtung, beobachtete Bewegungsrichtung, Geräusch, echte Zeugenaussage oder Fußspuren. Daraus kann er abkürzen, am Treppenabsatz horchen, den Hinterausgang prüfen, nach einer verlorenen Spur zur letzten Tür zurückgehen oder sich täuschen lassen. Kein Zugriff auf ungesehene Zielwahl, aktuelle Position hinter Wänden oder den künftigen Fund. Türen und Trennwände müssen auch für ihn gelten.
+• Zimmerhinterhalt. Bei geeigneter Nachtvariante sucht er über einen echten Weg einen markierten Plakatraum auf. Vor dem Betreten verraten Atem, Schatten unter der Tür oder Funkknacken etwas. Er wartet seitlich, dreht sich erschrocken um und lässt mindestens 1,1 s zum Reagieren. Kein Hinterhalt im einzigen Zugang ohne Ausweichfläche oder ohne verfügbare Blendung. Wählt der Spieler den Rückzug, muss das ebenfalls funktionieren. Nur eine echte Figur, kein zweiter Klon beim Betreten.
+• Erfolgreiches Blenden im Zimmer führt nach dem Taumeln zu einem eigenen erzwungenen Rückzug über die Tür bis ins Freie. Währenddessen kein Zugriff, kein Blockieren, kein sofortiges Umdrehen in der Tür. Spieler hat Vorrang. Weg bei Hindernis neu planen, danach draußen mindestens vier Sekunden durchatmen lassen. Sichtbares Weglaufen mit Arm vor dem Gesicht und hörbar abklingenden Stiefeln. Bisherige F-Bedienung, zehn Prozentpunkte und fünf Sekunden Sperre beibehalten. Erfolgreicher Treffer genau einmal abgerechnet. Bei fehlender Energie oder aktiver Sperre sichere Flucht zu Fuß ermöglichen.
+• Seltener Spindschreck. Er darf in einer geeigneten Variante in einen leeren Spind steigen und später herausschnellen. Vorzeichen sind ein bebender Griff, vernehmbares Atmen und ein schmaler Lichtspalt. Eindeutige visuelle Alternative ohne Ton. Er verlässt dabei den Patrouillenzustand. Mindestens ein sicherer, erreichbarer Alternativspind. Erschrecken, dann ein Reaktionsfenster, kein automatischer Tod. Normale Spinde bleiben verlässlich. Wenn er den Spieler aus unmittelbarer Nähe hineinsteigen sah, darf er wie bisher die Tür aufreißen und zugreifen.
+• Normal höchstens ein geplanter Zimmer- ODER Spindhinterhalt pro Versuch, auch Versuche ohne Hinterhalt. Keine Wiederholung an derselben Stelle in zwei aufeinanderfolgenden Varianten. Im Testmodus gezielt erzwingbar. Die normale tödliche Fangszene bleibt ein einziges Ereignis je Tod. 
+
+ETAPPE B · ZEHN STÄDTE, ZEHN ERKENNBARE ENTSCHEIDUNGEN
+
+Die Regeln in src/gameplay/night.ts und rules.ts sind bereits angelegt. Jetzt sind Levelaufbau, Rückmeldung und Konsequenzen entscheidend. In jedem Kapitel innerhalb der ersten 30–45 Sekunden etwas sichtbar vormachen, vor dem zweiten Plakat eine entsprechende Entscheidung ermöglichen und sie bei der Flucht unter Zeitdruck erneut verlangen. Der kürzere Weg hat ein lesbares Risiko. Es gibt immer einen längeren, verlässlichen Weg. Der Vorteil muss direkt am Verhalten des Gegners sichtbar oder hörbar sein. Ein Satz auf dem Kapitelblatt und eine kleine Zeichnung auf M genügen. Keine Tutorialwand. Der Spieler kann bei offener Karte weiterlaufen.
+
+01 WORKUTA · „Lass deine Spur auf dem Asphalt enden.“
+Vor dem ersten Hof kreuzt ein Bewohner den Schnee, die Abdrücke enden auf der geräumten Straße. Beim ersten Nachsetzen kniet der Beamte am letzten Abdruck. Die Abkürzung durch Tiefschnee verrät den Spieler. Ein Bogen unter den Rohren verwischt den Weg. Im Finale muss ich die letzte Schneise wählen und kann einen falschen Bogen zum Hof legen. Sichtbare verwehte Spuren, warme Fenster, metallisch knackende Heizleitungen.
+
+02 NORILSK · „Dreh das Ventil auf und verschwinde aus dem Dampf.“
+Ein Arbeiter öffnet zum Einstieg kurz eine Leitung. Die Sicht bricht ab und Stiefel kommen zum Geräusch. Die zweite Leitung bediene ich selbst mit E. Zeige das rote Handrad, Kondenswasser und den Verlust des Blickkontakts. Am Tor 4 kann ich einen Beamten bewusst zur falschen Leitung locken oder hinter dem Kesselhaus entlanglaufen. Nie alle Wege gleichzeitig mit undurchsichtigen Effekten füllen.
+
+03 MURMANSK · „Lauf, wenn das Horn ertönt.“
+Ein Hafenlicht kündigt das Horn an. Ein Matrose rennt über das Gitter, bleibt am Ende des Signals stehen. Im gleichen Zeitfenster kann der Spieler ungehört sprinten, bleibt jedoch sichtbar. Später kreuzen sich Licht und Schall an der offenen Mole. Bei verpasstem Signal bleibt der Weg zwischen den Lagerhallen. Das Horn erhält eine sichtbare Zeitmarke und einen eigenen Raumklang.
+
+04 LENINGRAD · „Zeig ihm die falsche Brücke.“
+Der Beamte erkennt meine Richtung am Kanal und schneidet mir den Weg zur nahen Brücke ab. Ich kann die Richtung antäuschen und durch einen Torbogen in den Hinterhof wechseln. Das Wasser, die schmalen Innenhöfe und der zweite Brückenkopf müssen gleichzeitig räumlich verständlich sein. In der Flucht ist der Trick nur dann wirksam, wenn er mich tatsächlich am Ufer sah.
+
+05 WOLGOGRAD · „Überquere den Platz hinter dem Licht.“
+Zeige am Mosaik, wie der Kegel einen Passanten erfasst und der Wachposten sich sichtbar dreht. Schatten von Sockeln und Böschungen schützen. Der helle Aufgang am Denkmal bietet die direkte Route. Die seitliche Stützmauer bietet Deckung. Die letzte Querung hat gestaffelte Schatteninseln. Kein Aufspüren hinter Wänden. Das beleuchtete Mosaik und die entfernte Silhouette aus dem bisherigen Spiel erhalten.
+
+06 SWERDLOWSK · „Schick ihn zum falschen Werkstor.“
+Die Szene an der rot-cremefarbenen Bahn ist das Vorbild. Jemand stößt im Vorbeigehen an ein Blech, der Beamte prüft die Quelle. Ich kann an einer anderen Stelle Metall anschlagen und durch die Werkhalle gehen. Beim zweiten identischen Ablenkungsversuch prüft er die Abzweigung. Im Finale ist die Wahl zwischen der Straßenbahnseite und dem lauten Fabrikhof entscheidend. Kein globaler Geschwindigkeitsbonus für den Gegner.
+
+07 NOWOSIBIRSK · „Geh im Takt der Schicht.“
+Ein Pendler spricht mich beim ersten Buswechsel an. Lampe aus, Gehgeschwindigkeit halten, nah an der Gruppe bleiben. Die Sichtbarkeit sinkt, die Miliz schaut an mir vorbei. Wer durch die Menge sprintet oder ein Plakat vor einem Zeugen abreißt, fällt auf. Am Ende wähle ich, ob ich mit der nächsten Gruppe an der Kontrolle vorbeigehe oder durch den leeren Hinterhof laufe. Bus kommt sichtbar an und die Gruppe löst sich nachvollziehbar auf.
+
+08 MAGADAN · „Lies den Wind an den Leitungen.“
+Die Kabel singen und Schnee zieht seitlich über die Straße, dann fällt eine Lampengruppe aus. Die nächste Böe kündigt sich aus einer anderen Richtung an. Das Geländer ist im Dunkeln verlässlich sichtbar. Wer orientierungslos die Lampe einschaltet, verrät sich. Im Finale zieht die Dunkelheit den Hang hinauf. Nutze das Ausfallfenster oder den längeren Weg unter den Vordächern.
+
+09 WLADIWOSTOK · „Verwechsle Nähe nicht mit derselben Etage.“
+Ich höre Schritte direkt unter mir, kann durch das Geländer hinabsehen und muss mich für den oberen Steg oder die untere Treppe entscheiden. Die Miliz nimmt nur nach plausibler Sichtung die tiefere Abkürzung. Klarer Höhenpfeil auf der Karte, differenzierter Hall. Im Finale kann ich über einen Absatz zurückwechseln. Keine Interaktion, Blendung oder Festnahme durch eine Geschossdecke.
+
+10 MOSKAU · „Finde heraus, wer heute Dienst hat.“
+Auf dem Wachplan im Archiv sind zwei Schichten eingetragen. Das heutige Datum und eine rote Korrektur verraten, welcher Ausgang ruhiger ist. Die besetzte Seite erkennt man auch am Licht hinter Milchglas. Ein Telefon im Nebenzimmer kann einen Posten ablenken. Das Finale verknüpft den bewegten Lichtkegel im Hof mit der Ablenkung und der gelesenen Schicht. Wer den Plan ignoriert, kann immer noch durch Beobachten bestehen. Nach dem Sieg bleibt die Hauptkampagne vollständig abgeschlossen.
+
+PLAKATE UND ORIENTIERUNG
+
+Alle neun Motive erhalten. 1–3, 4–6, 7–9 als eindeutige ID-Gruppen, beliebige Reihenfolge innerhalb der Gruppe. Aktive Plakate haben einen schmalen geknickten roten Papierstreifen an einer Ecke und ein passendes Zeichen auf M. Bei späteren Plakaten kurz etwa „Abschnitt III · ab 6 Funden“ schon beim Näherkommen. Keine mehrfachen Fehlmeldungen. Beim dritten und sechsten Fund sofort im selben Zustand Karte, Interaktionsprüfung und HUD aktualisieren. Eingangspfeil und Etage bei Innenzielen. Keine Marker durch Wände. Bei 9/9 beide bestehenden Fluchtwege anzeigen und mit konkretem Risiko beschriften. Kein verstecktes Umsetzen des Ausgangstors. Wenn das letzte Plakat günstig hängt, soll die entscheidende Szene zwischen Plakat und Abfahrt liegen. Vermeide eine leere Wartezeit als künstliche Verlängerung.
+
+ETAPPE C · BEWOHNER, FORTSCHRITT UND GEMEINSAME FLUCHT
+
+C1 · DIE STADT SPRICHT
+
+Erweitere src/gameplay/civilians.ts und die Dialogsteuerung der Session. Mindestens 80 % der erreichbaren, stehenden oder normal gehenden Bürger sollen auf E reagieren. Ausnahmen wie eine gerade fliehende Person sind visuell nachvollziehbar. Kleine Gespräche mit zwei bis drei kurzen Sätzen, einer echten Reaktion auf die Spielerantwort, gelegentlicher Geste und optionalem Tipp. Keine Galerie unbeweglicher Questgeber.
+
+• Ein Pendler holt mich ein. „Ist der letzte Bus schon weg?“ Ich kann auf die Haltestelle zeigen, sagen, dass ich es nicht weiß, oder weiterlaufen. Wer freundlich hilft, bekommt eine kurze Warnung vor Stiefeln im Durchgang, wenn dort tatsächlich jemand ist. Eine Frau erkennt mein Ziel und kann mich auf einen trockenen Weg hinweisen. Ein Zeuge schaut erst auf das abgerissene Papier, dann zu mir, hebt den Arm und ruft. Der Beamte erhält den Ort des Vorfalls, keine laufenden Koordinaten.
+• Situationen wechseln mit Stadt, Fortschritt, erlebtem Ereignis und Charakter. Keine falschen Behauptungen über freie Wege, Lampenphasen oder Gegnerposition. Im Zweifel neutrale Zeile. Kontrolliere in der beigefügten Dialogdatei besonders LEN_02, WOL_03, SWE_02, WLA_02, ODE_03, TBI_03 und BEG_04. BEG_04 nur wenn beide Begegnungen stattfanden. Kein Nichtspieler weiß etwas, das er weder beobachten noch plausibel wissen konnte.
+• Ein freiwilliger Dialog über E hat Vorrang vor zufälligem Geplapper. Auch ohne Audio Sprecher, Richtung und deutsche bzw. gewählte Untertitel. Zwei Antworten per 1/2, Fokusauswahl mit Controller und Touch. Weitergehen bricht ohne Strafe ab. Keine Zwangskamera. Während akuter Verfolgung, Geistangriff oder Flucht am offenen Bus keine neue aufhaltende Frage. Kein gleichzeitiges Anrennen mehrerer Bürger. Erst nach deutlicher Pause wieder unfreiwillige Ansprache. Spielerinitiierte Gespräche bleiben verfügbar.
+• Als Ausgangsmaterial VORKUTA_1976_Dialoge_78.json verwenden. Die 18 Ursprungszeilen unverändert nach ID vergleichen und 60 neue ergänzen. Neuere Änderungen im Repo schützen. Bei fehlendem Anhang stehen am Ende dieses Auftrags alle 60 neuen Zeilen in kompakter Form. Zeilen nach ID zusammenführen, nie doppelt anlegen. Die fünf ursprünglichen Rollen und Sprachfelder beibehalten. Die Gruppen WOR bis TAS sind je drei mögliche Gesprächsschritte in Kapitelreihenfolge, BEG_01 bis BEG_08 gehören Mischa, JAG_01 bis JAG_07 der Miliz. Nutze Varianten und passende Antwortpfade. Keine Zwangsfolge aller drei Sätze nach jedem Klick.
+
+C2 · RUSSISCHE STIMMEN
+
+Im geprüften 0.10.0 liegen die 18 Dialoge als Text vor. In tools/voice/voices.json sind die fünf Stimmenkennungen leer. Prüfe den neuen Stand, einschließlich vorhandener Clips und Hashes. Funk, Durchsagen, Flüstern und natürliche Sprache getrennt abhören. Die beschleunigte Aufnahme taugt nicht zum Beurteilen von Tonhöhe und Pausen.
+
+1. Mischa ruhig und nah, wie ein älterer Freund, knapp außer Atem. Pendler spricht hastig, hält zwischen zwei Gedanken kurz inne. Ältere Frau müde und praktisch, im Freien etwas lauter. Zeuge ruft in eine bestimmte Richtung. Miliz kontrolliert, tief und kurz, erst bei unmittelbarer Gefahr laut. Natürliche russische Aussprache. Keine Imitation einer realen Person. Gewöhnliche Gespräche trocken aufnehmen, räumliche Dämpfung und Hall in der Engine. Funkfilter nur bei tatsächlichem Funk.
+2. Benutze den vorhandenen ElevenLabs-Exporter und seine Caches. Baue einen privaten Hörraum unter den Spieltest-Szenen mit fünf Rollen, Vor/Zurück, Originalton, Spielmischung, Distanz, Wand und Spind. Fehlende Clips ehrlich als „nur Untertitel“ anzeigen. Eine defekte Datei darf weder Spielstart noch Dialog blockieren. Getrennte Lautstärkeregler beibehalten, Richtungshinweise auf Kopfhörern und bei Mono prüfen. Den Einsatz von künstlichem Funkrauschen zeitlich begrenzen. Die Warnschritte bleiben hörbar.
+3. Führ zuerst lokal in der Cloud nur Trockenläufe aus.
+   node tools/voice/export.mjs
+   node tools/voice/export.mjs --only MISCHA_01,PENDLER_01,FRAU_01,ZEUGE_01,MILIZ_01
+   Bei identischem Manifest und leerem Clipcache ergeben sich 78 Zeilen mit 1.692 russischen Textzeichen, davon fünf gezielte Proben mit 146. Das sind Zeichen, keine Preisangabe. Der automatische Parameter --sample kann nach der Erweiterung andere Zeilen wählen. Prüfe zusätzlich, ob die bisherige Validierung 18 Zeilen oder bestimmte ID-Präfixe fest voraussetzt.
+4. Lege für diese Auswahl einen manuellen, geschützten Cloud-Ablauf mit Trockenlauf als Standard an, zum Beispiel einen privaten Workflow mit expliziter Umgebungsgenehmigung, falls er im Projekt nutzbar ist. Kein automatischer Versand bei Push, PR oder Build. Beachte die bestehende Branch- und Veröffentlichungspolitik. Der API-Schlüssel gehört nur in ELEVENLABS_API_KEY der geschützten Ausführungsumgebung. Keine Schlüssel im Chat, Spiel, Repository, Log, Artefakt oder VITE_-Variable. Keine Stimmenkennungen erfinden. Bei fehlenden Kennungen präzise auflisten, welche Auswahl fehlt.
+5. Ohne ausdrückliche Freigabe weder --send noch kostenpflichtige Aufrufe. Nach separater Probenfreigabe ausschließlich die fünf ausgewählten Zeilen mit passender Obergrenze senden. Erst nach Hörfreigabe mit neuem Trockenlauf und ausdrücklich bestätigtem Restlimit die weiteren Zeilen erzeugen. Das alte Limit von 500 reicht für den Gesamtbestand nicht aus. Cache und fertige Dateien zwischen Cloud-Läufen sicher übernehmen. Danach npm run assets:register, Validierung, Probe jeder Rolle in der echten Szene. Kein Sprachdienst beim Spielen. Im Bericht klar trennen, was geschrieben, exportiert, abspielbar und tatsächlich abgehört wurde.
+
+C3 · BELOHNUNGEN OHNE ENDLOSE VERSTÄRKUNG
+
+Baue vor dem Start eine kleine aufklappbare Ausrüstungstasche im Stil der bisherigen Papierakte. Zwei aktive Plätze, einer für eine Fähigkeit oder Schuhe und einer für Zubehör. Auswahl vor Beginn und beim Wiederholen, Lauf bleibt danach fest. Keine Boni stapeln, Prozente aus Grundwerten berechnen. Ein leerer Standardlauf bleibt vollständig spielbar. Zeiten mit Ausrüstung getrennt kennzeichnen. Erfolgreicher Erstabschluss schaltet den Gegenstand dauerhaft frei und zeigt ihn als gestempelte Karte mit dem tatsächlichen Effekt. Bereits abgeschlossene Kapitel beim Upgrade rückwirkend berücksichtigen. Wiederholungen geben einen neuen Aktenstempel mit Statistik und ein kosmetisches Abzeichen bei persönlicher Bestleistung.
+
+01 Sportlerlunge, +10 % maximale Ausdauer.
+02 Wanderschuhe, +12 % normales Gehtempo, Sprint und Schleichen bleiben gleich.
+03 Reservebatterie, einmal pro Versuch manuell bis zu +25 Prozentpunkte, bei voller Lampe nicht verbrauchen.
+04 Weiche Sohlen, 15 % geringere Hörweite normaler Schritte für die Miliz.
+05 Laufschuhe, +10 % Sprintgeschwindigkeit bei unverändertem Ausdauerverbrauch pro Sekunde.
+06 Arbeitshandschuhe, 20 % kürzere Bedienzeit bei Ventilen und Maschinen mit Halteaktion. Wo sofortige Aktionen gelten, alternativ 20 % geringere Reichweite des eigenen Bediengeräuschs. Kein lautloser Ablenkungsalarm.
+07 Atemtechnik, Ausdauer beginnt nach dem Rennen 0,4 s früher zu regenerieren, frühestens bei Stillstand oder Gehen.
+08 Isolierhülle, 10 % weniger Verbrauch des Dauerlichts. Kosten und Sperre der Abwehr unverändert.
+09 Kompass, kleine Richtungsmarke zum gewählten Fluchtweg ab 9/9, keine Gegneranzeige.
+10 Schutzweste, übersteht einmal je Versuch einen normalen Zugriff und verschafft drei Sekunden zum Abstandgewinnen. Kein Schutz gegen absichtliches zu spätes Verstecken. Weste vor der Todesanimation auflösen und im HUD als beschädigt zeigen. Nach Laden nicht wieder auffüllen.
+Die fünf Zusatzkapitel verleihen je ein sichtbares, wählbares Souvenir für Tasche oder Lampenband mit eigener Herkunftsnotiz. Keine weitere Steigerung der Bewegungsgeschwindigkeit.
+
+C4 · EINE FLUCHT, DIE MAN SIEHT
+
+Arbeite mit den vorhandenen Ending-Daten. Erster vollständiger Ausbau in Nowosibirsk. Linie 8 mit sichtbarer Zieltafel, Fahrer, beschlagenen Scheiben, gefedertem Fahrwerk, Licht im Innenraum und tatsächlich animierten Türen. Der Abschluss wird am korrekten Ausstieg ausgelöst. Die vorhandene Erfolgslogik nur einmal ausführen und vor der Filmsequenz sichern.
+
+0–2 s. Die Bremse zischt. Der Spieler läuft auf die geöffnete Tür zu. Mischa winkt, hält die Tür und steigt mit ein. Fehlende letzte Meter des Begleiters beim Schnitt plausibel überbrücken.
+2–5 s. Von der Rückbank sieht man durch die Scheibe den Platz. Eine Gestalt kommt aus dem Licht. Mischa sagt leise „Всё. Мы уехали.“ Die Tür schließt.
+5–11 s. Außenaufnahme. Der Bus setzt sich physisch entlang einer freien Kurve in Bewegung. Räder drehen passend zum Weg, Rücklichter und Lichtreflexe ziehen über den Boden. Die Kamera steigt über die Dächer, auch die eben benutzte Fluchtroute wird erkennbar. Für das Panorama vereinfachte Ferngeometrie und separat abgestimmten Nebel vorbereiten. Keine leeren Rückseiten oder sichtbares Ende der Map.
+11–13 s. Licht im Bus erlischt. Letztes Geräusch aus der Stadt. Übergang zum bekannten Ergebnisbogen mit Stempel, Zeit, Bestzeit, Plakaten, Blendungen, knapp entkommen, stadtbezogener Leistung, Mischa und neuem Gegenstand. Nächstes Kapitel, Wiederholen, Ausrüstung, Hauptmenü mit korrektem Fokus. Film überspringbar. Ein gehaltenes E darf niemals unbeabsichtigt das nächste Kapitel starten.
+
+In den anderen Städten die vorhandenen Motive weiterführen. Passendes Fahrzeug bzw. bewegte Abfahrt pro Ort, z. B. Werkbus, ablegende Fähre oder abfahrende Tram. Mindestens vier verschiedene Abfahrtstypen über die Hauptkampagne. Kein Bus, der über einen Kanal fährt. Eigene Endbilder, wiedererkennbare gemeinsame Geste von Mischa und kameraseitig saubere Übergänge. Bei reduzierter Bewegung ruhige Schnitte anbieten.
+
+ETAPPE D · ZUSATZKAMPAGNE „FÜNF NÄCHTE AUSSER PLAN“
+
+Als eigenen Menüpunkt mit eigenem Fortschritt und eigener Nummerierung 01/05 bis 05/05 einrichten. Moskau bleibt das Finale der ursprünglichen zehn Kapitel. Neue Karten einzeln im Testbereich zugänglich machen. Bestehende Grafikeinstellungen, Eingabe, Lampe, Spinde, Mischa, Dialoge und Geister weiterverwenden. Nutze eine gemeinsame Schnittstelle für Ziel, Fortschritt, Karte, Zwischenstände, Abfahrt und Auswertung. In der Zusatzkampagne hat der Zähler die tatsächliche Einheit, z. B. „Schlüssel 2/3“. Keine unsichtbaren neun Pflichtfunde unter einem neuen Namen. Historisch inspirierte fiktive Stadtviertel im Jahr 1976. Bei Schildern Ortsnamen, Schriften und Sprachen zum Ort passend wählen.
+
+Mischa wartet bei jeder zusätzlichen Nacht zunächst am Start. Übertrage 7/9, 8/9 und 9/9 auf die folgenden erzählerischen Ereignisse. Zuerst beginnt die letzte Aufgabenphase, dann steht die letzte Handlung unmittelbar bevor, schließlich ist die Flucht freigeschaltet. Für jede Karte explizit abbilden. Er darf den Spieler nach der vorletzten Aufgabe begleiten, ehe die Spannung endet. Dialoge an das echte Ziel anpassen.
+
+D1 · SOTSCHI / СОЧИ — Das letzte Zimmer
+Schwarzes Meer, feuchte Sommernacht. Kein Schnee. Palmen werfen harte Schatten auf pastellgelbe Sanatoriumsflügel, ein leerer Pool, offene Balkontüren, Speisesaal mit verstreuten Stühlen, nasse Promenade. Das Meer ist immer auf einer Seite zu hören. Ein Lautsprecher ruft eine Zimmernummer, die im Gebäude zu fehlen scheint.
+Aufgabe – Am Schlüsselbrett die drei belegten Zimmer erkennen. In zwei Zimmern unterschiedliche Hälften eines Aufnahmebogens finden. Die Nummer des dritten ergibt sich aus dem zusammengelegten Bogen. Dort das Gästebuch aus dem Nachttisch nehmen. Karte zeigt Flügel, Stockwerk und Treppenhaus.
+Gegner – Ein schweigsamer Nachtportier im hellen Kittel mit Schlüsselbund. Er prüft im Korridor die Reflexion in einer fest montierten Spiegelfläche. Hinter einem offenen Vorhang sieht er die Silhouette um eine Ecke. Vorhang zuziehen trennt den Blick und erzeugt Geräusch. Die Reflexionsprüfung muss geometrisch zutreffen. Begrenzte Spiegelbereiche mit günstiger Darstellung und gleicher Spielregel auf niedriger Qualität.
+Erste Entscheidung – Verdecktes Fenster oder beleuchteter Balkon. Finale – Treppe durch den Speisesaal oder Umweg durch das leere Becken zum Kleinbus. Mischa wechselt beim zweiten Bogenstück zum Ausgang und folgt nach Öffnen des letzten Zimmers. Schlussbild vom Küstenhang, in genau einem Zimmer geht wieder Licht an.
+
+D2 · TBILISSI / თბილისი — Die letzte Gondel
+Georgien, warme Nacht nach einem Gewitter. Enge ansteigende Gassen, hölzerne Balkonhöfe, Weinlaub, georgische Wegweiser mit passenden russischen Zusatzschildern, Seile über der Straße. Ein heller Talbahnhof, ein dunkler Oberhof und eine schmale Treppe verbinden drei Ebenen.
+Aufgabe – Am unteren Schaltkasten Strom auf eine von zwei Strecken legen. Im Werkraum die Sicherung einsetzen, dann oben die Notbremse der Kabine lösen. Der Spieler kann die leere Kabine vorausschicken und selbst den Treppenweg nehmen. Mechanisch echte Fahrzeit, keine Teleportblende.
+Gegner – Ein Streckenaufseher reagiert auf die Ankunftsglocke. Er läuft zum tatsächlichen Ziel der Kabine. Lässt er sich einmal täuschen, prüft er beim nächsten Mal zunächst die Treppe. Einen belegten Wagen darf er nicht durch den Boden greifen.
+Erste Entscheidung – Schnell aber hörbar fahren oder zu Fuß im Schutz der Höfe steigen. Mischa wartet nach Einsetzen der Sicherung am oberen Weg und begleitet mich auf dem Weg zum Bremshebel. Finale – Gemeinsame Talfahrt oder Servicetreppe zum Nachtwagen. Aus der Kabine sieht man unter sich zwei vertraute Höfe und den Aufseher an der leeren Station.
+
+D3 · KIEW / КИЇВ — Der falsche Bahnsteig
+Tiefe blaue Nacht, regennasse Kastanienallee, gekachelte Bahnhofshalle, beleuchtete Abfahrtstafel, eine Unterführung am Fluss. Eigene ukrainische und russische Beschriftung. Die Stationsuhr springt einmal zurück.
+Aufgabe – Eine verschmierte Fahrkarte lesen, die Zugnummer auf der mechanischen Tafel abgleichen und am richtigen Gleis stempeln lassen. Nach einem Stromstoß passen Durchsage und Anzeigetafel nicht mehr zusammen. Eine zweite, verlässliche Quelle ist der schriftliche Dienstplan im Schalterraum. Lösung aus Zugnummer und Gleis ableitbar, ohne Russischkenntnisse und komplett ohne Ton möglich. Die falsche Wahl kostet einen Umweg und erhöht Aufmerksamkeit, sie beendet den Lauf nicht.
+Gegner – Ein Fahrkartenkontrolleur erkennt wiederholtes Passieren derselben Sperre und kontrolliert den naheliegenden Rückweg. Mit gültigem Stempel einmal legal an ihm vorbei oder über die Gepäckrampe. Das Geräusch seiner Zange kündigt ihn eindeutig an.
+Mischa wechselt nach dem Abgleich zur Halle und folgt vor dem Stempeln. Finale – Zum letzten Zug über Kopf- oder Fußende des Bahnsteigs. Beim Anfahren bleibt der Kontrolleur im Spiegel des letzten Wagens zurück.
+
+D4 · ODESSA / ОДЕСА — Zwei am Hafen
+Ergänzung zum Stadtwunsch. Nacht am Hafen, lange Treppen, schattige Durchfahrten, Staub, Seile, dunkle Laderampen und ein langsam schwenkender Kran. Andere Wegstruktur als Murmansk. Vertikal übereinander verlaufende Wege zwischen Oberstadt, Zollhof und Kai.
+Aufgabe – Frachtzeichen an zwei Lagerhallen vergleichen. Die passende Kiste am Kran markieren und über einen Hebel aus dem Weg fahren. Entscheiden, auf welcher Seite die Last landet. Es bleibt stets eine breite sichere Passage. Eine zweite Route läuft durch die offene Zollhalle.
+Gegner – Zwei eigenständige Beamte mit nachvollziehbarer Kommunikation. Einer verfolgt die letzte bestätigte Sichtung. Der zweite versucht, das angesagte Tor zu sichern. Positionsmeldungen sind hörbar, zeitversetzt und veralten. Kein gemeinsamer allwissender Radar. Kein gleichzeitiger Zugriff aus zwei Richtungen, keine Doppelattacke im schmalen Gang. Blendung des ersten verschafft eine echte Lücke, der zweite kennt den neuen Ort nur nach erneuter Sichtung. Schreckereignisse über beide Figuren koordinieren. Im Zweifel muss der Sichernde einen Fluchtkorridor öffnen.
+Technik – Die bisherige Session mit einem enemy vorsichtig auf eine Gegnerliste erweitern. Einzelkampagne bleibt exakt bei einem. Wahrnehmung, Spuren, Meldungen, Betäubung, Schonzeit, Tonrichtung, Verstecke und Tod für zwei Instanzen testen. Nur ein zentraler Todesübergang.
+Mischa wechselt nach Vergleich der Zeichen zum Kai und folgt ab Markierung der Kiste. Finale – Das Boot löst sich vom Kai. Aus der Distanz stehen die beiden Beamten zum ersten Mal nebeneinander.
+
+D5 · TASCHKENT / ТОШКЕНТ — Der Markt schließt
+Ergänzung zum Stadtwunsch. Trockene Spätsommernacht, geometrische Sonnenschutzfassaden, ein großer überdachter Basar, ein trockener Brunnen, schmale Bewässerungsrinnen, blau-weiße Kacheln. Kein Schnee, kein schwarzer Industriehimmel.
+Aufgabe – Von einer Händlerin einen Stoffstreifen bekommen, am Muster die richtige Marktzeile erkennen, das hinterlegte Paket holen und am Ausgang gegen einen Fahrschein tauschen. Muster auch an Formen erkennbar. Zugang über farbige Markisen oder eine Reihe markanter Säulen.
+Gegner – Der Marktaufseher zieht nacheinander Rollgitter herunter. Gleiche Karte, veränderte Wege. Zwei Schläge mit einem Stock, herablaufender Schatten und eine Handgeste warnen. Vor jedem Schließen Erreichbarkeit von Spieler, Mischa, Paket, Tauschperson und Ausgang prüfen. Nie auf Personen schließen. Serviceöffnungen im Notfall, keine Sackgasse ohne Ausweg.
+Mischa wechselt mit dem Paketfund zum Ausgang und folgt vor dem Tausch. Finale – Der letzte Trolleybus fährt durch die sich leerende Straße. Beim Blick zurück hebt sich im geschlossenen Markt ein einziges Gitter.
+
+ETAPPE E · 50 SICHTBARE ALLTAGSGEGENSTÄNDE UND FEINSCHLIFF
+
+Baue folgenden gemeinsamen Katalog aus 50 eigenständig erkennbaren Assets auf. Prüfe zuerst, was bereits vorhanden ist. Vorhandenes unverändert Wiederverwendetes als Bestand zählen, für jede solche Position ein zusätzliches neues Objekt derselben Kategorie modellieren, bis 50 echte Ergänzungen vorhanden sind. Farbwechsel oder dieselbe Bank mit anderer Textur zählen nicht doppelt. Dokumentiere ID, Ort, Maßstab, Quelle oder Eigenbau, Lizenz, Kollision, Interaktion und eine Stelle, an der man das Objekt im privaten Build wirklich sieht.
+
+01 Mineralwasserautomat mit Münzeinwurf, Glas und Spülmulde
+02 Gelbes Kwasfass auf Anhänger mit Zapfhahn
+03 Begehbarer Milchverkaufsstand mit Theke und Kisten
+04 Milchkanne aus Aluminium mit Bügelverschluss
+05 Flaschenkasten aus Draht mit Glasflaschen
+06 Brotwagen mit einschiebbaren Holzblechen
+07 Mechanische Ladenwaage mit Zifferblatt
+08 Netz-Einkaufstasche mit Einkäufen
+09 Zeitungsvitrine zum beidseitigen Lesen
+10 Fahrbarer Eisverkaufswagen
+11 Öffentliche Telefonzelle mit schwerem Hörer
+12 Blauer Postkasten mit Leerungsschild
+13 Emaillierte Haltestellensäule mit Liniennummern
+14 Mechanischer Fahrscheinentwerter
+15 Zeitkartenkasten im Straßenbahnwagen
+16 Abfahrtstafel mit fallenden Buchstaben
+17 Runde Bahnhofsuhr mit Minutenzeiger
+18 Gepäckschließfächer mit Nummern
+19 Zweiachsiger Gepäckwagen
+20 Stadtbus der Linie 8 mit betretbarem Innenraum
+21 Teppichklopfstange mit hängendem Teppich
+22 Niedriges Stahlkarussell
+23 Metallrakete als Klettergerüst
+24 Wippe aus Holz und Stahl
+25 Kinderwagen mit Stoffverdeck
+26 Teppich auf einem verglasten Balkon
+27 Gespannte Wäscheleine mit echten Klammern
+28 Dominotisch im Hof mit Spielsteinen
+29 Eingangsbrett mit handgeschriebenen Zetteln
+30 Abgenutzte hölzerne Skier am Treppenabsatz
+31 Wand aus nummerierten Metallbriefkästen
+32 Elektrischer Zählerschrank mit Porzellansicherungen
+33 Gussheizkörper mit Entlüftungsventil
+34 Küchenradio mit Stofffront und beleuchteter Skala
+35 Standfernseher im Holzgehäuse
+36 Musterteppich als Wandbehang
+37 Garderobe mit Filzstiefeln und Mänteln
+38 Gemeinschaftsküchentisch mit Wachstuch
+39 Emaillierter Teekessel mit abgegriffenem Henkel
+40 Stapel alter Koffer mit Gepäckanhängern
+41 Betriebs-Ehrentafel mit fiktiven Porträts
+42 Keramikmosaik mit Bergleuten und Förderturm
+43 Reliefband mit Hammer, Sichel und Getreideähren
+44 Stofffahne mit gefasstem Stern und gesticktem Emblem
+45 Wandlautsprecher unter einem Blechdach
+46 Pförtnerhäuschen mit Schranke und Telefon
+47 Rollbarer Schweißwagen mit Schläuchen
+48 Fernwärmeleitung auf Betonsätteln mit Dehnungsbogen
+49 Baustellenleuchte mit Drahtkorb und Kabeltrommel
+50 Von Hand umstellbarer Richtungspfeil am Werkstor
+
+Verteile die Objekte orts- und klimagerecht. Je bestehender Stadt mindestens drei neu gestaltete Orte, etwa ein genutzter Hof, ein Eingang und ein öffentlicher Betrieb. Die bisherige Regal-Korrektur bewahren. Gefüllte Räume mit nachvollziehbarem Zweck, Kantenkontakt und genügend Laufradius. Verteile 50 Dinge über die Welt mit wiederkehrenden Nutzungszusammenhängen. Keine Sammlung auf einem leeren Platz. Gestalte eigene stimmige Propagandamotive, Arbeiterreliefs, kyrillische Schrift, rote Sterne, klassische Hammer-und-Sichel-Symbolik und ruhige Alltagsdetails. Nutze eigene oder freigegebene Quellen. Vorhandene historische Standbilder bleiben statische Umgebungselemente.
+
+Der Wasserautomat ist ein gutes Beispiel für eine lebendige Stadt. An einem passenden Standort liegt eine Kopeke in der Rückgabeschale. E lässt die Münze einrasten, Wasser sprudelt ins Glas, ein Passant reagiert auf das Klirren. Der Beamte kann das Geräusch hören. Einmalige, optionale Ablenkung, kein Pflichtgegenstand. Am begehbaren Milchstand hängt ein reguläres Plakat auf einer tatsächlich erreichbaren Fläche. Die Klappe öffnet, eine Kiste wird gerückt, zwei Auswege bleiben nutzbar. Andere kleine Veränderungen pro Nacht sind Schichtwechsel, beleuchtete Küchen, verlassene Haltestellen nach Busabfahrt und Läden, die nach und nach schließen. An jedem Ort wenige gezielte Ereignisse.
+
+TECHNISCHE ABNAHME UND ÜBERGABE
+
+• Bewahre das TypeScript-/Three.js-/Vite-Projekt, die bestehende feste Simulationsrate und gerätespezifische Eingabe. Eingabepriorität bei Mischa neben Plakat, Gespräch neben Spind und Ausrüstung neben Karte prüfen. Keine doppelte Aktion beim Halten. Deutsche und englische UI sowie russische Originalzeilen im bestehenden Lokalisierungssystem. Untertitel dürfen Karte und Antwortflächen nicht verdecken.
+• Keine schwebenden Regale, kein Schneefall unter Zimmerdecken, keine Treppen mit falschen Kontaktpunkten. Prüfe rotierende Figurenfüße, Hände an der Taschenlampe, Türrahmen, Fassaden, doppelte Bodenflächen, Zählerkästen, Sprünge bei Lampenwechsel und durch Wände leuchtende Lichtkegel. PS1 bleibt wählbar mit gut lesbaren Texten. Keine neue Desktop-Pflicht für mobile Steuerung.
+• Assets und Stimmen kapitelweise laden, Instancing bei Wiederholungen, Fernmodelle und Lichtanzahl begrenzen. Ressourcen bei Kapitelwechsel freigeben. Messung vor und nach Änderung mit gleichem Seed und Kamerapfad. Ladegröße, Draw Calls, Dreiecke, Framezeiten inklusive langsamer Frames und Speicher nach fünf Wechseln protokollieren. Bei Verschlechterung über etwa 10 % die Ursache untersuchen und optimieren. Keine erfundenen Hardware-FPS.
+• Führe die passenden Projektbefehle aus. Bei geändertem Projektstand zuerst die vorhandenen Skripte prüfen. Ausgangspunkt sind npm ci, npm run check, npm run test:e2e, python3 tools/audio-check.py und node tools/perf.mjs medium. Bestehende Tests nur bei geänderter Fachregel nachvollziehbar aktualisieren. Ergänze Tests der echten Spielabläufe. Kontrolliere den Produktions-Build im Browser auf Konsolenfehler und fehlende Dateien.
+• Hauptkampagne einmal vollständig durchspielen oder automatisiert durchlaufen lassen. Alle 90 Plakate und sechs Reihenfolgen der letzten Gruppe je Stadt prüfen. Dazu beide Wege, kein Weg zum Kartenrand nötig, gleiche Stadt mit zwei Spielstilen und identischem Seed. Die Welt muss für jeden Unterschied eine konkrete beobachtbare Reaktion zeigen. Pro Zusatzkapitel Erfolg, Umweg, Niederlage, Wiederholung, Speichern und Laden. Defekte Audiodateien simulieren.
+• Mischa bei 0, 6, 7, 8 und 9 Funden prüfen. Energie 0, 18, 75, 90, 100 sowie frühes Ablehnen, verpasste Hilfe, Reload, alte Saves und überholter Begleiter. Spind und Treppe während des Folgens prüfen. Kein mehrfacher Bonus beim erneuten Laden. Er muss beim Finale sichtbar mitkommen.
+• Nachweis-Szenen im Spieltest-Menü für zentralen und seitlichen Geistblick, Zimmerblendung mit sichtbarem Weg nach draußen, sicheren und besetzten Spind, Ansprechen an der Tram, Mischa und Linie 8, Doppelpatrouille und alle fünf neuen Kernmechaniken. Ein Knopf startet die Szene reproduzierbar. Keine Belohnungen aus Tests.
+• Vor jedem Zwischenabschluss erst sichtbare private Vorschau aktualisieren und selbst öffnen, wenn die Umgebung es erlaubt. Andernfalls genau sagen, was fehlt, und den gebauten Stand als privates Artefakt nach der vorhandenen Projektpraxis bereitstellen. Keine neuen öffentlichen Links. Prüfe ausdrücklich, ob das geöffnete Spiel dieselbe Versionskennung wie der geänderte Stand zeigt.
+• Am Ende kompakt berichten. Branch und Commit, funktionierender Zugang, neu spielbare Szenen, Testresultate, tatsächlich hörbare Stimmen, offene Punkte und eine Spielroute von fünf Minuten. Bei fehlender echter Hardware den Unterschied zwischen Browser-Simulation und echtem Mac- oder Controller-Test benennen. Nur geprüfte Funktionen als fertig melden.
+
+START JETZT
+
+Beginne mit der Versionsprüfung und Etappe A. Der erste Stand muss die Unterschiede direkt spielbar zeigen. Bei noch verfügbarer Kapazität im selben Auftrag die nächsten Etappen bearbeiten. Das wichtigste Ergebnis ist ein stabiler, wiederaufrufbarer Build mit echten spielerischen Unterschieden.
+
+ANHANG · 60 ZUSÄTZLICHE ZEILEN
+
+Nur bei fehlender JSON-Datei nach ID mit src/story/lines.json zusammenführen. Reihenfolge der Spalten ist ID | voice | ru | de | en. Die hier aufgeführten Zeilen sind Textvorlagen. Es liegen diesem Auftrag keine fertigen Sprachaufnahmen bei.
+
+WOR_01 | frau | Следы ваши? | Sind das Ihre Spuren? | Are those your tracks?
+WOR_02 | frau | По асфальту идите. | Bleiben Sie auf dem Asphalt. | Stay on the asphalt.
+WOR_03 | frau | А за вами кто шёл? | Und wer lief hinter Ihnen? | Who was walking behind you?
+NOR_01 | pendler | Видите красный вентиль? | Sehen Sie das rote Ventil? | See that red valve?
+NOR_02 | pendler | Откройте и сразу уходите. | Aufdrehen und gleich weiter. | Open it and move on.
+NOR_03 | pendler | На шум он прибежит. | Bei dem Lärm kommt er angerannt. | He’ll come running when he hears it.
+MUR_01 | zeuge | Вон огонь замигал. | Da blinkt das Licht. | That light’s flashing.
+MUR_02 | zeuge | Сейчас загудит. | Gleich geht das Horn los. | The horn’s about to sound.
+MUR_03 | zeuge | Бегите, пока он вас не слышит. | Laufen Sie, solange er Sie nicht hört. | Run while he can’t hear you.
+LEN_01 | frau | Вы тоже на тот берег? | Wollen Sie auch rüber? | Going across too?
+LEN_02 | frau | Он у ближнего моста. | Er steht an der ersten Brücke. | He’s at the near bridge.
+LEN_03 | frau | Через двор быстрее. | Durch den Hof geht’s schneller. | It’s quicker through the courtyard.
+WOL_01 | pendler | Стойте. Видите свет? | Halt. Sehen Sie das Licht? | Wait. See the light?
+WOL_02 | pendler | Я вчера так попался. | So hat er mich gestern erwischt. | That’s how he caught me yesterday.
+WOL_03 | pendler | Всё, теперь можно. | So, jetzt geht’s. | All right, now’s your chance.
+SWE_01 | zeuge | Слышали, как звякнуло? | Haben Sie das Klirren gehört? | Did you hear that clang?
+SWE_02 | zeuge | Он пошёл проверять. | Er sieht nach. | He’s gone to check.
+SWE_03 | zeuge | Дважды он на это не купится. | Zweimal fällt er darauf nicht rein. | He won’t fall for it twice.
+NOW_01 | frau | Вы с ночной смены? | Kommen Sie von der Nachtschicht? | Coming off the night shift?
+NOW_02 | frau | Идите с нами. Не спешите. | Gehen Sie mit uns. Ganz ruhig. | Walk with us. Take it easy.
+NOW_03 | frau | И фонарик погасите. | Und machen Sie die Lampe aus. | And switch off that torch.
+MAG_01 | pendler | Слышите, как провода гудят? | Hören Sie die Leitungen summen? | Hear those wires humming?
+MAG_02 | pendler | Сейчас опять свет погаснет. | Gleich geht wieder das Licht aus. | The lights will go out again.
+MAG_03 | pendler | Держитесь за перила. | Halten Sie sich am Geländer fest. | Hold on to the rail.
+WLA_01 | zeuge | Вам наверх? | Müssen Sie nach oben? | Heading up?
+WLA_02 | zeuge | Он снизу обойдёт. | Er nimmt den Weg unten herum. | He’ll take the lower path.
+WLA_03 | zeuge | На площадке не стойте. | Bleiben Sie nicht auf dem Absatz stehen. | Don’t linger on the landing.
+MOS_01 | frau | У вас есть график дежурств? | Haben Sie den Wachplan? | Do you have the duty roster?
+MOS_02 | frau | Проверьте дату. | Prüfen Sie das Datum. | Check the date.
+MOS_03 | frau | Вчера всё было иначе. | Gestern war alles anders. | Yesterday it was different.
+SOC_01 | frau | В санатории все спят. | Im Sanatorium schlafen alle. | Everyone at the sanatorium is asleep.
+SOC_02 | frau | А в зеркале кто? | Und wer ist da im Spiegel? | Then who’s in the mirror?
+SOC_03 | frau | Задёрните штору. | Ziehen Sie den Vorhang zu. | Draw the curtain.
+TBI_01 | pendler | Кабина уже наверху? | Ist die Kabine schon oben? | Is the car up there yet?
+TBI_02 | pendler | Я бы пошёл пешком. | Ich würde zu Fuß gehen. | I’d take the stairs.
+TBI_03 | pendler | Звонок слышен на весь двор. | Die Klingel hört man im ganzen Hof. | The bell carries across the courtyard.
+KIE_01 | zeuge | Билет у вас? | Haben Sie die Fahrkarte? | Have you got your ticket?
+KIE_02 | zeuge | Смотрите на номер пути. | Achten Sie auf die Gleisnummer. | Check the platform number.
+KIE_03 | zeuge | Диктор опять перепутал. | Der Sprecher hat sie wieder verwechselt. | The announcer’s mixed it up again.
+ODE_01 | pendler | Они всегда вдвоём. | Die sind immer zu zweit. | They always work in pairs.
+ODE_02 | pendler | Один идёт за вами. | Einer folgt Ihnen. | One follows you.
+ODE_03 | pendler | А второй ждёт у ворот. | Der andere wartet am Tor. | The other waits at the gate.
+TAS_01 | frau | Что ищете на рынке? | Was suchen Sie auf dem Markt? | What are you looking for at the market?
+TAS_02 | frau | Скоро закроют этот ряд. | Diese Reihe macht gleich zu. | This aisle’s about to close.
+TAS_03 | frau | Под навесом есть проход. | Unter dem Vordach ist ein Durchgang. | There’s a passage under the awning.
+BEG_01 | mischa | Я у подъезда. Видишь меня? | Ich bin am Hauseingang. Siehst du mich? | I’m by the entrance. Can you see me?
+BEG_02 | mischa | Одну оставлю на обратный путь. | Eine hebe ich für den Rückweg auf. | I’ll save one for the way back.
+BEG_03 | mischa | Встретимся у выхода. | Wir treffen uns am Ausgang. | Meet me at the exit.
+BEG_04 | mischa | Вот и ты. Держи вторую. | Da bist du ja. Hier, die zweite. | There you are. Here’s the second one.
+BEG_05 | mischa | Остался один. Я с тобой. | Noch eins. Ich komme mit. | One left. I’m coming with you.
+BEG_06 | mischa | Не оборачивайся. Это я. | Dreh dich nicht um. Ich bin’s. | Don’t turn around. It’s me.
+BEG_07 | mischa | Восьмой! Скорее, садись! | Die Acht! Schnell, steig ein! | Number eight! Quick, get on!
+BEG_08 | mischa | Всё. Мы уехали. | Geschafft. Wir sind weg. | That’s it. We’re away.
+JAG_01 | miliz | Проверьте второй выход. | Prüfen Sie den zweiten Ausgang. | Check the second exit.
+JAG_02 | miliz | Кто там у двери? | Wer ist da an der Tür? | Who’s at the door?
+JAG_03 | miliz | Глаза! Ничего не вижу! | Meine Augen! Ich sehe nichts! | My eyes! I can’t see!
+JAG_04 | miliz | Проверю лестницу. | Ich sehe im Treppenhaus nach. | I’ll check the stairs.
+JAG_05 | miliz | След обрывается. | Hier endet die Spur. | The trail ends here.
+JAG_06 | miliz | Потерял его. Ищу. | Hab ihn verloren. Ich suche weiter. | Lost him. Still looking.
+JAG_07 | miliz | Я у ворот. Ты где? | Ich bin am Tor. Wo bist du? | I’m at the gate. Where are you?
+

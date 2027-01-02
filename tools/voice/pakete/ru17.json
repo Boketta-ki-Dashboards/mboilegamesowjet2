@@ -1,0 +1,1448 @@
+{
+ "name": "Neue russische Zeilen seit 0.17",
+ "voices": {},
+ "lines": [
+  {
+   "id": "S17_01",
+   "voice": "pendler",
+   "ru": "Почему вы так торопитесь?",
+   "de": "Warum haben Sie es so eilig?",
+   "en": "Why are you in such a hurry?"
+  },
+  {
+   "id": "S17_02",
+   "voice": "pendler",
+   "ru": "Вы тоже слышали этот крик?",
+   "de": "Haben Sie diesen Schrei auch gehört?",
+   "en": "Did you hear that scream too?"
+  },
+  {
+   "id": "S17_03",
+   "voice": "pendler",
+   "ru": "Вы с завода?",
+   "de": "Kommen Sie aus der Fabrik?",
+   "en": "Are you from the plant?"
+  },
+  {
+   "id": "S17_04",
+   "voice": "pendler",
+   "ru": "Вы ключи тут не находили? На красной ленте.",
+   "de": "Haben Sie hier Schlüssel gefunden? An einem roten Band.",
+   "en": "Have you found any keys here? On a red ribbon."
+  },
+  {
+   "id": "S17_05",
+   "voice": "pendler",
+   "ru": "У вас в доме свет есть?",
+   "de": "Haben Sie bei sich zu Hause Strom?",
+   "en": "Is the power on at your place?"
+  },
+  {
+   "id": "S17_06",
+   "voice": "pendler",
+   "ru": "Это седьмой дом? Номера не видно.",
+   "de": "Ist das Haus Nummer sieben? Man sieht die Zahl nicht.",
+   "en": "Is this number seven? I cannot make out the sign."
+  },
+  {
+   "id": "S17_07",
+   "voice": "pendler",
+   "ru": "Не знаете, хлебный ещё открыт?",
+   "de": "Wissen Sie, ob der Brotladen noch offen hat?",
+   "en": "Do you know if the bakery is still open?"
+  },
+  {
+   "id": "S17_08",
+   "voice": "pendler",
+   "ru": "На вокзале поезда ходят?",
+   "de": "Fahren am Bahnhof noch Züge?",
+   "en": "Are trains still running at the station?"
+  },
+  {
+   "id": "S17_09",
+   "voice": "pendler",
+   "ru": "Говорят, милиция сегодня кого-то ищет. Не слыхали?",
+   "de": "Man sagt, die Miliz sucht heute jemanden. Haben Sie etwas gehört?",
+   "en": "They say the militia are after someone tonight. Heard anything?"
+  },
+  {
+   "id": "S17_10",
+   "voice": "pendler",
+   "ru": "Вы Колю из второго подъезда не видели? Третий день нет.",
+   "de": "Haben Sie Kolja aus dem zweiten Aufgang gesehen? Er ist seit drei Tagen weg.",
+   "en": "Have you seen Kolya from the second entrance? He has been gone three days."
+  },
+  {
+   "id": "S17_11",
+   "voice": "pendler",
+   "ru": "Вы из электросетей? Фонарь у вас служебный.",
+   "de": "Sind Sie vom Elektrizitätswerk? Das ist doch eine Dienstlampe.",
+   "en": "Are you from the electric board? That is a service torch."
+  },
+  {
+   "id": "S17_12",
+   "voice": "pendler",
+   "ru": "Вы откуда будете? Говор не наш.",
+   "de": "Woher kommen Sie? Sie sprechen nicht wie wir.",
+   "en": "Where are you from? You do not talk like us."
+  },
+  {
+   "id": "S17_13",
+   "voice": "pendler",
+   "ru": "Слушайте, у вас в цеху люди нужны?",
+   "de": "Hören Sie, sucht man bei Ihnen im Werk Leute?",
+   "en": "Listen, is your plant taking on people?"
+  },
+  {
+   "id": "S17_14",
+   "voice": "pendler",
+   "ru": "Там наверху кто-то фонарём мигает. Это вы?",
+   "de": "Da oben blinkt jemand mit einer Lampe. Waren Sie das?",
+   "en": "Someone is flashing a light up there. Was that you?"
+  },
+  {
+   "id": "S17_15",
+   "voice": "frau",
+   "ru": "Кого вы ищете?",
+   "de": "Wen suchen Sie?",
+   "en": "Who are you looking for?"
+  },
+  {
+   "id": "S17_16",
+   "voice": "frau",
+   "ru": "Вы здесь живёте?",
+   "de": "Wohnen Sie hier?",
+   "en": "Do you live here?"
+  },
+  {
+   "id": "S17_17",
+   "voice": "frau",
+   "ru": "Это вы дверь в подъезд открытой оставили?",
+   "de": "Haben Sie die Haustür offen gelassen?",
+   "en": "Did you leave the front door open?"
+  },
+  {
+   "id": "S17_18",
+   "voice": "frau",
+   "ru": "Вы же синий весь. Давно на улице?",
+   "de": "Sie sind ja ganz blau. Sind Sie schon lange draußen?",
+   "en": "You are blue all over. Have you been out long?"
+  },
+  {
+   "id": "S17_19",
+   "voice": "frau",
+   "ru": "А плакат новый вы видели? Вчера другой висел.",
+   "de": "Haben Sie das neue Plakat gesehen? Gestern hing da ein anderes.",
+   "en": "Have you seen the new poster? There was a different one yesterday."
+  },
+  {
+   "id": "S17_20",
+   "voice": "frau",
+   "ru": "Вы девочку в синем пальто не видели?",
+   "de": "Haben Sie ein Mädchen im blauen Mantel gesehen?",
+   "en": "Have you seen a girl in a blue coat?"
+  },
+  {
+   "id": "S17_21",
+   "voice": "frau",
+   "ru": "У нас наверху всю ночь кто-то ходит. А квартира пустая.",
+   "de": "Über uns läuft die ganze Nacht jemand. Dabei steht die Wohnung leer.",
+   "en": "Someone walks about upstairs all night. But the flat is empty."
+  },
+  {
+   "id": "S17_22",
+   "voice": "frau",
+   "ru": "Молока не достали? Говорят, привезли.",
+   "de": "Haben Sie Milch bekommen? Es heißt, es gab eine Lieferung.",
+   "en": "Did you get any milk? They say there was a delivery."
+  },
+  {
+   "id": "S17_23",
+   "voice": "frau",
+   "ru": "У вас который час?",
+   "de": "Wie spät ist es bei Ihnen?",
+   "en": "What time do you have?"
+  },
+  {
+   "id": "S17_24",
+   "voice": "frau",
+   "ru": "Вы бумажку обронили. Это ваше?",
+   "de": "Sie haben einen Zettel verloren. Ist das Ihrer?",
+   "en": "You dropped a piece of paper. Is it yours?"
+  },
+  {
+   "id": "S17_25",
+   "voice": "frau",
+   "ru": "Вы на моего сына похожи. Он в армии.",
+   "de": "Sie sehen meinem Sohn ähnlich. Er ist beim Militär.",
+   "en": "You look like my son. He is in the army."
+  },
+  {
+   "id": "S17_26",
+   "voice": "frau",
+   "ru": "Молодой человек, вы от кого-то бежите?",
+   "de": "Junger Mann, laufen Sie vor jemandem weg?",
+   "en": "Young man, are you running from someone?"
+  },
+  {
+   "id": "S17_27",
+   "voice": "frau",
+   "ru": "Соседку вчера ночью увезли. В чёрной машине.",
+   "de": "Gestern Nacht haben sie meine Nachbarin abgeholt. Mit einem schwarzen Auto.",
+   "en": "Last night they took my neighbour away. In a black car."
+  },
+  {
+   "id": "S17_28",
+   "voice": "frau",
+   "ru": "Вы тоже автобус ждёте?",
+   "de": "Warten Sie auch auf den Bus?",
+   "en": "Are you waiting for the bus too?"
+  },
+  {
+   "id": "S17_29",
+   "voice": "informant",
+   "ru": "Я вас раньше не видел. Новенький?",
+   "de": "Sie habe ich hier noch nie gesehen. Neu?",
+   "en": "I have not seen you here before. New?"
+  },
+  {
+   "id": "S17_30",
+   "voice": "informant",
+   "ru": "Документы с собой носите? Сейчас без них нельзя.",
+   "de": "Haben Sie Ihre Papiere dabei? Ohne geht es derzeit nicht.",
+   "en": "Do you carry your papers? You cannot do without these days."
+  },
+  {
+   "id": "S17_31",
+   "voice": "informant",
+   "ru": "Вы сейчас из того подъезда вышли. К кому ходили?",
+   "de": "Sie kamen eben aus dem Aufgang dort. Bei wem waren Sie?",
+   "en": "You just came out of that entrance. Who were you seeing?"
+  },
+  {
+   "id": "S17_32",
+   "voice": "informant",
+   "ru": "Мне сказали, вы тут живёте. В какой же квартире?",
+   "de": "Man sagte mir, Sie wohnen hier. In welcher Wohnung denn?",
+   "en": "I am told you live here. Which flat would that be?"
+  },
+  {
+   "id": "S17_33",
+   "voice": "informant",
+   "ru": "Вы к другу шли, да? И как его здоровье?",
+   "de": "Sie wollten doch zu einem Freund. Wie geht es ihm?",
+   "en": "You were on your way to a friend, yes? How is he?"
+  },
+  {
+   "id": "S17_34",
+   "voice": "informant",
+   "ru": "Стены сегодня какие-то голые. Вам не кажется?",
+   "de": "Die Wände sind heute so kahl. Finden Sie nicht?",
+   "en": "The walls look rather bare tonight. Do you not think so?"
+  },
+  {
+   "id": "S17_35",
+   "voice": "informant",
+   "ru": "Тут хлопнуло что-то. Петарда? Вы не видели, кто бросил?",
+   "de": "Da hat es geknallt. Ein Feuerwerkskörper? Haben Sie gesehen, wer das war?",
+   "en": "Something went bang. A firecracker? Did you see who threw it?"
+  },
+  {
+   "id": "S17_36",
+   "voice": "informantin",
+   "ru": "А ваш товарищ где? Вы же вдвоём были.",
+   "de": "Wo ist denn Ihr Begleiter? Sie waren doch zu zweit.",
+   "en": "Where is your companion? There were two of you."
+  },
+  {
+   "id": "S17_37",
+   "voice": "informantin",
+   "ru": "Ой, а вы не из домоуправления? У нас замок сломан.",
+   "de": "Ach, sind Sie nicht von der Hausverwaltung? Bei uns ist das Schloss kaputt.",
+   "en": "Oh, are you not from the housing office? Our lock is broken."
+  },
+  {
+   "id": "S17_38",
+   "voice": "informantin",
+   "ru": "Вы в каком доме живёте? Я всех соседей знаю.",
+   "de": "In welchem Haus wohnen Sie? Ich kenne alle Nachbarn.",
+   "en": "Which building do you live in? I know all the neighbours."
+  },
+  {
+   "id": "S17_39",
+   "voice": "informantin",
+   "ru": "Угощайтесь. Своё варенье. А семья у вас большая?",
+   "de": "Greifen Sie zu. Selbst eingekocht. Haben Sie eine große Familie?",
+   "en": "Help yourself. My own jam. Do you have a big family?"
+  },
+  {
+   "id": "S17_40",
+   "voice": "informantin",
+   "ru": "Вы говорили, со смены идёте. А смена в одиннадцать кончается.",
+   "de": "Sie sagten, Sie kommen von der Schicht. Die endet aber um elf.",
+   "en": "You said you were coming off shift. But that ends at eleven."
+  },
+  {
+   "id": "S17_41",
+   "voice": "informantin",
+   "ru": "Фонарик у вас яркий. Кому вы светили?",
+   "de": "Ihre Lampe ist aber hell. Wem haben Sie geleuchtet?",
+   "en": "Your torch is bright. Who were you shining it at?"
+  },
+  {
+   "id": "S17_42",
+   "voice": "informantin",
+   "ru": "Вон в том окне только что свет погас. Вы заметили?",
+   "de": "In dem Fenster dort ging eben das Licht aus. Haben Sie es bemerkt?",
+   "en": "The light in that window just went out. Did you notice?"
+  },
+  {
+   "id": "C17_01",
+   "voice": "pendler",
+   "ru": "Шахта гудела? Мне на третью смену.",
+   "de": "Hat die Grube schon getutet? Ich muss zur dritten Schicht.",
+   "en": "Has the pit siren gone? I am on the third shift."
+  },
+  {
+   "id": "C17_02",
+   "voice": "frau",
+   "ru": "Шарф на нос натяните. Сегодня комбинат дымит.",
+   "de": "Ziehen Sie den Schal über die Nase. Das Kombinat raucht heute.",
+   "en": "Pull your scarf over your nose. The works are smoking tonight."
+  },
+  {
+   "id": "C17_03",
+   "voice": "pendler",
+   "ru": "Вы с «Воровского»? Он же завтра уходит.",
+   "de": "Sind Sie von der „Worowski“? Die läuft doch morgen aus.",
+   "en": "Are you off the “Vorovsky”? She sails tomorrow."
+  },
+  {
+   "id": "C17_04",
+   "voice": "frau",
+   "ru": "Мосты скоро разведут. Вам на ту сторону?",
+   "de": "Gleich gehen die Brücken hoch. Müssen Sie hinüber?",
+   "en": "They will raise the bridges soon. Do you need to get across?"
+  },
+  {
+   "id": "C17_05",
+   "voice": "pendler",
+   "ru": "Вы на кургане были? Ночью туда не пускают.",
+   "de": "Waren Sie auf dem Hügel? Nachts darf da keiner hin.",
+   "en": "Were you up on the hill? No one is allowed there at night."
+  },
+  {
+   "id": "C17_06",
+   "voice": "pendler",
+   "ru": "С Уралмаша? У нас там танцы сегодня были.",
+   "de": "Vom Uralmasch? Heute war da doch Tanz.",
+   "en": "From Uralmash? They had a dance on tonight."
+  },
+  {
+   "id": "C17_07",
+   "voice": "frau",
+   "ru": "По льду через Обь не ходите. Вчера один провалился.",
+   "de": "Gehen Sie nicht übers Eis. Gestern ist einer im Ob eingebrochen.",
+   "en": "Do not cross the ice. A man went through into the Ob yesterday."
+  },
+  {
+   "id": "C17_08",
+   "voice": "pendler",
+   "ru": "Вы по трассе приехали? Говорят, замело.",
+   "de": "Sind Sie über die Trasse gekommen? Sie soll zugeweht sein.",
+   "en": "Did you come by the highway? They say it is snowed under."
+  },
+  {
+   "id": "C17_09",
+   "voice": "pendler",
+   "ru": "Туман с залива. Корабля не видно, а гудит.",
+   "de": "Nebel von der Bucht. Kein Schiff zu sehen, aber es tutet.",
+   "en": "Fog off the bay. No ship in sight, yet it sounds its horn."
+  },
+  {
+   "id": "C17_10",
+   "voice": "frau",
+   "ru": "Метро ещё работает? Мне на «Сокол».",
+   "de": "Fährt die Metro noch? Ich muss zur Station Sokol.",
+   "en": "Is the metro still running? I need to get to Sokol."
+  },
+  {
+   "id": "C17_11",
+   "voice": "frau",
+   "ru": "Вы отдыхающий? Из какого санатория?",
+   "de": "Sind Sie zur Kur? In welchem Sanatorium?",
+   "en": "Are you here for a cure? Which sanatorium?"
+  },
+  {
+   "id": "C17_12",
+   "voice": "pendler",
+   "ru": "Дорогой, фуникулёр стоит. Пешком наверх пойдёшь?",
+   "de": "Lieber Freund, die Seilbahn steht. Gehst du zu Fuß hinauf?",
+   "en": "My friend, the cable car has stopped. Will you climb on foot?"
+  },
+  {
+   "id": "C17_13",
+   "voice": "frau",
+   "ru": "Поезд на Львов с какой платформы?",
+   "de": "Von welchem Gleis geht der Zug nach Lwow?",
+   "en": "Which platform for the Lvov train?"
+  },
+  {
+   "id": "C17_14",
+   "voice": "frau",
+   "ru": "Вы мне скажете за рыбу? Привоз закрыт, а я слышу — торгуются.",
+   "de": "Sagen Sie mir was zum Fisch? Der Priwos ist zu, und doch höre ich sie feilschen.",
+   "en": "Will you tell me about the fish? The Privoz is shut, yet I hear them haggling."
+  },
+  {
+   "id": "C17_15",
+   "voice": "pendler",
+   "ru": "После землетрясения вы в каком доме жили?",
+   "de": "In welchem Haus haben Sie nach dem Erdbeben gewohnt?",
+   "en": "Which building were you in after the earthquake?"
+  },
+  {
+   "id": "C17_16",
+   "voice": "frau",
+   "ru": "Последний трамвай уже ушёл?",
+   "de": "Ist die letzte Straßenbahn schon weg?",
+   "en": "Has the last tram gone already?"
+  },
+  {
+   "id": "C17_17",
+   "voice": "pendler",
+   "ru": "Слышишь Терек? Ночью он громче говорит.",
+   "de": "Hörst du den Terek? Nachts spricht er lauter.",
+   "en": "Do you hear the Terek? At night it speaks louder."
+  },
+  {
+   "id": "C17_18",
+   "voice": "pendler",
+   "ru": "Факел сегодня выше обычного. Не к добру.",
+   "de": "Die Fackel brennt heute höher als sonst. Das bedeutet nichts Gutes.",
+   "en": "The flare is higher than usual tonight. That is no good sign."
+  },
+  {
+   "id": "N17_01",
+   "voice": "pendler",
+   "ru": "А кольца нет.",
+   "de": "Sie tragen aber keinen Ring.",
+   "en": "But you wear no ring."
+  },
+  {
+   "id": "N17_02",
+   "voice": "pendler",
+   "ru": "Кошка? У кошки слов не бывает.",
+   "de": "Eine Katze? Katzen benutzen keine Wörter.",
+   "en": "A cat? Cats do not use words."
+  },
+  {
+   "id": "N17_03",
+   "voice": "pendler",
+   "ru": "Пойдёте смотреть?",
+   "de": "Gehen Sie nachsehen?",
+   "en": "Will you go and look?"
+  },
+  {
+   "id": "N17_04",
+   "voice": "pendler",
+   "ru": "И кто у вас мастер?",
+   "de": "Und wer ist Ihr Meister?",
+   "en": "And who is your foreman?"
+  },
+  {
+   "id": "N17_05",
+   "voice": "pendler",
+   "ru": "Ночью? В школе?",
+   "de": "Nachts? In der Schule?",
+   "en": "At night? At a school?"
+  },
+  {
+   "id": "N17_06",
+   "voice": "pendler",
+   "ru": "Весь двор перерыл. Посветите мне?",
+   "de": "Den ganzen Hof habe ich umgegraben. Leuchten Sie mir mal?",
+   "en": "I have dug up the whole yard. Would you shine a light?"
+  },
+  {
+   "id": "N17_07",
+   "voice": "pendler",
+   "ru": "А в каком это доме? У нас только первый отключали.",
+   "de": "In welchem Haus denn? Abgeschaltet wurde nur das erste.",
+   "en": "Which building? They only cut off the first one."
+  },
+  {
+   "id": "N17_08",
+   "voice": "pendler",
+   "ru": "Там только что был восьмой.",
+   "de": "Da war eben noch Nummer acht.",
+   "en": "That was number eight a moment ago."
+  },
+  {
+   "id": "N17_09",
+   "voice": "pendler",
+   "ru": "А сами что несёте?",
+   "de": "Und was tragen Sie da?",
+   "en": "And what are you carrying?"
+  },
+  {
+   "id": "N17_10",
+   "voice": "pendler",
+   "ru": "А вам куда ехать?",
+   "de": "Und wohin fahren Sie?",
+   "en": "And where are you going?"
+  },
+  {
+   "id": "N17_11",
+   "voice": "pendler",
+   "ru": "Ради пьяного облаву не делают.",
+   "de": "Für einen Betrunkenen macht man keine Razzia.",
+   "en": "They do not raid for a drunk."
+  },
+  {
+   "id": "N17_12",
+   "voice": "pendler",
+   "ru": "В кино? И что давали?",
+   "de": "Im Kino? Was lief denn?",
+   "en": "The cinema? What was on?"
+  },
+  {
+   "id": "N17_13",
+   "voice": "pendler",
+   "ru": "Один. Только плакат хотел посмотреть.",
+   "de": "Allein. Er wollte sich nur das Plakat ansehen.",
+   "en": "Alone. He only wanted to look at the poster."
+  },
+  {
+   "id": "N17_14",
+   "voice": "pendler",
+   "ru": "А наряд у вас есть?",
+   "de": "Haben Sie einen Arbeitsauftrag dabei?",
+   "en": "Do you have a work order?"
+  },
+  {
+   "id": "N17_15",
+   "voice": "pendler",
+   "ru": "С юга? И сюда, зимой?",
+   "de": "Aus dem Süden? Und dann hierher, im Winter?",
+   "en": "From the south? And you come here, in winter?"
+  },
+  {
+   "id": "N17_16",
+   "voice": "pendler",
+   "ru": "А вы за меня словечко замолвите?",
+   "de": "Legen Sie ein gutes Wort für mich ein?",
+   "en": "Would you put in a word for me?"
+  },
+  {
+   "id": "N17_17",
+   "voice": "pendler",
+   "ru": "Три раза мигнуло. Как сигнал.",
+   "de": "Dreimal hat es geblinkt. Wie ein Zeichen.",
+   "en": "It flashed three times. Like a signal."
+  },
+  {
+   "id": "N17_18",
+   "voice": "frau",
+   "ru": "На третьем? Там одни Ковалёвы.",
+   "de": "Im dritten? Da wohnen nur Kowaljows.",
+   "en": "The third? Only the Kovalyovs live there."
+  },
+  {
+   "id": "N17_19",
+   "voice": "frau",
+   "ru": "А почему тогда в подъезд не заходите?",
+   "de": "Und warum gehen Sie dann nicht hinein?",
+   "en": "Then why do you not go in?"
+  },
+  {
+   "id": "N17_20",
+   "voice": "frau",
+   "ru": "Как зовут вашего друга?",
+   "de": "Wie heißt Ihr Freund?",
+   "en": "What is your friend called?"
+  },
+  {
+   "id": "N17_21",
+   "voice": "frau",
+   "ru": "А куда вам надо?",
+   "de": "Wohin müssen Sie denn?",
+   "en": "Where do you need to go?"
+  },
+  {
+   "id": "N17_22",
+   "voice": "frau",
+   "ru": "В пальто? А лицо вы видели?",
+   "de": "Im Mantel? Haben Sie sein Gesicht gesehen?",
+   "en": "In a coat? Did you see his face?"
+  },
+  {
+   "id": "N17_23",
+   "voice": "frau",
+   "ru": "И никто вас не ждёт?",
+   "de": "Und niemand wartet auf Sie?",
+   "en": "And no one is waiting for you?"
+  },
+  {
+   "id": "N17_24",
+   "voice": "frau",
+   "ru": "А на нём улица нарисована. Эта самая.",
+   "de": "Darauf ist eine Straße gemalt. Diese hier.",
+   "en": "It shows a street. This very one."
+  },
+  {
+   "id": "N17_25",
+   "voice": "frau",
+   "ru": "С обеда. Только во двор вышла.",
+   "de": "Seit Mittag. Sie wollte nur in den Hof.",
+   "en": "Since midday. She only went out to the yard."
+  },
+  {
+   "id": "N17_26",
+   "voice": "frau",
+   "ru": "Дворник в октябре умер.",
+   "de": "Der Hausmeister ist im Oktober gestorben.",
+   "en": "The janitor died in October."
+  },
+  {
+   "id": "N17_27",
+   "voice": "frau",
+   "ru": "Боюсь. Поднимитесь со мной?",
+   "de": "Ich traue mich nicht. Kommen Sie mit hinauf?",
+   "en": "I do not dare. Will you come up with me?"
+  },
+  {
+   "id": "N17_28",
+   "voice": "frau",
+   "ru": "А вы, значит, в очереди стояли? Я вас там не видела.",
+   "de": "Sie standen also an? Ich habe Sie dort nicht gesehen.",
+   "en": "So you were in the queue? I did not see you there."
+  },
+  {
+   "id": "N17_29",
+   "voice": "frau",
+   "ru": "Полночь? А радио уже два раза било.",
+   "de": "Mitternacht? Das Radio hat schon zweimal geschlagen.",
+   "en": "Midnight? The radio has struck twice already."
+  },
+  {
+   "id": "N17_30",
+   "voice": "frau",
+   "ru": "Список? Тут девять адресов.",
+   "de": "Ein Einkaufszettel? Da stehen neun Adressen.",
+   "en": "A shopping list? There are nine addresses on it."
+  },
+  {
+   "id": "N17_31",
+   "voice": "frau",
+   "ru": "Писал. До октября.",
+   "de": "Er hat geschrieben. Bis Oktober.",
+   "en": "He did write. Until October."
+  },
+  {
+   "id": "N17_32",
+   "voice": "frau",
+   "ru": "Собак здесь с лета нет. Ни одной.",
+   "de": "Hunde gibt es hier seit dem Sommer nicht mehr. Keinen einzigen.",
+   "en": "There have been no dogs here since summer. Not one."
+  },
+  {
+   "id": "N17_33",
+   "voice": "frau",
+   "ru": "Спросила, кто плакаты рисует.",
+   "de": "Sie hat gefragt, wer die Plakate malt.",
+   "en": "She asked who paints the posters."
+  },
+  {
+   "id": "N17_34",
+   "voice": "frau",
+   "ru": "Пешком? Вам что, близко?",
+   "de": "Zu Fuß? Haben Sie es nicht weit?",
+   "en": "On foot? Is it not far?"
+  },
+  {
+   "id": "N17_35",
+   "voice": "informant",
+   "ru": "В каком? Их тут два.",
+   "de": "In welchem? Es gibt zwei.",
+   "en": "Which one? There are two."
+  },
+  {
+   "id": "N17_36",
+   "voice": "informant",
+   "ru": "И надолго к нам?",
+   "de": "Und wie lange bleiben Sie?",
+   "en": "And how long are you staying?"
+  },
+  {
+   "id": "N17_37",
+   "voice": "informant",
+   "ru": "Покажите. Просто любопытно.",
+   "de": "Zeigen Sie mal. Reine Neugier.",
+   "en": "Show me. Just curious."
+  },
+  {
+   "id": "N17_38",
+   "voice": "informant",
+   "ru": "Инструмент? А где он?",
+   "de": "Werkzeug? Wo ist es denn?",
+   "en": "Tools? Where are they then?"
+  },
+  {
+   "id": "N17_39",
+   "voice": "informant",
+   "ru": "Восемнадцатая с лета опечатана.",
+   "de": "Die Achtzehn ist seit dem Sommer versiegelt.",
+   "en": "Number eighteen has been sealed since summer."
+  },
+  {
+   "id": "N17_40",
+   "voice": "informant",
+   "ru": "Спит? А вы от него идёте?",
+   "de": "Er schläft? Und Sie kommen von dort?",
+   "en": "Asleep? And you have come from there?"
+  },
+  {
+   "id": "N17_41",
+   "voice": "informant",
+   "ru": "Ветер? А кнопки на месте.",
+   "de": "Der Wind? Die Reißzwecken stecken aber noch.",
+   "en": "The wind? But the tacks are still there."
+  },
+  {
+   "id": "N17_42",
+   "voice": "informant",
+   "ru": "Дети? В такой час?",
+   "de": "Kinder? Um diese Zeit?",
+   "en": "Children? At this hour?"
+  },
+  {
+   "id": "N17_43",
+   "voice": "informantin",
+   "ru": "Вперёд? Куда же вы вдвоём собрались?",
+   "de": "Vorgegangen? Wohin wollen Sie denn zu zweit?",
+   "en": "Ahead? Where are the two of you off to?"
+  },
+  {
+   "id": "N17_44",
+   "voice": "informantin",
+   "ru": "Второй. А почему ночью ходите?",
+   "de": "Der zweite. Aber warum kommen Sie nachts?",
+   "en": "The second. But why come at night?"
+  },
+  {
+   "id": "N17_45",
+   "voice": "informantin",
+   "ru": "И что же вы тогда здесь делаете, так далеко?",
+   "de": "Und was machen Sie dann hier, so weit weg?",
+   "en": "Then what are you doing here, so far away?"
+  },
+  {
+   "id": "N17_46",
+   "voice": "informantin",
+   "ru": "Брат? А работает он где?",
+   "de": "Ein Bruder? Und wo arbeitet er?",
+   "en": "A brother? And where does he work?"
+  },
+  {
+   "id": "N17_47",
+   "voice": "informantin",
+   "ru": "Пресс? А муж мой там наладчик. Ничего не говорил.",
+   "de": "Die Presse? Mein Mann ist dort Einrichter. Er hat nichts gesagt.",
+   "en": "The press? My husband is a fitter there. He said nothing."
+  },
+  {
+   "id": "N17_48",
+   "voice": "informantin",
+   "ru": "В нашем подвале? Он же заперт.",
+   "de": "In unserem Keller? Der ist doch abgeschlossen.",
+   "en": "In our cellar? But it is locked."
+  },
+  {
+   "id": "N17_49",
+   "voice": "informantin",
+   "ru": "Спать? Там никто не живёт.",
+   "de": "Schlafen? Da wohnt niemand.",
+   "en": "To bed? Nobody lives there."
+  },
+  {
+   "id": "N17_50",
+   "voice": "informantin",
+   "ru": "Третье слева. Теперь и занавеска шевелится.",
+   "de": "Das dritte von links. Jetzt bewegt sich auch der Vorhang.",
+   "en": "Third from the left. Now the curtain is moving too."
+  },
+  {
+   "id": "R17_01",
+   "voice": "pendler",
+   "ru": "Спасибо, добрый человек.",
+   "de": "Danke, guter Mann.",
+   "en": "Thank you, good man."
+  },
+  {
+   "id": "R17_02",
+   "voice": "pendler",
+   "ru": "Имя. Чьё-то имя.",
+   "de": "Einen Namen. Irgendeinen Namen.",
+   "en": "A name. Somebody’s name."
+  },
+  {
+   "id": "R17_03",
+   "voice": "pendler",
+   "ru": "Ну, бывает.",
+   "de": "Na ja, kommt vor.",
+   "en": "Well, it happens."
+  },
+  {
+   "id": "R17_04",
+   "voice": "pendler",
+   "ru": "Вот и я так думаю.",
+   "de": "Das denke ich auch.",
+   "en": "That is what I think too."
+  },
+  {
+   "id": "R17_05",
+   "voice": "pendler",
+   "ru": "Ладно. Не буду задерживать.",
+   "de": "Gut. Ich halte Sie nicht auf.",
+   "en": "Fine. I will not keep you."
+  },
+  {
+   "id": "R17_06",
+   "voice": "pendler",
+   "ru": "Тогда удачи вам.",
+   "de": "Dann viel Glück.",
+   "en": "Good luck, then."
+  },
+  {
+   "id": "R17_07",
+   "voice": "pendler",
+   "ru": "Ну да. Конечно.",
+   "de": "Ja. Natürlich.",
+   "en": "Yes. Of course."
+  },
+  {
+   "id": "R17_08",
+   "voice": "pendler",
+   "ru": "Значит, свой.",
+   "de": "Dann gehören Sie ja dazu.",
+   "en": "One of us, then."
+  },
+  {
+   "id": "R17_09",
+   "voice": "pendler",
+   "ru": "Да я пошутил.",
+   "de": "Das war nur ein Scherz.",
+   "en": "I was only joking."
+  },
+  {
+   "id": "R17_10",
+   "voice": "pendler",
+   "ru": "Это правильно.",
+   "de": "Das ist recht.",
+   "en": "That is as it should be."
+  },
+  {
+   "id": "R17_11",
+   "voice": "frau",
+   "ru": "Ой, спасибо вам!",
+   "de": "Oh, vielen Dank!",
+   "en": "Oh, thank you!"
+  },
+  {
+   "id": "R17_12",
+   "voice": "frau",
+   "ru": "А, ну тогда хорошо.",
+   "de": "Ach so, dann ist es gut.",
+   "en": "Ah, that is all right then."
+  },
+  {
+   "id": "R17_13",
+   "voice": "frau",
+   "ru": "Храни вас бог.",
+   "de": "Gott behüte Sie.",
+   "en": "God keep you."
+  },
+  {
+   "id": "R17_14",
+   "voice": "frau",
+   "ru": "Тогда побегу!",
+   "de": "Dann beeile ich mich!",
+   "en": "I had better run!"
+  },
+  {
+   "id": "R17_15",
+   "voice": "frau",
+   "ru": "Странно. Ну ладно.",
+   "de": "Seltsam. Na gut.",
+   "en": "Strange. Oh well."
+  },
+  {
+   "id": "R17_16",
+   "voice": "frau",
+   "ru": "Дай-то бог.",
+   "de": "Gebe es Gott.",
+   "en": "God willing."
+  },
+  {
+   "id": "R17_17",
+   "voice": "frau",
+   "ru": "Тише. И вы тише.",
+   "de": "Leise. Und Sie auch.",
+   "en": "Hush. And you too."
+  },
+  {
+   "id": "R17_18",
+   "voice": "frau",
+   "ru": "Только шапку.",
+   "de": "Nur die Mütze.",
+   "en": "Only his hat."
+  },
+  {
+   "id": "R17_19",
+   "voice": "frau",
+   "ru": "Может быть. Может быть.",
+   "de": "Mag sein. Mag sein.",
+   "en": "Perhaps. Perhaps."
+  },
+  {
+   "id": "R17_20",
+   "voice": "frau",
+   "ru": "Хороший вы человек.",
+   "de": "Sie sind ein guter Mensch.",
+   "en": "You are a good person."
+  },
+  {
+   "id": "R17_21",
+   "voice": "frau",
+   "ru": "Вот оно что.",
+   "de": "So ist das also.",
+   "en": "So that is how it is."
+  },
+  {
+   "id": "R17_22",
+   "voice": "frau",
+   "ru": "Наверное, вы правы.",
+   "de": "Wahrscheinlich haben Sie recht.",
+   "en": "You are probably right."
+  },
+  {
+   "id": "R17_23",
+   "voice": "pendler",
+   "ru": "Что-то вы странное говорите.",
+   "de": "Sie reden seltsam.",
+   "en": "You talk strangely."
+  },
+  {
+   "id": "R17_24",
+   "voice": "pendler",
+   "ru": "Вам бы поспать.",
+   "de": "Sie sollten schlafen.",
+   "en": "You should get some sleep."
+  },
+  {
+   "id": "R17_25",
+   "voice": "pendler",
+   "ru": "Я этого не слышал.",
+   "de": "Das habe ich nicht gehört.",
+   "en": "I did not hear that."
+  },
+  {
+   "id": "R17_26",
+   "voice": "pendler",
+   "ru": "Ну-ну.",
+   "de": "Soso.",
+   "en": "Is that so."
+  },
+  {
+   "id": "R17_27",
+   "voice": "frau",
+   "ru": "Господи. Что вы такое говорите?",
+   "de": "Mein Gott. Was reden Sie da?",
+   "en": "Good Lord. What are you saying?"
+  },
+  {
+   "id": "R17_28",
+   "voice": "frau",
+   "ru": "Вы меня пугаете.",
+   "de": "Sie machen mir Angst.",
+   "en": "You are frightening me."
+  },
+  {
+   "id": "R17_29",
+   "voice": "frau",
+   "ru": "Вам к врачу надо.",
+   "de": "Sie gehören zum Arzt.",
+   "en": "You need a doctor."
+  },
+  {
+   "id": "R17_30",
+   "voice": "frau",
+   "ru": "Я лучше пойду.",
+   "de": "Ich gehe lieber.",
+   "en": "I had better go."
+  },
+  {
+   "id": "R17_31",
+   "voice": "pendler",
+   "ru": "Я же вежливо спросил.",
+   "de": "Ich habe höflich gefragt.",
+   "en": "I did ask politely."
+  },
+  {
+   "id": "R17_32",
+   "voice": "pendler",
+   "ru": "Хам.",
+   "de": "Flegel.",
+   "en": "Lout."
+  },
+  {
+   "id": "R17_33",
+   "voice": "pendler",
+   "ru": "Запомню я вас.",
+   "de": "Sie merke ich mir.",
+   "en": "I will remember you."
+  },
+  {
+   "id": "R17_34",
+   "voice": "frau",
+   "ru": "Какой невоспитанный!",
+   "de": "Wie ungezogen!",
+   "en": "How rude!"
+  },
+  {
+   "id": "R17_35",
+   "voice": "frau",
+   "ru": "Мать вас не так учила.",
+   "de": "So hat Ihre Mutter Sie nicht erzogen.",
+   "en": "Your mother taught you better."
+  },
+  {
+   "id": "R17_36",
+   "voice": "pendler",
+   "ru": "Стойте. Вы только что другое говорили.",
+   "de": "Halt. Eben haben Sie etwas anderes gesagt.",
+   "en": "Wait. You said something else a moment ago."
+  },
+  {
+   "id": "R17_37",
+   "voice": "pendler",
+   "ru": "Врёте вы.",
+   "de": "Sie lügen.",
+   "en": "You are lying."
+  },
+  {
+   "id": "R17_38",
+   "voice": "frau",
+   "ru": "А мне сказали по-другому.",
+   "de": "Mir hat man es anders erzählt.",
+   "en": "I was told otherwise."
+  },
+  {
+   "id": "R17_39",
+   "voice": "frau",
+   "ru": "Неправда это.",
+   "de": "Das ist nicht wahr.",
+   "en": "That is not true."
+  },
+  {
+   "id": "R17_40",
+   "voice": "pendler",
+   "ru": "Молчите? Ну молчите.",
+   "de": "Sie schweigen? Dann schweigen Sie.",
+   "en": "Nothing to say? Then say nothing."
+  },
+  {
+   "id": "R17_41",
+   "voice": "frau",
+   "ru": "Глухой, что ли?",
+   "de": "Sind Sie taub?",
+   "en": "Are you deaf?"
+  },
+  {
+   "id": "R17_42",
+   "voice": "frau",
+   "ru": "Я с вами разговариваю.",
+   "de": "Ich rede mit Ihnen.",
+   "en": "I am talking to you."
+  },
+  {
+   "id": "WG_01",
+   "voice": "pendler",
+   "ru": "Что вы делаете в моей квартире?",
+   "de": "Was machen Sie in meiner Wohnung?",
+   "en": "What are you doing in my flat?"
+  },
+  {
+   "id": "WG_02",
+   "voice": "pendler",
+   "ru": "Вы… вы кто? Я сейчас… Вы кто?",
+   "de": "Sie … wer sind Sie? Ich … Wer sind Sie?",
+   "en": "You… who are you? I… Who are you?"
+  },
+  {
+   "id": "WG_03",
+   "voice": "pendler",
+   "ru": "Дверь закройте. Дует.",
+   "de": "Machen Sie die Tür zu. Es zieht.",
+   "en": "Shut the door. There is a draught."
+  },
+  {
+   "id": "WG_04",
+   "voice": "pendler",
+   "ru": "Гражданин. Предъявите пропуск в этот дом.",
+   "de": "Bürger. Zeigen Sie die Genehmigung für dieses Haus.",
+   "en": "Citizen. Show your permit for this building."
+  },
+  {
+   "id": "WG_05",
+   "voice": "frau",
+   "ru": "Не трогайте меня! Что вам нужно?",
+   "de": "Fassen Sie mich nicht an! Was wollen Sie?",
+   "en": "Do not touch me! What do you want?"
+  },
+  {
+   "id": "WG_06",
+   "voice": "pendler",
+   "ru": "Тихо. За вами кто-то шёл?",
+   "de": "Leise. Ist Ihnen jemand gefolgt?",
+   "en": "Quiet. Were you followed?"
+  },
+  {
+   "id": "WG_07",
+   "voice": "frau",
+   "ru": "Что вы здесь делаете, сынок?",
+   "de": "Was machen Sie denn hier, mein Junge?",
+   "en": "What are you doing here, son?"
+  },
+  {
+   "id": "WG_11",
+   "voice": "pendler",
+   "ru": "И как его зовут?",
+   "de": "Und wie heißt er?",
+   "en": "And what is his name?"
+  },
+  {
+   "id": "WG_12",
+   "voice": "frau",
+   "ru": "Кого же? Я тут всех знаю.",
+   "de": "Wen denn? Ich kenne hier alle.",
+   "en": "Who? I know everyone here."
+  },
+  {
+   "id": "WG_13",
+   "voice": "pendler",
+   "ru": "Какую квартиру вы искали?",
+   "de": "Welche Wohnung haben Sie gesucht?",
+   "en": "Which flat were you looking for?"
+  },
+  {
+   "id": "WG_14",
+   "voice": "frau",
+   "ru": "А какая вам нужна?",
+   "de": "Und welche brauchen Sie?",
+   "en": "And which one do you want?"
+  },
+  {
+   "id": "WG_15",
+   "voice": "pendler",
+   "ru": "От кого вы прячетесь?",
+   "de": "Vor wem verstecken Sie sich?",
+   "en": "Who are you hiding from?"
+  },
+  {
+   "id": "WG_16",
+   "voice": "frau",
+   "ru": "От кого вы бежите?",
+   "de": "Vor wem laufen Sie weg?",
+   "en": "Who are you running from?"
+  },
+  {
+   "id": "WG_17",
+   "voice": "pendler",
+   "ru": "И что же вы натворили?",
+   "de": "Und was haben Sie angestellt?",
+   "en": "And what have you done?"
+  },
+  {
+   "id": "WG_18",
+   "voice": "frau",
+   "ru": "Господи. Что вы сделали?",
+   "de": "Mein Gott. Was haben Sie getan?",
+   "en": "Good Lord. What did you do?"
+  },
+  {
+   "id": "WG_19",
+   "voice": "pendler",
+   "ru": "Что вам нужно?",
+   "de": "Was brauchen Sie?",
+   "en": "What do you need?"
+  },
+  {
+   "id": "WG_20",
+   "voice": "frau",
+   "ru": "Чем же вам помочь?",
+   "de": "Womit kann ich Ihnen denn helfen?",
+   "en": "How can I help you?"
+  },
+  {
+   "id": "WG_21",
+   "voice": "pendler",
+   "ru": "И почему я должен вам верить?",
+   "de": "Und warum soll ich Ihnen glauben?",
+   "en": "And why should I believe you?"
+  },
+  {
+   "id": "WG_22",
+   "voice": "frau",
+   "ru": "Вы правду говорите?",
+   "de": "Sagen Sie mir die Wahrheit?",
+   "en": "Are you telling me the truth?"
+  },
+  {
+   "id": "WG_23",
+   "voice": "pendler",
+   "ru": "Вы рылись в моих вещах?",
+   "de": "Haben Sie in meinen Sachen gewühlt?",
+   "en": "Have you been through my things?"
+  },
+  {
+   "id": "WG_24",
+   "voice": "frau",
+   "ru": "Это вы ящики открыли?",
+   "de": "Haben Sie die Schubladen aufgemacht?",
+   "en": "Did you open those drawers?"
+  },
+  {
+   "id": "WG_31",
+   "voice": "frau",
+   "ru": "Я за вами смотрю.",
+   "de": "Ich behalte Sie im Auge.",
+   "en": "I am watching you."
+  },
+  {
+   "id": "WG_32",
+   "voice": "pendler",
+   "ru": "Стойте там, где я вас вижу.",
+   "de": "Bleiben Sie, wo ich Sie sehe.",
+   "en": "Stay where I can see you."
+  },
+  {
+   "id": "WG_33",
+   "voice": "frau",
+   "ru": "Я у окна постою. Если что — скажу.",
+   "de": "Ich stelle mich ans Fenster. Ich sage Bescheid.",
+   "en": "I will stand at the window. I will warn you."
+  },
+  {
+   "id": "WG_34",
+   "voice": "pendler",
+   "ru": "Я послежу за двором.",
+   "de": "Ich behalte den Hof im Auge.",
+   "en": "I will watch the yard."
+  },
+  {
+   "id": "WG_35",
+   "voice": "frau",
+   "ru": "Вон туда. Так вас никто не увидит.",
+   "de": "Dort entlang. Da sieht Sie niemand.",
+   "en": "Over there. No one will see you."
+  },
+  {
+   "id": "WG_36",
+   "voice": "pendler",
+   "ru": "Есть другой выход. Вон там.",
+   "de": "Es gibt einen anderen Ausgang. Dort.",
+   "en": "There is another way out. Over there."
+  },
+  {
+   "id": "WG_37",
+   "voice": "frau",
+   "ru": "Идите через двор. Там никого.",
+   "de": "Gehen Sie über den Hof. Da ist niemand.",
+   "en": "Go through the yard. There is no one there."
+  },
+  {
+   "id": "WG_38",
+   "voice": "pendler",
+   "ru": "Через двор идите. Там чисто.",
+   "de": "Gehen Sie über den Hof. Da ist die Luft rein.",
+   "en": "Go through the yard. It is clear."
+  },
+  {
+   "id": "WG_39",
+   "voice": "frau",
+   "ru": "Помогите! Чужой в квартире!",
+   "de": "Hilfe! Ein Fremder in der Wohnung!",
+   "en": "Help! A stranger in the flat!"
+  },
+  {
+   "id": "WG_40",
+   "voice": "pendler",
+   "ru": "Сюда! Здесь чужой!",
+   "de": "Hierher! Hier ist ein Fremder!",
+   "en": "Over here! There is a stranger!"
+  },
+  {
+   "id": "WG_41",
+   "voice": "frau",
+   "ru": "Опять вы! Я звоню.",
+   "de": "Sie schon wieder! Ich rufe an.",
+   "en": "You again! I am calling."
+  },
+  {
+   "id": "WG_42",
+   "voice": "pendler",
+   "ru": "Снова вы. Ну, хватит.",
+   "de": "Schon wieder Sie. Jetzt reicht es.",
+   "en": "You again. That is enough."
+  },
+  {
+   "id": "WG_43",
+   "voice": "frau",
+   "ru": "А, это вы. Заходите, быстро.",
+   "de": "Ach, Sie sind es. Schnell, herein.",
+   "en": "Oh, it is you. Quick, come in."
+  },
+  {
+   "id": "WG_44",
+   "voice": "pendler",
+   "ru": "Вы? Заходите. Дверь закройте.",
+   "de": "Sie? Herein. Und Tür zu.",
+   "en": "You? Come in. Shut the door."
+  },
+  {
+   "id": "WG_45",
+   "voice": "frau",
+   "ru": "Идут! Прячьтесь!",
+   "de": "Sie kommen! Verstecken Sie sich!",
+   "en": "They are coming! Hide!"
+  },
+  {
+   "id": "WG_46",
+   "voice": "pendler",
+   "ru": "Он у подъезда. Тихо.",
+   "de": "Er ist am Aufgang. Still.",
+   "en": "He is at the entrance. Quiet."
+  },
+  {
+   "id": "WG_47",
+   "voice": "frau",
+   "ru": "Алло, милиция? У меня чужой в квартире.",
+   "de": "Hallo, Miliz? Bei mir ist ein Fremder in der Wohnung.",
+   "en": "Hello, militia? There is a stranger in my flat."
+  },
+  {
+   "id": "WG_48",
+   "voice": "pendler",
+   "ru": "Дежурный? Записывайте адрес.",
+   "de": "Wachhabender? Notieren Sie die Adresse.",
+   "en": "Duty officer? Write down the address."
+  },
+  {
+   "id": "WG_49",
+   "voice": "frau",
+   "ru": "Мой телефон! Вы с ума сошли?",
+   "de": "Mein Telefon! Sind Sie verrückt?",
+   "en": "My telephone! Are you mad?"
+  },
+  {
+   "id": "WG_50",
+   "voice": "pendler",
+   "ru": "Ах ты! Телефон-то зачем?",
+   "de": "He! Was hat Ihnen das Telefon getan?",
+   "en": "Hey! What did the telephone do to you?"
+  },
+  {
+   "id": "WG_51",
+   "voice": "frau",
+   "ru": "Я к соседям!",
+   "de": "Ich gehe zu den Nachbarn!",
+   "en": "I am going to the neighbours!"
+  },
+  {
+   "id": "WG_52",
+   "voice": "pendler",
+   "ru": "У соседей телефон есть.",
+   "de": "Die Nachbarn haben auch ein Telefon.",
+   "en": "The neighbours have a phone."
+  },
+  {
+   "id": "PRA_01",
+   "voice": "zeuge",
+   "ru": "Не входите. Знак на ящике. Больше я ничего не знаю.",
+   "de": "Kommen Sie nicht herein. Das Zeichen am Kasten. Mehr weiß ich nicht.",
+   "en": "Do not come in. The sign on the box. I know nothing more."
+  },
+  {
+   "id": "PRA_02",
+   "voice": "frau",
+   "ru": "Быстро. Я вас не видела.",
+   "de": "Schnell. Ich habe Sie nicht gesehen.",
+   "en": "Quickly. I have not seen you."
+  },
+  {
+   "id": "PRA_04",
+   "voice": "zeuge",
+   "ru": "Опять свёрток? Ну, это запомнят.",
+   "de": "Schon wieder ein Päckchen? Das wird man sich merken.",
+   "en": "Another parcel? They will remember that."
+  },
+  {
+   "id": "PRA_11",
+   "voice": "frau",
+   "ru": "Трамвай ещё ходит. Слышите?",
+   "de": "Die Bahn fährt noch. Hören Sie?",
+   "en": "The tram is still running. Can you hear it?"
+  },
+  {
+   "id": "PRA_12",
+   "voice": "zeuge",
+   "ru": "Встаньте за трамваем. Там вас не видно.",
+   "de": "Stellen Sie sich hinter die Bahn. Dort sieht Sie keiner.",
+   "en": "Get behind the tram. Nobody sees you there."
+  },
+  {
+   "id": "PRA_13",
+   "voice": "frau",
+   "ru": "К реке ночью не ходят.",
+   "de": "Nachts geht man nicht zum Fluss.",
+   "en": "One does not go to the river at night."
+  },
+  {
+   "id": "GRO_01",
+   "voice": "zeuge",
+   "ru": "Третий блок. Двадцать первого. В журнале вырвано, но не всё.",
+   "de": "Block drei. Am Einundzwanzigsten. Im Schichtbuch fehlt eine Seite, aber nicht alles.",
+   "en": "Unit three. On the twenty-first. A page is torn from the log, but not everything."
+  },
+  {
+   "id": "GRO_02",
+   "voice": "frau",
+   "ru": "Давайте сюда. И забудьте мой голос.",
+   "de": "Geben Sie her. Und vergessen Sie meine Stimme.",
+   "en": "Give it here. And forget my voice."
+  },
+  {
+   "id": "GRO_11",
+   "voice": "zeuge",
+   "ru": "Когда компрессор гудит, себя не слышно.",
+   "de": "Wenn der Kompressor läuft, hört man sich selbst nicht.",
+   "en": "When the compressor runs you cannot hear yourself."
+  },
+  {
+   "id": "GRO_12",
+   "voice": "zeuge",
+   "ru": "Там пар. Не ходите, пока не закроют.",
+   "de": "Da tritt Dampf aus. Gehen Sie nicht, bevor jemand zudreht.",
+   "en": "There is steam over there. Do not go until someone shuts it off."
+  },
+  {
+   "id": "GRO_13",
+   "voice": "frau",
+   "ru": "Не смотрите на факел. Он смотрит в ответ.",
+   "de": "Sehen Sie nicht in die Fackel. Sie sieht zurück.",
+   "en": "Do not look into the flare. It looks back."
+  }
+ ]
+}

@@ -1,0 +1,174 @@
+{
+ "name": "Jekaterinburg, Omsk, Kasan und Prypjat",
+ "voices": {},
+ "lines": [
+  {
+   "id": "OMS_01",
+   "voice": "pendler",
+   "ru": "Слышишь, провода запели? Через минуту ничего не увидишь.",
+   "de": "Hörst du die Leitungen singen? In einer Minute siehst du nichts mehr.",
+   "en": "Hear the wires singing? In a minute you won’t see a thing."
+  },
+  {
+   "id": "OMS_02",
+   "voice": "frau",
+   "ru": "В буран держитесь фонарей. И не выходите на лёд одна.",
+   "de": "Im Sturm halten Sie sich an die Laternen. Und gehen Sie nicht allein aufs Eis.",
+   "en": "In the storm, keep to the lamps. And do not go out on the ice alone."
+  },
+  {
+   "id": "OMS_03",
+   "voice": "pendler",
+   "ru": "Он идёт по следам. Я видел, как он присел у твоих.",
+   "de": "Er geht den Spuren nach. Ich habe gesehen, wie er sich über deine gebeugt hat.",
+   "en": "He follows tracks. I saw him bend down over yours."
+  },
+  {
+   "id": "OMS_04",
+   "voice": "frau",
+   "ru": "Снег всё заметёт. К утру нас здесь и не было.",
+   "de": "Der Schnee deckt alles zu. Morgen früh waren wir nie hier.",
+   "en": "The snow covers everything. By morning we were never here."
+  },
+  {
+   "id": "KAS_01",
+   "voice": "pendler",
+   "ru": "Улицу перекрыли. Минут пять назад. Идите через двор.",
+   "de": "Die Straße ist gesperrt. Seit fünf Minuten. Gehen Sie durch den Hof.",
+   "en": "They have closed the street. Five minutes ago. Go through the yard."
+  },
+  {
+   "id": "KAS_02",
+   "voice": "frau",
+   "ru": "Сейчас они снимутся и перейдут к Кремлю. Подождите.",
+   "de": "Gleich ziehen sie ab und gehen zum Kreml. Warten Sie.",
+   "en": "They will move on to the Kremlin any moment. Wait."
+  },
+  {
+   "id": "KAS_03",
+   "voice": "pendler",
+   "ru": "Этого города нет на карте. И вас в нём нет.",
+   "de": "Diese Stadt steht auf keiner Karte. Und Sie sind nicht hier.",
+   "en": "This city is on no map. And you are not in it."
+  },
+  {
+   "id": "KAS_04",
+   "voice": "frau",
+   "ru": "Говорите тише. Здесь все кому-то пишут.",
+   "de": "Sprechen Sie leiser. Hier schreibt jeder an jemanden.",
+   "en": "Keep your voice down. Everybody here writes to somebody."
+  },
+  {
+   "id": "KAS_11",
+   "voice": "miliz",
+   "ru": "Пост снимается. Следующая точка — Кремль.",
+   "de": "Posten rückt ab. Nächster Punkt: Kreml.",
+   "en": "Post moving off. Next point: the Kremlin."
+  },
+  {
+   "id": "KAS_12",
+   "voice": "miliz",
+   "ru": "Пост снимается. Следующая точка — улица Баумана.",
+   "de": "Posten rückt ab. Nächster Punkt: Baumanstraße.",
+   "en": "Post moving off. Next point: Bauman street."
+  },
+  {
+   "id": "KAS_13",
+   "voice": "miliz",
+   "ru": "Пост снимается. Следующая точка — Чёрное озеро.",
+   "de": "Posten rückt ab. Nächster Punkt: Schwarzer See.",
+   "en": "Post moving off. Next point: the Black Lake."
+  },
+  {
+   "id": "KAS_14",
+   "voice": "miliz",
+   "ru": "Пост снимается. Следующая точка — мост через Булак.",
+   "de": "Posten rückt ab. Nächster Punkt: Kanalbrücke.",
+   "en": "Post moving off. Next point: the canal bridge."
+  },
+  {
+   "id": "KAS_15",
+   "voice": "miliz",
+   "ru": "Пост снимается. Следующая точка — университет.",
+   "de": "Posten rückt ab. Nächster Punkt: Universität.",
+   "en": "Post moving off. Next point: the university."
+  },
+  {
+   "id": "PRI_01",
+   "voice": "mischa",
+   "ru": "Если ты это слышишь — значит, ты пришёл. В школу. Девятый класс, доска. И пропуск техника во Дворце.",
+   "de": "Wenn du das hörst, bist du gekommen. In die Schule. Neunte Klasse, die Tafel. Und die Karte des Technikers im Palast.",
+   "en": "If you hear this, you came. Go to the school. Class nine, the blackboard. And the technician’s card in the palace."
+  },
+  {
+   "id": "PRI_02",
+   "voice": "mischa",
+   "ru": "Не включай ничего лишнего. Он идёт на звук. Я не знаю, кто он.",
+   "de": "Schalt nichts ein, was du nicht brauchst. Er geht dem Klang nach. Ich weiß nicht, wer er ist.",
+   "en": "Turn nothing on that you don’t need. He follows the sound. I don’t know who he is."
+  },
+  {
+   "id": "PRI_03",
+   "voice": "mischa",
+   "ru": "Ты близко. Иди на сигнал. И смотри на прибор.",
+   "de": "Du bist nah. Geh dem Signal nach. Und sieh auf das Gerät.",
+   "en": "You are close. Follow the signal. And watch the counter."
+  },
+  {
+   "id": "PRI_04",
+   "voice": "mischa",
+   "ru": "Десять лет я ждал, что ты вернёшься за девятым. Я у въезда. Уходим вместе.",
+   "de": "Zehn Jahre habe ich gewartet, dass du wegen des neunten zurückkommst. Ich bin an der Einfahrt. Wir gehen zusammen.",
+   "en": "Ten years I waited for you to come back for the ninth. I am at the entrance. We leave together."
+  },
+  {
+   "id": "PRI_05",
+   "voice": "frau",
+   "ru": "Садись, остынет. Автобусы были в два. Я не поехала.",
+   "de": "Setz dich, es wird kalt. Die Busse kamen um zwei. Ich bin nicht mitgefahren.",
+   "en": "Sit down, it’s getting cold. The buses came at two. I did not go."
+  },
+  {
+   "id": "PRI_06",
+   "voice": "pendler",
+   "ru": "Тише. Сейчас новости.",
+   "de": "Leise. Gleich kommen die Nachrichten.",
+   "en": "Quiet. The news is about to start."
+  },
+  {
+   "id": "PRI_07",
+   "voice": "frau",
+   "ru": "Там внизу кто-то стоит. С апреля.",
+   "de": "Da unten steht jemand. Seit April.",
+   "en": "Someone is standing down there. Since April."
+  },
+  {
+   "id": "PRI_08",
+   "voice": "pendler",
+   "ru": "К колесу не ходи. Оно ночью крутится.",
+   "de": "Geh nicht zum Riesenrad. Nachts dreht es sich.",
+   "en": "Don’t go to the wheel. At night it turns."
+  },
+  {
+   "id": "PRI_09",
+   "voice": "mischa",
+   "ru": "Говорит девятый. Приём. Здесь никого нет. Повторяю: никого.",
+   "de": "Hier spricht der Neunte. Kommen. Hier ist niemand. Ich wiederhole: niemand.",
+   "en": "This is the ninth speaking. Over. There is no one here. I repeat: no one."
+  },
+  {
+   "id": "PRI_11",
+   "voice": "pendler",
+   "ru": "В школе осталось фото. Мой класс, девятый. Я их всех помню, а лица забываю. Принеси.",
+   "de": "In der Schule steht noch ein Foto. Meine Klasse, die Neunte. Ich weiß alle Namen, aber die Gesichter gehen. Bring es mir.",
+   "en": "There is a photo left in the school. My class, the ninth. I know all the names, but the faces are going. Bring it to me."
+  },
+  {
+   "id": "PRI_12",
+   "voice": "pendler",
+   "ru": "Вот они. Все уехали, все живы. Возьми, это с колеса. Мне уже не на чем кататься.",
+   "de": "Da sind sie. Alle sind weggefahren, alle leben. Nimm das, es ist vom Riesenrad. Ich habe nichts mehr zum Fahren.",
+   "en": "There they are. They all left, they are all alive. Take this, it is from the wheel. I have nothing left to ride."
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+dist
+legacy
+Newgame1
+public
+node_modules
+docs
+package-lock.json
+*.md
