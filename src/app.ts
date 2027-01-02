@@ -668,7 +668,8 @@ export class App {
           'amb_indoor',
           'mus_tension',
           'mus_chase',
-          ...(isExtra(n) ? [] : ['vo_intro' + String(n).padStart(2, '0')]),
+          // Vorspann gesprochen: nur die zehn Staedte mit Aufnahme. Omsk und Kasan zeigen bis zur Freigabe den Text
+          ...(n <= 10 ? ['vo_intro' + String(n).padStart(2, '0')] : []),
         ])
         .then(() => this.audio.preload(['sir_far', 'siren_far', 'sir_near', 'siren_near', 'sir_pass']));
       if (id !== this.loadId) return;
@@ -964,9 +965,10 @@ export class App {
     this.introT = 0;
     const d = this.built!.def;
     this.hud!.el.classList.toggle('off', intro);
-    if (first && isExtra(this.level)) {
-      // Keine Roboterstimme: der Vorspann der Zusatznaechte ist nur zu lesen
+    if (first && this.level > 10) {
+      // Keine Roboterstimme: Der Vorspann der Zusatznaechte, von Omsk und Kasan ist nur zu lesen
       setTimeout(() => (this.state === 'PLAYING' || this.state === 'INTRO') && this.hud?.caption(d.intro[lang()], 6), 700);
+      if (!isExtra(this.level) && !intro) this.hud!.objective(d.city[lang()], d.date, 4);
     } else if (first) {
       void this.audio.clip('vo_' + d.id.replace('l', 'intro'), { gain: 0.85, dry: true });
       this.voice('', d.id.replace('l', 'intro'));
