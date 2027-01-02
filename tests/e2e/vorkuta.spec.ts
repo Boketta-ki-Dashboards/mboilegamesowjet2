@@ -31,13 +31,13 @@ test('Vorkuta komplett: geoeffnete Karte wechselt bei 3 und 6, Ausgang bei 9, Ab
   expect(s.state).toBe('CHAPTER_COMPLETE');
   await expect(page.locator('.slip')).toContainText('9/9');
   await expect(page.locator('.slip')).toContainText('Квартал пройден');
-  await expect(page.locator('.slip .btn.main')).toContainText('Weiter nach Norilsk');
-  // Neu laden: Fortschritt ist gespeichert, Fortsetzen fuehrt in Kapitel 2
+  await expect(page.locator('.slip .btn.main')).toContainText('Nächste Mission: Leningrad');
+  // Neu laden: Fortschritt ist gespeichert, Fortsetzen fuehrt in Kapitel 2 (Leningrad, feste Kennung 4)
   await page.reload();
   await expect(page.locator('.menu')).toBeVisible();
   await page.evaluate(() => window.__game.freeze(true));
   await page.getByRole('button', { name: /^Fortsetzen/ }).click();
-  await waitPlaying(page, 2);
+  await waitPlaying(page, 4);
   expect((await state(page)).collected).toEqual([]);
 });
 

@@ -344,7 +344,7 @@ export class Screens {
               h(
                 'div',
                 { class: 'list' },
-                ...PROBES.filter((p) => (p.no17 ? 0 : p.no ? 1 : 2) === age && !ARCHIVED.includes(p.level)).map((p) =>
+                ...PROBES.filter((p) => (p.no17 ? 0 : p.no ? 1 : 2) === age && p.level !== ID.ordzhonikidze).map((p) =>
                   h(
                     'div',
                     {},

@@ -3839,6 +3839,7 @@ body.tch .qk canvas {
   background: #b3b79f;
 }
 .akte .mappe {
+  flex: none;
   margin-bottom: 0.8rem;
 }
 .akte .zehn {
@@ -3930,7 +3931,7 @@ body.tch .qk canvas {
   transform: rotate(-0.8deg);
 }
 .akte11 .foto {
-  aspect-ratio: 16/9;
+  height: min(18rem, 36vh);
   margin-bottom: 0.8rem;
   background: #16130e center/cover;
   filter: sepia(0.3) contrast(1.05);
@@ -4013,6 +4014,27 @@ body.tch .qk canvas {
 .unseal.end *::before {
   animation-delay: 0s !important;
   animation-duration: 0.01s !important;
+}
+@media (max-height: 560px) {
+  .unseal {
+    gap: 0.6rem;
+  }
+  .akte11 {
+    padding: 0.6rem 0.9rem 0.8rem;
+  }
+  .akte11 .foto {
+    height: 30vh;
+    margin-bottom: 0.3rem;
+  }
+  .akte11 .wort {
+    font-size: 2rem;
+  }
+  .akte11 .wort.k {
+    font-size: 1rem;
+  }
+  .akte11 p {
+    margin-top: 0.2rem;
+  }
 }
 @keyframes unseal-in {
   from {

@@ -5,10 +5,10 @@ import { expect, open, play, playLive, skipOutro, state, step, test } from './ga
 type Saved = { completed: number[]; stats: Record<string, { best: number; runs: number }>; collection: { own: string[] } };
 const saved = (page: Page): Promise<Saved> => page.evaluate(() => JSON.parse(localStorage.getItem('vorkuta1976.save')!) as Saved),
   save = (o: object = {}): object => ({
-    schemaVersion: 3,
-    unlocked: [1, 2],
+    schemaVersion: 4,
+    unlocked: [1, 4, 2],
     completed: [1],
-    current: 2,
+    current: 4,
     warned: true,
     settings: { lang: 'de', difficulty: 'normal', quality: 'low', ...o },
   });
@@ -19,11 +19,15 @@ test('Landkarte: umschalten, Stadt waehlen, Zielerfassung und Ankunft; bis zur B
   await page.getByRole('button', { name: 'Kapitel auswählen' }).click();
   await expect(page.locator('.card').first()).toBeVisible();
   await page.locator('.views button', { hasText: 'Karte' }).click();
+  // Zehn Kapitel und acht Naechte; Kapitel 11 steht erst auf der Karte, wenn seine Akte offen ist
   await expect(page.locator('.pin')).toHaveCount(18);
+  await page.locator('.akte11b').click();
+  await expect(page.locator('.akte .mappe')).toBeVisible();
   // Die Wahl bleibt gespeichert
   expect(((await saved(page)) as unknown as { settings: { missions: string } }).settings.missions).toBe('map');
-  await page.locator('.pin[data-n="2"]').click({ force: true });
-  await expect(page.locator('.akte h3')).toHaveText('Norilsk');
+  // Im kleinen Testfenster liegt die Nadel unter Umstaenden neben dem Ausschnitt: ausloesen wie mit Tastatur oder Steuerkreuz
+  await page.locator('.pin[data-n="4"]').evaluate((e: HTMLElement) => e.click());
+  await expect(page.locator('.akte h3')).toHaveText('Leningrad');
   await page.locator('.akte .go').click();
   await page.waitForFunction(() => window.__game.app['arrival']?.phase === 'flight', null, { timeout: 120_000 });
   const a = await page.evaluate(() => {
@@ -116,7 +120,7 @@ test('Missionsende: gespeichert vor der Sequenz; ueberspringen und neu laden aen
   await page.locator('.fund').click();
   await expect(page.locator('.fund')).toHaveCount(0);
   const B = page.locator('.slip .row .btn');
-  await expect(B).toHaveText([/Nächste Mission: Murmansk/, 'Noch einmal spielen', 'Zur Karte', 'Hauptmenü']);
+  await expect(B).toHaveText([/Nächste Mission: Wladiwostok/, 'Noch einmal spielen', 'Zur Karte', 'Hauptmenü']);
   await expect(page.locator('.slip dl').first()).toContainText('Überlebt');
   expect(await saved(page)).toEqual(was);
   await page.reload();
@@ -175,4 +179,74 @@ test('Ankunft, Heimkehr und Menuegeschichte raeumen hinter sich auf', async ({ p
     d = await menu();
   expect(d.geometries).toBeLessThanOrEqual(c.geometries + 2);
   expect(d.textures).toBeLessThanOrEqual(c.textures + 2);
+});
+
+test('Alter voller Spielstand: nichts geht verloren, Kasan bricht einmal auf, Omsk ist neu, beide laufen', async ({ page }) => {
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    old = {
+      schemaVersion: 3,
+      unlocked: all,
+      completed: all,
+      current: 10,
+      finished: true,
+      warned: true,
+      stats: Object.fromEntries(all.map((n) => [n, { best: 300 + n, runs: 2, deaths: 1 }])),
+      collection: { own: ['c-lampe', 'g-rot'], fresh: [], charm: 'c-lampe', glove: 'g-rot' },
+      extra: { completed: [11, 12], stats: { 11: { best: 200, runs: 1, deaths: 0 } }, checkpoint: null },
+      settings: { lang: 'de', difficulty: 'normal', quality: 'low', music: 0.31 },
+    };
+  await open(page, { save: old });
+  await page.evaluate(() => window.__game.freeze(false));
+  await page.getByRole('button', { name: /Kapitel auswählen/ }).click();
+  await expect(page.locator('.unseal')).toBeVisible();
+  // Erster Druck ueberspringt die Bewegung, der zweite schliesst
+  await page.locator('.unseal').click();
+  await expect(page.locator('.unseal .btn')).toBeVisible();
+  await page.locator('.unseal .btn').click();
+  await expect(page.locator('.unseal')).toHaveCount(0);
+  await expect(page.locator('.card.elf b')).toHaveText('11. Kasan');
+  await expect(page.locator('.card .stamp.neu')).toHaveCount(2);
+  const s = (await saved(page)) as unknown as Omit<typeof old, 'stats'> & { stats: Record<string, { best: number }>; kazan: boolean };
+  expect(s.schemaVersion).toBe(4);
+  expect(s.kazan).toBe(true);
+  expect([...s.completed].sort((a, b) => a - b)).toEqual(all.filter((n) => n !== 8));
+  expect(s.stats['6'].best).toBe(306);
+  expect(s.stats['8']).toBeUndefined();
+  expect(s.stats['19']).toBeUndefined();
+  expect(s.collection).toMatchObject({ own: ['c-lampe', 'g-rot'], charm: 'c-lampe', glove: 'g-rot' });
+  expect(s.extra.completed).toEqual([11, 12]);
+  expect(s.settings.music).toBe(0.31);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vorkuta1976.save.v3')!).completed.length)).toBe(10);
+  // Nach dem Neuladen bricht nichts noch einmal auf
+  await page.reload();
+  await page.getByRole('button', { name: /Kapitel auswählen/ }).click();
+  await expect(page.locator('.card.elf')).toBeVisible();
+  await expect(page.locator('.unseal')).toHaveCount(0);
+  await page.evaluate(() => window.__game.freeze(true));
+  for (const n of [20, 19]) {
+    await play(page, n);
+    await step(page, 120);
+    const q = await state(page);
+    expect([q.level, q.state, q.errors, q.failed]).toEqual([n, 'PLAYING', [], []]);
+  }
+});
+
+test('Prypjat: Titelkarte 1986, das Messgeraet erscheint erst mit dem Fund, keine Passanten', async ({ page }) => {
+  await open(page, { save: save() });
+  await play(page, 21);
+  await step(page, 5);
+  await expect(page.locator('.geiger')).toHaveCount(0);
+  const n = await page.evaluate(() => {
+    const s = window.__game.app['session']!,
+      M = s.goal as unknown as { use(d: unknown): boolean; cool: number[]; dose: { armed: boolean } },
+      use = (k: string): boolean => (M.cool.fill(0), M.use(s.level.b.devices.find((d) => d.name === k)));
+    use('wachbuch');
+    use('geiger');
+    return [M.dose.armed, s.civ.list.length];
+  });
+  expect(n).toEqual([true, 0]);
+  await step(page, 30);
+  await expect(page.locator('.geiger')).toBeVisible();
+  const q = await state(page);
+  expect([q.errors, q.failed]).toEqual([[], []]);
 });

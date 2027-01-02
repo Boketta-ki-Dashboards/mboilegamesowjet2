@@ -74,11 +74,15 @@ test('Einstellungen bleiben nach dem Neuladen erhalten, Sprache wechselt sofort'
 test('gesperrte Kapitel lassen sich nicht starten', async ({ page }) => {
   await page.goto('?test=1');
   await page.getByRole('button', { name: 'Kapitel auswählen' }).click();
-  await expect(page.locator('.card')).toHaveCount(10);
+  // Zehn Kapitel und die versiegelte Akte; sie verraet weder Namen noch Bild
+  await expect(page.locator('.card')).toHaveCount(11);
   await expect(page.locator('.card.lock')).toHaveCount(9);
-  await page.locator('.card.lock').first().click();
-  await expect(page.locator('.load')).toHaveCount(0);
-  await expect(page.locator('.card')).toHaveCount(10);
+  await expect(page.locator('.card.sealed')).not.toContainText(/Kasan|Казань/);
+  for (const q of ['.card.lock', '.card.sealed']) {
+    await page.locator(q).first().click();
+    await expect(page.locator('.load')).toHaveCount(0);
+    await expect(page.locator('.card')).toHaveCount(11);
+  }
 });
 
 test('beschaedigter Spielstand blockiert den Start nicht', async ({ page }) => {

@@ -2,7 +2,17 @@
 
 ## 0.17.0 – Die letzte Chance / «ПОСЛЕДНИЙ ШАНС» (2. Januar 2027)
 
-Grundlage: 0.16.0, Commit `8a38045`. Auftrag: [docs/auftraege/AUFTRAG_0.17.0.txt](docs/auftraege/AUFTRAG_0.17.0.txt), Stand je Anforderung: [docs/AUFGABEN_0.17.md](docs/AUFGABEN_0.17.md). Messwerte: [docs/messungen/BERICHT_0.17.0.md](docs/messungen/BERICHT_0.17.0.md). Keine Sprachausgabe erzeugt, keine Kosten.
+Grundlage: 0.16.0, Commit `8a38045`. Aufträge: [docs/auftraege/AUFTRAG_0.17.0.txt](docs/auftraege/AUFTRAG_0.17.0.txt) und der [Nachtrag mit den Kartenänderungen](docs/auftraege/AUFTRAG_0.17.0_NACHTRAG.txt), Stand je Anforderung: [docs/AUFGABEN_0.17.md](docs/AUFGABEN_0.17.md). Messwerte: [docs/messungen/BERICHT_0.17.0.md](docs/messungen/BERICHT_0.17.0.md). Keine Sprachausgabe erzeugt, keine Kosten.
+
+### Neue Reihenfolge, vier neue oder umgebaute Karten (Nachtrag)
+
+- **Kampagne neu geordnet:** Workuta, Leningrad, Norilsk, Wladiwostok, Wolgograd, Jekaterinburg, Murmansk, Omsk, Nowosibirsk, Moskau. Die Miliz sieht und hört von Kapitel zu Kapitel etwas besser.
+- **Jekaterinburg** (1976: Swerdlowsk) hat jetzt ein eingezäuntes Werk mit fünf Eingängen, Kabelgang, Maschinenhalle, Weißem Turm, Stadtteich und Oberleitungen. Beim Schichtwechsel strömen Arbeiter durch ein Tor und nehmen dich mit.
+- **Omsk** ersetzt Magadan: Irtysch-Eis, große Brücke, Flussbahnhof, Feuerturm, Theater, Holzhäuser. Das Wetter wechselt zwischen ruhiger Nacht, Wind und Schneesturm. Im Sturm verliert dich die Miliz, und deine Spuren verwehen. Abfahrt im Propellerschlitten.
+- **Kasan** ist das geheime Kapitel 11: bis zum Abschluss aller zehn Kapitel eine versiegelte Akte ohne Namen. Dort ziehen Kontrollstellen um, angekündigt über Funk. Belohnung: goldener Zilant, Handschuhe aus Ledermosaik, eigener Stempel, Kennzeichen im Hauptmenü.
+- **Tschernobyl** ist die siebte Zusatznacht: Prypjat im Oktober 1986, zehn Jahre später. Vier Strahlungsstufen mit Messgerät, elf Stationen, kein Passant, ein Gegner mit Gasmaske, eigenes Ende. Fiktiv und ohne echte Personen.
+- **Magadan und Ordschonikidse** liegen im Archiv: gebaut, geprüft, nicht mehr in der Auswahl. Ihre Fundstücke liegen jetzt in anderen Städten.
+- **Spielstände** bekommen feste Stadt-Kennungen. Vor der Umstellung wird der alte Stand gesichert, zurückholen lässt er sich in den Einstellungen. Magadan-Zeiten erscheinen nirgends als Omsk-Zeiten.
 
 ### Miliz
 
@@ -14,7 +24,7 @@ Grundlage: 0.16.0, Commit `8a38045`. Auftrag: [docs/auftraege/AUFTRAG_0.17.0.txt
 
 - **Tasche mit acht Plätzen** und drei Schnellgriffen auf 1, 2 und 3. Das Spiel läuft weiter, während du suchst.
 - **Zehn Gegenstände:** Ersatzbatterie, 50-Prozent-Zelle, Feldration, Tonikum, Sportnahrung, Knallkörper, Taschenradio, Filzsohlen, Thermoskanne, Sicherung.
-- **Sammlung im Hauptmenü:** 28 Anhänger, 19 Paar Handschuhe, acht Andenken. Zehn sind von Anfang an frei, jede der 18 Städte hat ein eigenes Stück.
+- **Sammlung im Hauptmenü:** 42 Anhänger und 21 Paar Handschuhe. Zehn Stücke sind von Anfang an frei, jede Stadt hat ein eigenes.
 
 ### Menschen
 
@@ -28,10 +38,9 @@ Grundlage: 0.16.0, Commit `8a38045`. Auftrag: [docs/auftraege/AUFTRAG_0.17.0.txt
 - **Schrankausbruch** mit Umschalt und E: Die Tür trifft nur, wer davor steht. Danach liegt er rund drei Sekunden. Je Schrank einmal.
 - **Hindernisse zum Umwerfen,** fünf bis acht je Karte. Die Miliz tritt sie weg, schiebt sie, geht herum oder stürzt.
 
-### Drei neue Nächte
+### Zwei weitere Nächte
 
 - **Prag, Die letzte Straßenbahn:** Die Bahn fährt wirklich, gibt Deckung und übertönt Schritte. Alle außer Mischa sprechen Tschechisch.
-- **Ordschonikidse, Die Stimme der Berge:** Funkstationen abhören, peilen, der Gegner peilt zurück.
 - **Grosny, Das schwarze Feuer:** Dampf, Maschinen und drei Betriebszustände verändern die Wege.
 
 ### Karte, Ankunft, Missionsende
@@ -43,9 +52,9 @@ Grundlage: 0.16.0, Commit `8a38045`. Auftrag: [docs/auftraege/AUFTRAG_0.17.0.txt
 
 ### Ton, Technik
 
-- **39 neue Klänge,** dazu ferne Ortsklänge für die drei neuen Städte.
-- **Drei Sprachpakete** liegen zur Freigabe bereit ([docs/SPRACHPAKETE.md](docs/SPRACHPAKETE.md)): 649 Zeilen, 17.965 Zeichen. Nichts davon ist erzeugt.
-- Spielstände aus 0.16 und früher laufen weiter. 13 neue Testszenen unter **Kapitel**.
+- **50 neue Klänge,** dazu ferne Ortsklänge für die neuen Städte.
+- **Vier Sprachpakete** liegen zur Freigabe bereit ([docs/SPRACHPAKETE.md](docs/SPRACHPAKETE.md)): 667 Zeilen, 18.963 Zeichen. Nichts davon ist erzeugt.
+- Spielstände aus 0.16 und früher laufen weiter. 17 neue Testszenen unter **Kapitel**.
 
 ## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (28. Dezember 2026)
 

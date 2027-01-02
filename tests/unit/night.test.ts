@@ -722,6 +722,24 @@ describe('Passant und Zeuge', () => {
     expect(w.ev.some((e) => e.startsWith('ZEUGE'))).toBe(false);
     for (const { s } of [q, w]) expect(s.enemy.hint?.src).not.toBe('witness');
   });
+  it('auf jeder Karte laesst sich der Fluchtweg einzeichnen: fester Anfang, und jeder Weg endet an seinem Ausgang', async () => {
+    const { buildLevel } = await import('../../src/levels/types'),
+      { ALL_MAPS } = await import('../../src/levels');
+    for (const q of ALL_MAPS) {
+      const { b, def, nav: N } = buildLevel(await q.load()),
+        from = def.night.from ?? b.posters.find((p) => p.n === 9);
+      expect(from, `${q.num}: Anfang`).toBeTruthy();
+      def.night.routes.forEach((r, i) => {
+        const e = b.exits[i] ?? b.exit,
+          at = (x: number, y: number, z: number): number => N.nearest(x, y, z, 2.5),
+          v = r.via[r.via.length - 1],
+          k = at(v[0], b.baseH(v[0], v[1]) + 0.2, v[1]),
+          m = at(e.x, e.y, e.z);
+        expect(k >= 0 && m >= 0, `${q.num}/${i}`).toBe(true);
+        expect(N.distance(N.x[k], N.y[k], N.z[k], N.x[m], N.y[m], N.z[m]), `${q.num}/${i}: letztes Stueck`).toBeLessThan(95);
+      });
+    }
+  }, 60_000);
   it('hoechstens zwei Ansprachen je Kapitel, mindestens 45 s auseinander, keine in der Endflucht', async () => {
     const { buildLevel } = await import('../../src/levels/types'),
       { Bot } = await import('../../src/gameplay/bot'),

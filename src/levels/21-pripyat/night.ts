@@ -19,6 +19,7 @@ export const night: NightDef = {
     en: 'Turn nothing on that you do not need. He comes to every sound.',
     ru: 'Не включай лишнего. Он идёт на любой звук.',
   },
+  from: { x: 0, z: 62 },
   routes: [
     {
       name: {

@@ -2,13 +2,13 @@ import type { App } from '../app';
 import { lang, t } from '../i18n/strings';
 import { entry, LEVELS, native } from '../levels';
 import { SECRET } from '../levels/order';
+import { BASE } from '../render/assets';
 import { h } from './dom';
 
 /**
  * Die versiegelte Akte (Nachtrag 0.17, §4.1): Kapitel 11 liegt vor dem Abschluss der Kampagne als verschnuerte Mappe ohne Namen und
  * ohne Bild im Archiv. Sind alle zehn Kapitel geschafft, bricht das Siegel einmal sichtbar auf.
  */
-const BASE = import.meta.env.BASE_URL;
 /** Zahl der abgeschlossenen Kapitel, von denen die Akte abhaengt */
 export const progress = (a: App): number => LEVELS.filter((q) => a.save.data.completed.includes(q.num)).length;
 /** Mappe: Pappe, Schnur ueber Kreuz, Lacksiegel, Archivstempel. Gezeichnet, damit kein Bild der Stadt verraten wird. */

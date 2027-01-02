@@ -1,10 +1,11 @@
+import { CAMPAIGN } from '../../src/levels/order';
 import type { Page } from '@playwright/test';
 import { expect, open, play, playLive, skipOutro, state, step, test, waitPlaying } from './game';
 
 const all = {
-  schemaVersion: 3,
-  unlocked: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-  completed: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  schemaVersion: 4,
+  unlocked: [...CAMPAIGN],
+  completed: CAMPAIGN.slice(0, 9),
   current: 7,
   warned: true,
   settings: { lang: 'de', difficulty: 'easy', quality: 'low' },
@@ -169,10 +170,10 @@ test('Abschluss mit offener Karte und gehaltenem E: genau einmal, Schein bleibt 
   await expect(slip).toContainText('Norilsk');
   await expect(slip).toContainText('Квартал пройден');
   await expect(slip).toContainText('9/9');
-  await expect(slip.locator('.btn.main')).toContainText('Weiter nach Murmansk');
+  await expect(slip.locator('.btn.main')).toContainText('Nächste Mission: Wladiwostok');
   // Sofortiges Bestaetigen direkt nach dem Bildwechsel wird noch geschluckt, spaeter gilt die Taste
   await page.waitForTimeout(750);
-  await slip.getByRole('button', { name: 'Kapitel wiederholen' }).click();
+  await slip.getByRole('button', { name: 'Noch einmal spielen' }).click();
   await waitPlaying(page, 2);
   s = await state(page);
   expect(s).toMatchObject({ collected: [], stage: 0, exit: false });
@@ -182,7 +183,7 @@ test('Abschluss mit offener Karte und gehaltenem E: genau einmal, Schein bleibt 
 test('Letztes Kapitel: eigener Abschluss mit Kampagnenzeit und Uebersicht, dann Abspann', async ({ page }) => {
   await open(page, {
     seed: 2,
-    save: { ...all, stats: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, { best: 60 * n, runs: 1, deaths: 0 }])) },
+    save: { ...all, stats: Object.fromEntries(CAMPAIGN.slice(0, 9).map((n, i) => [n, { best: 60 * (i + 1), runs: 1, deaths: 0 }])) },
   });
   await play(page, 10);
   await toExit(page);
@@ -211,7 +212,7 @@ test('Spieltest-Szenen: starten aus der Kapitelauswahl und lassen den Spielstand
     ['Wolgograd: eine Kopeke', 5, 3],
     ['Sotschi: Spiegel', 11, 0],
     ['Workuta: der direkte Blick', 1, 4],
-    ['Swerdlowsk: Hinterhalt', 6, 5],
+    ['Jekaterinburg: Hinterhalt', 6, 5],
     ['Nowosibirsk: im Takt', 7, 2],
     ['Nowosibirsk: gemeinsam', 7, 9],
   ] as const) {

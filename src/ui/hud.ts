@@ -568,9 +568,12 @@ export class Hud {
     const N = this.L.nav,
       b = this.L.b,
       last = this.L.def.night.from,
-      q = last ? { x: last.x, y: (last.y ?? b.baseH(last.x, last.z)) + 1.7, z: last.z, nx: 0, nz: 0 } : b.posters.find((p) => p.n === 9)!,
-      e = b.exit;
-    this.ways = this.plans.map((r) => {
+      q = last
+        ? { x: last.x, y: (last.y ?? b.baseH(last.x, last.z)) + 1.7, z: last.z, nx: 0, nz: 0 }
+        : (b.posters.find((p) => p.n === 9) ?? { ...b.spawn, y: b.spawn.y + 1.7, nx: 0, nz: 0 });
+    this.ways = this.plans.map((r, way) => {
+      // Zwei Ausgaenge: jeder Weg endet an seinem eigenen
+      const e = b.exits[way] ?? b.exit;
       const out: [number, number, number][] = [];
       let ride: Way['ride'];
       let [x, y, z] = [q.x + q.nx, q.y - 1.5, q.z + q.nz];

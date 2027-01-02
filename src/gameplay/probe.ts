@@ -101,7 +101,7 @@ export const PROBES: Probe[] = [
     posters: 2,
     at: { x: 54, z: 29, yaw: 1.2 },
     seed: 6,
-    name: L('Swerdlowsk: Ansprache an der Tram', 'Sverdlovsk: stopped by the tram', 'Свердловск: разговор у трамвая'),
+    name: L('Jekaterinburg: Ansprache an der Tram', 'Yekaterinburg: stopped by the tram', 'Екатеринбург: разговор у трамвая'),
     todo: L(
       'Jemand läuft auf dich zu und fragt. Danach hat der Beamte etwas gehört.',
       'Someone runs up and asks you something. Then the officer has heard it.',
@@ -118,7 +118,7 @@ export const PROBES: Probe[] = [
     posters: 4,
     at: { x: 62, z: -16, yaw: -0.9 },
     seed: 2,
-    name: L('Swerdlowsk: der falsche Alarm', 'Sverdlovsk: the false alarm', 'Свердловск: ложная тревога'),
+    name: L('Jekaterinburg: der falsche Alarm', 'Yekaterinburg: the false alarm', 'Екатеринбург: ложная тревога'),
     todo: L(
       'Schlag die Stempeluhr und beobachte, wohin er geht. Beim zweiten Mal prüft er die Abzweigung.',
       'Punch the time clock and watch where he goes. The second time he checks the junction.',
@@ -137,7 +137,7 @@ export const PROBES: Probe[] = [
     have: [1, 2, 3, 5, 6],
     at: { x: 40, z: 60, yaw: 1.2 },
     seed: 4,
-    name: L('Swerdlowsk: Hinterhalt im Werk', 'Sverdlovsk: ambush in the works', 'Свердловск: засада в цеху'),
+    name: L('Jekaterinburg: Hinterhalt im Werk', 'Yekaterinburg: ambush in the works', 'Екатеринбург: засада в цеху'),
     todo: L(
       'Achte auf Atem und Schatten im Eingang. Blende ihn mit F, dann muss er hinaus.',
       'Mind the breathing and the shadow at the entrance. Flash him with F and he has to leave.',
@@ -157,7 +157,7 @@ export const PROBES: Probe[] = [
     posters: 4,
     at: { x: 20, z: 66, yaw: 1.2 },
     seed: 4,
-    name: L('Swerdlowsk: besetzter und freier Spind', 'Sverdlovsk: taken and free locker', 'Свердловск: занятый и свободный шкаф'),
+    name: L('Jekaterinburg: besetzter und freier Spind', 'Yekaterinburg: taken and free locker', 'Екатеринбург: занятый и свободный шкаф'),
     todo: L(
       'Eine Tür bebt und lässt Licht durch: Dort ist jemand. Der andere Spind ist sicher.',
       'One door trembles and leaks light: someone is in there. The other locker is safe.',
@@ -413,7 +413,7 @@ export const PROBES: Probe[] = [
     posters: 4,
     at: { x: -30, z: 22, yaw: -0.8 },
     seed: 22,
-    name: L('Swerdlowsk: die zweite Aussage', 'Sverdlovsk: the second statement', 'Свердловск: вторые показания'),
+    name: L('Jekaterinburg: die zweite Aussage', 'Yekaterinburg: the second statement', 'Екатеринбург: вторые показания'),
     todo: L(
       'Einem Passanten hast du erzählt: Meine Schicht ist gerade zu Ende. Er hat es weitergesagt. Bleib bei deiner Geschichte.',
       'You told a passer-by: my shift has just ended. He passed it on. Stick to your story.',

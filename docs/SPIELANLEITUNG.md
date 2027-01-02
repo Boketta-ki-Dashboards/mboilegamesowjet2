@@ -42,19 +42,22 @@ Alle Tasten lassen sich in den Einstellungen ändern.
 | Stadt | Regel | Was dir hilft | Was dich verrät |
 | --- | --- | --- | --- |
 | Workuta | Spuren im Schnee | langsam gehen, geräumte Wege nutzen, eine falsche Fährte legen | wer rennt, hinterlässt tiefe Abdrücke, 48 Sekunden lang |
-| Norilsk | Dampfventil | 15 Sekunden Dampf nehmen beiden die Sicht | das Zischen lockt ihn an |
-| Murmansk | Schiffshorn | solange es tönt, hört er deine Schritte kaum | er sieht dich weiterhin gut |
 | Leningrad | Brücken | sieh nach, welche er nimmt, und geh durch den Hof | er schneidet dir den Weg ab |
-| Wolgograd | wanderndes Licht | im Dunkeln warten, von Sockel zu Sockel gehen | im Licht sieht er dich fast doppelt so weit |
-| Swerdlowsk | falscher Alarm | Glocke oder Stempeluhr schicken ihn weg | beim zweiten Mal am selben Gerät prüft er erst die Abzweigung |
-| Nowosibirsk | die Menge | mit den Pendlern gehen, Lampe aus, nicht rennen | jemand kann auf dich zeigen |
-| Magadan | Lampenausfall | Schneefahnen und peitschender Draht kündigen ihn an | im Dunkeln siehst du selbst wenig, folge dem Handlauf |
+| Norilsk | Dampfventil | 15 Sekunden Dampf nehmen beiden die Sicht | das Zischen lockt ihn an |
 | Wladiwostok | Höhen | von oben siehst du ihn früher | er steigt nicht nach, sondern wartet unten |
+| Wolgograd | wanderndes Licht | im Dunkeln warten, von Sockel zu Sockel gehen | im Licht sieht er dich fast doppelt so weit |
+| Jekaterinburg | Schichtwechsel und falscher Alarm | mit den Arbeitern durch ein Werkstor gehen, Kabelgang nehmen; Glocke oder Stempeluhr schicken ihn weg | ohne Schichtwechsel stellt er sich an das Tor, auf das du zuläufst |
+| Murmansk | Schiffshorn | solange es tönt, hört er deine Schritte kaum | er sieht dich weiterhin gut |
+| Omsk | Schneesturm | im Sturm sieht er kaum etwas, und deine Spuren verwehen; halte dich an die Laternen | in ruhiger Nacht liest er deine Spur, sobald er nah daran steht |
+| Nowosibirsk | die Menge | mit den Pendlern gehen, Lampe aus, nicht rennen | jemand kann auf dich zeigen |
 | Moskau | Archiv | Wachplan lesen, Diensttelefon klingeln lassen | Licht im Hof, Schritte im Flur |
+| Kasan (Kapitel 11) | wandernde Kontrollstellen | der Funk nennt die nächste Stelle, die Karte zeigt sie; geh durch die Lücke | wer vor der Schranke stehen bleibt, wird gemeldet |
 
-## Fünf Nächte außer Plan
+**Kapitel 11** liegt als versiegelte Akte im Archiv, bis alle zehn Kapitel geschafft sind. Wer die alte Kampagne ganz geschafft hatte, bekommt es sofort. Omsk ist für alle neu.
 
-Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es einen Auftrag in sechs bis acht Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort oder den Suchbereich, die Taschen (I) alle Belege. Hinweise, Zeichen und Lösung wechseln je Lauf.
+## Acht Nächte außer Plan
+
+Eigener Menüpunkt mit acht Städten. Statt neun Plakaten gibt es einen Auftrag in sechs bis elf Schritten. Links unten steht, was gerade zählt, die Karte (M) zeigt den nächsten Ort oder den Suchbereich, die Taschen (I) alle Belege. Hinweise, Zeichen und Lösung wechseln je Lauf.
 
 | Stadt | Auftrag | Was dir hilft | Was dich verrät |
 | --- | --- | --- | --- |
@@ -63,6 +66,9 @@ Eigener Menüpunkt mit fünf Städten im Süden. Statt neun Plakaten gibt es ein
 | Kiew | Fahrkarte, Tafel, Koffer, Dienstplan, Stempel, Stellwerk | dem handgeschriebenen Dienstplan glauben, durchs Fenster im Dienstgang lesen | zweimal durch dieselbe Sperre gehen, während er hinsieht |
 | Odessa | Schichtkarte, zwei Hallen, Plombe, Kiste, Kran | den blenden, der dich sieht: dann bricht seine Meldung ab. Die Handsirene lockt genau einen | der zweite wartet dort, wo dich der erste gemeldet hat |
 | Taschkent | Stoffstreifen, Färberhof, Marktmodell, Paket, Siegel, Handrad | am Modell steht, welches Gitter zuerst fällt | falsche Griffe scheppern, im hellen Gang sieht er dich weit |
+| Prag | neun Schritte bis zur letzten Straßenbahn | die fahrende Bahn gibt Deckung und übertönt Schritte | der helle Platz |
+| Tschernobyl | elf Aufzeichnungen in Prypjat, Oktober 1986 | dem Messgerät folgen: Stufe eins ist sicher, duschen senkt die Belastung | jedes eingeschaltete Gerät, er geht dem Klang nach |
+| Grosny | zehn Schritte durch die Raffinerie | der Kompressor übertönt dich, Ventile verlegen den Dampf | Anrufe holen eine zweite Streife |
 
 Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je Nacht ein Andenken für die Lampe, es hat keinen Vorteil.
 
@@ -86,11 +92,19 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 - **Nach dem Plakat:** Manchmal steht beim Umdrehen etwas hinter dir, meistens nicht.
 - **Neue Viertel:** In jeder Stadt gibt es einen Hof mit einem kleinen Haus, zwei Ausgängen und einem Fenster. Auf der Karte trägt es einen Namen.
 
+## Neu: Tasche, Ausbruch, Karte, Messgerät
+
+- **Tasche:** I öffnet sie, die Nacht läuft weiter. Acht Plätze, 1, 2 und 3 benutzen die drei Schnellgriffe.
+- **Ausbruch aus dem Schrank:** Steht er direkt davor, drücke Umschalt und E. Die Tür wirft ihn um. Je Schrank einmal.
+- **Umwerfen:** Im Lauf E an Regal, Kisten oder Palette. Er muss sie wegtreten oder außen herum.
+- **Karte statt Kapitel:** In der Missionsauswahl oben umschalten. Gelbe Raute: Tschernobyl, goldener Punkt: Kasan.
+- **Messgerät (nur Tschernobyl):** Zeiger links ist gut, rechts schlecht. Der Balken zeigt, was sich angesammelt hat. Er senkt Ausdauer und trübt das Bild, tötet aber nicht. In Stufe eins erholst du dich. Das ist eine Spielregel, keine Darstellung echter Werte.
+
 ## Kleine Dinge zum Ausprobieren
 
 - **Wasserautomat** (Leningrad, Wolgograd, Moskau): E wirft die liegen gebliebene Kopeke ein. Das Klirren lenkt ab, einmal je Lauf.
 - **Milchladen** in Workuta: Klappe hochheben, Kiste an der Hintertür wegrücken. Beides macht Platz, die Kiste ist laut.
-- **Radio** (Murmansk, Moskau) einschalten, **Richtungspfeil** (Swerdlowsk) umstellen.
+- **Radio** (Murmansk, Moskau) einschalten, **Richtungspfeil** (Jekaterinburg) umstellen.
 - **Bus der Linie 8** in Nowosibirsk: Der abgestellte Wagen im Hof ist begehbar.
 
 ## So überlebst du
@@ -125,9 +139,9 @@ Papiere und Zettel liegen in den Taschen (I). Unter dem Fortschritt gibt es je N
 
 ## Testplan für den Mac
 
-### Zuerst: neu in 0.16 (etwa 15 Minuten)
+### Zuerst: neu in 0.17 (etwa 15 Minuten)
 
-Eigene Seite: [SPIELTEST_0.16.md](SPIELTEST_0.16.md).
+Eigene Seite: [SPIELTEST_0.17.md](SPIELTEST_0.17.md).
 
 ### Danach: alles Übrige
 

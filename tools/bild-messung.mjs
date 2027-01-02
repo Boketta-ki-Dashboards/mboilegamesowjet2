@@ -13,7 +13,7 @@ for (const n of nums.map(Number)) {
   const p = await b.newPage({ viewport: { width: 96, height: 60 } });
   await p.addInitScript(
     (s) => window.localStorage.setItem('vorkuta1976.save', s),
-    JSON.stringify({ schemaVersion: 3, warned: true, settings: { quality: 'medium' } }),
+    JSON.stringify({ schemaVersion: 4, warned: true, settings: { arrival: false, quality: 'medium' } }),
   );
   await p.goto(url + '?test=1');
   await p.waitForSelector('.menu');

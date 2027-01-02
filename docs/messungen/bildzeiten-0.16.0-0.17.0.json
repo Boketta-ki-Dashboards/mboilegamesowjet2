@@ -1,0 +1,149 @@
+{
+ "1": [
+  {
+   "bilder": 220,
+   "alt": {
+    "rechenzeit": {
+     "mitte": 4.7,
+     "p95": 9.1,
+     "langsamstes1Prozent": 12.5
+    },
+    "bildzeit": {
+     "mitte": 64.7,
+     "p95": 78.9,
+     "langsamstes1Prozent": 99.5
+    },
+    "aufrufe": {
+     "mitte": 112,
+     "p95": 142,
+     "langsamstes1Prozent": 171
+    },
+    "dreiecke": {
+     "mitte": 138086,
+     "p95": 172266,
+     "langsamstes1Prozent": 246479
+    }
+   },
+   "neu": {
+    "rechenzeit": {
+     "mitte": 4.3,
+     "p95": 8.7,
+     "langsamstes1Prozent": 20.5
+    },
+    "bildzeit": {
+     "mitte": 62.4,
+     "p95": 84.4,
+     "langsamstes1Prozent": 243.9
+    },
+    "aufrufe": {
+     "mitte": 112,
+     "p95": 141,
+     "langsamstes1Prozent": 171
+    },
+    "dreiecke": {
+     "mitte": 139490,
+     "p95": 172638,
+     "langsamstes1Prozent": 246671
+    }
+   }
+  }
+ ],
+ "10": [
+  {
+   "bilder": 170,
+   "alt": {
+    "rechenzeit": {
+     "mitte": 6.2,
+     "p95": 13.2,
+     "langsamstes1Prozent": 23.7
+    },
+    "bildzeit": {
+     "mitte": 79.7,
+     "p95": 120.2,
+     "langsamstes1Prozent": 151.3
+    },
+    "aufrufe": {
+     "mitte": 203,
+     "p95": 373,
+     "langsamstes1Prozent": 377.5
+    },
+    "dreiecke": {
+     "mitte": 194614,
+     "p95": 334316,
+     "langsamstes1Prozent": 343165
+    }
+   },
+   "neu": {
+    "rechenzeit": {
+     "mitte": 6,
+     "p95": 11.8,
+     "langsamstes1Prozent": 17.7
+    },
+    "bildzeit": {
+     "mitte": 80.2,
+     "p95": 107.4,
+     "langsamstes1Prozent": 293.4
+    },
+    "aufrufe": {
+     "mitte": 208,
+     "p95": 381,
+     "langsamstes1Prozent": 385.5
+    },
+    "dreiecke": {
+     "mitte": 195388,
+     "p95": 334508,
+     "langsamstes1Prozent": 343357
+    }
+   }
+  }
+ ],
+ "13": [
+  {
+   "bilder": 100,
+   "alt": {
+    "rechenzeit": {
+     "mitte": 8.8,
+     "p95": 19.3,
+     "langsamstes1Prozent": 33.7
+    },
+    "bildzeit": {
+     "mitte": 89.9,
+     "p95": 126.5,
+     "langsamstes1Prozent": 154.6
+    },
+    "aufrufe": {
+     "mitte": 319,
+     "p95": 331,
+     "langsamstes1Prozent": 336
+    },
+    "dreiecke": {
+     "mitte": 250106,
+     "p95": 265215,
+     "langsamstes1Prozent": 394604
+    }
+   },
+   "neu": {
+    "rechenzeit": {
+     "mitte": 7.7,
+     "p95": 12.3,
+     "langsamstes1Prozent": 16.4
+    },
+    "bildzeit": {
+     "mitte": 89.6,
+     "p95": 122.1,
+     "langsamstes1Prozent": 130
+    },
+    "aufrufe": {
+     "mitte": 329,
+     "p95": 341,
+     "langsamstes1Prozent": 347
+    },
+    "dreiecke": {
+     "mitte": 253988,
+     "p95": 269193,
+     "langsamstes1Prozent": 401306
+    }
+   }
+  }
+ ]
+}

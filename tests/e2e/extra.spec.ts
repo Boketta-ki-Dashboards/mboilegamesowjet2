@@ -1,3 +1,4 @@
+import { NIGHTS } from '../../src/levels/order';
 import { type Page } from '@playwright/test';
 import { botUntil, expect, open, skipOutro, state, step, test, waitPlaying } from './game';
 
@@ -16,10 +17,10 @@ const start = (page: Page, done: number[]): Promise<void> =>
   open(page, {
     seed: 2,
     save: {
-      schemaVersion: 3,
-      unlocked: [1, 2],
+      schemaVersion: 4,
+      unlocked: [1, 4],
       completed: [1],
-      current: 2,
+      current: 4,
       warned: true,
       extra: { completed: done, stats: {}, checkpoint: null },
       settings: { lang: 'de', difficulty: 'easy', quality: 'low' },
@@ -27,24 +28,22 @@ const start = (page: Page, done: number[]): Promise<void> =>
   });
 
 for (const [from, to] of [
-  [11, 13],
-  [14, 15],
-  [16, 16],
-  [17, 17],
-  [18, 18],
+  [1, 3],
+  [4, 5],
+  [6, 6],
+  [7, 7],
+  [8, 8],
 ])
   test(`Zusatznaechte ${from} bis ${to}: Menue, Aufgabe, Abfahrt, Ergebnis, naechste Nacht`, async ({ page }) => {
     test.setTimeout(600_000);
-    await start(
-      page,
-      Array.from({ length: from - 11 }, (_, i) => 11 + i),
-    );
+    await start(page, NIGHTS.slice(0, from - 1));
     await page.getByRole('button', { name: /außer Plan/ }).click();
     const cards = page.locator('.cards.five .card');
     await expect(cards).toHaveCount(8);
-    await expect(page.locator('.cards.five .card.lock')).toHaveCount(18 - from);
-    await cards.nth(from - 11).click();
-    for (let n = from; n <= to; n++) {
+    await expect(page.locator('.cards.five .card.lock')).toHaveCount(8 - from);
+    await cards.nth(from - 1).click();
+    for (let p = from; p <= to; p++) {
+      const n = NIGHTS[p - 1];
       await waitPlaying(page, n);
       let s = await botUntil(page, (q) => q.state === 'OUTRO');
       for (let k = 0; k < 5 && s.state === 'GAME_OVER'; k++) {
@@ -64,13 +63,15 @@ for (const [from, to] of [
       expect(d.completed).toEqual([1]);
       await page.evaluate(() => window.__game.freeze(false));
       await page.waitForTimeout(700);
-      if (n < to) await page.locator('.slip .btn.main').click();
+      if (p < to) await page.locator('.slip .btn.main').click();
     }
     await page.evaluate(() => window.__game.app.toMenu());
     await page.getByRole('button', { name: /außer Plan/ }).click();
     await page.locator('.charms .btn').click();
-    await page.locator(`.piece[data-p="c${to}"]`).click();
-    expect((await saved(page)).collection.charm).toBe('c' + to);
+    // Das erste Andenken haengt von selbst an der Lampe; ein Klick darauf wuerde es wieder ablegen
+    const id = 'c' + NIGHTS[to - 1];
+    if ((await saved(page)).collection.charm !== id) await page.locator(`.piece[data-p="${id}"]`).click();
+    expect((await saved(page)).collection.charm).toBe(id);
     expect((await state(page)).mem.geometries).toBeLessThan(260);
   });
 

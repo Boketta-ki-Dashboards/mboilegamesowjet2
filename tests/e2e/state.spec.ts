@@ -157,7 +157,7 @@ test('Akte: zweites Blatt auf dem Ergebnisschein, Auszeichnungen im Archiv, Papi
   await page.getByRole('button', { name: 'Überspringen' }).click();
   const slip = page.locator('.slip .file2');
   await expect(slip).toBeVisible({ timeout: 30_000 });
-  await expect(slip).toContainText('Gemeldete Vorfälle');
+  await expect(slip).toContainText('Ausgelöste Meldungen');
   await expect(slip).toContainText('III / V');
   await expect(slip.locator('.aw div')).toHaveCount(3);
   const d = await page.evaluate(

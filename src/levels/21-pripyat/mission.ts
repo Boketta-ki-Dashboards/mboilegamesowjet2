@@ -1,7 +1,7 @@
 import { rng } from '../../engine/math';
 import { Dose, type Spot } from '../../gameplay/dose';
 import { L3, type Mark, type MissionHost, type Next, type Prompt } from '../../gameplay/mission';
-import type { NightDef, Route, Variant } from '../../gameplay/night';
+import type { NightDef, Variant } from '../../gameplay/night';
 import type { RuleSign } from '../../gameplay/rules';
 import { StationMission, type Slip, type Station } from '../../gameplay/stations';
 import type { Civilian } from '../../gameplay/civilians';
@@ -561,10 +561,6 @@ export class Pripyat extends StationMission {
   }
   get exitLine(): L10n | null {
     return this.task;
-  }
-  get routes(): [Route, Route] {
-    const R = this.n.routes;
-    return this.way ? [R[1], R[0]] : R;
   }
   private find(k: string, quiet: boolean): void {
     const C = this.cfg;
