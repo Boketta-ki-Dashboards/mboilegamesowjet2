@@ -42,7 +42,7 @@ export const RIDE: Record<RideKind, { L: number; w: number; door: number; step: 
   truck: { L: 7.2, w: 1.15, door: -4.1, step: 1.05, r: 0.5, seat: [0.1, 2.05, 0.2] },
   ferry: { L: 21, w: 3.1, door: -1, step: 1.5, r: 0, seat: [-2.4, 3.1, -0.9] },
   // Aerosani: Kabine auf drei Kufen, Luftschraube am Heck
-  sled: { L: 6.4, w: 0.95, door: 0.5, step: 0.55, r: 0, seat: [-1.2, 1.55, -0.3] },
+  sled: { L: 6.4, w: 0.95, door: 0.5, step: 0.55, r: 0, seat: [-1.2, 1.8, -0.3] },
   car: { L: 4.7, w: 0.88, door: -0.35, step: 0.35, r: 0.33, seat: [-0.95, 1.2, -0.5] },
 };
 /** Strecke nach `t` Sekunden Fahrt: weiches Anfahren bis zum Hoechsttempo. */

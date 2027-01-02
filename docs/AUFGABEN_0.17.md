@@ -110,11 +110,39 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 | --- | --- | --- | --- | --- | --- | --- |
 | J1 | Neue Zeilen mit IDs, Rollen, Untertiteln; tschechische Zeilen; Manifest, Zeichen, Credits, Trockenlauf; nichts erzeugt | Getestet | `tools/voice/pakete.mts`, `tools/voice/pakete/*.json`, `export.mjs --paket`, `docs/SPRACHPAKETE.md` | `packages.test.ts`: jede Zeile aufgenommen oder in genau einem Paket, Trockenlauf je Paket | `docs/SPRACHPAKETE.md` lesen | Nichts erzeugt. Für Tschechisch und die Durchsagen fehlt noch ein Casting |
 | J2 | Neue Geräusche nach Liste | Getestet | `tools/asset-pipeline/20_audio_last.py`, `sfx8.flac`, `director.ts` `LAND` | `sounds.test.ts`: jeder Name im Code hat einen Klang; Pegel gemessen | Tasche öffnen, Gegenstände benutzen, Hindernis umwerfen | Gehört habe ich sie nicht, nur gemessen: Klangfarbe bitte selbst beurteilen |
-| J3 | Leistung gegen 0.16.0 gemessen, kein Rückschritt, kein Speicherleck | Offen |  |  |  |  |
-| J4 | Spielstand: sichere Migration, dauerhaft und je Lauf getrennt | Offen |  |  |  |  |
-| J5 | 23 automatische Tests aus §22 | Offen |  |  |  |  |
-| J6 | 13 Spieltest-Szenen aus §22 | Offen |  |  |  |  |
-| J7 | Prüfwerkzeuge für alle 18 Karten | Offen |  |  |  |  |
+| J3 | Leistung gegen 0.16.0 gemessen, kein Rückschritt, kein Speicherleck | Getestet | `docs/messungen/BERICHT_0.17.0.md` | `tools/bild-messung.mjs`, `frame-times.mjs`, `tick-times.ts`, Browsertest Kartenwechsel | FPS-Anzeige einschalten | Keine FPS vom Mac: Das kann nur Niklas messen |
+| J4 | Spielstand: sichere Migration, dauerhaft und je Lauf getrennt | Getestet | `gameplay/save.ts`, `levels/order.ts` | `save.test.ts`, Browsertest Migration mit altem, halbem und neuem Profil | Einstellungen → Fortschritt: Sicherung von vor 0.17 |  |
+| J5 | 23 automatische Tests aus §22 | Getestet | `tests/unit`, `tests/e2e` | 1.215 Unit-Tests, Liste unten |  |  |
+| J6 | 13 Spieltest-Szenen aus §22 | Getestet | `gameplay/probe-017.ts` | `scenes17.test.ts` | Kapitel, ganz unten, 0.17 · 01 bis 18 | Nummer 10 (Ordschonikidse) ist mit der Karte archiviert |
+| J7 | Prüfwerkzeuge für alle 18 Karten | Getestet | `tools/room-check`, `annex-check`, `home-check`, `gap-check`, `visual-check`, `cull-check` | alle 19 Karten mit dem fertigen Code, `gap-check` und `visual-check` auf den umgebauten Karten |  |  |
+
+### Die 23 Pflichttests aus §22
+
+| Nr. | Gegenstand | Wo geprüft |
+| --- | --- | --- |
+| 1 | Sichtverlust nach Blendung | `trail.test.ts`, `pursuit.test.ts` |
+| 2 | Anti-Camping am letzten Odessa-Ziel | `trail.test.ts`, `scenes17.test.ts` 01 |
+| 3 | Verfolgung nach mehreren Überstiegen | `trail.test.ts`, `v14.test.ts` |
+| 4 | Inventar und Gegenstandsverbrauch | `satchel.test.ts` |
+| 5 | Volles Inventar | `satchel.test.ts` |
+| 6 | Stapelgrenzen | `satchel.test.ts` |
+| 7 | Ablauf temporärer Effekte | `satchel.test.ts` |
+| 8 | Schnellzugriff während Dialogen | `satchel.test.ts` |
+| 9 | Pointer-Lock-Wechsel | Browser: `last.spec.ts` Tasche, `cities.spec.ts` Maussperre |
+| 10 | Permanente Sammlerstücke | `collection.test.ts` |
+| 11 | Spielstandmigration | `save.test.ts`, `migration.test.ts`, Browser: `last.spec.ts` |
+| 12 | Bewohner und Folgefragen | `talks17.test.ts` |
+| 13 | Zerstörte Telefone | `talks17.test.ts` |
+| 14 | Meldungen durch den Wolga | `talks17.test.ts`, `surveil.test.ts` |
+| 15 | Schrankausbruch | `burst.test.ts` |
+| 16 | Umgeworfene Hindernisse und Navigation | `burst.test.ts` |
+| 17 | Erreichbarkeit aller neuen Missionsziele | `levels.test.ts`, `extra.test.ts`, `supplement.test.ts` (flutet vom Start) |
+| 18 | Beide Fluchtrouten jeder neuen Mission | `film.test.ts`, `night.test.ts`, `supplement.test.ts` |
+| 19 | Kartenansicht und geografischer Zoom | `atlas.test.ts`, Browser: `last.spec.ts` |
+| 20 | Überspringen von Kamerasequenzen | `atlas.test.ts`, Browser: `last.spec.ts` |
+| 21 | Speicherung nach Missionsende | Browser: `last.spec.ts` Missionsende |
+| 22 | Ressourcenfreigabe bei Kartenwechseln | Browser: `robust.spec.ts`, `last.spec.ts` |
+| 23 | Keine verlorenen Funktionen | alle älteren Tests laufen weiter, keiner gelöscht |
 
 ## K – Auslieferung (§23, §24)
 

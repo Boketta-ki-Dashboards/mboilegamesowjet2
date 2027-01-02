@@ -1,12 +1,12 @@
 # Produktionsstand
 
-Stand: 28. Dezember 2026 · Version 0.16.0 „Du bist nicht allein“ · Zweig `claude/modest-wozniak-1sgyq0`
+Stand: 2. Januar 2027 · Version 0.17.0 „Die letzte Chance“ · Zweig `claude/modest-wozniak-1sgyq0`
 
 **Wer hier weiterarbeitet, liest zuerst diese Datei.** Was neu ist, steht in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Kurzfassung
 
-Zehn Kapitel und fünf Zusatznächte sind von Anfang bis Ende spielbar. 0.16.0 setzt drei Aufträge zugleich um: hartnäckigere Miliz, eine Bevölkerung, die eingreift, häufige Geister, 86 Wohnungen, 30 Nebenorte, 45 Alltagsszenen, einen lebendigen Kiewer Bahnhof und neue Hände. Der Stand je Anforderung steht in [AUFGABEN_0.16.md](AUFGABEN_0.16.md). 176 Sprachaufnahmen sind im Spiel, 147 weitere Zeilen sind vorbereitet und nicht erzeugt. Es fehlen: das Urteil von Niklas und seine Messung auf dem Mac.
+Zehn Kapitel, das geheime Kapitel Kasan und acht Zusatznächte sind von Anfang bis Ende spielbar, zusammen 19 Karten. 0.17.0 setzt zwei Aufträge zugleich um: Umhängetasche, dauerhafte Sammlung, geografische Missionskarte, Schrankausbruch, umwerfbare Hindernisse, neue Gespräche und Telefone, dazu eine neue Reihenfolge mit Jekaterinburg, Omsk, Kasan, Prag, Grosny und Tschernobyl 1986. Magadan und Ordschonikidse sind archiviert, nicht gelöscht. Der Stand je Anforderung steht in [AUFGABEN_0.17.md](AUFGABEN_0.17.md). 176 Sprachaufnahmen sind im Spiel, 667 Zeilen sind vorbereitet und nicht erzeugt. Es fehlen: das Urteil von Niklas und seine Messung auf dem Mac.
 
 ## Aktuelles Ziel
 
@@ -16,6 +16,20 @@ Vorgabe von Niklas Boketta:
 - Zuerst soll er es **einmal bis zum Ende durchspielen** können. Was dabei fehlt oder stört, wird als Nächstes erledigt.
 - Es bleibt ein Einzelspieler-Spiel.
 - **Stimmen:** keine kostenpflichtige Erzeugung ohne gesonderte Freigabe.
+
+## Nachweise zum Auftrag 0.17 und zum Nachtrag
+
+| Bereich | Nachweis |
+| --- | --- |
+| Alle Anforderungen einzeln | [AUFGABEN_0.17.md](AUFGABEN_0.17.md), Abschnitte B bis L, mit Datei und Test |
+| Testszenen | Kapitel, ganz unten, „0.17 · 01“ bis „18“, geprüft in `scenes17.test.ts` |
+| Balance (380 Läufe) und Leistung gegen 0.16.0 | [messungen/BERICHT_0.17.0.md](messungen/BERICHT_0.17.0.md) |
+| Spielstand | `migration.test.ts`, `save.test.ts` und Browsertest mit altem vollem, halbem und neuem Profil |
+| Bilder | `evidence/017-*.jpg` |
+| Vorbereitete Sprachzeilen | [SPRACHPAKETE.md](SPRACHPAKETE.md) |
+| Spieltest für Niklas | [SPIELTEST_0.17.md](SPIELTEST_0.17.md) |
+
+**Angepasste Tests, keiner gelöscht:** Beschriftungen und Reihenfolge („Weiter nach …“, Zahl der Karten, Versionsname), Zählungen für 21 Kennungen, und `places` nutzt ein anderes Plakat in Jekaterinburg, weil der Umbau es verschoben hat.
 
 ## Nachweise zum Auftrag 0.16
 
@@ -109,15 +123,15 @@ Bilder: `docs/evidence/012-*.jpg`, Kapitelbilder der Zusatznächte: `public/asse
 
 | Prüfung | Umfang |
 | --- | --- |
-| Unit-Tests | 954, alle grün |
-| Browser-Tests (Chromium) | 40 von 40 bestanden, darunter die ganze Kampagne, alle fünf Zusatznächte und die Überwachung mit Tastatur, Controller und Touch |
+| Unit-Tests | 1.215, alle grün |
+| Browser-Tests (Chromium) | 49 von 49 bestanden, darunter die ganze Kampagne in neuer Reihenfolge, alle acht Zusatznächte, Spielstandumstellung, Tasche, Karte und Missionsende |
 | GitHub-Testlauf | Dieselben Tests ohne Grafikkarte. In früheren Läufen überschritten einzelne Echtzeit-Tests dort ihre Wartezeit. |
 | WebKit und Firefox | Starttests in der CI. WebKit ist die Engine von Safari, aber nicht Safari selbst. |
-| Sichtbarkeit | `tools/cull-check.mjs`, alle 15 Städte, 834 Proben: nichts Sichtbares fehlt |
-| Räume | `tools/room-check.ts`: nichts von draußen steht in einem Raum |
-| Speicher | sieben Stadtwechsel ohne Zuwachs |
-| Asset-Prüfung | 451 Dateien mit Lizenz, 40,0 MB (Grenze 40) |
-| Tonprüfung | 282 Einzelklänge und alle Schleifen; nur die Naht der Seilwinde liegt 1,1-fach über dem Nachbarwert |
+| Sichtbarkeit | `tools/cull-check.mjs`, alle 19 Karten, 1.143 Proben: eine harmlose Abweichung in Workuta (Pfosten in einer Glastür) |
+| Räume, Nebenorte, Wohnungen | `tools/room-check.ts`, `annex-check.ts`, `home-check.ts`, alle 19 Karten ohne Befund |
+| Testspieler | 380 Läufe auf „Normal“, kein Hänger, jedes Ziel erreichbar |
+| Speicher | Browsertests: Kapitelwechsel, Ankunft, Heimkehr und Menüszene ohne Reste |
+| Asset-Prüfung | 483 Dateien mit Lizenz, 40,4 MB (Grenze 42) |
 
 ## Fluchtwege
 
@@ -221,6 +235,8 @@ Vollständig in [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Kurz
 
 ## Schwierigkeit
 
+**0.17.0:** auf „Standard“ 103 von 285 (36 %), auf den gemeinsamen Karten 78 von 210 gegen 67 in 0.16.0. Tabelle in [messungen/BERICHT_0.17.0.md](messungen/BERICHT_0.17.0.md).
+
 **0.14.1:** auf „Standard“ 83 von 120 in den Hauptstädten und 41 von 60 in den Zusatznächten, „Erkundung“ 41 von 45, „Albtraum“ 15 von 45. Die Miliz ist hartnäckiger, der Testspieler nutzt die Betäubung jetzt zum Weglaufen.
 
 **0.14.0:** auf „Standard“ 95 von 120 in den Hauptstädten (0.13.0: 98 von 120) und 73 von 100 in den Zusatznächten, siehe [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md). Ein Lampentreffer kostet jetzt 15 % und 7,5 Sekunden, im Finale braucht es zwei. Ausgeglichen ist das mit stärkeren Batterien, einem längeren Nachbild und schwächeren Sinnen der Miliz in Workuta und Leningrad. Am schwersten sind Swerdlowsk und Moskau. Die Tabellen darunter sind älter.
@@ -266,6 +282,12 @@ Zum Vergleich 0.12.0:
 ## Bekannte Grenzen
 
 - Nicht auf echtem Mac, iPhone, Controller oder mit echter Grafikkarte getestet.
+- **0.17, Dauer von Tschernobyl:** 15 bis 25 Minuten sind geplant, aber nur geschätzt. Der Testspieler kennt jeden Ort und braucht gut sechs.
+- **0.17, Grosny** ist die schwerste Karte: 1 von 15 auf „Standard“, 6 von 15 auf „Erkundung“.
+- **0.17, nicht belegt:** Baujahre von Flussbahnhof und Brücke in Omsk und einige Kasaner Einzelheiten stehen als unsicher in den `LEVEL.md`.
+- **0.17, Strahlung** ist eine Spielregel, keine Darstellung echter Dosiswerte.
+- **0.17, neue Geräusche und Bewegungen** sind gemessen und an Standbildern geprüft, aber nicht gehört und nicht auf einem echten Bildschirm gesehen.
+- **Tschechische Texte** hat kein Muttersprachler geprüft.
 - **Stimmen:** Alle 176 Zeilen sind aufgenommen (KI-erzeugt mit ElevenLabs). Die acht Hörproben sind freigegeben, die übrigen 168 hat noch niemand angehört. Durchsagen, Funk, zwei Milizrufe und das Flüstern sind weiterhin einfache Computerstimmen, siehe [STIMMEN.md](STIMMEN.md).
 - Musik, Durchsagen, Funk und alle Geräusche hat niemand angehört. Durchsagen und Funk sind computererzeugt.
 - Georgische und ukrainische Aufschriften hat kein Muttersprachler geprüft.
@@ -277,11 +299,10 @@ Zum Vergleich 0.12.0:
 - **Zeit je Zusatznacht:** Das Ziel von 8 bis 12 Minuten kann nur ein Mensch messen.
 - **Kiew** braucht 22 % mehr Zeichenaufrufe als in 0.13.1, der Richtwert war 15 %.
 - **Hauptstädte:** Neu sind Nebenorte, Verbindungen und Gegenstände. Die begehbare Außenfläche ist nicht gewachsen.
-- **Fehlende Stimmen:** 147 Zeilen laufen als Untertitel oder mit alter Computerstimme, siehe [RESTSTIMMEN.md](RESTSTIMMEN.md).
+- **Fehlende Stimmen:** 667 Zeilen mit 18.963 Zeichen sind vorbereitet, aber nicht erzeugt. Sie laufen als Untertitel, 146 ältere davon teils mit alter Computerstimme, siehe [SPRACHPAKETE.md](SPRACHPAKETE.md).
 - **0.16, Schwierigkeit:** Der Testspieler schafft auf „Standard“ gut ein Drittel der Nächte, in 0.14.1 waren es zwei Drittel. Er nutzt weder Überstiege noch neue Verstecke gezielt. Ob es für einen Menschen passt, muss Niklas entscheiden.
 - **0.16, Wladiwostok** bleibt die schwerste Hauptstadt.
 - **0.16, Bewegung:** Alle neuen Bewegungen sind an Standbildern und Gelenkwerten geprüft, nicht als laufendes Bild auf einem echten Bildschirm.
-- **0.16, Antwortfeld:** Bei kleinen Fenstern verdeckt das Feld mit vier Antworten das Gesicht des Gegenübers.
 - **0.16, Sackgassen:** Der Kulturpalast in Wolgograd und das Kino in Moskau haben ein Plakat, aber nur einen Ausgang. Dass man dort an der Miliz vorbeikommt, prüft `ambush.test.ts` für jedes Plakatzimmer.
 - Das Mosaik in Wolgograd und die Figur mit dem Schwert sind eigene Entwürfe.
 - Sechs Zitate sind allgemein überliefert, aber nicht am Volltext geprüft, siehe [ZITATE.md](ZITATE.md).
@@ -303,9 +324,9 @@ Zum Vergleich 0.12.0:
 
 ## Nächste Schritte
 
-1. Niklas spielt die 15 Minuten aus [SPIELTEST_0.16.md](SPIELTEST_0.16.md) und misst auf dem Mac.
+1. Niklas spielt die 15 Minuten aus [SPIELTEST_0.17.md](SPIELTEST_0.17.md) und misst auf dem Mac.
 2. Danach die Härte nachstellen: `PRESSURE`, `BEAM.breath` in `src/gameplay/pursuit.ts`, `DIFF` in `difficulty.ts`, Kontakte in `FOLK` und `CLASH` (`folk.ts`), Geister in `GHOST` (`spirits.ts`).
-3. Reststimmen nur nach eigener Freigabe erzeugen.
+3. Sprachpakete nur nach eigener Freigabe erzeugen.
 4. Kapitel und Zusatznächte durchspielen. Befunde unter „Rückmeldungen“ eintragen und abarbeiten.
 
 ## Rückmeldungen

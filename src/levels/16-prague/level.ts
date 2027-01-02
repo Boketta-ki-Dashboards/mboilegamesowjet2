@@ -160,7 +160,8 @@ export const level: LevelDef = {
       H1,
       [
         { x: -41, w: 2.2 },
-        { x: -1.6, w: 2.6 },
+        // Die Treppenwange (0,4 breit) endet vor der Mauer der Werkstatt
+        { x: -1.4, w: 2.6 },
         { x: 30, w: 2.2 },
       ],
       'stone',
@@ -244,7 +245,8 @@ export const level: LevelDef = {
       radiator(b, g, -1, 0.12, -4.66, 0);
       put(b, g, 'schlitten', -3.3, 0.12, -3.9, 0.3);
     });
-    const B2 = block(b, -6, 19.8, Math.PI, { len: 21, d: 10, style: 'old', floors: 3, tint: [0.84, 0.66, 0.54], lit: 0.24, back: true });
+    // 21,6 m lang: Der Giebel stoesst aussen an das Haus des Concierge, nicht in dessen Flur
+    const B2 = block(b, -5.68, 19.8, Math.PI, { len: 21, d: 10, style: 'old', floors: 3, tint: [0.84, 0.66, 0.54], lit: 0.24, back: true });
     plaque(b, B2.front(-7.6, 0.02), 0, 3.4, 'NÁBŘEŽNÍ', '16');
     const C = block(b, 26, 20.8, Math.PI, { len: 26, d: 10, style: 'old', floors: 3, tint: [0.78, 0.8, 0.66], lit: 0.28, back: true });
     arcade(b, C.front(0, 0), 26, 7, 1.7, [0.86, 0.82, 0.7]);

@@ -1,15 +1,27 @@
 # Nächster Lauf
 
-## Laufend: 0.17.0 „Die letzte Chance“
+## Stand 0.17.0 „Die letzte Chance“
 
-Zwei verbindliche Aufträge, ein Update: [AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt) und [Nachtrag mit Kartenänderungen](auftraege/AUFTRAG_0.17.0_NACHTRAG.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md), Abschnitte B bis K und L.
+Zwei verbindliche Aufträge, ein Update: [AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt) und [Nachtrag mit Kartenänderungen](auftraege/AUFTRAG_0.17.0_NACHTRAG.txt). Nachweis je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md).
 
-- **Fertig:** B bis I, Ton und Sprachpakete (J1, J2), Vergleichsmessung gegen 0.16.0 (Rohdaten noch im Bericht einzutragen)
-- **Jetzt:** L in der Reihenfolge Kennungen und Migration, Jekaterinburg, Omsk, Kasan, Tschernobyl, Ansichten und Bilder
-- **Danach gemeinsam:** volle Tests (`npm test`, `npx playwright test`, Prüfwerkzeuge für alle Karten), Leistung, Bilder, Vorschau, Bericht
-- **Feste Kennungen:** 1 Workuta, 2 Norilsk, 3 Murmansk, 4 Leningrad, 5 Wolgograd, 6 Swerdlowsk/Jekaterinburg, 7 Nowosibirsk, 8 Magadan (Archiv), 9 Wladiwostok, 10 Moskau, 11 Sotschi, 12 Tbilissi, 13 Kiew, 14 Odessa, 15 Taschkent, 16 Prag, 17 Ordschonikidse (Archiv), 18 Grosny, 19 Omsk, 20 Kasan, 21 Tschernobyl. Die Reihenfolge steht getrennt davon in `src/levels/index.ts`.
-- **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe. Kein Merge nach `main`, kein Force-Push, Pages bleibt aus.
+| | |
+| --- | --- |
+| Zweig | `claude/modest-wozniak-1sgyq0` (kein Force-Push, kein Merge nach `main`, Pages bleibt aus) |
+| Abgeschlossen | beide Aufträge, gemeinsame Abschlusstests, Berichte |
+| Vorschau | @VORSCHAU@ |
+| Stimmen | 667 Zeilen, 18.963 Zeichen vorbereitet, **nichts gesendet**, siehe [SPRACHPAKETE.md](SPRACHPAKETE.md) |
+| Messwerte | [messungen/BERICHT_0.17.0.md](messungen/BERICHT_0.17.0.md) |
+
+- **Feste Kennungen:** 1 Workuta, 2 Norilsk, 3 Murmansk, 4 Leningrad, 5 Wolgograd, 6 Jekaterinburg (Swerdlowsk), 7 Nowosibirsk, 8 Magadan (Archiv), 9 Wladiwostok, 10 Moskau, 11 Sotschi, 12 Tbilissi, 13 Kiew, 14 Odessa, 15 Taschkent, 16 Prag, 17 Ordschonikidse (Archiv), 18 Grosny, 19 Omsk, 20 Kasan, 21 Tschernobyl. Die Reihenfolge steht getrennt davon in `src/levels/order.ts`. Neue Karten bekommen neue Nummern, alte werden nie neu vergeben.
+- **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe.
 - **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
+
+### Nächste Schritte
+
+1. Rückmeldung und Messwerte von Niklas aus [SPIELTEST_0.17.md](SPIELTEST_0.17.md) einarbeiten.
+2. Härte je Karte: `mods` in `level.ts`. Häufigkeiten: `FOLK`, `CLASH` (`folk.ts`), `GHOST` (`spirits.ts`). Prypjat: `gameplay/dose.ts` und `21-pripyat/mission.ts`.
+3. Sprachpakete erst nach eigener Freigabe.
+4. Nach jeder Kartenänderung: `tools/room-check.ts`, `tools/annex-check.ts <städte>`, `tools/home-check.ts <städte>`, `tools/cull-check.mjs`.
 
 ---
 

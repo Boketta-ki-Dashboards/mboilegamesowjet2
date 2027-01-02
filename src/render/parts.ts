@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Kleine Gegenstaende aus gefaerbten Grundkoerpern, jeder am Ende ein einziges Netz mit einem gemeinsamen Material. */
 export class Parts {
   private list: THREE.BufferGeometry[] = [];
-  private put(g: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): this {
+  put(g: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): this {
     const q = g.index ? g.toNonIndexed() : g,
       c = new THREE.Color(color).convertSRGBToLinear(),
       n = q.attributes.position.count,

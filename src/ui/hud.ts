@@ -842,6 +842,7 @@ export class Hud {
     } else if (B) this.prompt('', t('prompt.beam'), true, 50, 58);
     else if (stun && s.refocus <= 0) this.prompt(keyLabel('light', set, dev), t('prompt.stun'), true, 50, 58);
     else if (s.hidden >= 0) {
+      // Oben: Unten stehen Untertitel und Hinweise, oft gerade in diesem Augenblick
       const C = s.bursts.chance;
       if (C !== null) {
         // Jemand steht draussen. Hell wird der Hinweis erst, wenn die Tuer ihn wirklich traefe
@@ -854,10 +855,10 @@ export class Hud {
           t('prompt.burst'),
           C,
           50,
-          70,
+          26,
         );
         if (C) this.prm.classList.add('urgent');
-      } else if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 78);
+      } else if (s.lockerPhase === 'in') this.prompt(keyLabel('interact', set, dev), t('prompt.leave'), true, 50, 26);
       else this.prm.style.opacity = '0';
     } else if (f && set.hints) {
       this.v.set(f.x, f.y, f.z).project(cam);

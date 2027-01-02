@@ -1364,6 +1364,10 @@ input[type='range'].f::-moz-range-thumb {
   line-height: 1.2;
   font-size: 1.08rem;
 }
+/* Vier Antworten brauchen den Platz: Ein Hinweis darunter schoebe sie vor das Gesicht des Gegenuebers */
+.talk.four.on ~ .cap {
+  display: none;
+}
 .talk.four button.go {
   color: #b7ae95;
   border-color: rgba(201, 185, 138, 0.28);

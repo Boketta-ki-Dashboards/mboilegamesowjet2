@@ -31,7 +31,7 @@ Zwischen zwei Simulationsschritten berechnet `GameView.between()` Zwischenbilder
 | --- | --- |
 | `src/engine` | Eingabe, Einstellungen, Ereignisse, Mathematik |
 | `src/world` | `WorldBuilder` und Baukästen für Gebäude, Innenräume, Requisiten; Kollision; Navigationsnetz |
-| `src/levels` | Zehn Kapitel mit je eigener `level.ts` (Welt), `night.ts` (Regie dieser Stadt) und `LEVEL.md`, fünf Zusatznächte zusätzlich mit `mission.ts`, dazu die Prüfung `validate.ts` |
+| `src/levels` | 19 spielbare und zwei archivierte Karten mit je eigener `level.ts` (Welt), `night.ts` (Regie dieser Stadt) und meist `LEVEL.md`, Zusatznächte zusätzlich mit `mission.ts`. Die Nummer ist eine feste Kennung, die Spielreihenfolge steht getrennt in `order.ts`, dazu die Prüfung `validate.ts` |
 | `src/player`, `src/enemies` | Spielfigur, Miliz (13 Zustände), Geist |
 | `src/gameplay` | 3-6-9-Regel, Taschenlampe, Stufen, Horrorregie, Bewohner, Speichern, Kartenmodell, Testspieler |
 | `src/story` | Zitate, gesprochene Zeilen (`lines.json`) |

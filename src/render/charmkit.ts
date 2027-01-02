@@ -275,14 +275,16 @@ const GEO: Record<string, (p: Parts) => Parts> = {
   },
   // Kasan: Zilant auf schwarzem Email, Goldreif mit Granaten. Das aufwendigste Stueck der Sammlung
   c20: (p) => {
-    p.rod(GOLD, 0, Y, 0, 0.0172, 0.0172, 0.0034, Math.PI / 2, 0, 0, 28)
-      .rod(0x08090c, 0, Y, 0.0011, 0.0148, 0.0148, 0.0022, Math.PI / 2, 0, 0, 28)
-      .rod(0xf1cf6b, 0, Y, 0.0012, 0.0153, 0.0153, 0.0016, Math.PI / 2, 0, 0, 28);
+    // Keine Scheiben uebereinander: Die Sammlung sortiert Dreiecke nach Tiefe und vertauschte sie sonst beim Drehen
+    p.put(new THREE.CylinderGeometry(0.0172, 0.0172, 0.0034, 28, 1, true), GOLD, 0, Y, 0, Math.PI / 2)
+      .put(new THREE.RingGeometry(0.0004, 0.0172, 28, 4), GOLD, 0, Y, -0.0017, 0, Math.PI)
+      .put(new THREE.RingGeometry(0.0153, 0.0172, 28, 1), GOLD, 0, Y, 0.0017)
+      .put(new THREE.RingGeometry(0.0146, 0.0153, 28, 1), 0xf1cf6b, 0, Y, 0.0017)
+      .put(new THREE.RingGeometry(0.0004, 0.0146, 28, 4), 0x0c0d11, 0, Y, 0.0014);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * 6.283;
       p.ball(i % 3 ? 0xf1cf6b : 0xa3121f, Math.sin(a) * 0.0163, Y + Math.cos(a) * 0.0163, 0.0014, i % 3 ? 0.0008 : 0.0013);
     }
-    p.rod(0x0c0d11, 0, Y, 0.0017, 0.0146, 0.0146, 0.0016, Math.PI / 2, 0, 0, 28);
     // Leib als Kette kleiner Glieder: Hals, Rumpf, geringelter Schwanz mit Pfeilspitze
     const body: [number, number, number][] = [
       [-0.0058, 0.0066, 0.0015],

@@ -1,6 +1,6 @@
-# Fünf Nächte außer Plan
+# Acht Nächte außer Plan
 
-Zusatzkampagne ab 0.12.0. Hauptmenü → **Fünf Nächte außer Plan**. Die erste Nacht ist sofort offen, jede geschaffte Nacht öffnet die nächste.
+Zusatzkampagne ab 0.12.0, seit 0.17.0 mit acht Nächten. Hauptmenü → **Acht Nächte außer Plan**. Die erste Nacht ist sofort offen, jede geschaffte Nacht öffnet die nächste.
 
 **Achtung, verrät die Lösungen.** Umgebaut in 0.14.0: Wer nur läuft, braucht je Nacht 438 bis 641 Meter, vorher waren es 194 bis 400.
 
@@ -11,6 +11,11 @@ Zusatzkampagne ab 0.12.0. Hauptmenü → **Fünf Nächte außer Plan**. Die erst
 | 13 | Kiew | Fahrkarte finden → mit der Tafel abgleichen → Kofferanhänger umdrehen → Dienstplan lesen → stempeln → zum Stellwerk → Abschnitt freigeben | Kontrolleur | Gepäckübergang, hell · Unterführung, dunkel | letzter Zug | Kastanienblatt |
 | 14 | Odessa | Schichtkarte lesen → zwei Frachtzeichen lesen → passende Plombe nehmen → richtige Kiste plombieren → auf den Kranstand → Last schwenken | zwei Milizbeamte | Hofmauer und Kaikante · Steg, Zollhof, Osttreppe | Boot | Anker |
 | 15 | Taschkent | Stoffstreifen nehmen → Borte im Färberhof abnehmen → Marktmodell vergleichen → Paket in der richtigen Zeile → Siegel vergleichen → gegen Fahrschein tauschen → Osttor am Handrad öffnen | Marktaufseher | Nordosttor, hell · Umweg unter den Stoffbahnen | Trolleybus | blaue Kachel |
+| 16 | Prag | im Hof klopfen → Nachricht aus dem richtigen Briefkasten → Fahrplan lesen → Schlüssel finden oder durchs Fenster → Päckchen und Stelleisen → durch die vordere Bahntür reichen → Dienstbrett in der Remise → Weiche stellen → Weg wählen | Prager Streife | letzte Straßenbahn · Fähre am Ufer | Bahn oder Fähre | Fahrkartenzange |
+| 21 | Tschernobyl, Prypjat | Wachbuch → Messgerät → Haus 13 → erste Aufzeichnung → drei Spuren in beliebiger Folge → Strom → Park → peilen → Sender → Weg wählen | der Unbekannte | Räumungsbus im Südwesten · Güterzug in Janow | Bus oder Güterzug | kleines Dosimeter |
+| 18 | Grosny | Teestube → Spind oder Mauer → Schichtbuch → Schlüssel → Luke oder Zaunlücke → Strom → Akte → Schutt räumen und Akte abgeben → Weg wählen | Werkschutz und Miliz | Arbeiterbus · Güterzug | Bus oder Zug | Werksmarke |
+
+Die Nummer ist die feste Kennung im Spielstand. Gespielt wird in der Reihenfolge der Tabelle. **17, Ordschonikidse,** ist mit 0.17.0 archiviert und nicht mehr wählbar, alte Abschlüsse bleiben gespeichert.
 
 ## Regeln
 
@@ -19,6 +24,9 @@ Zusatzkampagne ab 0.12.0. Hauptmenü → **Fünf Nächte außer Plan**. Die erst
 - **Kiew – Sperren und Belege:** Wer zweimal durch dieselbe Sperre geht und dabei gesehen wird, fällt auf. Tafel und Durchsage können falsch sein, der handgeschriebene Dienstplan stimmt.
 - **Odessa – Doppelstreife:** Der zweite Beamte kennt nur den Ort aus der Funkmeldung. Sie kommt zwei Sekunden verzögert an und veraltet nach zwölf. Wer den Meldenden blendet, bricht die Meldung ab. Die Handsirene lockt genau einen. Nach einer Blendung lässt dich der andere 15 Sekunden in Ruhe. Nie greifen beide zugleich zu.
 - **Taschkent – Gitter:** Zwei Stockschläge und ein Schatten warnen. Ein Gitter fällt nur, wenn niemand darunter steht und danach alles erreichbar bleibt. Welches zuerst fällt, steht am Marktmodell.
+- **Prag – Straßenbahn:** Steht oder fährt die Bahn dazwischen, sieht dich niemand. Fährt sie, hört dich auch niemand. Sie hält zweimal je eine Viertelminute.
+- **Tschernobyl – Strahlung:** Vier Stufen, hörbar und am Zeiger ablesbar. Stufe eins ist sicher und erholt dich. Die Belastung senkt Ausdauer und Sicht, tötet aber nicht. Das ist eine Spielregel, keine Darstellung echter Dosiswerte. Der Unbekannte geht jedem Geräusch nach, seine Schutzbrille macht die Lampe schwächer.
+- **Grosny – Dampf:** Ventilstände verlegen den Dampf. Der Kompressor übertönt dich, solange er läuft.
 
 Jede Nacht hat drei feste Varianten, dazu wechseln Zeichen, Zimmer, Gleise und Muster mit dem Startwert. Alle Lösungen sind an Formen, Kerben und Ziffern lesbar, Russischkenntnisse braucht man nie. **Zwischenstände aus 0.13** landen auf dem entsprechenden neuen Schritt.
 
@@ -38,11 +46,15 @@ Stand 0.14.0, Weg = kürzeste begehbare Strecke durch alle Schritte.
 | Odessa | 194 → 466 m | 6 von 6 | 14 von 20 | 2 von 6 | 232 → 220 s |
 | Taschkent | 213 → 600 m | 5 von 6 | 12 von 20 | 3 von 6 | 84 → 268 s |
 
+**Stand 0.17.0**, Stufe „Standard“, 15 Läufe: Sotschi 5, Tbilissi 4, Kiew 3, Odessa 7, Taschkent 5, Prag 3, Tschernobyl 9, Grosny 1. Die Miliz ist seit 0.16.0 deutlich härter, siehe [messungen/BERICHT_0.17.0.md](messungen/BERICHT_0.17.0.md).
+
 Ein Programm, kein Mensch: Es kennt die Lösung und liest nichts. In keiner Nacht blieb ein Lauf hängen. **Das Ziel von 8 bis 12 aktiven Minuten für einen Menschen ist nicht nachgemessen.** Mehr Werte: [messungen/BERICHT_0.14.0.md](messungen/BERICHT_0.14.0.md).
 
 ## Fiktion
 
-Alle Gebäude, Betriebe und Personen sind erfunden. Belegt oder allgemein bekannt sind nur Typen: Sanatorien am Schwarzen Meer, eine Seilbahn in der Stadt, überdachte Basare, Fassaden mit Sonnengittern. Es sind keine Nachbildungen bestimmter Orte. Die georgischen und ukrainischen Aufschriften hat kein Muttersprachler geprüft.
+Alle Gebäude, Betriebe und Personen sind erfunden. Belegt oder allgemein bekannt sind nur Typen: Sanatorien am Schwarzen Meer, eine Seilbahn in der Stadt, überdachte Basare, Fassaden mit Sonnengittern. Es sind keine Nachbildungen bestimmter Orte. Die georgischen, ukrainischen und tschechischen Aufschriften hat kein Muttersprachler geprüft.
+
+**Prypjat** lehnt sich an die wirkliche Stadt an: Räumung am 27. April 1986, Riesenrad, Kulturpalast, Bahnhof Janow. Haus 13, die Aufzeichnungen und der Unbekannte sind erfunden.
 
 ## Prüfen
 

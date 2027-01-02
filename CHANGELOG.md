@@ -56,6 +56,15 @@ Grundlage: 0.16.0, Commit `8a38045`. Aufträge: [docs/auftraege/AUFTRAG_0.17.0.t
 - **Vier Sprachpakete** liegen zur Freigabe bereit ([docs/SPRACHPAKETE.md](docs/SPRACHPAKETE.md)): 667 Zeilen, 18.963 Zeichen. Nichts davon ist erzeugt.
 - Spielstände aus 0.16 und früher laufen weiter. 17 neue Testszenen unter **Kapitel**.
 
+### Bei den Abschlusstests gefunden und behoben
+
+- **Verschlossene Wohnungen** lassen sich von innen ohne Schlüssel öffnen. Bisher saß fest, wer über den Balkon kam (seit 0.16).
+- **Hinter dem Geheimregal** sieht man die Nachbarwohnung statt ins Leere (seit 0.16, alle Städte).
+- **Heimfahrt im Taxi und im Motorschlitten:** Der Blick zurück geht durch die Heckscheibe, der Verfolger ist zu sehen.
+- **Anhänger und Gegenstände** in Sammlung und Tasche zeigen beim Drehen keine Zacken mehr.
+- **Hinweise verdecken nichts mehr:** „Herausstürmen“ steht im Schrank oben, und bei vier Antworten bleibt das Gesicht des Gegenübers frei.
+- **Prag und Grosny** etwas entschärft, Prager Hausgiebel ragen nicht mehr in Räume.
+
 ## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (28. Dezember 2026)
 
 Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege/), Stand je Anforderung: [docs/AUFGABEN_0.16.md](docs/AUFGABEN_0.16.md). Messwerte: [docs/messungen/BERICHT_0.16.0.md](docs/messungen/BERICHT_0.16.0.md). Eine Fassung 0.15.0 gab es nicht; was der Nachtrag daraus nennt, steckt hier. Keine Sprachausgabe erzeugt, keine Kosten.

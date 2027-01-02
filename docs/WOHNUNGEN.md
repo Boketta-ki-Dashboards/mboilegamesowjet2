@@ -1,28 +1,34 @@
 # Wohnungen (seit 0.16)
 
-Hinter den Wohnungstüren der 23 begehbaren Treppenhäuser liegen 86 vollständig eingerichtete Wohnungen. Sie hängen ohne Ladebildschirm am Treppenhaus: Tür öffnen, eintreten, durch die Zimmer gehen, wieder hinaus.
+Hinter den Wohnungstüren der 32 begehbaren Treppenhäuser liegen 122 vollständig eingerichtete Wohnungen (Stand 0.17, alle 19 Karten). Sie hängen ohne Ladebildschirm am Treppenhaus: Tür öffnen, eintreten, durch die Zimmer gehen, wieder hinaus.
 
 ## Übersicht je Karte
 
 | Stadt | Wohnhäuser | Wohngeschosse | Wohnungen | Typen | Grundrisse | Durchsuchbar | Schränke | Geheimnisse | Offene Fenster | Hoftreppen | Laubengänge | Geheimgänge | Fluchtwege zusammen |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Workuta | 2 | 4 | 8 | 8 | 7 | 101 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
-| Norilsk | 2 | 4 | 8 | 8 | 7 | 99 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
-| Murmansk | 1 | 2 | 4 | 4 | 4 | 46 | 8 | 5 | 2 | 1 | 1 | 1 | 5 |
-| Leningrad | 1 | 2 | 2 | 2 | 2 | 19 | 4 | 3 | 1 | 0 | 0 | 0 | 1 |
-| Wolgograd | 1 | 2 | 4 | 4 | 4 | 49 | 8 | 5 | 2 | 1 | 1 | 1 | 5 |
-| Swerdlowsk | 1 | 2 | 4 | 4 | 4 | 48 | 8 | 5 | 2 | 1 | 1 | 0 | 4 |
-| Nowosibirsk | 2 | 4 | 8 | 8 | 7 | 97 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
-| Magadan | 1 | 2 | 4 | 4 | 4 | 47 | 8 | 5 | 2 | 1 | 1 | 1 | 5 |
-| Wladiwostok | 2 | 4 | 8 | 8 | 6 | 85 | 14 | 5 | 4 | 2 | 2 | 1 | 9 |
-| Moskau | 1 | 2 | 4 | 4 | 4 | 52 | 8 | 5 | 2 | 0 | 0 | 2 | 4 |
-| Sotschi | 1 | 2 | 4 | 4 | 3 | 38 | 8 | 5 | 2 | 0 | 0 | 1 | 3 |
-| Tbilissi | 3 | 6 | 12 | 8 | 6 | 106 | 20 | 5 | 4 | 0 | 0 | 3 | 7 |
-| Kiew | 2 | 4 | 4 | 4 | 3 | 41 | 8 | 5 | 2 | 0 | 0 | 0 | 2 |
-| Odessa | 1 | 2 | 4 | 4 | 4 | 45 | 8 | 5 | 2 | 0 | 0 | 1 | 3 |
-| Taschkent | 2 | 4 | 8 | 8 | 6 | 85 | 16 | 5 | 4 | 0 | 2 | 1 | 7 |
+| Workuta | 2 | 4 | 8 | 8 | 7 | 122 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
+| Leningrad | 1 | 2 | 2 | 2 | 2 | 25 | 4 | 3 | 1 | 0 | 0 | 0 | 1 |
+| Norilsk | 2 | 4 | 8 | 8 | 7 | 125 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
+| Wladiwostok | 2 | 4 | 8 | 8 | 6 | 102 | 14 | 5 | 4 | 2 | 2 | 1 | 9 |
+| Wolgograd | 1 | 2 | 4 | 4 | 4 | 61 | 8 | 5 | 2 | 1 | 1 | 1 | 5 |
+| Jekaterinburg | 1 | 2 | 4 | 4 | 4 | 60 | 8 | 5 | 2 | 1 | 1 | 0 | 4 |
+| Murmansk | 1 | 2 | 4 | 4 | 4 | 58 | 8 | 5 | 2 | 1 | 1 | 1 | 5 |
+| Omsk | 1 | 2 | 4 | 4 | 4 | 63 | 8 | 5 | 1 | 1 | 1 | 1 | 4 |
+| Nowosibirsk | 2 | 4 | 8 | 8 | 7 | 123 | 16 | 5 | 4 | 2 | 2 | 1 | 9 |
+| Moskau | 1 | 2 | 4 | 4 | 4 | 66 | 8 | 5 | 2 | 0 | 0 | 2 | 4 |
+| Kasan | 2 | 4 | 8 | 8 | 7 | 115 | 16 | 5 | 4 | 1 | 1 | 2 | 8 |
+| Sotschi | 1 | 2 | 4 | 4 | 3 | 44 | 8 | 5 | 2 | 0 | 0 | 1 | 3 |
+| Tbilissi | 3 | 6 | 12 | 8 | 6 | 124 | 20 | 5 | 4 | 0 | 0 | 3 | 7 |
+| Kiew | 2 | 4 | 4 | 4 | 3 | 50 | 8 | 5 | 2 | 0 | 0 | 0 | 2 |
+| Odessa | 1 | 2 | 4 | 4 | 4 | 52 | 8 | 5 | 2 | 0 | 0 | 1 | 3 |
+| Taschkent | 2 | 4 | 8 | 8 | 6 | 101 | 16 | 5 | 4 | 0 | 2 | 1 | 7 |
+| Prag | 3 | 6 | 12 | 8 | 6 | 123 | 20 | 5 | 3 | 0 | 0 | 3 | 6 |
+| Tschernobyl | 1 | 2 | 4 | 4 | 4 | 59 | 8 | 5 | 1 | 1 | 1 | 1 | 4 |
+| Grosny | 3 | 6 | 12 | 8 | 8 | 141 | 22 | 5 | 3 | 0 | 0 | 3 | 6 |
 
 Die Tabelle entsteht aus dem gebauten Spiel: `npx tsx tools/home-check.ts 1,2,3 --tabelle`. Dasselbe Werkzeug geht jede Wohnung mit Körperbreite ab und meldet jeden Raum, jedes Möbel, jeden Schrank und jeden Fluchtweg, den man nicht erreicht. Der Test `tests/unit/homes.test.ts` verlangt für alle 15 Karten null Meldungen.
+
+**Seit 0.17:** Verschlossene Wohnungen gehen von innen ohne Schlüssel auf: Riegel aufdrehen.
 
 „Geheimnisse“ zählt die festen Verstecke der Karte und zwei lose Dokumente, die jede Nacht woanders liegen. In Sotschi und Kiew gab es bis 0.14.1 kein begehbares Wohnhaus; dort sind drei Häuser mit gemalter Tür nun echte.
 

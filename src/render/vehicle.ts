@@ -609,7 +609,8 @@ export class Vehicle {
       g.computeVertexNormals();
       this.glassG.push(g);
     }
-    this.put('seat', box(-0.9, 0.72, 0, 0.5, 0.18, 1.3), box(-1.18, 1.0, 0, 0.12, 0.5, 1.3));
+    // Lehne bis unter die Augen (1,2 m): Der Blick zurueck geht durch die Heckscheibe
+    this.put('seat', box(-0.9, 0.72, 0, 0.5, 0.18, 1.3), box(-1.18, 0.9, 0, 0.12, 0.34, 1.3));
     this.put('metal', box(2.42, 0.5, 0, 0.08, 0.12, 1.74), box(-2.4, 0.5, 0, 0.08, 0.12, 1.74));
     for (let i = 0; i < 7; i++) this.put('metal', box(2.38, 0.6 + i * 0.03, 0, 0.02, 0.012, 1.0));
     this.driver(0.2, 0.6, -0.36);
@@ -638,15 +639,28 @@ export class Vehicle {
           [3.05, 0.95],
           [2.72, 1.24],
           [2.0, 1.42],
+          [1.72, 1.42],
+          [1.72, 0.57],
+          [2.1, 0.56],
+        ],
+        w * 2,
+        0.06,
+      ),
+      profile(
+        [
           [-1.9, 1.42],
           [-2.5, 1.2],
           [-2.5, 0.78],
           [-1.9, 0.6],
-          [2.1, 0.56],
         ],
         w * 2,
-        0.12,
+        0.06,
       ),
+      // Die Kabine ist hohl: Wanne, zwei Waende, auf der Tuerseite eine Oeffnung. Sonst saesse man im Blech
+      box(-0.09, 0.6, 0, 3.66, 0.06, w * 2),
+      box(-0.09, 1.0, -this.side * (w - 0.03), 3.66, 0.86, 0.06),
+      box(-0.94, 1.0, this.side * (w - 0.03), 1.96, 0.86, 0.06),
+      box(1.35, 1.0, this.side * (w - 0.03), 0.78, 0.86, 0.06),
       // Dach
       profile(
         [
@@ -660,9 +674,25 @@ export class Vehicle {
         w * 1.9,
         0.06,
       ),
-      box(-1.95, 1.72, 0, 0.08, 0.72, w * 1.8),
+      // Rueckwand mit Heckfenster: Durch die laufende Schraube sieht man den Verfolger
+      box(-1.95, 1.41, 0, 0.08, 0.14, w * 1.8),
+      box(-1.95, 2.05, 0, 0.08, 0.08, w * 1.8),
+      box(-1.95, 1.74, w * 0.82, 0.08, 0.56, w * 0.16),
+      box(-1.95, 1.74, -w * 0.82, 0.08, 0.56, w * 0.16),
     );
-    this.put('cream', box(0.2, 1.3, w * 0.99, 4.2, 0.12, 0.02), box(0.2, 1.3, -w * 0.99, 4.2, 0.12, 0.02));
+    this.put(
+      'cream',
+      box(0.2, 1.3, -this.side * w * 1.005, 4.2, 0.12, 0.02),
+      box(-0.92, 1.3, this.side * w * 1.005, 1.96, 0.12, 0.02),
+      box(1.63, 1.3, this.side * w * 1.005, 1.34, 0.12, 0.02),
+    );
+    // Innen: helle Verkleidung bis zur Fensterkante
+    this.put(
+      'inner',
+      box(-0.09, 1.02, -this.side * (w - 0.075), 3.6, 0.76, 0.02),
+      box(-0.94, 1.02, this.side * (w - 0.075), 1.9, 0.76, 0.02),
+      box(-1.87, 1.0, 0, 0.03, 0.8, w * 1.8),
+    );
     for (const s of [-1, 1]) {
       const z = s * w * 0.95;
       for (const [x0, x1] of [
@@ -690,10 +720,10 @@ export class Vehicle {
       .rotateY(Math.PI / 2)
       .rotateZ(0.78)
       .translate(1.52, 1.76, 0);
-    this.glassG.push(front);
+    this.glassG.push(front, new THREE.PlaneGeometry(w * 1.5, 0.54).rotateY(-Math.PI / 2).translate(-1.95, 1.74, 0));
     this.put('floor', box(0, 0.66, 0, 3.7, 0.04, w * 1.8));
     this.put('inner', box(-0.4, 2.0, 0, 2.9, 0.03, w * 1.75));
-    this.put('seat', box(-1.35, 1.0, 0, 0.5, 0.16, w * 1.7), box(-1.66, 1.36, 0, 0.1, 0.6, w * 1.7));
+    this.put('seat', box(-1.35, 1.0, 0, 0.5, 0.16, w * 1.7), box(-1.66, 1.24, 0, 0.1, 0.4, w * 1.7));
     this.driver(1.0, 0.8, -0.34);
     this.put('dark', box(1.62, 1.28, 0, 0.3, 0.2, w * 1.7));
     this.lampG.push(box(-0.3, 2.0, 0, 0.2, 0.05, 0.14));
