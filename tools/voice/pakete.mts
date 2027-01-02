@@ -1,9 +1,11 @@
 /**
  * Sprachpakete, die auf eine eigene Freigabe warten. Rechnet nur, sendet nichts:
  *   npx tsx tools/voice/pakete.mts
- * schreibt tools/voice/pakete/{rest,ru17,cs17}.json und docs/SPRACHPAKETE.md.
+ * schreibt tools/voice/pakete/{rest,ru17,karten17,cs17}.json und docs/SPRACHPAKETE.md.
  *   rest  noch fehlende Zeilen bis 0.16 (tools/voice/reststimmen.json)
  *   ru17  neue russische Zeilen seit 0.17
+ *   karten17  Jekaterinburg, Omsk, Kasan und Prypjat (Nachtrag 0.17)
+ * Zeilen archivierter Staedte (Magadan, Ordschonikidse) bleiben im Spiel, werden aber nicht mehr zur Aufnahme vorgeschlagen.
  *   cs17  tschechische Fassungen fuer Prag
  * Probe mit dem echten Exporter, weiterhin ohne Versand: node tools/voice/export.mjs --paket ru17
  */
@@ -12,6 +14,7 @@ import { CITIES17 } from '../../src/story/cities17';
 import { CZECH, SHOUT_CS } from '../../src/story/czech';
 import { line, LINES, type Line } from '../../src/story/lines';
 import { LINES17 } from '../../src/story/street17';
+import { LINES_N } from '../../src/story/supplement';
 import { HOME17 } from '../../src/story/tenants17';
 
 interface Out {
@@ -32,7 +35,9 @@ const read = <T,>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T,
     return q ? { ...l, gleich: q } : l;
   },
   russian = (l: Line): Out => twin({ id: l.id, voice: l.voice, ru: l.ru, de: l.de, en: l.en }),
-  fresh = [...LINES17, ...HOME17, ...CITIES17],
+  /** Nur auf Karten zu hoeren, die nicht mehr gespielt werden */
+  shelved = (id: string): boolean => id.startsWith('ORD_') || id === 'DUR_08',
+  fresh = [...LINES17, ...HOME17, ...CITIES17].filter((l) => !shelved(l.id)),
   /** Rollen mit tschechischer Muttersprache: eigenes Casting, darum eigene Namen */
   cs = (v: string): string => 'cs_' + v,
   prague: Out[] = [
@@ -48,8 +53,12 @@ const read = <T,>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T,
     })),
   ],
   PACK: Record<string, { name: string; lines: Out[] }> = {
-    rest: { name: 'Reststimmen bis 0.16', lines: R.map((l) => twin({ id: l.id, voice: l.rolle, ru: l.ru, de: l.de, en: l.en })) },
+    rest: {
+      name: 'Reststimmen bis 0.16',
+      lines: R.filter((l) => !shelved(l.id)).map((l) => twin({ id: l.id, voice: l.rolle, ru: l.ru, de: l.de, en: l.en })),
+    },
     ru17: { name: 'Neue russische Zeilen seit 0.17', lines: fresh.map(russian) },
+    karten17: { name: 'Jekaterinburg, Omsk, Kasan und Prypjat', lines: LINES_N.map(russian) },
     cs17: { name: 'Tschechische Zeilen fuer Prag', lines: prague },
   },
   len = (t: string): number => [...t].length,

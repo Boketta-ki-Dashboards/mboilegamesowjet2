@@ -1,3 +1,4 @@
+import { SPEAKER } from '../story/supplement';
 import { Counter } from './counter';
 import { Homes } from '../gameplay/homes';
 import { doc, LOOT, type LootId } from '../story/homes';
@@ -543,7 +544,7 @@ export class Hud {
   voice(id: string, dir?: number, dur = 0): void {
     if (!this.set.subtitles) return;
     const L = line(id),
-      who = L.voice === 'mischa' ? 'friend' : L.voice,
+      who = SPEAKER[id] ?? (L.voice === 'mischa' ? 'friend' : L.voice),
       l = lang(),
       cz = czech(L, this.L.def.num),
       d = dir === undefined ? '' : ' · ' + t(this.where(dir));

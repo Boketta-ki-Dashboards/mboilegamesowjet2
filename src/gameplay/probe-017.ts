@@ -3,6 +3,7 @@ import type { GameSession } from './session';
 import { ITEM, type ItemId } from '../story/items';
 import { findable } from '../story/collection';
 import { away, closetAt, L } from './probe-kit';
+import { Buran, Closed, Works } from './rules';
 import { STAGES } from './difficulty';
 import { live, node, pick, place, type } from './probe-homes';
 import type { LineTram } from './tramline';
@@ -305,5 +306,87 @@ export const PROBES17: Probe[] = [
         E.sinceSeen = 0;
       }
     },
+  }),
+  T(14, 'werkstore', {
+    level: 6,
+    posters: 3,
+    at: { x: -18, z: 24, yaw: -2.6 },
+    seed: 112,
+    name: L('Jekaterinburg: Schichtwechsel', 'Yekaterinburg: shift change', 'Екатеринбург: пересменка'),
+    todo: L(
+      'Gleich ertönt die Werkssirene, und die Arbeiter kommen durch das Tor. Geh mit dem Strom hinein, lauf durch den Kabelgang und verlass das Werk an einer anderen Stelle als dort, wo die Miliz dich sucht.',
+      'The works siren is about to sound and the workers come through the gate. Go in with the crowd, run through the cable tunnel and leave the works somewhere other than where the militia is looking.',
+      'Сейчас загудит завод, и рабочие пойдут через ворота. Войди вместе с ними, пробеги кабельным ходом и выйди не там, где тебя ищет милиция.',
+    ),
+    setup: (s) => {
+      if (s.rule instanceof Works) s.rule.soon(6);
+      const E = s.enemy;
+      Object.assign(E, { x: -46, z: 8 });
+      E.grace = 8;
+    },
+  }),
+  T(15, 'sturm', {
+    level: 19,
+    posters: 4,
+    at: { x: -14, z: 12, yaw: 0 },
+    seed: 113,
+    name: L('Omsk: im Schneesturm verschwinden', 'Omsk: vanish in the blizzard', 'Омск: исчезнуть в буране'),
+    todo: L(
+      'Die Miliz kommt von hinten, der Sturm in wenigen Sekunden von vorn. Lauf quer über die offene Straße: Im Sturm verliert sie dich, und deine Spur verweht.',
+      'The militia comes from behind, the storm from ahead within seconds. Run across the open street: in the storm they lose you and your tracks blow away.',
+      'Милиция сзади, буран через несколько секунд спереди. Беги через открытую улицу: в буране тебя потеряют, а следы заметёт.',
+    ),
+    setup: (s) => {
+      if (s.rule instanceof Buran) s.rule.force('storm', 7);
+      const E = s.enemy,
+        N = s.level.nav,
+        k = N.nearest(-14, s.player.y, 34, 4);
+      Object.assign(E, { x: N.x[k], y: N.y[k], z: N.z[k] });
+      E.grace = 2;
+    },
+  }),
+  T(16, 'posten', {
+    level: 20,
+    posters: 5,
+    at: { x: 8, z: 4, yaw: 1.2 },
+    seed: 114,
+    name: L('Kasan: die Kontrollstelle zieht um', 'Kazan: the checkpoint moves', 'Казань: пост переезжает'),
+    todo: L(
+      'Öffne die Karte: zwei besetzte Stellen, eine angekündigte. Hör auf den Funk. Sobald die Schranke versetzt ist, ist der alte Weg frei und der neue zu.',
+      'Open the map: two manned posts, one announced. Listen to the radio. Once the barrier has moved, the old way is open and the new one shut.',
+      'Открой карту: два поста заняты, один объявлен. Слушай рацию. Когда шлагбаум переставят, старый путь свободен, а новый закрыт.',
+    ),
+    setup: (s) => {
+      if (s.rule instanceof Closed) s.rule.soon(5);
+      away(s, 10);
+    },
+  }),
+  T(17, 'zone', {
+    level: 21,
+    posters: 0,
+    at: { x: 24, z: 50, yaw: 1.5 },
+    seed: 115,
+    name: L('Prypjat: das Messgerät lesen', 'Pripyat: reading the counter', 'Припять: читать прибор'),
+    todo: L(
+      'Vor dir liegt ein Fleck der Stufe drei bis vier. Das Ticken wird dichter, der Zeiger steigt, das Bild wird körnig. Geh außen herum: Dort bleibt der Zeiger im hellen Feld.',
+      'A patch of level three to four lies ahead. The ticking thickens, the needle climbs, the picture turns grainy. Go around it: there the needle stays in the pale field.',
+      'Впереди пятно третьей–четвёртой ступени. Треск чаще, стрелка ползёт, картинка зернистая. Обойди: там стрелка останется в светлой части.',
+    ),
+    opts: { mission: { step: 2, v: {} } },
+    setup: (s) => away(s, 25),
+  }),
+  T(18, 'aufzeichnung', {
+    level: 21,
+    posters: 0,
+    at: { x: -4, z: 34, yaw: 0.2 },
+    seed: 116,
+    name: L('Prypjat: zwei Wege hinaus', 'Pripyat: two ways out', 'Припять: два пути наружу'),
+    todo: L(
+      'Alle Aufzeichnungen sind geborgen, Mischa steht an der Einfahrt. Ruf beim Dispatcher im Westen den letzten Bus oder stell am Bahnhof Janow im Osten die Weiche. Das Schlussbild gehört nur dieser Stadt.',
+      'All recordings are recovered, Misha stands at the entrance. Call the last bus at the dispatcher in the west or set the points at Yanov station in the east. The closing shot belongs to this city alone.',
+      'Все записи найдены, Миша ждёт у въезда. Вызови последний автобус у диспетчера на западе или переведи стрелку на станции Янов на востоке. Финальный кадр есть только в этом городе.',
+    ),
+    opts: { mission: { step: 9, v: { power: 1 } } },
+    setup: (s) => away(s, 12),
   }),
 ];

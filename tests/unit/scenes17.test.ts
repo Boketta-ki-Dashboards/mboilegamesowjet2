@@ -5,6 +5,8 @@ import { beginProbe, PROBES, probeOpts } from '../../src/gameplay/probe';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import type { Prague } from '../../src/levels/16-prague/mission';
 import { TRACE, type Ordzhonikidze } from '../../src/levels/17-ordzhonikidze/mission';
+import type { Pripyat } from '../../src/levels/21-pripyat/mission';
+import type { Buran, Closed, Works } from '../../src/gameplay/rules';
 import type { Grozny } from '../../src/levels/18-grozny/mission';
 
 const built = new Map<number, BuiltLevel>();
@@ -109,5 +111,62 @@ describe('Testszenen 0.17: jede stellt her, was sie verspricht', () => {
     expect(s.state).toBe('complete');
     expect(s.late).toBe(true);
     expect(s.friend.absent).toBe(false);
+  });
+  it('14 Schichtwechsel: die Sirene kommt, und die Arbeiter stroemen; 15 der Sturm setzt ein, und er verliert die Sicht', async () => {
+    const s = await open('n14werkstore');
+    tick(s, 12, () => !!(s.rule as Works).flow);
+    expect((s.rule as Works).flow).not.toBeNull();
+    const q = await open('n15sturm');
+    tick(q, 12, () => (q.rule as Buran).weather().f === 'storm');
+    expect((q.rule as Buran).weather().f).toBe('storm');
+  });
+  it('16 die Stelle wird angekuendigt und zieht um', async () => {
+    const s = await open('n16posten'),
+      K = s.rule as Closed,
+      was = [...K.on];
+    tick(s, 2, () => K.due !== null);
+    expect(K.due).not.toBeNull();
+    const to = K.due!;
+    tick(s, 12, () => K.due === null);
+    expect(K.on).toContain(to);
+    expect(K.on).not.toEqual(was);
+  });
+  it('17 Messgeraet in der Hand, der Fleck liegt voraus, und aussen herum bleibt es ruhig; 18 beide Ausgaenge sind zu waehlen', async () => {
+    const s = await open('n17zone'),
+      M = s.goal as Pripyat;
+    expect(M.dose.armed).toBe(true);
+    const ahead = Array.from({ length: 30 }, (_, i) =>
+      M.dose.level(s.player.x - Math.sin(s.player.yaw) * i, s.player.z - Math.cos(s.player.yaw) * i),
+    );
+    expect(Math.max(...ahead)).toBeGreaterThan(0.42);
+    expect(ahead[0]).toBeLessThan(0.42);
+    const q = await open('n18aufzeichnung'),
+      N = q.goal as Pripyat;
+    expect(N.count).toEqual([10, 11]);
+    for (const n of ['ruf', 'weiche']) {
+      const d = q.level.b.devices.find((k) => k.name === n)!;
+      expect(
+        N.marks.some((m) => Math.hypot(d.x - m.x, d.z - m.z) < 3),
+        n,
+      ).toBe(true);
+    }
+    expect(q.veiled).toBe(false);
+  });
+  it('Erscheinungen in Kasan: nur aus der Ferne, jede einmal, und wer hingeht, findet niemanden', async () => {
+    if (!built.has(20)) built.set(20, buildLevel(await entry(20)!.load()));
+    const s = new GameSession(built.get(20)!, { seed: 5, quiet: true }),
+      O = s.omen!,
+      L = s.night.omens!;
+    expect(L.length).toBeGreaterThanOrEqual(6);
+    for (const o of L) {
+      O.show(o);
+      if (!o.figure) continue;
+      expect(O.shown, o.id).not.toBeNull();
+      expect(Math.hypot(o.near[0] - o.figure[0], o.near[1] - o.figure[1]), o.id).toBeGreaterThan(11);
+      s.player.place(o.figure[0] + 6, 0.2, o.figure[1], 0);
+      O.update(1 / 60, true);
+      expect(O.shown, o.id).toBeNull();
+    }
+    expect(new Set(O.seen).size).toBe(L.length);
   });
 });

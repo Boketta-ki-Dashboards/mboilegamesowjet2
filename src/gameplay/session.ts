@@ -1,3 +1,4 @@
+import { Omens } from './omens';
 import type { Dose } from './dose';
 import { climbOf, isExtra } from '../levels/order';
 import { BURST, Bursts } from './burst';
@@ -280,6 +281,7 @@ export class GameSession {
   readonly night: NightDef;
   readonly variant: Variant;
   readonly rule: CityRule;
+  /** Erscheinungen, die nur dieser Stadt gehoeren (Kasan, Prypjat) */ readonly omen: Omens | null;
   readonly friend: Friend;
   readonly clock: TalkClock;
   talk: Talk | null = null;
@@ -504,6 +506,7 @@ export class GameSession {
         if (this.enemy.dist(c) < 75) this.enemy.tell('witness', to.x, to.y, to.z, ask);
       }
     };
+    this.omen = def.night.omens ? new Omens(this, def.night.omens, rng(seed ^ 0x0e3)) : null;
     this.civ.onlookers = o.quiet || def.night.deserted ? 0 : def.night.rule === 'crowd' ? 4 : 2;
     this.civ.spots = o.quiet ? [] : b.devices.filter((q) => q.kind === 'water').map((q) => ({ x: q.x, y: q.y - 1, z: q.z }));
     this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
@@ -525,6 +528,9 @@ export class GameSession {
       },
       guard: (at) => this.bureau.guard(at),
       quiet: !!o.quiet,
+      get omen() {
+        return self.omen;
+      },
       get aided() {
         return self.friend.first;
       },
@@ -846,6 +852,7 @@ export class GameSession {
     }
     this.hide.update(dt);
     if (!this.o.quiet || this.o.fate?.force) this.fate.update(dt);
+    if (!this.o.quiet) this.omen?.update(dt, this.stage < 9 && this.time > 25 && (!this.goal || this.stage >= 2));
     if (!this.o.quiet && !this.night.deserted) this.surveil.update(dt);
     this.everyday.update(dt);
     this.look(dt);

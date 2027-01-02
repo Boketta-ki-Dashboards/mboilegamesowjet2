@@ -1,3 +1,4 @@
+import type { Omens } from './omens';
 import type { L10n } from '../levels/types';
 import type { DeviceDef } from '../world/builder';
 import type { Militia, PlayerView } from '../enemies/militia';
@@ -83,6 +84,7 @@ export interface Paper {
   note?: L10n;
 }
 export interface MissionHost extends RuleHost {
+  /** Erscheinungen der Stadt, falls sie welche hat */ readonly omen: Omens | null;
   readonly foes: readonly Militia[];
   readonly friend: Friend;
   readonly seed: number;

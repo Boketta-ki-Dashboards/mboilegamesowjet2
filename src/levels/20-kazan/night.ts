@@ -183,6 +183,37 @@ export const night: NightDef = {
     { x: -47, z: 20, yaw: -1.57, pose: 'watch' },
     { x: 20.6, z: -46, yaw: 1.57, pose: 'wait' },
   ],
+  omens: [
+    // Auf dem ersten Umgang des alten Turms steht eine Frau und sieht herab
+    {
+      id: 'turm',
+      near: [-52, -58, 17],
+      at: [-70, -67, 12],
+      figure: [-69.4, -67.2, 0.9],
+      y: 11.45,
+      kind: 'woman',
+      sound: 'bells_old',
+      cue: 'kzTower',
+    },
+    // Im geschlossenen Zirkus spielt Musik
+    { id: 'zirkus', near: [36, -56, 20], at: [56, -70, 3], figure: [47.5, -61.5, 1.0], kind: 'man', sound: 'gramophone', cue: 'kzCircus' },
+    // Vor der Universitaet steht einer, der vorhin nicht dort stand
+    {
+      id: 'student',
+      near: [62, 20, 17],
+      at: [70, 40, 1.6],
+      figure: [73.5, 40.6, Math.PI],
+      kind: 'clerk',
+      sound: 'gh_inhale',
+      cue: 'kzStudent',
+    },
+    // Schaukelgeraeusch am Schwarzen See, kein Kind weit und breit
+    { id: 'see', near: [64, -14, 20], at: [80, -24, 1.4], figure: [82, -26, 1.2], kind: 'woman', sound: 'swing_1', cue: 'kzLake' },
+    // Unten im trockenen Kanal geht jemand
+    { id: 'bulak', near: [-44, 52, 18], at: [-54, 36, 0], figure: [-54, 31, 0], kind: 'miner', sound: 'step_snow_3', cue: 'kzCanal' },
+    // Eine Strassenbahn klingelt, es kommt keine
+    { id: 'bahn', near: [29, 20, 18], at: [29, 58, 2], sound: 'tram_bell', cue: 'kzTram' },
+  ],
   film: {
     // Die letzte Abfahrt: Der schwarze Wolga, der zehn Staedte lang hinter ihm war, wartet mit offener Tuer
     kind: 'car',

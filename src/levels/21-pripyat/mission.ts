@@ -632,7 +632,6 @@ export class Pripyat extends StationMission {
     this.stranger(dt);
     this.radio(dt);
     this.souls(dt);
-    this.omens(dt);
   }
   // ------------------------------------------------------------------------------------------------ Der Unbekannte
   private rush = 14;
@@ -710,56 +709,8 @@ export class Pripyat extends StationMission {
       }
     }
   }
-  // ------------------------------------------------------------------------------------------------ Erscheinungen
-  /** Hoechstens alle anderthalb Minuten, jede nur einmal je Nacht */
-  private omenT = 70;
-  private omened: string[] = [];
-  private figure: { c: Civilian; t: number } | null = null;
-  /** Klassenzimmer, in dem gerade Licht brennt (Lampengruppe), und wie lange noch */ private glow = 0;
-  private omens(dt: number): void {
-    const p = this.m.player;
-    this.glow = Math.max(0, this.glow - dt);
-    if (this.figure) {
-      const f = this.figure,
-        d = Math.hypot(p.x - f.c.x, p.z - f.c.z);
-      f.t -= dt;
-      if (f.t <= 0 || d < 11) {
-        this.m.civ.remove(f.c);
-        this.figure = null;
-        if (d < 11) this.sfx('gh_gone', { x: p.x, y: p.y, z: p.z }, 0.4);
-      }
-      return;
-    }
-    if (this.m.quiet || this.stage < 2 || this.stage >= 9 || this.m.enemy.dangerous) return;
-    this.omenT -= dt;
-    if (this.omenT > 0) return;
-    const O = this.n.omens ?? [],
-      ok = O.filter((o) => {
-        const d = Math.hypot(o.near[0] - p.x, o.near[1] - p.z);
-        return !this.omened.includes(o.id) && d < o.near[2];
-      });
-    if (!ok.length) {
-      this.omenT = 4;
-      return;
-    }
-    const o = ok[Math.floor(this.dice() * ok.length)];
-    this.omened.push(o.id);
-    this.omenT = 80 + this.dice() * 60;
-    if (o.figure) {
-      const [x, z, yaw] = o.figure,
-        y = o.y ?? this.m.level.b.col.ground(x, z, 1).y,
-        c = this.m.civ.shade(o.kind ?? 'man', { x, y, z });
-      c.x = x;
-      c.y = y;
-      c.z = z;
-      c.yaw = yaw;
-      this.figure = { c, t: 9 };
-    }
-    if (o.glow) this.glow = 7;
-    if (o.sound) this.sfx(o.sound, { x: o.at[0], y: o.at[2], z: o.at[1] }, 1.2, o.cue ?? '');
-  }
   lamp(k: number, group: string, v: number): number {
-    if (group === 'klasse') return this.glow > 0 ? 1 : 0;
+    if (group === 'klasse') return (this.m.omen?.glow ?? 0) > 0 ? 1 : 0;
     if (group === 'strom') return this.power ? v : 0;
     return super.lamp(k, group, v);
   }

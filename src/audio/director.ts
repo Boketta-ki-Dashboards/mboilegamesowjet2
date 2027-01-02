@@ -37,8 +37,6 @@ export const LAND: Record<number, readonly string[]> = {
 /** Uebersetzt Simulationsereignisse in raeumlichen Klang. Entscheidet nichts ueber den Spielverlauf. */
 export class AudioDirector {
   private heartT = 0;
-  private maskT = 2;
-  /** Sein Atem ist schon angezeigt, solange man in der Naehe bleibt */ private masked = false;
   private breathT = 0;
   private farT = 6;
   private hornT = 20;
@@ -1502,23 +1500,6 @@ export class AudioDirector {
         this.heartT = 1.05 - k * 0.55;
         A.play('heart', { gain: (s.threat > 0.34 || this.shaken > 0 ? 0.35 : 0.16) + k * 0.55, limit: 2, dry: true });
       }
-    }
-    // Der Unbekannte ist zu hoeren, ehe man ihn sieht
-    if (this.L.def.night.guise === 'unknown' && E.visible && (this.maskT -= dt) < 0) {
-      this.maskT = (chase ? 1.9 : 3.4) + Math.random() * 1.6;
-      if (d < 20) {
-        A.play('mask_breath_' + (chase ? 1 : Math.floor(Math.random() * 2)), {
-          ...this.src(E.x, E.y + 1.6, E.z),
-          bus: 'enemy',
-          gain: 1.25,
-          ref: 3.2,
-          roll: 1.2,
-          limit: 1,
-          id: 'mask',
-        });
-        if (!chase && !s.canSee && !this.masked) this.cue({ key: 'cue.mask', dir: this.dir(E.x, E.z) });
-        this.masked = !chase;
-      } else this.masked = false;
     }
     this.breathT -= dt;
     if (this.breathT <= 0) {

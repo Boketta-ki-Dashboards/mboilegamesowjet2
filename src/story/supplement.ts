@@ -102,28 +102,28 @@ export const LINES_N: Line[] = [
   // ---------------------------------------------------------------- 21 Prypjat, 1986. PRI_01 bis PRI_04 und PRI_09 ist Mischa, zehn Jahre aelter
   L(
     'PRI_01',
-    'friend',
+    'mischa',
     'Если ты это слышишь — значит, ты пришёл. В школу. Девятый класс, доска. И пропуск техника во Дворце.',
     'Wenn du das hörst, bist du gekommen. In die Schule. Neunte Klasse, die Tafel. Und die Karte des Technikers im Palast.',
     'If you hear this, you came. Go to the school. Class nine, the blackboard. And the technician’s card in the palace.',
   ),
   L(
     'PRI_02',
-    'friend',
+    'mischa',
     'Не включай ничего лишнего. Он идёт на звук. Я не знаю, кто он.',
     'Schalt nichts ein, was du nicht brauchst. Er geht dem Klang nach. Ich weiß nicht, wer er ist.',
     'Turn nothing on that you don’t need. He follows the sound. I don’t know who he is.',
   ),
   L(
     'PRI_03',
-    'friend',
+    'mischa',
     'Ты близко. Иди на сигнал. И смотри на прибор.',
     'Du bist nah. Geh dem Signal nach. Und sieh auf das Gerät.',
     'You are close. Follow the signal. And watch the counter.',
   ),
   L(
     'PRI_04',
-    'friend',
+    'mischa',
     'Десять лет я ждал, что ты вернёшься за девятым. Я у въезда. Уходим вместе.',
     'Zehn Jahre habe ich gewartet, dass du wegen des neunten zurückkommst. Ich bin an der Einfahrt. Wir gehen zusammen.',
     'Ten years I waited for you to come back for the ninth. I am at the entrance. We leave together.',
@@ -152,7 +152,7 @@ export const LINES_N: Line[] = [
   ),
   L(
     'PRI_09',
-    'friend',
+    'mischa',
     'Говорит девятый. Приём. Здесь никого нет. Повторяю: никого.',
     'Hier spricht der Neunte. Kommen. Hier ist niemand. Ich wiederhole: niemand.',
     'This is the ninth speaking. Over. There is no one here. I repeat: no one.',
@@ -172,6 +172,8 @@ export const LINES_N: Line[] = [
     'There they are. They all left, they are all alive. Take this, it is from the wheel. I have nothing left to ride.',
   ),
 ];
+/** Wer spricht, wenn es nicht die Rolle selbst ist: Tonband und Funk in Prypjat */
+export const SPEAKER: Record<string, string> = { PRI_01: 'tape', PRI_02: 'tape', PRI_03: 'tape', PRI_09: 'radio' };
 export const DOCS_N: Doc[] = [
   {
     id: 'N19',

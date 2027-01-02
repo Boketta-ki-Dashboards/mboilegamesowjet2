@@ -6,10 +6,11 @@ Das eingestellte Modell `eleven_multilingual_v2` rechnet einen Credit je Zeichen
 
 | Paket | Inhalt | Zeilen | schon vorhanden | zu sprechen | Zeichen = geschätzte Credits |
 | --- | --- | --- | --- | --- | --- |
-| `rest` | Reststimmen bis 0.16 | 147 | 0 | 147 | 4.759 |
-| `ru17` | Neue russische Zeilen seit 0.17 | 211 | 0 | 211 | 6.056 |
+| `rest` | Reststimmen bis 0.16 | 146 | 0 | 146 | 4.672 |
+| `ru17` | Neue russische Zeilen seit 0.17 | 206 | 0 | 206 | 5.873 |
+| `karten17` | Jekaterinburg, Omsk, Kasan und Prypjat | 24 | 0 | 24 | 1.268 |
 | `cs17` | Tschechische Zeilen fuer Prag | 291 | 0 | 291 | 7.150 |
-| **zusammen** | | | | **649** | **17.965** |
+| **zusammen** | | | | **667** | **18.963** |
 
 ## `rest`: Reststimmen bis 0.16
 
@@ -19,7 +20,7 @@ Das eingestellte Modell `eleven_multilingual_v2` rechnet einen Credit je Zeichen
 | pendler | vorhanden | 30 | 874 |
 | informant | vorhanden | 24 | 684 |
 | miliz | vorhanden | 21 | 299 |
-| ansager | offen, braucht erst ein Casting | 13 | 1.306 |
+| ansager | offen, braucht erst ein Casting | 12 | 1.219 |
 | mischa | vorhanden | 6 | 96 |
 | informantin | vorhanden | 6 | 142 |
 | zeuge | vorhanden | 5 | 78 |
@@ -31,13 +32,24 @@ Trockenlauf: `node tools/voice/export.mjs --paket rest`
 
 | Rolle | Stimme | Zeilen | Zeichen |
 | --- | --- | --- | --- |
-| frau | vorhanden | 88 | 2.363 |
+| frau | vorhanden | 86 | 2.302 |
 | pendler | vorhanden | 84 | 2.206 |
 | informant | vorhanden | 15 | 499 |
 | informantin | vorhanden | 15 | 609 |
-| zeuge | vorhanden | 9 | 379 |
+| zeuge | vorhanden | 6 | 257 |
 
 Trockenlauf: `node tools/voice/export.mjs --paket ru17`
+
+## `karten17`: Jekaterinburg, Omsk, Kasan und Prypjat
+
+| Rolle | Stimme | Zeilen | Zeichen |
+| --- | --- | --- | --- |
+| pendler | vorhanden | 8 | 423 |
+| frau | vorhanden | 6 | 272 |
+| miliz | vorhanden | 5 | 233 |
+| mischa | vorhanden | 5 | 340 |
+
+Trockenlauf: `node tools/voice/export.mjs --paket karten17`
 
 ## `cs17`: Tschechische Zeilen fuer Prag
 
