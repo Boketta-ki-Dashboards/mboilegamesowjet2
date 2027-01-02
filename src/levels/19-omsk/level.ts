@@ -36,7 +36,7 @@ import { trolley } from '../../world/kit-ural';
 
 const BED = -2.5;
 /** Die Stadt liegt eben, im Westen faellt das Ufer zum zugefrorenen Irtysch ab */
-const base = (x: number, _z: number): number => BED * (1 - smooth(-64, -54, x));
+const base = (x: number): number => BED * (1 - smooth(-64, -54, x));
 const H = Math.PI / 2;
 /** 19 — ОМСК «Дыхание Сибири». Breite Hauptstrasse mit Strassenbahn, Holzhausviertel, Neubauten, Irtysch-Eis und die grosse Bruecke. */
 export const level: LevelDef = {

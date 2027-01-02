@@ -141,7 +141,7 @@ export class Pripyat extends StationMission {
       },
       {
         id: 'geiger',
-        stage: 1,
+        stage: 0,
         task: () =>
           L3(
             'Im Zelt neben dem Posten liegen Messgerät und Gebietskarte. Ohne sie weißt du nicht, wo du nicht stehen bleiben darfst.',
@@ -155,7 +155,7 @@ export class Pripyat extends StationMission {
       },
       {
         id: 'block',
-        stage: 2,
+        stage: 0,
         task: () =>
           L3(
             'Haus 13 westlich der Allee: Im Hausflur hängt die Mieterliste. Such den Namen aus dem Funkspruch (I).',
@@ -169,7 +169,7 @@ export class Pripyat extends StationMission {
       },
       {
         id: 'band',
-        stage: 3,
+        stage: 1,
         task: () =>
           L3(
             `Wohnung ${C.flats[C.flat]} in Haus 13: Dort steht noch ein Tonbandgerät. Hör dir das Band an.`,
@@ -198,7 +198,7 @@ export class Pripyat extends StationMission {
       },
       {
         id: 'spuren',
-        stage: 4,
+        stage: 3,
         all: true,
         task: () => {
           const a = this.seen.includes('tafel'),
@@ -232,7 +232,7 @@ export class Pripyat extends StationMission {
       },
       {
         id: 'strom',
-        stage: 5,
+        stage: 4,
         task: () =>
           L3(
             'Der Funkraum im Fernmeldeamt braucht Strom. Zwei Wege: der Trennschalter im Umspannwerk im Osten (stark belastet, kurz) oder der Dieselgenerator in der Werkstatt im Südosten (sauber, aber laut).',
@@ -594,7 +594,7 @@ export class Pripyat extends StationMission {
   private lure(d: DeviceDef, r: number): void {
     this.m.noise(d.x, d.y - 1, d.z, r);
     const E = this.m.enemy;
-    if (this.stage >= 3 && E.visible && E.dist(d) < 90) E.tell('sound', d.x, d.y - 1, d.z);
+    if (this.stage >= 3 && E.visible && E.dist(d) < 58) E.tell('sound', d.x, d.y - 1, d.z);
   }
   prompt(d: DeviceDef): Prompt | null {
     if (/^tuer\d$/.test(d.name)) return null;
@@ -638,13 +638,14 @@ export class Pripyat extends StationMission {
   private air = 3;
   /** Ruhig, fast langsam, und dann fuer zwei Sekunden ploetzlich schnell. Atem und Funk verraten ihn, bevor man ihn sieht. */
   private stranger(dt: number): void {
+    // Die ersten Minuten gehoeren der Stille: Bis die Wohnung gefunden ist, steht die Nacht auf Stufe 0, und er ist nirgends
     const E = this.m.enemy,
       p = this.m.player;
     if (!E.visible) return;
     this.rush -= dt;
     if (E.state === 'CHASE') {
       if (this.rush < -2.2) this.rush = 9 + this.dice() * 7;
-      E.surge = this.rush < 0 ? 1.22 : 0.96;
+      E.surge = this.rush < 0 ? 1.12 : 0.88;
     } else {
       E.surge = 0.9;
       this.rush = Math.max(this.rush, 2.5);
@@ -678,7 +679,7 @@ export class Pripyat extends StationMission {
     void dt;
     const p = this.m.player,
       N = this.n.souls ?? {};
-    if (this.m.quiet || this.stage < 2) return;
+    if (this.m.quiet || !this.past('geiger')) return;
     this.men ??= this.cfg.folk.map((k, i) => ({ k, real: this.cfg.real[i], c: null, gone: false, near: false, said: false }));
     for (const q of this.men) {
       const at = N[q.k];

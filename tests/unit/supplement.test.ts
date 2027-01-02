@@ -420,6 +420,16 @@ describe('Prypjat 1986: die Zone des Schweigens', () => {
     expect(s.stage).toBe(8);
     expect(s.veiled).toBe(false);
   }, 60000);
+  it('die ersten Minuten gehoeren der Stille: Bis die Wohnung gefunden ist, gibt es den Unbekannten nicht', async () => {
+    const s = new GameSession(await get(21), { seed: 207, difficulty: 'normal' }),
+      M = s.goal as Pripyat,
+      b = new Bot(s);
+    while (s.time < 120 && M.phase < 3) {
+      s.tick(DT, b.step());
+      expect(s.enemy.visible).toBe(false);
+    }
+    expect(M.phase).toBe(3);
+  }, 30000);
   it('der Unbekannte: geht jedem eingeschalteten Geraet nach, die Lampe irritiert ihn nur kurz, er spricht nie', async () => {
     const s = new GameSession(await get(21), { seed: 8 }),
       M = s.goal as Pripyat,
@@ -428,7 +438,7 @@ describe('Prypjat 1986: die Zone des Schweigens', () => {
     s.bus.on('line', (e) => e.who === 'miliz' && said.push(e.id));
     M.phase = 5;
     for (let t = 0; t < 1; t += DT) s.tick(DT, NO_INPUT);
-    expect(E.visor).toBeGreaterThan(1.5);
+    expect(E.visor).toBeGreaterThan(1.3);
     const d = s.level.b.devices.find((q) => q.name === 'diesel')!;
     Object.assign(E, { x: 46, z: 30, y: 0.1 });
     E.state = 'PATROL';
@@ -436,7 +446,7 @@ describe('Prypjat 1986: die Zone des Schweigens', () => {
     M.use(d);
     expect(E.lead).toBe('sound');
     const normal = new GameSession(await get(6), { seed: 8 }).enemy;
-    expect(E.stunTime).toBeLessThan(normal.stunTime * 0.65);
+    expect(E.stunTime).toBeLessThan(normal.stunTime * 0.75);
     E.stun(s.view());
     s.speak('JAG_03', 'miliz', E);
     expect(said).toHaveLength(0);

@@ -453,7 +453,7 @@ export class GameSession {
     this.enemy = this.foes[0];
     this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
     this.civ = new Civilians(level, seed, o.quiet || def.night.deserted ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
-    if (def.night.guise === 'unknown') for (const E of this.foes) E.visor = 1.75;
+    if (def.night.guise === 'unknown') for (const E of this.foes) E.visor = 1.45;
     this.rounds = new Rounds(this);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);

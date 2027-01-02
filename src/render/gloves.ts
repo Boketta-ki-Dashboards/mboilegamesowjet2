@@ -99,7 +99,10 @@ export function dress(g: THREE.BufferGeometry, id: string, along: THREE.Vector3,
       if (q > 0.34) a.set(0x8e1f2a);
       else if (q < -0.46) a.set(0x1f3f78);
       k = Math.abs(q - 0.34) < 0.11 || Math.abs(q + 0.46) < 0.1 ? 0.95 : 0;
-      if (up < -0.35) ((k = 0), a.set(0x5a2f1c));
+      if (up < -0.35) {
+        k = 0;
+        a.set(0x5a2f1c);
+      }
     } else if (G.style === 'worn')
       k = Math.min(0.85, Math.max(0, (u - 0.1) * 16) + (hash(Math.round(u * 160), Math.round(w * 160)) > 0.82 ? 0.35 : 0));
     if (G.style === 'holes' && k) th = 0;
