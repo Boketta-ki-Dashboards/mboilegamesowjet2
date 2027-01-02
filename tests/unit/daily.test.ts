@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../src/levels';
+import { LEVELS, entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { STAGES } from '../../src/gameplay/difficulty';
@@ -8,7 +8,7 @@ import { DAILY, SCENES } from '../../src/world/daily';
 import { DT } from '../helpers/run';
 
 const C: BuiltLevel[] = [];
-const get = async (n: number): Promise<BuiltLevel> => (C[n] ??= buildLevel(await LEVELS[n - 1].load()));
+const get = async (n: number): Promise<BuiltLevel> => (C[n] ??= buildLevel(await entry(n)!.load()));
 const nums = LEVELS.map((l) => l.num);
 /** Stellt den Spieler vor ein Ding und laesst ihn hinsehen. */
 const face = (s: GameSession, q: { x: number; y: number; z: number; yaw: number }, d = 1.2): void => {

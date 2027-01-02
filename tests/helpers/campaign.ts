@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { buildLevel } from '../../src/levels/types';
 import { Bot } from '../../src/gameplay/bot';
 import { GameSession } from '../../src/gameplay/session';
@@ -24,11 +24,11 @@ export function campaign(nums: number[]): void {
       return s;
     };
     it('Weg: alle neun Plakate und der Ausgang sind zu Fuss erreichbar', async () => {
-      const s = run(buildLevel(await LEVELS[n - 1].load()), 1, false);
+      const s = run(buildLevel(await entry(n)!.load()), 1, false);
       expect([s.state, s.collected.size]).toEqual(['complete', 9]);
     });
     it('mit Verfolger auf Leicht: mindestens einer von vier Durchlaeufen gelingt', async () => {
-      const L = buildLevel(await LEVELS[n - 1].load());
+      const L = buildLevel(await entry(n)!.load());
       const ok = [100, 107, 114, 121].some((seed) => run(L, seed, true).state === 'complete');
       expect(ok).toBe(true);
     });

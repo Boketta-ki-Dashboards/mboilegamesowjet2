@@ -3,6 +3,7 @@ import { atlas, AtlasPainter, pick, type View } from './atlasmap';
 import { SITES, site } from './geo';
 import { lang, t } from '../i18n/strings';
 import { entry, EXTRA, isExtra, LEVELS, native, numberOf } from '../levels';
+import { placeOf, riskOf } from '../levels/order';
 import { PIECES } from '../story/collection';
 import { BASE } from '../render/assets';
 import BRIEF from '../levels/brief.json';
@@ -15,8 +16,6 @@ interface Brief {
   text: L10n;
 }
 export const brief = (n: number): Brief => (BRIEF as unknown as Record<string, Brief>)[String(n)];
-/** Wie heikel ein Ort ist, 1 bis 5; die Kapitel werden nach hinten schwerer */
-const RISK = [0, 1, 1, 2, 2, 3, 2, 3, 4, 4, 5, 2, 3, 3, 4, 3, 3, 4, 5];
 /** Zuletzt gewaehlter Ort und Ausschnitt: Nach einer Mission liegt die Karte noch so da, wie man sie verlassen hat. */
 const last: { num: number; view: View | null } = { num: 0, view: null };
 export const lastView = (): View | null => last.view;
@@ -65,7 +64,7 @@ export class AtlasScreen {
             onfocus: () => this.select(q.num),
             onclick: () => this.tap(q.num),
           },
-          h('i', {}, done(q.num) ? '✓' : open(q.num) ? String(isExtra(q.num) ? q.num - LEVELS.length : q.num) : '×'),
+          h('i', {}, done(q.num) ? '✓' : open(q.num) ? String(placeOf(q.num)) : '×'),
           h(
             'span',
             { class: q.side[0] < 0 ? 'l' : '' },
@@ -183,7 +182,7 @@ export class AtlasScreen {
       P = PIECES.filter((q) => q.city === n && q.rarity !== 'free'),
       got = P.filter((q) => a.save.data.collection.own.includes(q.id)).length,
       row = (k: string, v: string | Node, cls = ''): HTMLElement => h('div', { class: 'r ' + cls }, h('dt', {}, t(k)), h('dd', {}, v)),
-      risk = RISK[n];
+      risk = riskOf(n);
     this.panel.replaceChildren(
       h('div', { class: 'tab' }, `${t(isExtra(n) ? 'at.caseX' : 'at.case')} ${numberOf(n).replace(' / ', '/')}`),
       h(

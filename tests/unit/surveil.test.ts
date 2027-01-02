@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { entry } from '../../src/levels';
+import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { Bot } from '../../src/gameplay/bot';
 import { GameSession } from '../../src/gameplay/session';
@@ -63,47 +63,44 @@ describe('Schwarzer Wolga', () => {
       if (!N.zone[i] && !L[n].sealed[i]) r.push({ x: N.x[i], y: N.y[i], z: N.z[i] });
     return r;
   };
-  it.each(Array.from({ length: 18 }, (_, i) => i + 1))(
-    'Stadt %i: nur auf Strassen, nie im Gebaeude, nie sichtbar aufgetaucht oder verschwunden',
-    (n) => {
-      const { b } = L[n],
-        vis = b.lamps.length ? L[n].def.env.vis : 30;
-      let runs = 0;
-      // Sotschi hat nur eine kurze Uferstrasse: dort braucht es mehr Standorte, bis der Wagen ungesehen anfahren kann
-      for (const at of spots(n, 70))
-        for (const mode of ['wait', 'shadow', 'drop'] as CarMode[]) {
-          const v = new Volga(L[n], runs + 3),
-            p = { ...at, eye: at.y + 1.64, vx: 0, vz: 0 };
-          if (!v.start(p, mode)) continue;
-          runs++;
-          const unseen = (): boolean => {
-            const q = v.pose(),
-              d = Math.hypot(q.x - p.x, q.z - p.z);
-            return d > vis * 1.2 || (d > 12 && !b.col.los(p.x, p.eye, p.z, q.x, b.baseH(q.x, q.z) + 1.4, q.z));
-          };
-          expect(unseen()).toBe(true);
-          let last = v.pose(),
-            seen = unseen();
-          for (let t = 0; t < 90 && v.active; t += 0.05) {
-            v.update(0.05, p, []);
-            if (!v.active) break;
-            const q = v.pose();
-            // Kein Sprung, kein Haus: Mitte, Bug und Heck stehen frei
-            expect(Math.hypot(q.x - last.x, q.z - last.z)).toBeLessThan(0.7);
-            for (const f of [-1.6, 0, 1.6]) {
-              const x = q.x + Math.cos(q.h) * f,
-                z = q.z - Math.sin(q.h) * f;
-              expect([n, b.col.clear(x, z, 0.8, b.baseH(x, z) + 0.1, 1.3).ok]).toEqual([n, true]);
-            }
-            last = q;
-            seen = unseen();
+  it.each(ALL_MAPS.map((q) => q.num))('Stadt %i: nur auf Strassen, nie im Gebaeude, nie sichtbar aufgetaucht oder verschwunden', (n) => {
+    const { b } = L[n],
+      vis = b.lamps.length ? L[n].def.env.vis : 30;
+    let runs = 0;
+    // Sotschi hat nur eine kurze Uferstrasse: dort braucht es mehr Standorte, bis der Wagen ungesehen anfahren kann
+    for (const at of spots(n, 70))
+      for (const mode of ['wait', 'shadow', 'drop'] as CarMode[]) {
+        const v = new Volga(L[n], runs + 3),
+          p = { ...at, eye: at.y + 1.64, vx: 0, vz: 0 };
+        if (!v.start(p, mode)) continue;
+        runs++;
+        const unseen = (): boolean => {
+          const q = v.pose(),
+            d = Math.hypot(q.x - p.x, q.z - p.z);
+          return d > vis * 1.2 || (d > 12 && !b.col.los(p.x, p.eye, p.z, q.x, b.baseH(q.x, q.z) + 1.4, q.z));
+        };
+        expect(unseen()).toBe(true);
+        let last = v.pose(),
+          seen = unseen();
+        for (let t = 0; t < 90 && v.active; t += 0.05) {
+          v.update(0.05, p, []);
+          if (!v.active) break;
+          const q = v.pose();
+          // Kein Sprung, kein Haus: Mitte, Bug und Heck stehen frei
+          expect(Math.hypot(q.x - last.x, q.z - last.z)).toBeLessThan(0.7);
+          for (const f of [-1.6, 0, 1.6]) {
+            const x = q.x + Math.cos(q.h) * f,
+              z = q.z - Math.sin(q.h) * f;
+            expect([n, b.col.clear(x, z, 0.8, b.baseH(x, z) + 0.1, 1.3).ok]).toEqual([n, true]);
           }
-          if (!v.active) expect(seen).toBe(true);
-          if (runs > 7) return;
+          last = q;
+          seen = unseen();
         }
-      expect(runs).toBeGreaterThan(0);
-    },
-  );
+        if (!v.active) expect(seen).toBe(true);
+        if (runs > 7) return;
+      }
+    expect(runs).toBeGreaterThan(0);
+  });
   it('haelt fuer jeden, der im Weg steht, und laesst sich nicht durchlaufen', () => {
     const v = new Volga(L[1], 5),
       far = { x: 12, z: 1, eye: 1.7, vx: 0, vz: 0 };

@@ -2,10 +2,10 @@
  * Sucht Dinge der Aussenwelt, die in einem begehbaren Raum stehen: Laternen, Autos, Hofmauern. Sie waeren nur zu sehen, solange man
  * hinaussieht, und versperren trotzdem den Weg.   npx tsx tools/room-check.ts [stadt ...]
  */
-import { entry } from '../src/levels';
+import { entry, ALL_MAPS } from '../src/levels';
 import { buildLevel } from '../src/levels/types';
 
-const list = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : Array.from({ length: 18 }, (_, i) => i + 1);
+const list = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : ALL_MAPS.map((q) => q.num);
 for (const n of list) {
   const { b } = buildLevel(await entry(n)!.load()),
     at = new Map<string, { n: number; x: number; y: number; z: number; zone: number; mats: Set<string> }>();

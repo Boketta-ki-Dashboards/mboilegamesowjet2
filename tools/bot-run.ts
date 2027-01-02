@@ -1,13 +1,13 @@
 // Kompletter Durchlauf eines Levels durch den Testspieler: npx tsx tools/bot-run.ts <level> [versuche] [difficulty]
 import { buildLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { entry } from '../src/levels/index';
 import { GameSession } from '../src/gameplay/session';
 import { Bot } from '../src/gameplay/bot';
 import type { Difficulty } from '../src/gameplay/difficulty';
 const n = Number(process.argv[2]),
   tries = Number(process.argv[3] ?? 3),
   diff = (process.argv[4] ?? 'normal') as Difficulty;
-const def = await LEVELS[n - 1].load(),
+const def = await entry(n)!.load(),
   L = buildLevel(def);
 for (let k = 0; k < tries; k++) {
   const s = new GameSession(L, { difficulty: diff, seed: 100 + k * 7 });

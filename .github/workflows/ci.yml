@@ -57,6 +57,8 @@ jobs:
             files: extra
           - part: staedte
             files: cities
+          - part: letzte-chance
+            files: last --workers=1
           - part: ueberwachung
             files: state voice --workers=1
     steps:

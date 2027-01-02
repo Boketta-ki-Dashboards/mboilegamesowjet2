@@ -32,7 +32,8 @@ const pace = (gear: Loadout, f: Partial<InputFrame>): number => {
 
 describe('Ausruestung', () => {
   it('ein Gegenstand je Kapitel, zwei Plaetze, Text und Wert passen zusammen', () => {
-    expect(GEAR.map((g) => g.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // Der Gegenstand des achten Kapitels gehoert seit dem Nachtrag 0.17 zu Omsk (19) statt Magadan
+    expect(GEAR.map((g) => g.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 19, 9, 10]);
     expect(new Set(GEAR.map((g) => g.id)).size).toBe(10);
     expect(mods(NONE)).toEqual({
       stamina: 1,

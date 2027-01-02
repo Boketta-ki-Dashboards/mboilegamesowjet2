@@ -6,7 +6,7 @@ import { gain } from '../../src/gameplay/friend';
 import { parseSave, freshSave } from '../../src/gameplay/save';
 import { collect } from '../../src/gameplay/progress';
 import { buildLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { follow } from '../../tools/friend-walk';
 
 /** Ohne Miliz und Bewohner, mit n Funden, neben Mischa. */
@@ -192,7 +192,7 @@ describe('Mischa als Begleiter', () => {
   it.each(Array.from({ length: 10 }, (_, i) => i))(
     'Stadt %i: kommt mit bis zum Ausgang',
     async (i) => {
-      const L = buildLevel(await LEVELS[i].load());
+      const L = buildLevel(await entry(i + 1)!.load());
       for (const [w, o] of [
         [0, [7, 8, 9]],
         [1, [9, 7, 8]],

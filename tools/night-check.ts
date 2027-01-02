@@ -1,7 +1,7 @@
 // Prueft die Stadtkonfiguration am gebauten Kapitel: Mischa, Geraete, Fluchtwege, Runden, Engpaesse, Haltepunkte.
 // Aufruf: npx tsx tools/night-check.ts [stadt ...]
 import { buildLevel, type BuiltLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { LEVELS, entry } from '../src/levels/index';
 import { validateLevel } from '../src/levels/validate';
 import { SPRINT } from '../src/player/player';
 import { Friend } from '../src/gameplay/friend';
@@ -102,7 +102,7 @@ if (process.argv[1]?.includes('night-check')) {
   const want = process.argv.slice(2).map(Number);
   for (let i = 0; i < LEVELS.length; i++) {
     if (want.length && !want.includes(i + 1)) continue;
-    const L = buildLevel(await LEVELS[i].load()),
+    const L = buildLevel(await entry(i + 1)!.load()),
       v = validateLevel(L),
       r = checkNight(L);
     console.log(

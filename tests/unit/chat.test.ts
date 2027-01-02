@@ -3,7 +3,7 @@ import { have, lookAt } from '../helpers/arena';
 import { DT, press } from '../helpers/run';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { FACTS, fits, holds, opening, reaction, REPLY } from '../../src/story/chat';
 import { LINES, line } from '../../src/story/lines';
 import dialogs from '../../docs/auftraege/DIALOGE_78.json';
@@ -11,7 +11,7 @@ import { Alarm, Gusts, Horn, Sweep } from '../../src/gameplay/rules';
 import type { Civilian } from '../../src/gameplay/civilians';
 
 const L: BuiltLevel[] = [];
-const get = async (n: number): Promise<BuiltLevel> => (L[n] ??= buildLevel(await LEVELS[n - 1].load()));
+const get = async (n: number): Promise<BuiltLevel> => (L[n] ??= buildLevel(await entry(n)!.load()));
 const sit = async (n: number, k = 0, seed = 2): Promise<GameSession> => {
   const s = new GameSession(await get(n), { seed, collected: have(k, n), plan: null });
   s.enemy.update = () => undefined;

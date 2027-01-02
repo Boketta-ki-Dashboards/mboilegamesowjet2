@@ -20,7 +20,7 @@ describe('Inhalte', () => {
   it('zehn Kapitel mit eigener Nummer, Stadt, Titel und Kapitelbild', async () => {
     expect(LEVELS).toHaveLength(10);
     const D = await Promise.all(LEVELS.map((l) => l.load()));
-    expect(D.map((d) => d.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(D.map((d) => d.num)).toEqual([1, 4, 2, 9, 5, 6, 3, 19, 7, 10]);
     expect(new Set(D.map((d) => d.city.ru)).size).toBe(10);
     expect(new Set(D.map((d) => d.night.rule)).size).toBe(10);
     for (const d of D) {

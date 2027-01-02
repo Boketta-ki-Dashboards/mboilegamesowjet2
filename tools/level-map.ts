@@ -2,9 +2,9 @@
 import sharp from 'sharp';
 import { buildLevel } from '../src/levels/types';
 import { validateLevel } from '../src/levels/validate';
-import { LEVELS } from '../src/levels/index';
+import { entry } from '../src/levels/index';
 const [n, out] = process.argv.slice(2);
-const def = await LEVELS[Number(n) - 1].load();
+const def = await entry(Number(n))!.load();
 const t0 = performance.now();
 const L = buildLevel(def);
 const ms = performance.now() - t0;

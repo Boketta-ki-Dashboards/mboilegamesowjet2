@@ -6,12 +6,12 @@ import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { levelIds } from '../../src/gameplay/progress';
 import { choose, closets, portals, rooms, type Plan } from '../../src/enemies/plan';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { DIFF } from '../../src/gameplay/difficulty';
 import { ROOM_STUN } from '../../src/enemies/militia';
 
 const L: BuiltLevel[] = [];
-const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await LEVELS[i].load()));
+const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await entry(i + 1)!.load()));
 const cities = Array.from({ length: 10 }, (_, i) => i);
 /** Sitzung mit erzwungenem Zimmerhinterhalt; der Spieler steht im Eingang. */
 const lurk = (B: BuiltLevel, P: Plan, energy = 80): GameSession => {

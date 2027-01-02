@@ -1,6 +1,6 @@
 // Viele Laeufe des Testspielers mit Auswertung: npx tsx tools/bot-batch.ts <stadt> <versuche> <schwierigkeit> [ab-startwert]
 import { buildLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { entry } from '../src/levels/index';
 import { GameSession } from '../src/gameplay/session';
 import { Bot } from '../src/gameplay/bot';
 import type { Difficulty } from '../src/gameplay/difficulty';
@@ -8,7 +8,7 @@ const n = Number(process.argv[2]),
   tries = Number(process.argv[3] ?? 6),
   diff = (process.argv[4] ?? 'normal') as Difficulty,
   s0 = Number(process.argv[5] ?? 100),
-  L = buildLevel(await LEVELS[n - 1].load());
+  L = buildLevel(await entry(n)!.load());
 let ok = 0,
   hung = 0;
 const sum = { t: 0, chase: 0, ghost: 0, hit: 0, sight: 0, talk: 0, wit: 0, told: 0, rule: 0, escapes: 0 },

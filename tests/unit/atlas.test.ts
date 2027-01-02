@@ -3,13 +3,13 @@ import GEO from '../../src/ui/atlas-geo.json';
 import BRIEF from '../../src/levels/brief.json';
 import { SITES, site } from '../../src/ui/geo';
 import { AtlasPainter, pick, type Geo, type View } from '../../src/ui/atlasmap';
-import { entry, EXTRA, LEVEL_COUNT } from '../../src/levels';
+import { ALL_MAPS, entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { DEFAULTS } from '../../src/engine/settings';
 import { FLIGHTS } from '../../src/gameplay/flights';
 import type { Arrival as ArrivalT } from '../../src/ui/arrival';
 
-const LEVEL_TOTAL = LEVEL_COUNT + EXTRA.length;
+const LEVEL_TOTAL = ALL_MAPS.length;
 /** Atlas, geografischer Zoom und Zielerfassung (Auftrag 0.17, §14 und §15; Pflichttests 19 und 20) */
 const geoKm = (a: number, b: number): number => {
   const p = site(a),

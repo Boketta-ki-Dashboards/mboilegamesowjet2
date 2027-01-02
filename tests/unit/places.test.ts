@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entry } from '../../src/levels';
+import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { SPOTS } from '../../src/world/place-spots';
 import { THEMES } from '../../src/world/places';
@@ -116,25 +116,22 @@ describe('Nebenorte und Fluchtwege 0.16', () => {
       expect(() => s.homes.start(P.searches[0])).not.toThrow();
     }
   });
-  it.each(Array.from({ length: 18 }, (_, i) => i + 1))(
-    'Stadt %i: keine Hofmauer laeuft durch einen Raum oder vor eine Haustuer',
-    async (n) => {
-      const { b } = buildLevel(await entry(n)!.load());
-      for (const q of SPOTS[n])
-        for (const [s, len] of [
-          [-1, q.left[0]],
-          [1, q.right[0]],
-        ])
-          for (let t = 0.6; t < len; t += 0.3) {
-            const x = q.x + s * (q.w / 2 + t) * Math.cos(q.yaw),
-              z = q.z - s * (q.w / 2 + t) * Math.sin(q.yaw),
-              y = b.baseH(x, z);
-            if (t < len - 0.4) expect(b.col.ground(x, z, y + 0.6).zone, `${q.id} bei ${t.toFixed(1)} m`).toBe(0);
-            expect(
-              b.doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.9 && Math.abs(d.y - y) < 1.5),
-              `${q.id}: Tuer bei ${t.toFixed(1)} m`,
-            ).toBe(false);
-          }
-    },
-  );
+  it.each(ALL_MAPS.map((q) => q.num))('Stadt %i: keine Hofmauer laeuft durch einen Raum oder vor eine Haustuer', async (n) => {
+    const { b } = buildLevel(await entry(n)!.load());
+    for (const q of SPOTS[n])
+      for (const [s, len] of [
+        [-1, q.left[0]],
+        [1, q.right[0]],
+      ])
+        for (let t = 0.6; t < len; t += 0.3) {
+          const x = q.x + s * (q.w / 2 + t) * Math.cos(q.yaw),
+            z = q.z - s * (q.w / 2 + t) * Math.sin(q.yaw),
+            y = b.baseH(x, z);
+          if (t < len - 0.4) expect(b.col.ground(x, z, y + 0.6).zone, `${q.id} bei ${t.toFixed(1)} m`).toBe(0);
+          expect(
+            b.doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.9 && Math.abs(d.y - y) < 1.5),
+            `${q.id}: Tuer bei ${t.toFixed(1)} m`,
+          ).toBe(false);
+        }
+  });
 });

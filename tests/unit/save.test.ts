@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanSettings, DEFAULT_KEYS, DEFAULTS, keyConflicts } from '../../src/engine/settings';
+import { CAMPAIGN } from '../../src/levels/order';
 import { freshSave, parseSave, SAVE_KEY, SaveStore, SCHEMA, type StorageLike } from '../../src/gameplay/save';
 
 class Mem implements StorageLike {
@@ -31,7 +32,7 @@ describe('Spielstand', () => {
     m.m.set(
       SAVE_KEY,
       JSON.stringify({
-        schemaVersion: SCHEMA,
+        schemaVersion: 3,
         unlocked: [1, 2, 3],
         completed: [1, 2],
         current: 3,
@@ -43,11 +44,12 @@ describe('Spielstand', () => {
       }),
     );
     const s = new SaveStore(m);
-    expect(s.status).toBe('ok');
+    expect(s.status).toBe('migrated');
+    // Seit dem Nachtrag 0.17 folgen Leningrad auf Workuta und Wladiwostok auf Norilsk; Murmansk bleibt offen
     expect(s.data).toMatchObject({
-      unlocked: [1, 2, 3],
+      unlocked: [1, 4, 2, 9, 3],
       completed: [1, 2],
-      current: 3,
+      current: 4,
       archive: ['l01-p01', 'l02-p09'],
       warnedGhost: false,
     });
@@ -66,35 +68,35 @@ describe('Spielstand', () => {
   it('Abschluss schaltet genau das naechste Kapitel frei, in einem Schreibvorgang', () => {
     const m = new Mem(),
       s = new SaveStore(m);
-    expect(s.complete(1, 300)).toBe(2);
+    expect(s.complete(1, 300)).toBe(4);
     expect(m.writes).toBe(1);
-    expect(s.data.unlocked).toEqual([1, 2]);
+    expect(s.data.unlocked).toEqual([1, 4]);
     const r = new SaveStore(m);
     expect(r.status).toBe('ok');
     expect(r.data.completed).toEqual([1]);
-    expect(r.data.current).toBe(2);
+    expect(r.data.current).toBe(4);
     expect(r.data.stats[1]).toEqual({ best: 300, geared: 0, badge: false, runs: 1, deaths: 0 });
   });
   it('Wiederholen verschlechtert Bestzeit und Freischaltung nicht', () => {
     const s = new SaveStore(new Mem());
     s.complete(1, 300);
-    s.complete(2, 400);
+    s.complete(4, 400);
     s.complete(1, 900);
     expect(s.data.stats[1].best).toBe(300);
-    expect(s.data.unlocked).toEqual([1, 2, 3]);
+    expect(s.data.unlocked).toEqual([1, 4, 2]);
   });
   it('Tod loescht keinen Kampagnenfortschritt', () => {
     const m = new Mem(),
       s = new SaveStore(m);
     s.complete(1, 300);
-    s.death(2, 50);
+    s.death(4, 50);
     const r = new SaveStore(m).data;
-    expect(r.unlocked).toEqual([1, 2]);
-    expect(r.stats[2].deaths).toBe(1);
+    expect(r.unlocked).toEqual([1, 4]);
+    expect(r.stats[4].deaths).toBe(1);
   });
   it('zehn Kapitel ergeben genau ein Kampagnenende', () => {
     const s = new SaveStore(new Mem());
-    for (let n = 1; n <= 9; n++) expect(s.complete(n, 100)).toBe(n + 1);
+    CAMPAIGN.slice(0, 9).forEach((n, i) => expect(s.complete(n, 100)).toBe(CAMPAIGN[i + 1]));
     expect(s.data.finished).toBe(false);
     expect(s.complete(10, 100)).toBeNull();
     expect(s.data.finished).toBe(true);
@@ -114,7 +116,7 @@ describe('Spielstand', () => {
     const { data, status } = parseSave(
       JSON.stringify({
         schemaVersion: SCHEMA,
-        unlocked: [1, 2, 99, -4, 'x', 2.5],
+        unlocked: [1, 4, 99, -4, 'x', 2.5],
         completed: [1],
         current: 77,
         archive: ['l01-p01', 'l01-p01', 'l99-p01', 5],
@@ -124,7 +126,7 @@ describe('Spielstand', () => {
       }),
     );
     expect(status).toBe('ok');
-    expect(data.unlocked).toEqual([1, 2]);
+    expect(data.unlocked).toEqual([1, 4]);
     expect(data.archive).toEqual(['l01-p01']);
     expect(data.playTime).toBe(0);
     expect(data.finished).toBe(false);
@@ -135,7 +137,7 @@ describe('Spielstand', () => {
     const a = parseSave(JSON.stringify({ schemaVersion: 1, unlockedLevelIds: ['l01', 'l02', 'l03'], completedLevelIds: ['l01', 'l02'] }));
     expect(a.status).toBe('migrated');
     expect(a.data.schemaVersion).toBe(SCHEMA);
-    expect(a.data.unlocked).toEqual([1, 2, 3]);
+    expect(a.data.unlocked).toEqual([1, 4, 2, 9, 3]);
     expect(parseSave(JSON.stringify({ schemaVersion: SCHEMA + 1 })).status).toBe('corrupt');
   });
   it('Kontrollpunkt nur mit mindestens einer vollen Dreiergruppe und offenem Kapitel', () => {
@@ -150,11 +152,11 @@ describe('Spielstand', () => {
   it('ohne oder mit vollem Speicher bleibt das Spiel spielbar', () => {
     const a = new SaveStore(null);
     expect(a.persistent).toBe(false);
-    expect(a.complete(1, 10)).toBe(2);
+    expect(a.complete(1, 10)).toBe(4);
     const m = new Mem(),
       b = new SaveStore(m);
     m.fail = true;
-    expect(b.complete(1, 10)).toBe(2);
+    expect(b.complete(1, 10)).toBe(4);
     expect(b.persistent).toBe(false);
     m.fail = false;
     expect(b.write()).toBe(true);
@@ -219,7 +221,7 @@ describe('Zusatzkampagne im Spielstand', () => {
   };
   it('alte Staende ohne Zusatznaechte bleiben gueltig; die erste Nacht ist sofort offen', () => {
     const { st } = store(JSON.stringify({ schemaVersion: 3, unlocked: [1, 2], completed: [1], current: 2 }));
-    expect(st.status).toBe('ok');
+    expect(st.status).toBe('migrated');
     expect(st.data.extra).toEqual({ completed: [], stats: {}, checkpoint: null });
     expect([11, 12].map((n) => st.open(n))).toEqual([true, false]);
     expect(st.data.completed).toEqual([1]);
@@ -232,8 +234,9 @@ describe('Zusatzkampagne im Spielstand', () => {
     expect(st.data.unlocked).toEqual([1]);
     expect(st.data.finished).toBe(false);
     expect(st.data.extra.stats[11]).toMatchObject({ best: 300, runs: 1 });
-    // Seit 0.17 gehoeren Prag, Ordschonikidse und Grosny dazu; nach der achtzehnten kommt keine mehr
+    // Seit 0.17 gehoeren Prag, Prypjat und Grosny dazu; nach Grosny kommt keine mehr
     expect(st.complete(15, 200)).toBe(16);
+    expect(st.complete(16, 200)).toBe(21);
     expect(st.complete(18, 200)).toBeNull();
     expect(st.wear('charm', 'c13')).toBe(false);
     expect(st.wear('charm', 'c11')).toBe(true);

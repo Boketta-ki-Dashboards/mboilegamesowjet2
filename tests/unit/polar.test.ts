@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { flash } from '../helpers/flash';
 import { arena, have, lookAt, setEnemy } from '../helpers/arena';
 import { DT, idle } from '../helpers/run';
-import { LEVELS } from '../../src/levels';
+import { LEVELS, entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { Bot } from '../../src/gameplay/bot';
@@ -247,7 +247,7 @@ describe('Geist', () => {
 describe('Milchladen in Workuta', () => {
   let L: BuiltLevel;
   beforeAll(async () => {
-    L = buildLevel(await LEVELS[0].load());
+    L = buildLevel(await entry(1)!.load());
   });
   const P = (x: number, z: number): [number, number] => {
     const f = L.b.frame(48, 30, -2);
@@ -303,7 +303,7 @@ describe('Milchladen in Workuta', () => {
 describe.each(LEVELS.map((l) => l.num))('Kapitel %i', (n) => {
   let L: BuiltLevel;
   beforeAll(async () => {
-    L = buildLevel(await LEVELS[n - 1].load());
+    L = buildLevel(await entry(n)!.load());
   });
   it('04 und 15: Miliz nach Plakat 1 und Geist nach Plakat 3 stehen wirklich in freier Sicht', () => {
     const once = (seed: number): { m: number; g: number } => {

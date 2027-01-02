@@ -76,7 +76,7 @@ export const GEAR: readonly Gear[] = [
   },
   {
     id: 'huelle',
-    level: 8,
+    level: 19,
     slot: 'kit',
     name: T('Isolierhülle', 'Insulating sleeve', 'Утеплённый чехол'),
     effect: T('−10 % Lampenverbrauch', '−10% torch drain', '−10 % расхода фонаря'),

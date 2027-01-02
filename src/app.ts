@@ -13,7 +13,8 @@ import { GEAR, geared, type GearId } from './gameplay/gear';
 import type { AwardId } from './gameplay/awards';
 import type { PaperId } from './story/ask';
 import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
-import { entry, isExtra, LEVELS, LEVEL_COUNT, native } from './levels';
+import { entry, isExtra, LEVELS, native } from './levels';
+import { FINALE } from './levels/order';
 import { buildLevel, type BuiltLevel } from './levels/types';
 import { SHOUT_CS } from './story/czech';
 import { Arrival } from './ui/arrival';
@@ -600,6 +601,7 @@ export class App {
     this.state = 'LOADING';
     this.scene = scene;
     this.level = n;
+    if (!scene) this.save.visited(n);
     this.attempt = 0;
     this.stack = [];
     this.menuView?.dispose();
@@ -1208,7 +1210,7 @@ export class App {
     this.guard = performance.now() + 650;
     this.cues = [];
     this.audio.stopLoops([], 1.2);
-    if (this.level === LEVEL_COUNT && !this.scene) {
+    if (this.level === FINALE && !this.scene) {
       this.state = 'CAMPAIGN_COMPLETE';
       void this.audio.clip('vo_finale', { gain: 0.9 });
       this.audio.loop('mus_finale', 0.9, 'music', 1);

@@ -11,7 +11,7 @@ import { answerTime, shortText } from '../../src/gameplay/talk';
 import { parseSave, SaveStore, freshSave } from '../../src/gameplay/save';
 import { LINES, line } from '../../src/story/lines';
 import { rng } from '../../src/engine/math';
-import { LEVELS } from '../../src/levels';
+import { LEVELS, entry } from '../../src/levels';
 import { valve, worksBell } from '../../src/world/kit-devices';
 import type { Civilian } from '../../src/gameplay/civilians';
 
@@ -167,7 +167,7 @@ describe('Miliz: Hinweise statt Hellsehen', () => {
 
 describe('Stadtregeln', () => {
   it('01 Spur: im Neuschnee bleiben Abdruecke, er findet sie und verliert sie auf festem Boden', async () => {
-    const def = await LEVELS[0].load(),
+    const def = await entry(1)!.load(),
       { buildLevel } = await import('../../src/levels/types'),
       L = buildLevel(def),
       s = empty(new GameSession(L, { collected: have(4), seed: 3 })),
@@ -397,7 +397,7 @@ describe('Stadtregeln', () => {
     expect(R.sight()).toBe(1);
   });
   it('10 Archiv: der Wachplan nennt den Weg, der in dieser Nacht laenger unbeobachtet bleibt', async () => {
-    const def = await LEVELS[9].load(),
+    const def = await entry(10)!.load(),
       { buildLevel } = await import('../../src/levels/types'),
       L = buildLevel(def),
       seen = new Set<number>();
@@ -725,7 +725,7 @@ describe('Passant und Zeuge', () => {
   it('hoechstens zwei Ansprachen je Kapitel, mindestens 45 s auseinander, keine in der Endflucht', async () => {
     const { buildLevel } = await import('../../src/levels/types'),
       { Bot } = await import('../../src/gameplay/bot'),
-      L = buildLevel(await LEVELS[6].load());
+      L = buildLevel(await entry(7)!.load());
     for (const seed of [11, 12]) {
       const s = new GameSession(L, { difficulty: 'easy', seed }),
         bot = new Bot(s),

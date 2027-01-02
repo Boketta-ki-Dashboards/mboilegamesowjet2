@@ -1,3 +1,4 @@
+import { CAMPAIGN, ID, NIGHTS } from './order';
 import type { LevelDef, L10n } from './types';
 import type { RuleId } from '../gameplay/night';
 export interface LevelEntry {
@@ -10,7 +11,11 @@ export interface LevelEntry {
   load: () => Promise<LevelDef>;
 }
 /** Name in der Landessprache: sowjetische Staedte russisch, Prag tschechisch */
-export const native = (q: { num: number; city: L10n }): string => (q.num === 16 ? 'Praha' : q.city.ru);
+export { isExtra, numberOf } from './order';
+const OLD: Record<number, string> = { [ID.prague]: 'Praha', [ID.sverdlovsk]: 'Свердловск', [ID.pripyat]: 'Припять' };
+export const native = (q: { num: number; city: L10n }): string => OLD[q.num] ?? q.city.ru;
+/** Jahr der Handlung: 1976, nur die Sonderakte Prypjat spielt zehn Jahre spaeter */
+export const yearOf = (n: number): number => (n === ID.pripyat ? 1986 : 1976);
 const E = (
   num: number,
   slug: string,
@@ -29,8 +34,8 @@ const E = (
   motto: { de: motto[0], en: motto[1], ru: motto[2] },
   load,
 });
-/** Reihenfolge der Kampagne. Jede Stadt ist ein eigener, dynamisch geladener Chunk. */
-export const LEVELS: LevelEntry[] = [
+/** Jede gebaute Karte einmal, nach fester Kennung; die Reihenfolge steht in levels/order.ts. Jede ist ein eigener, dynamisch geladener Chunk. */
+const MAPS: readonly LevelEntry[] = [
   E(
     1,
     '01-vorkuta',
@@ -88,9 +93,10 @@ export const LEVELS: LevelEntry[] = [
   E(
     6,
     '06-sverdlovsk',
-    'Swerdlowsk',
-    'Sverdlovsk',
-    'Свердловск',
+    // Im Auswahlmenue der bekanntere Name von heute, darunter der von 1976; Papiere und Ansagen bleiben beim alten
+    'Jekaterinburg',
+    'Yekaterinburg',
+    'Екатеринбург',
     'alarm',
     ['Schick ihn zum falschen Werkstor.', 'Send him to the wrong works gate.', 'Отправь его не к тем воротам.'],
     () => import('./06-sverdlovsk/level').then((m) => m.level),
@@ -135,11 +141,6 @@ export const LEVELS: LevelEntry[] = [
     ['Finde heraus, wer heute Dienst hat.', 'Find out who is on duty tonight.', 'Узнай, кто сегодня на посту.'],
     () => import('./10-moscow/level').then((m) => m.level),
   ),
-];
-export const LEVEL_COUNT = 10;
-/** Zusatzkampagne „Acht Naechte ausser Plan“: eigene Nummern 11 bis 18, im Spiel 01/08 bis 08/08. */
-export const EXTRA_FIRST = 11;
-export const EXTRA: LevelEntry[] = [
   E(
     11,
     '11-sochi',
@@ -222,8 +223,12 @@ export const EXTRA: LevelEntry[] = [
     import('./18-grozny/level').then((m) => m.level),
   ),
 ];
-export const isExtra = (n: number): boolean => n >= EXTRA_FIRST;
-export const entry = (n: number): LevelEntry | undefined => (isExtra(n) ? EXTRA[n - EXTRA_FIRST] : LEVELS[n - 1]);
-/** Anzeige der Nummer: 3 / 10 oder 02 / 05 */
-export const numberOf = (n: number): string =>
-  isExtra(n) ? `${String(n - EXTRA_FIRST + 1).padStart(2, '0')} / 08` : `${String(n).padStart(2, '0')} / 10`;
+const byId = new Map(MAPS.map((q) => [q.num, q]));
+export const entry = (n: number): LevelEntry | undefined => byId.get(n);
+const pick = (L: readonly number[]): LevelEntry[] => L.map(entry).filter((q): q is LevelEntry => !!q);
+/** Die zehn Kapitel in Spielreihenfolge */
+export const LEVELS: readonly LevelEntry[] = pick(CAMPAIGN);
+/** Zusatzkampagne „Acht Naechte ausser Plan“ in Spielreihenfolge */
+export const EXTRA: readonly LevelEntry[] = pick(NIGHTS);
+/** Alle gebauten Karten nach Kennung, auch die archivierten */
+export const ALL_MAPS: readonly LevelEntry[] = [...MAPS].sort((a, b) => a.num - b.num);

@@ -11,13 +11,16 @@ import { cleanBureau, type BureauSave, type StateTally } from './bureau';
 import type { Level } from './suspicion';
 import type { PaperId } from '../story/ask';
 import { cleanMission, type MissionSave } from './mission';
-export const SCHEMA = 3;
+import { beforeOf, CAMPAIGN, FINALE, ID, MAP_IDS, NIGHTS, nextOf, SECRET } from '../levels/order';
+/** 4 (0.17): Fortschritt haengt an festen Kennungen, die Reihenfolge steht in levels/order.ts */
+export const SCHEMA = 4;
 export const SAVE_KEY = 'vorkuta1976.save';
-export const LEVELS_TOTAL = 10;
-/** Zusatzkampagne: Kapitel 11 bis 15 mit eigenem Fortschritt */
-export const EXTRA_FIRST = 11,
-  EXTRA_LAST = 18;
-const extra = (n: number): boolean => n >= EXTRA_FIRST && n <= EXTRA_LAST;
+/** Sicherung des Standes, wie er vor der Umstellung war; wird nur einmal angelegt */
+export const BACKUP_KEY = SAVE_KEY + '.v3';
+/** Bis Schema 3 zaehlte die Hauptkampagne 1 bis 10 in dieser Reihenfolge; Platz 8 war Magadan */
+const OLD_TOTAL = 10;
+const extra = (n: number): boolean => NIGHTS.includes(n),
+  chapter = (n: number): boolean => CAMPAIGN.includes(n) || n === SECRET;
 export interface LevelStat {
   /** Bestzeit ohne Ausruestung (bis 0.10.0: die einzige) */ best: number;
   /** Bestzeit mit Ausruestung, getrennt gefuehrt; 0 = keine */ geared: number;
@@ -48,6 +51,11 @@ export interface ExtraSave {
   stats: Record<number, LevelStat>;
   checkpoint: Checkpoint | null;
 }
+/** Fortschritt auf Karten, die nicht mehr zur Auswahl stehen (Magadan seit 0.17). Er zaehlt weiter fuer alles, was er freigeschaltet hat. */
+export interface RetiredSave {
+  completed: number[];
+  stats: Record<number, LevelStat>;
+}
 /** Sammlung (seit 0.17): dauerhaft, rein kosmetisch. */
 export interface CollectionSave {
   /** Gefundene Stuecke; freie und verdiente ergeben sich von selbst */ own: string[];
@@ -77,6 +85,10 @@ export interface SaveData {
   /** Stelle des letzten Hinterhalts je Stadt (seit 0.11) */ ambush: Record<number, string>;
   /** Gewaehlte Ausruestung fuer den naechsten Start (seit 0.11) */ gear: Loadout;
   /** Zusatzkampagne (seit 0.12) */ extra: ExtraSave;
+  /** Archivierte Karten (seit 0.17) */ retired: RetiredSave;
+  /** Alle zehn Kapitel der alten Reihenfolge waren geschafft: Kasan steht offen, auch wenn Omsk noch fehlt */ veteran: boolean;
+  /** Freischaltung von Kasan schon gesehen */ kazan: boolean;
+  /** Karten, die als neu gekennzeichnet sind, bis man sie betritt */ news: number[];
   /** Ueberwachungsakte (seit 0.13) */ dossier: Dossier;
   /** Anhaenger und Handschuhe (seit 0.17) */ collection: CollectionSave;
   /** Gefundene Dokumente und Zettel aus Wohnungen (seit 0.16) */ secrets: string[];
@@ -103,6 +115,10 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
   ambush: {},
   gear: { ...NONE },
   extra: { completed: [], stats: {}, checkpoint: null },
+  retired: { completed: [], stats: {} },
+  veteran: false,
+  kazan: false,
+  news: [],
   collection: { own: [], fresh: [], charm: '', glove: '' },
   dossier: { awards: {}, tough: 0, papers: [], carry: null },
   secrets: [],
@@ -112,14 +128,23 @@ export const freshSave = (settings: Settings = cleanSettings(DEFAULTS)): SaveDat
 /** Gehoert dieses Stueck dem Spieler? Freie immer, verdiente nach ihrer Nacht, alle anderen nach dem Fund. */
 export const owns = (d: SaveData, id: string): boolean => {
   const p = piece(id);
-  return !!p && (p.rarity === 'free' || (p.rarity === 'mission' ? d.extra.completed.includes(p.city) : d.collection.own.includes(id)));
+  return !!p && (p.rarity === 'free' || (p.rarity === 'mission' ? beaten(d, p.city) : d.collection.own.includes(id)));
 };
+/** Jemals abgeschlossen, auch auf einer inzwischen archivierten Karte */
+export const beaten = (d: SaveData, n: number): boolean =>
+  d.completed.includes(n) || d.extra.completed.includes(n) || d.retired.completed.includes(n);
+/** Abschluesse, die Ausruestung freischalten. Magadans Preis gehoert jetzt zu Omsk; wer ihn hatte, behaelt ihn. */
+export const earnedBy = (d: Pick<SaveData, 'completed' | 'retired'>): number[] => [
+  ...d.completed,
+  ...(d.retired.completed.includes(ID.magadan) ? [ID.omsk] : []),
+];
+/** Kasan: nach allen zehn Kapiteln, oder fuer alle, die die alte Kampagne ganz geschafft hatten */
+export const secretOpen = (d: Pick<SaveData, 'completed' | 'veteran'>): boolean =>
+  d.veteran || CAMPAIGN.every((n) => d.completed.includes(n));
 const num = (v: unknown, a: number, b: number, d: number): number =>
   typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
-const lvls = (v: unknown): number[] =>
-  Array.isArray(v)
-    ? [...new Set(v.filter((q): q is number => Number.isInteger(q) && q >= 1 && q <= LEVELS_TOTAL))].sort((a, b) => a - b)
-    : [];
+const lvls = (v: unknown, ok: (n: number) => boolean = chapter): number[] =>
+  Array.isArray(v) ? [...new Set(v.filter((q): q is number => Number.isInteger(q) && ok(q as number)))].sort((a, b) => a - b) : [];
 const tally = (v: unknown): Checkpoint['tally'] => {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
   return {
@@ -141,12 +166,12 @@ const misha = (c: Record<string, unknown>): FriendSave => {
     met: o ? o.met === true : old,
   };
 };
-const stats = (v: unknown, a: number, b: number): Record<number, LevelStat> => {
+const stats = (v: unknown, ok: (n: number) => boolean): Record<number, LevelStat> => {
   const r: Record<number, LevelStat> = {};
   if (v && typeof v === 'object')
     for (const [k, q] of Object.entries(v as Record<string, unknown>)) {
       const n = Number(k);
-      if (Number.isInteger(n) && n >= a && n <= b && q && typeof q === 'object') {
+      if (Number.isInteger(n) && ok(n) && q && typeof q === 'object') {
         const s = q as Record<string, unknown>;
         r[n] = {
           best: num(s.best, 0, 1e6, 0),
@@ -194,29 +219,45 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
     o.unlocked = c(o.unlockedLevelIds);
     o.completed = c(o.completedLevelIds);
   }
-  const d = freshSave(cleanSettings(o.settings));
+  const d = freshSave(cleanSettings(o.settings)),
+    // Bis Schema 3 waren die Nummern 1 bis 10 zugleich Reihenfolge; jede gehoerte schon damals fest zu ihrer Stadt
+    old = ver < 4,
+    was = old ? lvls(o.completed, (n) => n >= 1 && n <= OLD_TOTAL) : [],
+    away = (n: number): boolean => n === ID.magadan || n === ID.ordzhonikidze,
+    R = o.retired && typeof o.retired === 'object' ? (o.retired as Record<string, unknown>) : null;
   d.completed = lvls(o.completed);
-  d.unlocked = [...new Set([1, ...lvls(o.unlocked), ...d.completed, ...d.completed.map((q) => Math.min(LEVELS_TOTAL, q + 1))])].sort(
-    (a, b) => a - b,
+  d.retired.completed = old ? was.filter(away) : lvls(R?.completed, away);
+  d.retired.stats = stats(old ? o.stats : R?.stats, away);
+  d.veteran = old ? was.length === OLD_TOTAL : o.veteran === true;
+  d.kazan = !old && o.kazan === true;
+  d.unlocked = [...new Set([CAMPAIGN[0], ...lvls(o.unlocked), ...d.completed, ...d.completed.map(nextOf)])].filter(
+    (n): n is number => n !== null && n !== SECRET,
   );
-  d.current = d.unlocked.includes(num(o.current, 1, LEVELS_TOTAL, 1))
-    ? num(o.current, 1, LEVELS_TOTAL, 1)
-    : d.unlocked[d.unlocked.length - 1];
-  const all = new Set(Array.from({ length: LEVELS_TOTAL }, (_, i) => levelIds(i + 1)).flat());
+  // Wer Magadan spielen durfte, darf Omsk spielen: gleicher Platz in der Kampagne, aber eine neue Karte ohne Bestzeit
+  if (old && lvls(o.unlocked, away).includes(ID.magadan)) d.unlocked.push(ID.omsk);
+  d.unlocked = CAMPAIGN.filter((n) => d.unlocked.includes(n));
+  if (secretOpen(d)) d.unlocked.push(SECRET);
+  d.news = old
+    ? [...(d.unlocked.includes(ID.omsk) ? [ID.omsk] : []), ...(d.veteran ? [SECRET] : [])]
+    : lvls(o.news, (n) => MAP_IDS.includes(n)).filter((n) => !d.completed.includes(n));
+  const cur = num(o.current, 1, 99, 1),
+    todo = CAMPAIGN.find((n) => d.unlocked.includes(n) && !d.completed.includes(n));
+  d.current = !old && d.unlocked.includes(cur) ? cur : (todo ?? FINALE);
+  const all = new Set(MAP_IDS.flatMap((n) => levelIds(n)));
   d.archive = Array.isArray(o.archive) ? [...new Set(o.archive.filter((q): q is string => typeof q === 'string' && all.has(q)))] : [];
   d.playTime = num(o.playTime, 0, 1e8, 0);
-  d.finished = o.finished === true && d.completed.includes(LEVELS_TOTAL);
+  d.finished = o.finished === true && d.completed.includes(FINALE);
   d.warned = o.warned === true;
   d.warnedGhost = o.warnedGhost === true;
   // Freischaltungen folgen allein aus den abgeschlossenen Kapiteln: Aeltere Spielstaende erhalten sie rueckwirkend
-  d.gear = cleanLoadout(o.gear, d.completed);
+  d.gear = cleanLoadout(o.gear, earnedBy(d));
   if (o.ambush && typeof o.ambush === 'object')
     for (const [k, v] of Object.entries(o.ambush as Record<string, unknown>))
       if (/^\d+$/.test(k) && typeof v === 'string' && /^(room|locker)\d{1,2}$/.test(v)) d.ambush[Number(k)] = v;
-  d.stats = stats(o.stats, 1, LEVELS_TOTAL);
+  d.stats = stats(o.stats, chapter);
   const c = o.checkpoint as Record<string, unknown> | null | undefined;
   if (c && typeof c === 'object') {
-    const l = num(c.level, 0, LEVELS_TOTAL, 0);
+    const l = num(c.level, 0, 99, 0);
     if (d.unlocked.includes(l) && Array.isArray(c.collected)) {
       const ids = [
         ...sanitize(
@@ -224,15 +265,15 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
           c.collected.filter((q): q is string => typeof q === 'string'),
         ),
       ];
-      if (ids.length >= 3) d.checkpoint = { ...common(c, d.completed), level: l, collected: ids };
+      if (ids.length >= 3) d.checkpoint = { ...common(c, earnedBy(d)), level: l, collected: ids };
     }
   }
   const q = o.dossier && typeof o.dossier === 'object' ? (o.dossier as Record<string, unknown>) : null;
   if (q) {
     const A = q.awards && typeof q.awards === 'object' ? (q.awards as Record<string, unknown>) : {};
     for (const a of AWARDS) {
-      const n = num(A[a.id], 0, EXTRA_LAST, 0);
-      if (n >= 1) d.dossier.awards[a.id] = Math.floor(n);
+      const n = Math.floor(num(A[a.id], 0, 99, 0));
+      if (MAP_IDS.includes(n)) d.dossier.awards[a.id] = n;
     }
     d.dossier.tough = Math.floor(num(q.tough, 0, 1e4, 0));
     d.dossier.papers = Array.isArray(q.papers) ? [...new Set(q.papers.filter(isPaper))] : [];
@@ -242,14 +283,13 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   if (Array.isArray(o.talked)) d.talked = o.talked.filter((q): q is string => typeof q === 'string' && q.length < 12).slice(-12);
   const x = o.extra && typeof o.extra === 'object' ? (o.extra as Record<string, unknown>) : null;
   if (x) {
-    const done = Array.isArray(x.completed) ? x.completed.filter((q): q is number => Number.isInteger(q) && extra(q as number)) : [];
-    d.extra.completed = [...new Set(done)].sort((p, q) => p - q);
-    d.extra.stats = stats(x.stats, EXTRA_FIRST, EXTRA_LAST);
+    d.extra.completed = lvls(x.completed, extra);
+    for (const n of lvls(x.completed, away)) if (!d.retired.completed.includes(n)) d.retired.completed.push(n);
+    d.extra.stats = stats(x.stats, extra);
     const k = x.checkpoint as Record<string, unknown> | null | undefined,
       m = k && typeof k === 'object' ? cleanMission(k.mission) : null,
-      l = num(k?.level, 0, EXTRA_LAST, 0);
-    if (k && m && extra(l) && (l === EXTRA_FIRST || d.extra.completed.includes(l - 1) || d.extra.completed.includes(l)))
-      d.extra.checkpoint = { ...common(k, d.completed), level: l, collected: [], mission: m };
+      l = num(k?.level, 0, 99, 0);
+    if (k && m && extra(l) && nightOpen(d, l)) d.extra.checkpoint = { ...common(k, earnedBy(d)), level: l, collected: [], mission: m };
   }
   const g = o.collection && typeof o.collection === 'object' ? (o.collection as Record<string, unknown>) : null,
     found = (v: unknown): string[] =>
@@ -264,6 +304,12 @@ export function parseSave(raw: string | null): { data: SaveData; status: 'ok' | 
   d.collection.charm = worn(g ? g.charm : typeof x?.charm === 'number' ? 'c' + x.charm : '', 'charm');
   return { data: d, status: ver === SCHEMA ? 'ok' : 'migrated' };
 }
+/** Die erste Zusatznacht steht immer offen, jede weitere nach ihrer Vorgaengerin */
+export const nightOpen = (d: Pick<SaveData, 'extra'>, n: number): boolean => {
+  const c = d.extra.completed,
+    b = beforeOf(n);
+  return b === null || c.includes(n) || c.includes(b);
+};
 /** Speicher mit In-Memory-Rueckfall, wenn localStorage blockiert oder voll ist. */
 export class SaveStore {
   data: SaveData;
@@ -280,12 +326,45 @@ export class SaveStore {
     const r = parseSave(raw);
     this.data = r.data;
     this.status = r.status;
+    // Vor der Umstellung auf feste Kennungen: den alten Stand unveraendert beiseitelegen, dann erst den neuen schreiben
+    if (r.status === 'migrated' && raw && st)
+      try {
+        if (!st.getItem(BACKUP_KEY)) st.setItem(BACKUP_KEY, raw);
+        st.setItem(SAVE_KEY, JSON.stringify(this.data));
+      } catch {
+        this.persistent = false;
+      }
     if (r.status === 'corrupt' && raw && st)
       try {
         st.setItem(SAVE_KEY + '.broken', raw);
       } catch {
         this.persistent = false;
       }
+  }
+  /** Liegt eine Sicherung von vor 0.17 bereit? */
+  get backup(): boolean {
+    try {
+      return !!this.st?.getItem(BACKUP_KEY);
+    } catch {
+      return false;
+    }
+  }
+  /** Den gesicherten Stand noch einmal uebernehmen. Die Sicherung selbst bleibt liegen; heutige Einstellungen bleiben ebenfalls. */
+  restore(): boolean {
+    let raw: string | null;
+    try {
+      raw = this.st?.getItem(BACKUP_KEY) ?? null;
+    } catch {
+      return false;
+    }
+    const r = parseSave(raw);
+    if (!raw || r.status === 'corrupt' || r.status === 'new') return false;
+    const now = this.data;
+    this.data = r.data;
+    this.data.settings = now.settings;
+    // Sammlerstuecke gibt es nur einmal im Leben: Was seitdem dazukam, geht nicht verloren
+    this.data.collection = now.collection;
+    return this.write();
   }
   write(): boolean {
     if (!this.st) return false;
@@ -316,17 +395,21 @@ export class SaveStore {
     B.stats[n] = s;
     if (!B.completed.includes(n)) B.completed.push(n);
     B.completed.sort((a, b) => a - b);
+    this.data.news = this.data.news.filter((q) => q !== n);
+    const next = nextOf(n);
     if (extra(n)) {
       B.checkpoint = null;
       d.playTime += time;
       this.write();
-      return n < EXTRA_LAST ? n + 1 : null;
+      return next;
     }
-    const next = n < LEVELS_TOTAL ? n + 1 : null;
     if (next && !d.unlocked.includes(next)) d.unlocked.push(next);
-    d.unlocked.sort((a, b) => a - b);
+    if (secretOpen(d) && !d.unlocked.includes(SECRET)) {
+      d.unlocked.push(SECRET);
+      d.news.push(SECRET);
+    }
     d.current = next ?? n;
-    if (!next) d.finished = true;
+    if (n === FINALE) d.finished = true;
     d.checkpoint = null;
     d.playTime += time;
     this.write();
@@ -337,9 +420,18 @@ export class SaveStore {
     return extra(n) ? this.data.extra : this.data;
   }
   open(n: number): boolean {
-    if (!extra(n)) return this.data.unlocked.includes(n);
-    const c = this.data.extra.completed;
-    return n === EXTRA_FIRST || c.includes(n) || c.includes(n - 1);
+    return extra(n) ? nightOpen(this.data, n) : this.data.unlocked.includes(n);
+  }
+  /** Karte zum ersten Mal betreten: Die Kennzeichnung „neu“ verschwindet */
+  visited(n: number): void {
+    if (!this.data.news.includes(n)) return;
+    this.data.news = this.data.news.filter((q) => q !== n);
+    this.write();
+  }
+  /** Freischaltung von Kasan gesehen */
+  unsealed(): void {
+    this.data.kazan = true;
+    this.write();
   }
   /** Sammlerstueck gefunden: sofort gespeichert. false, wenn es schon da war; doppelt gibt es nichts. */
   piece(id: string): boolean {
@@ -418,7 +510,7 @@ export class SaveStore {
     return fresh;
   }
   equip(l: Loadout): void {
-    this.data.gear = cleanLoadout(l, this.data.completed);
+    this.data.gear = cleanLoadout(l, earnedBy(this.data));
     this.write();
   }
   checkpoint(c: Checkpoint | null, level = c?.level ?? 1): void {
@@ -426,13 +518,19 @@ export class SaveStore {
     this.write();
   }
   resetCampaign(): void {
-    const s = this.data.settings,
+    const old = this.data,
+      s = this.data.settings,
       w = this.data.warned,
       x = this.data.extra,
       q = this.data.dossier,
       c = this.data.collection;
     this.data = freshSave(s);
     this.data.collection = c;
+    // Kasan bleibt, wer es einmal aufgeschlagen hat, behaelt es; Archiviertes zaehlt weiter
+    this.data.retired = old.retired;
+    this.data.veteran = secretOpen(old);
+    this.data.kazan = old.kazan;
+    if (this.data.veteran) this.data.unlocked.push(SECRET);
     // Auszeichnungen und gefundene Papiere sind dauerhaft
     this.data.dossier = q;
     // Die Zusatznaechte sind ein eigenes Buch und bleiben bestehen

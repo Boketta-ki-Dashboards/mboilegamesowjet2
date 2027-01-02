@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameSession } from '../gameplay/session';
-import { ITEM } from '../story/items';
+import { ITEM, ITEMS } from '../story/items';
 import { itemGeo, phoneGeo } from './itemkit';
 import { partsMaterial } from './parts';
 import { patch, type Shared } from './material';
@@ -51,6 +51,10 @@ export class SackView {
     this.flash = sprite(hot, true);
     this.spark = sprite(hot, true);
     for (let i = 0; i < 6; i++) this.smoke.push(sprite(grey, false));
+    // Schon hinter dem Ladebild anlegen: Sonst uebersetzt die Grafik beim ersten Telefon oder Gegenstand mitten im Lauf
+    for (let i = 0; i < 4; i++) this.take().visible = false;
+    for (const k of ['on', 'off', 'broken'] as const) for (const q of [true, false]) phoneGeo(k, q);
+    for (const id of ITEMS) itemGeo(id);
   }
   attach(s: GameSession): void {
     this.off?.();

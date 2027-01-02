@@ -1,3 +1,4 @@
+import { climbOf, isExtra } from '../levels/order';
 import { BURST, Bursts } from './burst';
 import { Topples } from './topple';
 import { TOPPLE, type ToppleKind } from '../world/topple';
@@ -417,7 +418,11 @@ export class GameSession {
           },
           lamps: b.lamps.filter((l) => l.kind === 'street'),
           doors: b.doors.filter((q) => !q.locked),
-          mods: { sight: def.mods?.sight ?? 1, hearing: def.mods?.hearing ?? 1, speed: def.mods?.speed ?? 1 },
+          mods: {
+            sight: (def.mods?.sight ?? 1) * climbOf(def.num),
+            hearing: (def.mods?.hearing ?? 1) * climbOf(def.num),
+            speed: def.mods?.speed ?? 1,
+          },
           doorOpen: (i) => this.doorOn[i],
           // Die Miliz hat Schluessel zu jeder Wohnung; nur von den Regalen weiss sie nichts
           doorLocked: (i) =>
@@ -617,7 +622,7 @@ export class GameSession {
       this.unlock();
     }
     if (this.stage > 0) for (const E of this.foes) E.setStage(this.stage, STAGES[this.stage]);
-    this.dir.extra = def.num > 10;
+    this.dir.extra = isExtra(def.num);
     if (!o.quiet) {
       this.dir.open();
       if (this.stage >= 3) this.dir.arm(12);

@@ -1,14 +1,14 @@
 // Zwei Spielweisen im Vergleich, gleiche Stadt und gleiche Startwerte: npx tsx tools/style-runs.ts <stadt> [laeufe]
 // riskant: Lampe an, immer rennen, gerade Wege. vorsichtig: gehen, Lampe aus, Lichtkegel abwarten, bei Gefahr rennen.
 import { buildLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { entry } from '../src/levels/index';
 import { GameSession, type InputFrame } from '../src/gameplay/session';
 import { Bot } from '../src/gameplay/bot';
 import { Archive, Sweep } from '../src/gameplay/rules';
 
 const n = Number(process.argv[2]),
   runs = Number(process.argv[3] ?? 6),
-  L = buildLevel(await LEVELS[n - 1].load());
+  L = buildLevel(await entry(n)!.load());
 export type Style = 'riskant' | 'vorsichtig';
 function shape(s: GameSession, f: InputFrame, style: Style, mem: { t: number }): InputFrame {
   const E = s.enemy,

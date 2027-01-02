@@ -2,7 +2,7 @@
 // Aufruf: npx tsx tools/friend-walk.ts [stadt ...]
 import { angDiff } from '../src/engine/math';
 import { buildLevel, type BuiltLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { entry } from '../src/levels/index';
 import { GameSession, NO_INPUT } from '../src/gameplay/session';
 import { levelIds } from '../src/gameplay/progress';
 
@@ -111,7 +111,7 @@ if (process.argv[1]?.includes('friend-walk')) {
   const want = process.argv.slice(2).map(Number);
   for (let i = 0; i < 10; i++) {
     if (want.length && !want.includes(i + 1)) continue;
-    const L = buildLevel(await LEVELS[i].load());
+    const L = buildLevel(await entry(i + 1)!.load());
     for (const [w, o] of [
       [0, [7, 8, 9]],
       [1, [9, 7, 8]],

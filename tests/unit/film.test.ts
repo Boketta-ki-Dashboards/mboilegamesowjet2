@@ -3,13 +3,13 @@ import { along, doorAt, kerbside, ride, RIDE, SHOT, travel, type RideKind } from
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { levelIds } from '../../src/gameplay/progress';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
-import { EXTRA, LEVELS } from '../../src/levels';
+import { entry, ALL_MAPS } from '../../src/levels';
 import { DT } from '../helpers/run';
 
 const L: BuiltLevel[] = [];
-const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await [...LEVELS, ...EXTRA][i].load()));
+const get = async (i: number): Promise<BuiltLevel> => (L[i] ??= buildLevel(await entry(i + 1)!.load()));
 const cities = Array.from({ length: 10 }, (_, i) => i),
-  every = Array.from({ length: 18 }, (_, i) => i),
+  every = ALL_MAPS.map((q) => q.num - 1),
   /** Jede Abfahrt: Stadt und Ausgang; die drei Staedte seit 0.17 haben zwei */
   rides: [number, 0 | 1][] = [...every.map((i): [number, 0 | 1] => [i, 0]), [15, 1], [16, 1], [17, 1]];
 describe('Abfahrtsfilm', () => {

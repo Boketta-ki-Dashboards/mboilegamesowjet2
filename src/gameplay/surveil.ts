@@ -1,3 +1,4 @@
+import { isExtra } from '../levels/order';
 import { rng, type Rng } from '../engine/math';
 import type { PaperId } from '../story/ask';
 import type { Agent, Bureau } from './bureau';
@@ -78,8 +79,8 @@ export class Surveil {
   ) {
     this.r = rng(seed ^ 0x51e7);
     this.car = new Volga(s.level, seed, B.prof.noCar);
-    this.next = (s.num > 10 ? 16 : 30) + this.r() * 20;
-    this.carGap = B.prof.car > 0 ? (s.num > 10 ? 38 : 55) + this.r() * 70 : 1e9;
+    this.next = (isExtra(s.num) ? 16 : 30) + this.r() * 20;
+    this.carGap = B.prof.car > 0 ? (isExtra(s.num) ? 38 : 55) + this.r() * 70 : 1e9;
     this.place(taken);
     const N = s.level.nav;
     for (const h of s.night.haunts ?? []) {
@@ -191,7 +192,7 @@ export class Surveil {
     const late = s.time > this.wishT - 6;
     if (!this.wish?.go(this) && !(late && this.any())) return;
     this.wish = null;
-    this.next = s.time + GAP[this.B.difficulty] * (s.num > 10 ? 0.6 : 1) * (0.75 + this.r() * 0.6);
+    this.next = s.time + GAP[this.B.difficulty] * (isExtra(s.num) ? 0.6 : 1) * (0.75 + this.r() * 0.6);
   }
   private planted = false;
   /** Informanten an ihren festen Plaetzen, etwa an der Haltestelle; nur ausser Sicht und nur einmal zu Beginn. */
@@ -213,7 +214,7 @@ export class Surveil {
   private wishT = 0;
   /** Laeuft die Nacht schon? In den Zusatznaechten zaehlt die Zeit, nicht die Zahl der Plakate. */
   get begun(): boolean {
-    return this.s.stage >= 1 || (this.s.num > 10 && this.s.time > 20);
+    return this.s.stage >= 1 || (isExtra(this.s.num) && this.s.time > 20);
   }
   private any(): boolean {
     const L = this.B.susp.level,

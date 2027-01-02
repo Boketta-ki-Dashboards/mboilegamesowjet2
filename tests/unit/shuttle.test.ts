@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { Crowd } from '../../src/gameplay/rules';
@@ -7,7 +7,7 @@ import { RIDE } from '../../src/gameplay/film';
 import { DT } from '../helpers/run';
 
 const C: BuiltLevel[] = [];
-const get = async (n: number): Promise<BuiltLevel> => (C[n] ??= buildLevel(await LEVELS[n - 1].load()));
+const get = async (n: number): Promise<BuiltLevel> => (C[n] ??= buildLevel(await entry(n)!.load()));
 const make = async (seed = 5): Promise<{ s: GameSession; R: Crowd }> => {
   const s = new GameSession(await get(7), { seed, plan: null });
   s.enemy.grace = 1e9;

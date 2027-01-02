@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entry } from '../../src/levels';
+import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
 import { STAGES } from '../../src/gameplay/difficulty';
@@ -32,7 +32,7 @@ const built = new Map<number, BuiltLevel>(),
   };
 
 describe('Wohnungen: gebaut, begehbar, eingerichtet', () => {
-  it.each(Array.from({ length: 18 }, (_, i) => i + 1))('Stadt %i: jeder Raum, jedes Moebel, jeder Fluchtweg ist erreichbar', async (n) => {
+  it.each(ALL_MAPS.map((q) => q.num))('Stadt %i: jeder Raum, jedes Moebel, jeder Fluchtweg ist erreichbar', async (n) => {
     const L = await level(n),
       { homes, lots, misfit } = L.b;
     expect(misfit).toEqual([]);

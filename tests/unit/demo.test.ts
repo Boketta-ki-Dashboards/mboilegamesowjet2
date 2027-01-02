@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession, NO_INPUT } from '../../src/gameplay/session';
 import { buildLevel } from '../../src/levels/types';
-import { LEVELS } from '../../src/levels';
+import { entry } from '../../src/levels';
 import { DT } from '../helpers/run';
 
 describe('Vorfuehrung der Stadtregel', () => {
   it.each(Array.from({ length: 10 }, (_, i) => i))('Stadt %i: laeuft in den ersten 45 Sekunden sichtbar ab', async (i) => {
-    const L = buildLevel(await LEVELS[i].load());
+    const L = buildLevel(await entry(i + 1)!.load());
     for (const seed of [1, 2]) {
       const s = new GameSession(L, { seed }),
         E = s.enemy,
@@ -53,7 +53,7 @@ describe('Vorfuehrung der Stadtregel', () => {
     }
   });
   it('mit dem ersten Fund beginnt der Ernst ohne zweiten Beamten', async () => {
-    const L = buildLevel(await LEVELS[0].load()),
+    const L = buildLevel(await entry(1)!.load()),
       s = new GameSession(L, { seed: 3 });
     for (let n = 0; n < 60 * 10; n++) s.tick(DT, NO_INPUT);
     expect(s.enemy.state).toBe('SHOW');

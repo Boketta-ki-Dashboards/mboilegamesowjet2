@@ -4,14 +4,14 @@
  *   npx tsx tools/visual-check.ts [stadt …]
  */
 import { buildLevel } from '../src/levels/types';
-import { entry } from '../src/levels/index';
+import { entry, ALL_MAPS } from '../src/levels/index';
 
 const nums = process.argv.slice(2).map(Number).filter(Boolean),
   EYE = 1.72,
   KNEE = 0.5,
   CELL = 1;
 let bad = 0;
-for (const n of nums.length ? nums : Array.from({ length: 18 }, (_, i) => i + 1)) {
+for (const n of nums.length ? nums : ALL_MAPS.map((q) => q.num)) {
   const L = buildLevel(await entry(n)!.load()),
     b = L.b,
     N = L.nav,

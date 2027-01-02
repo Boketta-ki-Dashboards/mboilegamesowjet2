@@ -9,7 +9,8 @@ import type { StateTally } from '../gameplay/bureau';
 import type { PaperId } from '../story/ask';
 import type { RuleId } from '../gameplay/night';
 import type { App } from '../app';
-import { entry, EXTRA, isExtra, LEVELS, LEVEL_COUNT, native, numberOf } from '../levels';
+import { ALL_MAPS, entry, EXTRA, isExtra, LEVELS, native, numberOf, yearOf } from '../levels';
+import { CAMPAIGN, ID, placeOf, SECRET } from '../levels/order';
 import { piece, PIECES } from '../story/collection';
 import { owns } from '../gameplay/save';
 import { collectionView, drawPiece } from './collection';
@@ -83,7 +84,7 @@ export class Screens {
       d = a.save.data,
       cp = d.checkpoint,
       n = cp?.level ?? d.current,
-      L = LEVELS[n - 1],
+      L = entry(n),
       mi = (x: string, f: () => void, em?: string): Btn => {
         const b = h('button', { class: 'mi', onclick: f }, x);
         if (em) b.append(h('em', {}, em));
@@ -267,8 +268,8 @@ export class Screens {
     const a = this.a,
       d = a.save.data,
       g = h('div', { class: 'cards' });
-    for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const L = LEVELS[n - 1];
+    for (const n of [...CAMPAIGN, SECRET]) {
+      const L = entry(n);
       if (!L) continue;
       const open = d.unlocked.includes(n) || a.dev,
         done = d.completed.includes(n),
@@ -287,8 +288,8 @@ export class Screens {
           },
         },
         h('div', { class: 'pic', style: pic(n) }),
-        h('b', {}, `${n}. ${L.city[lang()]}`),
-        h('i', {}, lang() === 'ru' ? L.city.en : native(L)),
+        h('b', {}, `${placeOf(n)}. ${L.city[lang()]}`),
+        h('i', {}, lang() === 'ru' && n !== ID.sverdlovsk ? L.city.en : `${native(L)}${n === ID.sverdlovsk ? ` · ${yearOf(n)}` : ''}`),
         h('em', {}, L.motto[lang()]),
         h(
           'div',
@@ -301,7 +302,7 @@ export class Screens {
             st?.badge ? ' ★' : '',
           ),
         ),
-        done ? h('div', { class: 'stamp' }, t('ch.done')) : '',
+        done ? h('div', { class: 'stamp' }, t('ch.done')) : d.news.includes(n) ? h('div', { class: 'stamp neu' }, t('ch.new')) : '',
       );
       g.append(e);
     }
@@ -324,12 +325,12 @@ export class Screens {
             h('span', {}, t('listen.about')),
           ),
           // Zuerst die dreissig Abnahmeszenen der neuen Fassung, darunter die aelteren
-          ...([true, false] as const).flatMap((fresh) => [
-            h('h4', {}, t(fresh ? 'probe.new' : 'probe.old')),
+          ...([0, 1, 2] as const).flatMap((age) => [
+            h('h4', {}, age === 1 ? 'V0.16' : t(age ? 'probe.old' : 'probe.new')),
             h(
               'div',
               { class: 'list' },
-              ...PROBES.filter((p) => !!p.no === fresh).map((p) =>
+              ...PROBES.filter((p) => (p.no17 ? 0 : p.no ? 1 : 2) === age).map((p) =>
                 h(
                   'div',
                   {},
@@ -550,6 +551,22 @@ export class Screens {
               ),
             ),
           ),
+          // Stand von vor den festen Kennungen, unveraendert aufgehoben
+          a.save.backup
+            ? row(
+                t('s.backup'),
+                h(
+                  'div',
+                  {},
+                  btn(t('s.restore'), () =>
+                    a.confirm(t('s.restoreAsk'), () => {
+                      a.toast(t(a.save.restore() ? 's.restored' : 's.restoreNo'));
+                      a.show('settings', true);
+                    }),
+                  ),
+                ),
+              )
+            : '',
           h('p', { class: 'txt', style: 'margin-top:1.2rem' }, a.save.persistent ? t('s.saved') : t('s.noStore')),
         );
         return;
@@ -671,7 +688,9 @@ export class Screens {
         h('p', { class: 'k' }, t('arc.origin')),
       );
     };
-    LEVELS.forEach((L) => {
+    // Auch die Plakate archivierter Karten bleiben, was sie sind: gefunden
+    ALL_MAPS.filter((L) => placeOf(L.num) || POSTERS.some((q) => q.level === L.num && got.has(q.id))).forEach((L) => {
+      if (!POSTERS.some((q) => q.level === L.num)) return;
       const pp = h('div', { class: 'pp' });
       for (const e of POSTERS.filter((q) => q.level === L.num)) {
         const ok = got.has(e.id),
@@ -687,7 +706,7 @@ export class Screens {
         }
         pp.append(b);
       }
-      G.append(h('h3', {}, `${L.num}. ${L.city[lang()]}`), pp);
+      G.append(h('h3', {}, `${placeOf(L.num) || '–'}. ${L.city[lang()]}`), pp);
     });
     // Auszeichnungen der Ueberwachungsakte stehen vor den Plakaten
     const D = a.save.data.dossier,
@@ -1253,7 +1272,7 @@ export class Screens {
   /** Kapiteluebersicht des Epilogs: persoenliche Bestzeiten und ihre Summe. */
   private summary(): HTMLElement {
     const st = this.a.save.data.stats,
-      T = LEVELS.map((L, i) => ({ L, b: st[i + 1]?.best || st[i + 1]?.geared || 0 })),
+      T = LEVELS.map((L) => ({ L, b: st[L.num]?.best || st[L.num]?.geared || 0 })),
       sum = T.reduce((q, r) => q + r.b, 0);
     return h(
       'div',

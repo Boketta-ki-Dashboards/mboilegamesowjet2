@@ -1,3 +1,4 @@
+import { isExtra } from '../levels/order';
 import { angDiff, clamp, damp, rng, type Rng } from '../engine/math';
 import type { Militia } from '../enemies/militia';
 import { answerTime } from './talk';
@@ -149,7 +150,7 @@ export class Folk {
     seed: number,
   ) {
     this.r = rng(seed ^ 0x7e0b);
-    this.extra = s.num > 10;
+    this.extra = isExtra(s.num);
     this.due = this.span(FOLK.first);
   }
   /** Ein Knall: Wer nah steht, laeuft weg; wer weiter steht, sieht hin. Wer fuer den Staat arbeitet, merkt sich, wer da gerade war. */

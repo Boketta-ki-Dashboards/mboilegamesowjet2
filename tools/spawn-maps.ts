@@ -2,14 +2,14 @@
 // Aufruf: npx tsx tools/spawn-maps.ts <ausgabe.png> [spalten] [stadt[:x:z:groesse] ...]
 import sharp from 'sharp';
 import { buildLevel } from '../src/levels/types';
-import { LEVELS } from '../src/levels/index';
+import { LEVELS, entry } from '../src/levels/index';
 
 const [out, cols = '4', ...pick] = process.argv.slice(2),
   Q = (pick.length ? pick : Array.from({ length: LEVELS.length }, (_, i) => String(i + 1))).map((s) => s.split(':').map(Number)),
   px = 620,
   tiles: { input: Buffer; left: number; top: number }[] = [];
 for (const [i, [n, cx, cz, sz]] of Q.entries()) {
-  const L = buildLevel(await LEVELS[n - 1].load()),
+  const L = buildLevel(await entry(n)!.load()),
     { b, nav: N } = L,
     S = b.spawn,
     size = sz || 80,

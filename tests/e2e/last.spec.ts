@@ -54,6 +54,7 @@ test('Tasche: sie gibt die Maus frei, das Spiel laeuft weiter, beim Schliessen i
     Object.defineProperty(document, 'pointerLockElement', { get: () => el });
     const tell = (): boolean => document.dispatchEvent(new Event('pointerlockchange'));
     Element.prototype.requestPointerLock = function (this: Element): Promise<void> {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
       el = this;
       setTimeout(tell, 20);
       return Promise.resolve();

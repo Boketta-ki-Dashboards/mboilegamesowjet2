@@ -4,12 +4,12 @@ import { cleanMore } from '../../src/gameplay/more';
 import { BURST } from '../../src/gameplay/burst';
 import { Lie } from '../../src/gameplay/topple';
 import { GameSession, NO_INPUT, type InputFrame } from '../../src/gameplay/session';
-import { entry } from '../../src/levels';
+import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { FALL, KINDS, TOPPLE } from '../../src/world/topple';
 
 const DT = 1 / 60,
-  ALL = Array.from({ length: 18 }, (_, i) => i + 1),
+  ALL = ALL_MAPS.map((q) => q.num),
   L: Record<number, BuiltLevel> = {};
 beforeAll(async () => {
   for (const n of ALL) L[n] = buildLevel(await entry(n)!.load());
