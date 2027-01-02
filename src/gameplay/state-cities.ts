@@ -303,5 +303,17 @@ const PROFILE: Record<number, StateProfile> = {
     likes: ['watcher', 'curtain', 'carWait'],
     car: 1.3,
   },
+  // Kasan: Die Kontrollstellen stellt die Regel der Stadt; dazu Spitzel, Fensterbeobachter und der schwarze Wagen
+  20: {
+    dense: 0.8,
+    windows: true,
+    share: true,
+    guise: 'trader',
+    closed: /Серый дом|Совет Министров/,
+    guarded: [[63, -35, 9]],
+    posts: [{ x: -4, z: 47, yaw: -1.5, min: 3, far: 32 }],
+    likes: ['watcher', 'carShadow', 'carWait', 'curtain', 'radio'],
+    car: 2.6,
+  },
 };
 export const profile = (n: number): StateProfile => PROFILE[n] ?? { dense: 0.5, posts: [], car: 0 };

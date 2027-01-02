@@ -22,6 +22,8 @@ export type RuleEvent =
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
+  /** Kasan: Kontrollstelle angekuendigt, umgezogen oder Meldung eines Postens */
+  | { k: 'post'; phase: 'call' | 'move' | 'report'; x: number; y: number; z: number; n: number }
   /** Omsk: eine neue Wetterphase beginnt */
   | { k: 'weather'; f: 'calm' | 'wind' | 'storm' | 'ease'; x: number; y: number; z: number }
   /** Werkssirene ruft die Schicht an ein Tor (Jekaterinburg) */
@@ -46,6 +48,10 @@ export interface RuleHost {
   readonly lit: number;
   readonly lightOn: boolean;
   emit(e: RuleEvent): void;
+  /** Schranken, Wachen und gesprochene Zeilen; nur wo eine Stadt sie braucht */
+  gate?(id: number, open: boolean): void;
+  guard?(at: { x: number; z: number; yaw: number }[]): void;
+  say?(id: string, who: 'civ' | 'miliz', q: { x: number; y: number; z: number }): void;
 }
 /** Dauerhafte, stumme Anzeige einer wirkenden Regel (auch ohne Ton verstaendlich). `v` 0..1 = verbleibender Anteil. */
 export interface RuleSign {
@@ -298,6 +304,145 @@ export class Buran extends Prints {
     if (q.f === 'storm') return { key: 'rule.storm', v: q.left / BURAN.storm, good: true };
     if (q.f === 'wind') return { key: 'rule.wind', v: 1 - q.left / BURAN.rise, good: false };
     return super.sign();
+  }
+}
+
+export const POSTS = { first: 30, stay: 46, call: 11, see: 14, fill: 2.3, cool: 16, active: 2 };
+/**
+ * 20 Kasan (Nachtrag 0.17, §4.3): die geschlossene Stadt. Zwei von fuenf Kontrollstellen stehen zugleich: Schranke zu, Posten davor,
+ * Strasse gesperrt. Alle knappe Minute zieht eine um. Die Reihenfolge liegt fuer die ganze Nacht fest und ist vorher zu erfahren:
+ * ueber Funk, von Bewohnern und am Blinklicht der naechsten Stelle. Ein Posten verfolgt niemanden, er meldet nur.
+ */
+export class Closed extends CityRule {
+  private readonly posts = this.n.posts ?? [];
+  private readonly door: number[];
+  /** Reihenfolge der Nacht; next laeuft sie im Kreis ab */
+  readonly order: readonly number[];
+  private k: number = POSTS.active;
+  /** Besetzte Stellen, laengste zuerst */
+  on: number[];
+  /** Angekuendigt: diese Stelle wird als naechste besetzt */
+  due: number | null = null;
+  private at = POSTS.first + (this.v.phase % 9);
+  private cool2 = 0;
+  /** 0..1: wie weit ein Posten schon sicher ist, jemanden gesehen zu haben */
+  seen = 0;
+  private by = -1;
+  private look = 0;
+  private hit = false;
+  private last = false;
+  constructor(h: RuleHost, n: NightDef, v: Variant, seed: number) {
+    super(h, n, v, seed);
+    const D = h.level.b.doors;
+    this.door = this.posts.map((p) => {
+      const g = D.filter((d) => d.locked === 'gate').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+      return g && Math.hypot(g.x - p.x, g.z - p.z) < 4 ? g.id : -1;
+    });
+    // Der Startwert waehlt Anfang und Drehsinn; benachbarte Stellen folgen nie unmittelbar aufeinander
+    const N = this.posts.length,
+      a = Math.floor(this.r() * N),
+      s = this.r() < 0.5 ? 2 : N - 2;
+    this.order = Array.from({ length: N }, (_, i) => (a + i * s) % N);
+    this.on = this.order.slice(0, POSTS.active);
+  }
+  /** Ort einer Stelle; die Wache steht vor der Schranke */
+  guards(): { x: number; z: number; yaw: number }[] {
+    return this.on.map((i) => this.posts[i].guard);
+  }
+  get next(): number {
+    return this.order[this.k % this.order.length];
+  }
+  left(): number {
+    return this.at - this.h.time;
+  }
+  soon(sec: number): void {
+    this.at = this.h.time + sec;
+  }
+  private first = true;
+  private set(): void {
+    this.posts.forEach((_, i) => this.door[i] >= 0 && this.h.gate?.(this.door[i], !this.on.includes(i)));
+    this.h.guard?.(this.guards());
+  }
+  update(dt: number): void {
+    super.update(dt);
+    const t = this.h.time,
+      p = this.h.player;
+    if (!this.posts.length) return;
+    if (this.first) {
+      this.first = false;
+      this.set();
+    }
+    if (this.h.stage >= 9 && !this.last) {
+      // Flucht: Die Trupps ruecken ab, nur die Stelle, die am weitesten weg ist, bleibt zu
+      this.last = true;
+      this.due = null;
+      const far = [...this.posts.keys()].sort(
+        (a, b) => Math.hypot(this.posts[b].x - p.x, this.posts[b].z - p.z) - Math.hypot(this.posts[a].x - p.x, this.posts[a].z - p.z),
+      )[0];
+      this.on = [far];
+      this.set();
+    }
+    if (this.due === null && t >= this.at - POSTS.call && this.h.stage < 9) {
+      this.due = this.next;
+      const q = this.posts[this.due],
+        o = this.posts[this.on[0]];
+      this.h.emit({ k: 'post', phase: 'call', x: q.x, y: 2, z: q.z, n: this.due });
+      this.h.say?.(q.call, 'miliz', { x: o.guard.x, y: this.h.level.b.baseH(o.guard.x, o.guard.z), z: o.guard.z });
+    }
+    if (this.due !== null && t >= this.at) {
+      const q = this.posts[this.due];
+      // Niemand wird von einer Schranke getroffen: Steht jemand darin, wartet der Trupp
+      if (Math.hypot(p.x - q.x, p.z - q.z) < 3.2) this.at = t + 1.5;
+      else {
+        this.on = [...this.on.slice(1), this.due];
+        this.k++;
+        this.due = null;
+        this.at = t + POSTS.stay + this.r() * 10;
+        this.set();
+        this.h.emit({ k: 'post', phase: 'move', x: q.x, y: 2, z: q.z, n: this.on[this.on.length - 1] });
+      }
+    }
+    this.watch(dt);
+  }
+  /** Ein Posten sieht, wer im Freien nah oder unter einer Laterne vorbeigeht. Er ruft, er laeuft nicht hinterher. */
+  private watch(dt: number): void {
+    const p = this.h.player,
+      L = this.h.level.b;
+    this.cool2 = Math.max(0, this.cool2 - dt);
+    if ((this.look -= dt) <= 0) {
+      this.look = 0.15;
+      this.by = -1;
+      const R = POSTS.see * (this.h.lit > 0.9 || this.h.lightOn ? 1 : 0.62) * (p.crouch > 0.5 ? 0.7 : 1);
+      if (p.zone === 0 && this.h.hidden < 0)
+        for (const i of this.on) {
+          const g = this.posts[i].guard,
+            dx = p.x - g.x,
+            dz = p.z - g.z,
+            d = Math.hypot(dx, dz),
+            y = L.baseH(g.x, g.z);
+          // Von hinten bemerkt er nur, wer ihm fast auf die Fuesse tritt
+          if (d > R || ((Math.sin(g.yaw) * dx + Math.cos(g.yaw) * dz) / (d || 1) < -0.2 && d > 4)) continue;
+          if (L.col.los(g.x, y + 1.7, g.z, p.x, p.eye, p.z)) this.by = i;
+        }
+      if (!this.learned)
+        for (const i of [...this.on, ...(this.due === null ? [] : [this.due])])
+          if (Math.hypot(p.x - this.posts[i].x, p.z - this.posts[i].z) < 26) this.learn();
+    }
+    this.seen = clamp(this.seen + (this.by >= 0 && this.cool2 <= 0 ? dt / POSTS.fill : -dt * 0.55), 0, 1);
+    if (this.seen < 1) return;
+    const g = this.posts[this.by].guard;
+    this.seen = 0;
+    this.cool2 = POSTS.cool;
+    this.hit = true;
+    this.h.emit({ k: 'post', phase: 'report', x: g.x, y: 2, z: g.z, n: this.by });
+    if (this.h.enemy.visible) this.h.enemy.tell('radio', p.x, p.y, p.z);
+  }
+  get reported(): boolean {
+    return this.hit;
+  }
+  sign(): RuleSign | null {
+    if (this.seen > 0.05) return { key: 'rule.postSee', v: this.seen, good: false };
+    return this.due !== null ? { key: 'rule.post' + this.due, v: clamp(this.left() / POSTS.call, 0, 1), good: true } : null;
   }
 }
 
@@ -803,6 +948,7 @@ export function makeRule(h: RuleHost, n: NightDef, v: Variant, seed: number): Ci
     crowd: Crowd,
     gusts: Gusts,
     buran: Buran,
+    closed: Closed,
     archive: Archive,
   };
   return new (K[n.rule] ?? CityRule)(h, n, v, seed);

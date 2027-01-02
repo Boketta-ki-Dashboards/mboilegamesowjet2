@@ -66,31 +66,38 @@ export const LINES_N: Line[] = [
   // Funk der beweglichen Kontrollstellen
   L(
     'KAS_11',
-    'funk',
+    'miliz',
     'Пост снимается. Следующая точка — Кремль.',
     'Posten rückt ab. Nächster Punkt: Kreml.',
     'Post moving off. Next point: the Kremlin.',
   ),
   L(
     'KAS_12',
-    'funk',
+    'miliz',
     'Пост снимается. Следующая точка — улица Баумана.',
     'Posten rückt ab. Nächster Punkt: Baumanstraße.',
     'Post moving off. Next point: Bauman street.',
   ),
   L(
     'KAS_13',
-    'funk',
+    'miliz',
     'Пост снимается. Следующая точка — Чёрное озеро.',
     'Posten rückt ab. Nächster Punkt: Schwarzer See.',
     'Post moving off. Next point: the Black Lake.',
   ),
   L(
     'KAS_14',
-    'funk',
-    'Пост снимается. Следующая точка — слобода.',
-    'Posten rückt ab. Nächster Punkt: die Vorstadt.',
-    'Post moving off. Next point: the old quarter.',
+    'miliz',
+    'Пост снимается. Следующая точка — мост через Булак.',
+    'Posten rückt ab. Nächster Punkt: Kanalbrücke.',
+    'Post moving off. Next point: the canal bridge.',
+  ),
+  L(
+    'KAS_15',
+    'miliz',
+    'Пост снимается. Следующая точка — университет.',
+    'Posten rückt ab. Nächster Punkt: Universität.',
+    'Post moving off. Next point: the university.',
   ),
 ];
 export const DOCS_N: Doc[] = [

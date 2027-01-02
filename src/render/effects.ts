@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import { Buran, STEAM, Archive, Crowd, Gusts, Sweep, Valve } from '../gameplay/rules';
+import { Buran, Closed, STEAM, Archive, Crowd, Gusts, Sweep, Valve } from '../gameplay/rules';
 import { Vehicle } from './vehicle';
 import { damp, rng, smooth } from '../engine/math';
 import type { Quality } from './quality';
@@ -117,6 +117,7 @@ export class RuleView {
       this.root.add(this.bus.root);
     }
     if (n.rule === 'archive') this.buildRoster(own);
+    if (n.posts) this.buildBooms(own);
     if (n.beams?.length) {
       const tx = own(
           radial(128, [
@@ -201,6 +202,55 @@ export class RuleView {
       this.flag.visible = false;
       this.root.add(this.flag);
       this.res.push({ dispose: () => this.flag!.dispose() });
+    }
+  }
+  /** Kasan: Schranken der Kontrollstellen. Ein Arm je Seite, rot-weiss, mit Blinklicht; offen stehen sie senkrecht */
+  private booms: { arms: THREE.Object3D[]; lamp: THREE.MeshBasicMaterial; a: number }[] = [];
+  private buildBooms(own: <T extends { dispose(): void }>(o: T) => T): void {
+    const white = own(new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.6 })),
+      red = own(new THREE.MeshStandardMaterial({ color: 0xa3201a, roughness: 0.6 })),
+      dark = own(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7 })),
+      bar = own(new THREE.BoxGeometry(1, 0.11, 0.06)),
+      post = own(new THREE.BoxGeometry(0.24, 1.25, 0.24)),
+      weight = own(new THREE.BoxGeometry(0.5, 0.34, 0.26)),
+      bulb = own(new THREE.SphereGeometry(0.085, 10, 8)),
+      rail = own(new THREE.BoxGeometry(0.035, 0.62, 0.02));
+    for (const p of this.L.def.night.posts!) {
+      const root = new THREE.Group(),
+        lamp = own(new THREE.MeshBasicMaterial({ color: 0x401008, toneMapped: false })),
+        arms: THREE.Object3D[] = [],
+        half = p.w / 2;
+      root.position.set(p.x, this.L.b.baseH(p.x, p.z), p.z);
+      root.rotation.y = p.yaw;
+      for (const s of [-1, 1]) {
+        const o = new THREE.Mesh(post, dark),
+          arm = new THREE.Group(),
+          n2 = Math.max(3, Math.round(half / 0.5));
+        o.position.set(s * (half + 0.35), 0.62, 0);
+        arm.position.set(s * (half + 0.35), 1.12, 0);
+        for (let i = 0; i < n2; i++) {
+          const m = new THREE.Mesh(bar, i % 2 ? red : white);
+          m.scale.x = (half + 0.3) / n2;
+          m.position.x = (-s * ((i + 0.5) * (half + 0.3))) / n2;
+          m.castShadow = true;
+          arm.add(m);
+          // Haengende Staebe: niemand kriecht darunter durch
+          const r = new THREE.Mesh(rail, white);
+          r.position.set(m.position.x, -0.36, 0);
+          arm.add(r);
+        }
+        const w = new THREE.Mesh(weight, dark),
+          q = new THREE.Mesh(bulb, lamp);
+        w.position.x = s * 0.42;
+        q.position.set(-s * half * 0.9, 0.13, 0);
+        arm.add(w, q);
+        arm.userData.s = s;
+        root.add(o, arm);
+        arms.push(arm);
+      }
+      root.updateMatrixWorld();
+      this.root.add(root);
+      this.booms.push({ arms, lamp, a: 0 });
     }
   }
   private roster: { tex: THREE.CanvasTexture; cv: HTMLCanvasElement; panes: THREE.MeshBasicMaterial[]; drawn: number } | null = null;
@@ -393,6 +443,16 @@ export class RuleView {
         this.flag.instanceMatrix.needsUpdate = true;
       }
     }
+    if (R instanceof Closed && this.booms.length)
+      this.booms.forEach((q, i) => {
+        const down = R.on.includes(i),
+          soon = R.due === i;
+        q.a = damp(q.a, down ? 0 : 1, 2.6, dt);
+        for (const m of q.arms) m.rotation.z = -m.userData.s * q.a * 1.42;
+        // Angekuendigt blinkt die Stelle, besetzt leuchtet sie ruhig
+        const on = down ? 1 : soon ? (Math.sin(s.time * 7) > 0 ? 1 : 0.08) : 0.05;
+        q.lamp.color.setRGB(3.4 * on + 0.1, 0.42 * on + 0.03, 0.2 * on + 0.02);
+      });
     if (R instanceof Gusts && this.flag && this.flagM) {
       const q = R.phase(),
         on = q.f === 'sign' || (q.f === 'dark' && q.u < 7);

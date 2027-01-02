@@ -870,6 +870,18 @@ export class AudioDirector {
             });
         if (e.f !== 'ease') this.cue({ key: 'cue.w_' + e.f, dir });
         break;
+      case 'post':
+        if (e.phase === 'call') {
+          A.play('rad_static_' + Math.floor(Math.random() * 4), { bus: 'sfx', gain: 0.5, dry: true });
+          this.cue({ key: 'cue.post' + e.n, dir });
+        } else if (e.phase === 'move') {
+          A.play('door_heavy', { ...q, gain: 0.9, ref: 12 });
+          this.cue({ key: 'cue.postMove', dir });
+        } else {
+          A.play('whistle', { ...q, gain: 1.3, ref: 14 });
+          this.cue({ key: 'cue.postReport', dir });
+        }
+        break;
       case 'shift':
         void A.clip('sir_plant', { bus: 'sfx', at: { x: e.x, y: e.y, z: e.z }, gain: 0.9, ref: 20, roll: 0.9, max: 200, echo: 1.2 });
         this.cue({ key: 'cue.shift', dir });

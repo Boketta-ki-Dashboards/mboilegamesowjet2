@@ -546,6 +546,8 @@ export class GameSession {
         // Zaehlbare Vorteile: Spur verloren, Leitung geoeffnet, Alarm geglaubt, Dienstplan gelesen
         if (e.k === 'trailLost' || (e.k === 'use' && this.stage > 0 && this.night.rule === 'valve') || e.k === 'believed' || e.k === 'plan')
           this.tally.feat++;
+        // Ein Posten in Kasan hat ihn gemeldet: Das steht in der Akte wie ein verbotener Bereich
+        if (e.k === 'post' && e.phase === 'report') this.bureau.susp.add('restricted', this.time);
         this.bus.emit('rule', e);
       },
     };

@@ -26,6 +26,7 @@ export type RuleId =
   | 'shutters'
   // seit 0.17
   | 'buran'
+  | 'closed'
   | 'tram'
   | 'waves'
   | 'steam';
@@ -96,6 +97,15 @@ export interface NightDef {
     /** Tor dieser Schicht */ gate?: number;
   }[];
   /** Werkstore (Jekaterinburg): Eingaenge, zwischen denen die Schicht wechselt */ gates?: { x: number; z: number; name: L10n }[];
+  /** Kontrollstellen (Kasan): Mitte der Schranke, Platz der Wache, Breite, Name und Funkspruch */ posts?: {
+    x: number;
+    z: number;
+    yaw: number;
+    w: number;
+    guard: { x: number; z: number; yaw: number };
+    name: L10n;
+    call: string;
+  }[];
   /** Bus, der beim Wechsel wirklich vorfaehrt */ shuttle?: ShuttleDef;
   /** Fremde Fussspur zum Einstieg (Workuta) */ foreign?: Pt2[];
   /** Mast des Signalhorns (Murmansk) */ horn?: Pt2;

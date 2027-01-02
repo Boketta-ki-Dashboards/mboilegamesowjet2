@@ -1,3 +1,4 @@
+import { Closed } from './rules';
 import { angDiff, clamp } from '../engine/math';
 import type { NavPoint } from '../world/navgrid';
 import { standNode } from '../levels/validate';
@@ -68,12 +69,18 @@ export class Bot {
         y,
         z,
         400000,
-        wary || this.s.goal
-          ? (n) => (N.door[n] >= 0 && this.s.goal?.shut(N.door[n]) ? 900 : wary ? cost(Math.hypot(N.x[n] - q.x, N.z[n] - q.z)) : 1)
+        wary || this.s.goal || this.s.night.posts
+          ? (n) => (N.door[n] >= 0 && this.shut(N.door[n]) ? 900 : wary ? cost(Math.hypot(N.x[n] - q.x, N.z[n] - q.z)) : 1)
           : undefined,
       ) ?? [];
     this.i = 1;
   }
+  /** Gitter einer Aufgabe oder gesperrte Kontrollstelle */
+  private shut(d: number): boolean {
+    const s = this.s;
+    return s.goal?.shut(d) || (!!s.night.posts && s.level.b.doors[d].locked === 'gate' && !s.doorOn[d]);
+  }
+  /** Stand der Schranken, mit dem der Weg geplant wurde */ private bars = '';
   /** Zuletzt gesehener Ort des Beamten, nur aus eigener Anschauung. */
   private foe: { x: number; z: number; t: number } | null = null;
   private wary = 0;
@@ -147,6 +154,12 @@ export class Bot {
     return false;
   }
   step(): InputFrame {
+    if (this.s.rule instanceof Closed) {
+      // Zieht eine Kontrollstelle um, plant er neu
+      const k = this.s.rule.on.join();
+      if (k !== this.bars) this.path = [];
+      this.bars = k;
+    }
     const s = this.s,
       p = s.player,
       f: InputFrame = { ...NO_INPUT },

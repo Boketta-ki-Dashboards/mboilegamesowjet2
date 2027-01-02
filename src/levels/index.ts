@@ -232,6 +232,16 @@ const MAPS: readonly LevelEntry[] = [
     ['Warte auf den Sturm. Dann lauf.', 'Wait for the storm. Then run.', 'Дождись бурана. Потом беги.'],
     () => import('./19-omsk/level').then((m) => m.level),
   ),
+  E(
+    20,
+    '20-kazan',
+    'Kasan',
+    'Kazan',
+    'Казань',
+    'closed',
+    ['Hör auf den Funk. Geh durch die Lücke.', 'Listen to the radio. Go through the gap.', 'Слушай рацию. Иди в просвет.'],
+    () => import('./20-kazan/level').then((m) => m.level),
+  ),
 ];
 const byId = new Map(MAPS.map((q) => [q.num, q]));
 export const entry = (n: number): LevelEntry | undefined => byId.get(n);

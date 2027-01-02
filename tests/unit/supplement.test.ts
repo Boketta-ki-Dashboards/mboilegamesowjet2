@@ -3,7 +3,7 @@ import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
 import { GameSession, NO_INPUT, type SessionOpts } from '../../src/gameplay/session';
 import { posterId } from '../../src/gameplay/progress';
-import { BURAN, Buran, Works } from '../../src/gameplay/rules';
+import { BURAN, Buran, Closed, POSTS, Works } from '../../src/gameplay/rules';
 import { segDist } from '../../src/engine/math';
 import { DT } from '../helpers/run';
 
@@ -191,5 +191,94 @@ describe('Omsk: drei Wetterphasen', () => {
     expect(B.def.night.film.kind).toBe('sled');
     for (const r of B.def.night.routes)
       for (let i = 1; i < r.via.length; i++) expect(walk(B, r.via[i - 1], r.via[i]), r.name.de).toBeGreaterThan(0);
+  });
+});
+
+describe('Kasan: die geschlossene Stadt', () => {
+  const calm = (s: GameSession, sec: number): void => {
+    for (let t = 0; t < sec; t += DT) {
+      for (const e of s.foes) e.grace = 5;
+      s.tick(DT, NO_INPUT);
+    }
+  };
+  it('zwei Stellen stehen, jede knappe Minute zieht eine um, und der Funk sagt vorher wohin', async () => {
+    const s = await make(20, 3),
+      R = s.rule as Closed,
+      log: string[] = [],
+      said: string[] = [];
+    s.bus.on('rule', (e) => e.k === 'post' && e.phase !== 'report' && log.push(e.phase + e.n));
+    s.bus.on('line', (e) => said.push(e.id));
+    calm(s, 0.2);
+    const first = [...R.on];
+    expect(first).toHaveLength(POSTS.active);
+    calm(s, 230);
+    const calls = log.filter((q) => q.startsWith('call')).map((q) => q.slice(4)),
+      moves = log.filter((q) => q.startsWith('move')).map((q) => q.slice(4));
+    expect(moves.length).toBeGreaterThanOrEqual(3);
+    // Was angesagt wurde, kommt auch, in derselben Reihenfolge
+    expect(calls.slice(0, moves.length)).toEqual(moves);
+    expect(said.filter((q) => /^KAS_1[1-5]$/.test(q)).length).toBe(calls.length);
+    expect(R.on).toHaveLength(2);
+    // Die feste Reihenfolge laesst sich lernen: nach fuenf Umzuegen von vorn
+    expect(new Set(R.order).size).toBe(5);
+  });
+  it('die Schranke sperrt wirklich, und zu jeder Zeit bleibt alles Wichtige erreichbar', async () => {
+    const s = await make(20, 0),
+      B = s.level,
+      R = s.rule as Closed,
+      N = B.nav,
+      shut = (d: number): boolean => d >= 0 && (B.b.doors[d].locked === 'gate' ? !s.doorOn[d] : B.b.doors[d].locked === 'exit'),
+      reach = (): Set<number> => {
+        const seen = new Set<number>([N.nearest(B.b.spawn.x, B.b.spawn.y, B.b.spawn.z)]);
+        for (const i of seen)
+          for (let k = 0; k < 8; k++) {
+            const m = N.link[i * 8 + k];
+            if (m >= 0 && !shut(N.door[m])) seen.add(m);
+          }
+        return seen;
+      };
+    for (let a = 0; a < 5; a++)
+      for (let c = a + 1; c < 5; c++) {
+        R.on = [a, c];
+        (R as unknown as { set(): void }).set();
+        const ok = reach();
+        for (const p of B.b.posters) {
+          const q = [...ok].some((i) => Math.hypot(N.x[i] - p.x, N.z[i] - p.z) < 1.9 && Math.abs(N.y[i] + 1.5 - p.y) < 1.4);
+          expect(q, `Plakat ${p.n} bei Posten ${a}, ${c}`).toBe(true);
+        }
+        for (const i of [a, c]) {
+          const p = B.def.night.posts![i],
+            mid = N.nearest(p.x, B.b.baseH(p.x, p.z) + 0.2, p.z, 0.8);
+          expect(mid < 0 || !ok.has(mid) || N.door[mid] < 0, `Stelle ${i}`).toBe(true);
+        }
+      }
+  }, 60000);
+  it('ein Posten meldet, wer lange in seinem Blick steht, und laeuft ihm nicht nach', async () => {
+    const s = await make(20, 3),
+      R = s.rule as Closed;
+    calm(s, 0.2);
+    const g = R.guards()[0];
+    let rep = 0;
+    s.bus.on('rule', (e) => {
+      if (e.k === 'post' && e.phase === 'report') rep++;
+    });
+    const v = s.bureau.susp.v,
+      q = s.level.nav.nearest(g.x + Math.sin(g.yaw) * 5, s.level.b.baseH(g.x, g.z) + 0.2, g.z + Math.cos(g.yaw) * 5, 3);
+    for (let t = 0; t < POSTS.fill + 1.5; t += DT) {
+      s.player.place(s.level.nav.x[q], s.level.nav.y[q], s.level.nav.z[q], 0);
+      calm(s, DT / 2);
+    }
+    expect(rep).toBe(1);
+    expect(s.bureau.susp.v).toBeGreaterThan(v);
+    expect(R.guards()).toHaveLength(2);
+  });
+  it('zur Flucht ruecken die Trupps ab: hoechstens eine Stelle bleibt, beide Wege hinaus sind begehbar', async () => {
+    const s = await make(20, 9),
+      R = s.rule as Closed;
+    calm(s, 0.3);
+    expect(R.on).toHaveLength(1);
+    for (const r of s.night.routes)
+      for (let i = 1; i < r.via.length; i++) expect(walk(s.level, r.via[i - 1], r.via[i]), `${r.name.de} ${i}`).toBeGreaterThan(0);
+    expect(s.night.film.kind).toBe('car');
   });
 });
