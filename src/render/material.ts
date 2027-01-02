@@ -11,6 +11,7 @@ export interface Shared {
   uWet: { value: number };
   uFogC: { value: THREE.Color };
   uFogD: { value: number };
+  /** 0..1: Schneesturm verdeckt die Fernkulisse */ uHide: { value: number };
   uFogH: { value: number };
   uSnowCol: { value: THREE.Color };
   uLZ: { value: number[] };
@@ -25,6 +26,7 @@ export const makeShared = (): Shared => ({
   uWet: { value: 0 },
   uFogC: { value: new THREE.Color() },
   uFogD: { value: 0.02 },
+  uHide: { value: 0 },
   uFogH: { value: 0 },
   uSnowCol: { value: new THREE.Color(0.8, 0.86, 0.95) },
   uLZ: { value: new Array(16).fill(0) },
@@ -186,6 +188,7 @@ export class Materials {
         vertexColors: true,
         uniforms: {
           fog0: { value: new THREE.Color(...g) },
+          uHide: this.S.uHide,
           dark: { value: new THREE.Color(g[0] * k * 0.86, g[1] * k * 0.92, g[2] * k * 1.12) },
         },
         // Zum Boden hin geht jede Silhouette in den Dunst ueber. Sonst schneidet ein naher, schon im Nebel verschwundener
@@ -193,7 +196,7 @@ export class Materials {
         vertexShader:
           'varying vec3 q; varying float y; void main(){ q = color; y = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader:
-          'varying vec3 q; varying float y; uniform vec3 fog0, dark; void main(){ float z = clamp(q.r, 0.0, 1.0), low = 1.0 - smoothstep(6.0, 34.0, y); vec3 c = mix(dark, fog0, mix(z, 1.0, low * 0.82)); vec3 l = q.b < 0.0 ? vec3(0.9, 0.07, 0.04) : mix(vec3(0.5, 0.57, 0.66), vec3(1.0, 0.6, 0.26), q.b); c += l * q.g * (1.0 - q.r * 0.55) * (1.0 - low * 0.35); gl_FragColor = vec4(c, 1.0); }',
+          'varying vec3 q; varying float y; uniform vec3 fog0, dark; uniform float uHide; void main(){ float z = clamp(q.r, 0.0, 1.0), low = 1.0 - smoothstep(6.0, 34.0, y); vec3 c = mix(dark, fog0, mix(z, 1.0, low * 0.82)); vec3 l = q.b < 0.0 ? vec3(0.9, 0.07, 0.04) : mix(vec3(0.5, 0.57, 0.66), vec3(1.0, 0.6, 0.26), q.b); c += l * q.g * (1.0 - q.r * 0.55) * (1.0 - low * 0.35); c = mix(c, fog0, uHide); gl_FragColor = vec4(c, 1.0); }',
       });
     }
     if (d.kind === 'glassLit') {

@@ -11,7 +11,7 @@ import type { AudioEngine } from './audio';
 import { clamp } from '../engine/math';
 import type { HorrorEvent } from '../gameplay/horror';
 import { SHOCK, type SpiritEvent } from '../gameplay/spirits';
-import type { RuleEvent } from '../gameplay/rules';
+import { Buran, type RuleEvent } from '../gameplay/rules';
 const STEP: Record<Surface, [string, number]> = {
   snow: ['step_snow_', 12],
   concrete: ['step_stone_', 6],
@@ -861,6 +861,15 @@ export class AudioDirector {
           });
         if (e.v < 0) this.cue({ key: 'cue.bus', dir });
         break;
+      case 'weather':
+        if (e.f === 'wind' || e.f === 'storm')
+          for (let i = 0; i < (e.f === 'storm' ? 5 : 3); i++)
+            this.later.push({
+              t: i * 0.8 + Math.random() * 0.4,
+              f: () => A.play('wire_whip_' + (i % 3), { ...q, muffle: 0, gain: e.f === 'storm' ? 1.5 : 1, ref: 14, limit: 3, id: 'wire' }),
+            });
+        if (e.f !== 'ease') this.cue({ key: 'cue.w_' + e.f, dir });
+        break;
       case 'shift':
         void A.clip('sir_plant', { bus: 'sfx', at: { x: e.x, y: e.y, z: e.z }, gain: 0.9, ref: 20, roll: 0.9, max: 200, echo: 1.2 });
         this.cue({ key: 'cue.shift', dir });
@@ -1424,7 +1433,9 @@ export class AudioDirector {
       this.motor = '';
     }
     this.car(dt);
-    const wind = s.stage >= 6 ? 1.25 : 1;
+    const storm = s.rule instanceof Buran ? s.rule.weather() : null,
+      wind = (s.stage >= 6 ? 1.25 : 1) * (storm ? 0.55 + 0.5 * storm.w : 1);
+    if (storm) A.loop('amb_blizz', (inside ? 0.3 : 1.15) * (0.12 + 0.88 * storm.w) * (hid ? 0.7 : 1));
     A.loop(e.ambience, (inside ? 0.28 : 0.85) * wind * (hid ? 0.7 : 1));
     if (e.amb2) A.loop(e.amb2, inside ? 0.15 : 0.45);
     A.loop('amb_indoor', inside ? 0.55 : 0);

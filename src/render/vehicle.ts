@@ -158,6 +158,7 @@ export class Vehicle {
       for (const s of [-1, 1]) this.put('metal', rod([-0.6, 3.15, s * 0.28], [-4.9, 5.35, s * 0.34], 0.03));
     else if (kind === 'truck') this.lorry(own);
     else if (kind === 'ferry') this.ferry(own);
+    else if (kind === 'sled') this.sled(own);
     else this.sedan(own);
     for (const [k, l] of Object.entries(this.bag) as [Mat, THREE.BufferGeometry[]][]) this.mesh(l, this.mats.get(k)!, own, k !== 'inner');
     this.mesh(this.glassG, this.glass, own, false).renderOrder = 4;
@@ -624,6 +625,107 @@ export class Vehicle {
     ] as const)
       for (const s of [-1, 1]) this.wheel(x, s * 0.72, RIDE.car.r, 0.19, f, own);
   }
+  /** Luftschraube der Aerosani; dreht mit dem Motor, nicht mit der Fahrt */
+  private screw: THREE.Object3D | null = null;
+  /** Aerosani: Blechkabine auf drei Kufen, Sternmotor mit Luftschraube und Schutzbuegel am Heck */
+  private sled(own: <T extends { dispose(): void }>(o: T) => T): void {
+    const w = RIDE.sled.w;
+    this.put(
+      'paint',
+      profile(
+        [
+          [2.7, 0.72],
+          [3.05, 0.95],
+          [2.72, 1.24],
+          [2.0, 1.42],
+          [-1.9, 1.42],
+          [-2.5, 1.2],
+          [-2.5, 0.78],
+          [-1.9, 0.6],
+          [2.1, 0.56],
+        ],
+        w * 2,
+        0.12,
+      ),
+      // Dach
+      profile(
+        [
+          [1.2, 2.16],
+          [0.9, 2.28],
+          [-1.4, 2.28],
+          [-1.9, 2.1],
+          [-1.9, 2.02],
+          [1.2, 2.06],
+        ],
+        w * 1.9,
+        0.06,
+      ),
+      box(-1.95, 1.72, 0, 0.08, 0.72, w * 1.8),
+    );
+    this.put('cream', box(0.2, 1.3, w * 0.99, 4.2, 0.12, 0.02), box(0.2, 1.3, -w * 0.99, 4.2, 0.12, 0.02));
+    for (const s of [-1, 1]) {
+      const z = s * w * 0.95;
+      for (const [x0, x1] of [
+        [1.85, 1.12],
+        [0.98, 0.98],
+        [0.02, 0.02],
+        [-0.95, -0.95],
+        [-1.88, -1.88],
+      ] as const)
+        this.put('paint', rod([x0, 1.4, z], [x1, 2.12, z * 0.97], 0.04));
+      if (s !== this.side) this.glassG.push(new THREE.PlaneGeometry(0.9, 0.64).translate(0.5, 1.76, z * 0.985));
+      this.glassG.push(
+        new THREE.PlaneGeometry(0.9, 0.64).translate(-0.46, 1.76, z * 0.985),
+        new THREE.PlaneGeometry(0.86, 0.64).translate(-1.42, 1.76, z * 0.985),
+      );
+      this.headG.push(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 16).rotateZ(Math.PI / 2).translate(2.96, 1.06, s * 0.5));
+      this.tailG.push(box(-2.53, 1.0, s * 0.7, 0.04, 0.14, 0.12));
+      // Hintere Kufen an Federbeinen
+      this.put('metal', rod([-1.3, 0.66, s * 0.7], [-1.35, 0.1, s * 1.12], 0.045), rod([-1.9, 0.7, s * 0.7], [-1.45, 0.1, s * 1.12], 0.03));
+      this.put('wood', box(-1.4, 0.06, s * 1.12, 2.1, 0.05, 0.26), box(-0.28, 0.14, s * 1.12, 0.36, 0.05, 0.26, 0, 0.5));
+    }
+    this.put('metal', rod([2.0, 0.62, 0], [2.0, 0.1, 0], 0.06));
+    this.put('wood', box(2.0, 0.06, 0, 1.7, 0.05, 0.28), box(2.94, 0.14, 0, 0.36, 0.05, 0.28, 0, 0.5));
+    const front = new THREE.PlaneGeometry(w * 1.8, 0.84)
+      .rotateY(Math.PI / 2)
+      .rotateZ(0.78)
+      .translate(1.52, 1.76, 0);
+    this.glassG.push(front);
+    this.put('floor', box(0, 0.66, 0, 3.7, 0.04, w * 1.8));
+    this.put('inner', box(-0.4, 2.0, 0, 2.9, 0.03, w * 1.75));
+    this.put('seat', box(-1.35, 1.0, 0, 0.5, 0.16, w * 1.7), box(-1.66, 1.36, 0, 0.1, 0.6, w * 1.7));
+    this.driver(1.0, 0.8, -0.34);
+    this.put('dark', box(1.62, 1.28, 0, 0.3, 0.2, w * 1.7));
+    this.lampG.push(box(-0.3, 2.0, 0, 0.2, 0.05, 0.14));
+    // Motorstand, Schraube, Schutzbuegel
+    this.put('metal', rod([-2.3, 1.2, 0.3], [-2.55, 1.86, 0.12], 0.04), rod([-2.3, 1.2, -0.3], [-2.55, 1.86, -0.12], 0.04));
+    this.put('dark', new THREE.CylinderGeometry(0.3, 0.34, 0.6, 14).rotateZ(Math.PI / 2).translate(-2.5, 1.9, 0));
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.283;
+      this.put('metal', box(-2.5, 1.9 + Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.2, 0.16, 0.16));
+    }
+    this.put('metal', new THREE.TorusGeometry(1.06, 0.03, 6, 28).rotateY(Math.PI / 2).translate(-2.98, 1.9, 0));
+    for (const a of [0.7, 2.45, 3.84, 5.6])
+      this.put('metal', rod([-2.6, 1.9, 0], [-2.98, 1.9 + Math.cos(a) * 1.06, Math.sin(a) * 1.06], 0.018));
+    const screw = new THREE.Group(),
+      blades = own(
+        mergeGeometries([
+          strip(box(0, 0.48, 0, 0.05, 0.92, 0.15, 0.35).toNonIndexed()),
+          strip(box(0, -0.48, 0, 0.05, 0.92, 0.15, -0.35).toNonIndexed()),
+          strip(new THREE.ConeGeometry(0.11, 0.26, 10).rotateZ(Math.PI / 2).toNonIndexed()),
+        ]),
+      ),
+      b = new THREE.Mesh(blades, this.mats.get('wood'));
+    b.castShadow = true;
+    screw.add(b);
+    screw.position.set(-2.92, 1.9, 0);
+    this.body.add(screw);
+    this.screw = screw;
+    this.door(RIDE.sled.door, 0.66, 2.1, this.side * w * 0.96, 0.9, own);
+    this.plate(own, 0.2, 1.08, w + 0.01, 1.5, 0.3, 0);
+    this.plate(own, 0.2, 1.08, -w - 0.01, 1.5, 0.3, Math.PI);
+    this.plate(own, 3.0, 0.82, 0, 0.5, 0.12, Math.PI / 2);
+  }
   /** Lichtflecken am Boden: rote Schlussleuchten hinten, warmes Fensterlicht seitlich, Scheinwerfer vorn. */
   private reflections(own: <T extends { dispose(): void }>(o: T) => T): void {
     if (this.kind === 'ferry') return;
@@ -695,6 +797,7 @@ export class Vehicle {
       w.spin.rotation.z = -p.d / R.r;
       w.steer.rotation.y = w.front ? p.steer : 0;
     }
+    if (this.screw) this.screw.rotation.x += dt * (p.door > 0.5 ? 9 : 26 + Math.min(20, p.v * 3));
     for (const l of this.leaves) l.g.rotation.y = -l.dir * p.door * 1.45;
     const k = p.light;
     this.glass.emissiveIntensity = 0.42 * k;

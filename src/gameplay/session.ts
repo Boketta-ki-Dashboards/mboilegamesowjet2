@@ -22,7 +22,7 @@ import { activeMarkers, canCollect, collect, exitUnlocked, posterId, sanitize } 
 import { SIRENS, type Fx, type SirenKind } from './stages';
 import { Civilians, type Civilian } from './civilians';
 import { compose, type NightDef, type Variant } from './night';
-import { Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleSign } from './rules';
+import { Buran, Gusts, Horn, makeRule, Valve, type CityRule, type RuleEvent, type RuleSign } from './rules';
 import { answerTime, shortText, TalkClock, type Talk } from './talk';
 import { farewell, gestureOf, holds, opening, reaction, type Know } from '../story/chat';
 import { type Mission, type MissionHost, type MissionSave } from './mission';
@@ -2010,6 +2010,7 @@ export class GameSession {
     if (k === 'steam' && R instanceof Valve) R.puff(x, z);
     else if (k === 'dark' && R instanceof Gusts) R.burst(x, z);
     else if (k === 'crowd') this.civ.shift([-35, -44], [16, -41], 6);
+    else if (k === 'storm' && R instanceof Buran) R.force('storm', 1.5);
     else if (k === 'clank' || k === 'ring' || k === 'whistle') {
       if (k === 'clank') this.clankAt = this.time;
       this.bus.emit('rule', { k, x, y: y + 1.2, z });

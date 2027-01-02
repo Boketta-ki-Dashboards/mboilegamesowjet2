@@ -25,6 +25,7 @@ export type RuleId =
   | 'pair'
   | 'shutters'
   // seit 0.17
+  | 'buran'
   | 'tram'
   | 'waves'
   | 'steam';

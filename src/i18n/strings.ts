@@ -304,6 +304,11 @@ export const STR = {
   ],
   'rule.shift1': ['Schichtwechsel an Passierstelle 2', 'Shift change at gatehouse 2', 'Смена у проходной № 2'],
   'rule.shift2': ['Schichtwechsel am Gleistor 3', 'Shift change at rail gate 3', 'Смена у ворот 3'],
+  'rule.wind': ['Der Sturm kommt: Schritte gehen unter', 'The storm is coming: steps are drowned out', 'Идёт буран: шагов почти не слышно'],
+  'rule.storm': ['Schneesturm: Er sieht nur ein paar Schritte', 'Blizzard: he sees only a few steps', 'Буран: он видит лишь на пару шагов'],
+  'cue.w_wind': ['Der Wind dreht auf', 'The wind is picking up', 'Поднимается ветер'],
+  'cue.w_storm': ['Schneesturm', 'Blizzard', 'Буран'],
+  'cue.w_calm': ['Der Wind legt sich', 'The wind drops', 'Ветер стихает'],
   'rule.gust': ['Böe: gleich fällt das Licht aus', 'Gust: the lamps are about to fail', 'Порыв: сейчас погаснет свет'],
   'rule.dark': ['Im Dunkeln: Er sieht schlecht', 'In the dark: he sees badly', 'В темноте: он плохо видит'],
   'hint.notActive': [

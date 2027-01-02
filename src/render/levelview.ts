@@ -182,6 +182,7 @@ export class LevelView {
     S.uWet.value = e.wet;
     S.uFogC.value.setRGB(...e.fog);
     S.uFogD.value = e.fogDensity;
+    S.uHide.value = 0;
     this.mats = new Materials(S, this.A, e, this.q.detail);
     this.mats.atlas = { lit: windowAtlas(true, this.q.tex < 0.7 ? 512 : 1024), dark: windowAtlas(false, 512) };
     const need = new Set<string>([
@@ -1560,17 +1561,23 @@ export class LevelView {
     this.prints.setMatrixAt(i, M4);
     this.prints.instanceMatrix.needsUpdate = true;
     this.prints.count = Math.min(this.printN, this.q.footprints);
-    this.born[i] = life > 0 ? this.shared.uTime.value + life - this.printLife : 1e9;
+    this.born[i] = life > 0 ? this.shared.uTime.value + this.worn + life - this.printLife : 1e9;
   }
   /** Verwehte Abdruecke verschwinden; dieselbe Zeit, nach der auch der Beamte sie nicht mehr lesen kann. */
   printLife = 48;
   private born: number[] = [];
+  private worn = 0;
+  /** Wetterphase (Omsk): Schneedichte, Tempo und wie viel schneller Spuren verwehen; derselbe Wert wie in der Regel */
+  gale(dt: number, dens: number, rate: number, wear: number): void {
+    this.rain.gale(dens, rate);
+    this.worn += wear * dt;
+  }
   private sweepI = 0;
   private fadePrints(t: number): void {
     const n = this.prints.count;
     for (let k = 0; k < Math.min(6, n); k++) {
       const i = this.sweepI++ % n;
-      if (t - (this.born[i] ?? 1e9) < this.printLife) continue;
+      if (t + this.worn - (this.born[i] ?? 1e9) < this.printLife) continue;
       this.prints.setMatrixAt(i, M4.makeScale(0, 0, 0));
       this.prints.instanceMatrix.needsUpdate = true;
       this.born[i] = 1e9;

@@ -71,6 +71,11 @@ const DOORS: Cue[] = [
       [3.1, 'door_heavy', 0.5],
       [6.4, 'ride_ferry', 0.95, true],
     ],
+    sled: [
+      [1.9, 'step_wood_1', 0.45],
+      [3.1, 'car_close', 0.7],
+      [6.2, 'ride_sled', 0.95, true],
+    ],
     car: [
       [1.9, 'coat_0', 0.4],
       [3.1, 'car_close', 0.8],
@@ -84,6 +89,7 @@ const DOORS: Cue[] = [
     train: ['brake_air', 'train_door'],
     truck: ['hook'],
     ferry: ['door_heavy'],
+    sled: ['car_open'],
     car: ['car_open'],
   };
 /** Der Beamte kommt zu spaet: Schritte, Pfiff, Keuchen */

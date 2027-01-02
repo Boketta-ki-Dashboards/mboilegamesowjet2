@@ -289,5 +289,19 @@ const PROFILE: Record<number, StateProfile> = {
     likes: ['badge', 'watcher', 'carShadow'],
     car: 1.2,
   },
+  // Omsk: Kontrolle an der Brueckenauffahrt, Spitzel im Flussbahnhof, Informanten lesen Spuren
+  19: {
+    dense: 0.55,
+    tracks: true,
+    windows: true,
+    posts: [
+      { x: -36, z: -29, yaw: 1.6, min: 1, check: 6 },
+      { x: 18, z: 33, yaw: 3.1, min: 2 },
+      { x: -37, z: -66, yaw: -1.2, min: 3, check: 6, strict: true },
+      { x: -33, z: 18, yaw: 1.5, min: 2, far: 30 },
+    ],
+    likes: ['watcher', 'curtain', 'carWait'],
+    car: 1.3,
+  },
 };
 export const profile = (n: number): StateProfile => PROFILE[n] ?? { dense: 0.5, posts: [], car: 0 };

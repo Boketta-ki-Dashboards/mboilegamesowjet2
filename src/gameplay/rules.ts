@@ -22,6 +22,8 @@ export type RuleEvent =
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
+  /** Omsk: eine neue Wetterphase beginnt */
+  | { k: 'weather'; f: 'calm' | 'wind' | 'storm' | 'ease'; x: number; y: number; z: number }
   /** Werkssirene ruft die Schicht an ein Tor (Jekaterinburg) */
   | { k: 'shift'; x: number; y: number; z: number; gate: number }
   /** Linienbus: -1 kommt, 0 schliesst, 1 faehrt ab */
@@ -150,6 +152,10 @@ export class Prints extends CityRule {
   }
   private scan = 0;
   private given = -1;
+  /** So nah muss er davorstehen, um eine Spur zu lesen */
+  protected reach(): number {
+    return 7.5;
+  }
   /** Neuschnee: weder Weg noch Platz noch Strasse. */
   fresh(x: number, z: number): boolean {
     const m = this.h.level.b.mask,
@@ -173,6 +179,7 @@ export class Prints extends CityRule {
     super.update(dt);
     const { enemy: E, level: L, time } = this.h,
       T = this.tracks;
+    // Die aelteste zuerst; im Wind kann auch eine juengere flache schon verweht sein, sie faellt beim naechsten Mal heraus
     while (T.length && time - T[0].t > T[0].life) {
       T.shift();
       this.at--;
@@ -184,11 +191,12 @@ export class Prints extends CityRule {
     const S = E.state;
     if (S !== 'PATROL' && S !== 'SEARCH' && !(S === 'FOLLOW' && (E.lead === 'prints' || E.lead === 'radio'))) return;
     // Juengster Abdruck, den er aus der Naehe wirklich sieht
+    const R = this.reach();
     let k = -1;
     for (let i = T.length - 1; i > Math.max(this.given, -1); i--) {
       const q = T[i],
         d = Math.hypot(q.x - E.x, q.z - E.z);
-      if (time - q.t < q.life && d < 7.5 && Math.abs(q.y - E.y) < 2 && L.b.col.los(E.x, E.y + 1.7, E.z, q.x, q.y + 0.15, q.z)) {
+      if (time - q.t < q.life && d < R && Math.abs(q.y - E.y) < 2 && L.b.col.los(E.x, E.y + 1.7, E.z, q.x, q.y + 0.15, q.z)) {
         k = i;
         break;
       }
@@ -216,6 +224,80 @@ export class Prints extends CityRule {
     return p.speed > 0.8 && l && this.h.time - l.t < 1.4
       ? { key: l.life > TRACK.walk ? 'rule.prints' : 'rule.printsSoft', v: l.life / TRACK.run, good: l.life <= TRACK.walk }
       : null;
+  }
+}
+
+export const BURAN = { calm: 46, rise: 24, storm: 36, ease: 12, veil: 12.5, reach: 6.5 };
+/**
+ * 19 Omsk (Nachtrag 0.17, §3): drei Wetterphasen. Ruhige Nacht: weite Sicht, auch fuer ihn, und jede Spur bleibt stehen. Starker
+ * Wind: Schritte gehen unter, Spuren verwehen schneller. Schneesturm: Auf mehr als ein paar Schritte sieht niemand etwas, nur unter
+ * einer Laterne bleibt man sichtbar. Spuren liest er nur, wenn er wirklich davorsteht.
+ */
+export class Buran extends Prints {
+  /** Verschiebung, damit Testszenen und Vorfuehrung eine Phase herbeirufen koennen */
+  private skew = 0;
+  private was = '';
+  static readonly period = BURAN.calm + BURAN.rise + BURAN.storm + BURAN.ease;
+  /** f = Phase, w = Wind 0..1, s = Sturm 0..1, left = Sekunden bis zur naechsten Phase */
+  weather(): { f: 'calm' | 'wind' | 'storm' | 'ease'; w: number; s: number; left: number } {
+    const P = Buran.period,
+      u = (((this.t + this.skew) % P) + P) % P,
+      a = BURAN.calm,
+      b = a + BURAN.rise,
+      c = b + BURAN.storm;
+    if (u < a) return { f: 'calm', w: 0.16, s: 0, left: a - u };
+    if (u < b) return { f: 'wind', w: 0.16 + 0.6 * smooth(a, a + 9, u), s: 0.3 * smooth(b - 6, b, u), left: b - u };
+    if (u < c) return { f: 'storm', w: 0.76 + 0.24 * smooth(b, b + 4, u), s: 0.3 + 0.7 * smooth(b, b + 4.5, u), left: c - u };
+    const k = smooth(c, P, u);
+    return { f: 'ease', w: 1 - 0.84 * k, s: 1 - smooth(c, c + BURAN.ease * 0.7, u), left: P - u };
+  }
+  /** Die Phase beginnt in `sec` Sekunden (Vorfuehrung, Testszenen) */
+  force(f: 'calm' | 'wind' | 'storm', sec = 0): void {
+    const at = f === 'calm' ? 0 : f === 'wind' ? BURAN.calm : BURAN.calm + BURAN.rise;
+    this.skew = at - sec - this.t;
+  }
+  protected reach(): number {
+    return BURAN.reach * (1 - 0.45 * this.weather().s);
+  }
+  update(dt: number): void {
+    const q = this.weather();
+    // Wind und Schneefall tragen die Spuren ab: im Sturm ist eine frische nach wenigen Sekunden fort
+    const wear = q.w < 0.2 ? 0 : 1.1 * q.w + 5.5 * q.s;
+    if (wear > 0) for (const t of this.tracks) t.life -= wear * dt;
+    super.update(dt);
+    if (q.f === this.was) return;
+    const first = this.was === '';
+    this.was = q.f;
+    if (first) return;
+    const p = this.h.player,
+      W = this.h.level.def.env.wind,
+      n = Math.hypot(W[0], W[1]) || 1;
+    // Aus der Richtung, aus der der Wind kommt
+    this.h.emit({ k: 'weather', f: q.f, x: p.x - (W[0] / n) * 26, y: p.y + 9, z: p.z - (W[1] / n) * 26 });
+    if (q.f === 'wind') this.learn();
+    if (q.f === 'storm') this.h.enemy.listen(3);
+  }
+  noise(): number {
+    const q = this.weather();
+    return this.h.player.zone > 0 ? 1 : 1 - 0.72 * q.w;
+  }
+  sight(): number {
+    if (this.h.player.zone > 0) return 1;
+    const q = this.weather(),
+      lamp = this.h.lit > 0.9 || this.h.lightOn;
+    // Unter einer Laterne steht man auch im Sturm im Hellen
+    return (1.14 - 0.3 * q.w) * (1 - q.s * (lamp ? 0.32 : 0.68));
+  }
+  veil(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+    void [ay, by];
+    const s = this.weather().s;
+    return s > 0.5 && this.h.player.zone === 0 && Math.hypot(ax - bx, az - bz) > BURAN.veil / s;
+  }
+  sign(): RuleSign | null {
+    const q = this.weather();
+    if (q.f === 'storm') return { key: 'rule.storm', v: q.left / BURAN.storm, good: true };
+    if (q.f === 'wind') return { key: 'rule.wind', v: 1 - q.left / BURAN.rise, good: false };
+    return super.sign();
   }
 }
 
@@ -720,6 +802,7 @@ export function makeRule(h: RuleHost, n: NightDef, v: Variant, seed: number): Ci
     alarm: Works,
     crowd: Crowd,
     gusts: Gusts,
+    buran: Buran,
     archive: Archive,
   };
   return new (K[n.rule] ?? CityRule)(h, n, v, seed);

@@ -1,3 +1,4 @@
+import { REGION_N, SCENES_N } from './supplement';
 import type { L10n } from '../levels/types';
 import type { CivKind } from '../gameplay/civilians';
 import type { RideKind } from '../gameplay/film';
@@ -102,6 +103,7 @@ const T = (de: string, en: string, ru: string): L10n => ({ de, en, ru }),
     ['lift', 1.4, { f: [b[0], b[1] - 1], add: [to, 1] }],
   ];
 export const EVERYDAY: readonly Scene16[] = [
+  ...SCENES_N,
   // ------------------------------------------------------------------ 1 Workuta
   {
     id: 'schicht',
@@ -1540,6 +1542,7 @@ export const EVERYDAY: readonly Scene16[] = [
 ];
 /** Drei zusaetzliche Klaenge der Gegend je Stadt: Klang, Abstand in Metern, Lautstaerke. Untertitel: cue.<schluessel> */
 export const REGION: Record<number, [string, number, number, string][]> = {
+  ...REGION_N,
   1: [
     ['rail_far', 46, 1.5, 'coaltrain'],
     ['dog_0', 34, 1.1, 'dogs'],

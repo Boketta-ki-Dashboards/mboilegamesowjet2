@@ -6,7 +6,7 @@ import { angDiff, clamp, smooth } from '../engine/math';
  * 0-2 s zur offenen Tuer, 2-5 s von der Rueckbank durch die Scheibe, 5-11 s das fahrende Fahrzeug und die Stadt von oben,
  * 11-13 s das Licht im Wagen erlischt. Gespeichert ist zu diesem Zeitpunkt laengst.
  */
-export type RideKind = 'bus' | 'truck' | 'tram' | 'train' | 'ferry' | 'car';
+export type RideKind = 'bus' | 'truck' | 'tram' | 'train' | 'ferry' | 'car' | 'sled';
 export interface Film {
   kind: RideKind;
   /** Zieltafel */ plate: string;
@@ -37,6 +37,8 @@ export const RIDE: Record<RideKind, { L: number; w: number; door: number; step: 
   train: { L: 19, w: 1.45, door: 5.4, step: 1.05, r: 0.42, seat: [3.6, 2.2, -0.5] },
   truck: { L: 7.2, w: 1.15, door: -4.1, step: 1.05, r: 0.5, seat: [0.1, 2.05, 0.2] },
   ferry: { L: 21, w: 3.1, door: -1, step: 1.5, r: 0, seat: [-2.4, 3.1, -0.9] },
+  // Aerosani: Kabine auf drei Kufen, Luftschraube am Heck
+  sled: { L: 6.4, w: 0.95, door: 0.5, step: 0.55, r: 0, seat: [-1.2, 1.55, -0.3] },
   car: { L: 4.7, w: 0.88, door: -0.35, step: 0.35, r: 0.33, seat: [-0.95, 1.2, -0.5] },
 };
 /** Strecke nach `t` Sekunden Fahrt: weiches Anfahren bis zum Hoechsttempo. */

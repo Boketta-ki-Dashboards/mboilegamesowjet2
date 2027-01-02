@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
-import { STEAM, Archive, Crowd, Gusts, Sweep, Valve } from '../gameplay/rules';
+import { Buran, STEAM, Archive, Crowd, Gusts, Sweep, Valve } from '../gameplay/rules';
 import { Vehicle } from './vehicle';
 import { damp, rng, smooth } from '../engine/math';
 import type { Quality } from './quality';
@@ -92,12 +92,15 @@ export class RuleView {
   private fogC: THREE.Color;
   private shared: LevelView['shared'];
   private shadeT = 0;
+  private lv: LevelView;
+  private cell = '';
   constructor(
     private L: BuiltLevel,
     lv: LevelView,
     q: Quality,
   ) {
     this.shared = lv.shared;
+    this.lv = lv;
     this.fogD = L.def.env.fogDensity;
     this.fogC = new THREE.Color().setRGB(...L.def.env.fog);
     const n = L.def.night,
@@ -166,7 +169,7 @@ export class RuleView {
       this.spot = new THREE.SpotLight(0xfff0d0, 0, 90, 0.12, 0.55, 0.9);
       this.root.add(this.spot, this.spot.target);
     }
-    if (n.rule === 'gusts') {
+    if (n.rule === 'gusts' || n.rule === 'buran') {
       // Schneefahnen: Streifen, die an den Laternen der angekuendigten Gruppe vorbeijagen
       const N = q.particles > 5000 ? 260 : 130,
         g = own(new THREE.PlaneGeometry(1, 1)),
@@ -364,6 +367,31 @@ export class RuleView {
       this.spot.angle = Math.atan2(q.r * 1.05, len);
       this.spot.distance = len * 1.6;
       this.spot.intensity = 150 * this.beams[near].k;
+    }
+    if (R instanceof Buran && this.flag && this.flagM) {
+      const q = R.weather(),
+        out = s.player.zone === 0;
+      // Dieselben Werte, mit denen der Beamte sieht: Was der Sturm ihm nimmt, nimmt er auch dem Spieler
+      this.shared.uFogD.value = this.fogD * (1 + (out ? 0.55 * Math.max(0, q.w - 0.16) + 4 * q.s : 0.3 * q.s));
+      this.shared.uHide.value = Math.min(1, 0.55 * Math.max(0, q.w - 0.16) + 1.1 * q.s);
+      this.lv.gale(dt, 0.26 + 0.4 * q.w + 0.34 * q.s, 1 + 1.1 * q.w + 1.5 * q.s, q.w < 0.2 ? 0 : 1.1 * q.w + 5.5 * q.s);
+      this.flagK = damp(this.flagK, out ? smooth(0.3, 1, q.w) * (0.55 + 0.45 * q.s) : 0, 1.6, dt);
+      this.flagM.uniforms.k.value = this.flagK;
+      this.flag.visible = this.flagK > 0.02;
+      const cx = Math.round(p.x / 7),
+        cz = Math.round(p.z / 7),
+        key = cx + ',' + cz;
+      if (this.flag.visible && key !== this.cell) {
+        // Streifen stehen fest in der Welt, sonst wanderten sie mit dem Blick
+        this.cell = key;
+        const M = new THREE.Matrix4();
+        for (let i = 0; i < this.flag.count; i++) {
+          const x = (cx + (i % 3) - 1) * 7,
+            z = (cz + (Math.floor(i / 3) % 3) - 1) * 7;
+          this.flag.setMatrixAt(i, M.makeTranslation(x, this.L.b.col.height(x, z), z));
+        }
+        this.flag.instanceMatrix.needsUpdate = true;
+      }
     }
     if (R instanceof Gusts && this.flag && this.flagM) {
       const q = R.phase(),

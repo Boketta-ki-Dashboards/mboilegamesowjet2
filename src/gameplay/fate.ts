@@ -34,6 +34,9 @@ export const TYPICAL: Record<number, number> = {
   16: 600,
   17: 620,
   18: 600,
+  19: 560,
+  20: 620,
+  21: 1100,
 };
 export type FateStage = 'idle' | 'warn' | 'press';
 export class Fate {

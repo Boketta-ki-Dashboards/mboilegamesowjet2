@@ -2,7 +2,7 @@ import type { L10n } from '../levels/types';
 import type { GameSession } from '../gameplay/session';
 import type { Civilian } from '../gameplay/civilians';
 import type { DemoAct } from '../gameplay/demo';
-import { Alarm, Archive, Crowd, Gusts, GUST, Horn, HORN, Prints, Sweep } from '../gameplay/rules';
+import { Alarm, Archive, Buran, Crowd, Gusts, GUST, Horn, HORN, Prints, Sweep } from '../gameplay/rules';
 import { line } from './lines';
 
 /**
@@ -147,6 +147,10 @@ export const FACTS: Record<string, Fact> = {
   SOC_02: { true_: (k) => !!k.s.goal?.fact('mirror') },
   TAS_02: { true_: (k) => !!k.s.goal?.fact('closing') },
   TAS_03: { true_: (k) => !!k.s.goal?.fact('awning') },
+  OMS_01: { true_: (k) => R(k, Buran)?.weather().f === 'wind' },
+  OMS_02: { true_: (k) => (R(k, Buran)?.weather().s ?? 0) > 0.2 },
+  OMS_03: { true_: (k) => (R(k, Buran)?.follower ?? 1e9) < 20, at: foe, gesture: 'point' },
+  OMS_04: { true_: always, gesture: 'nod' },
   PRA_11: { true_: (k) => !!k.s.goal?.fact('tram') },
   PRA_12: { true_: (k) => !!k.s.goal?.fact('tram') && k.s.foes.some((e) => e.visible) },
   PRA_13: { true_: always, gesture: 'shake' },
@@ -258,6 +262,12 @@ const CITY: Record<number, Topic[]> = {
     { open: 'PRA_11', a: 'yes', b: 'no', onA: ['PRA_12', 'PRA_13'], onB: ['PRA_13'] },
     { open: 'PRA_12', a: 'thanks', b: 'who', onA: [], onB: ['PRA_13'] },
     { open: 'PRA_13', a: 'dunno', b: 'thanks', onA: [], onB: [] },
+  ],
+  19: [
+    { open: 'OMS_03', a: 'what', b: 'thanks', onA: ['OMS_02'], onB: [] },
+    { open: 'OMS_01', a: 'what', b: 'thanks', onA: ['OMS_02'], onB: [] },
+    { open: 'OMS_02', a: 'thanks', b: 'go', onA: ['OMS_04'], onB: [] },
+    { open: 'OMS_04', a: 'yes', b: 'who', onA: [], onB: [] },
   ],
   17: [
     { open: 'ORD_11', a: 'yes', b: 'no', onA: ['ORD_12', 'ORD_13'], onB: ['ORD_13'] },

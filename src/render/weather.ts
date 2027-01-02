@@ -50,6 +50,7 @@ export class Precipitation {
       lc: { value: Array.from({ length: 6 }, () => new THREE.Color()) },
       ps: { value: 600 },
       kind: { value: rain ? 1 : 0 },
+      dens: { value: 1 },
     };
     const g = new THREE.BufferGeometry(),
       a = new Float32Array(n * (rain ? 6 : 3)),
@@ -73,9 +74,9 @@ export class Precipitation {
     g.setAttribute('seed', new THREE.BufferAttribute(s, 1));
     if (rain) g.setAttribute('en', new THREE.BufferAttribute(en, 1));
     const vs =
-      `uniform float t, half_, ps; uniform vec3 box, wind, fp, fd, col; uniform float fi; uniform sampler2D mask; uniform vec4 lp[6]; uniform vec3 lc[6]; attribute float seed; ${rain ? 'attribute float en;' : ''} varying vec3 vc; varying float va;
+      `uniform float t, half_, ps, dens; uniform vec3 box, wind, fp, fd, col; uniform float fi; uniform sampler2D mask; uniform vec4 lp[6]; uniform vec3 lc[6]; attribute float seed; ${rain ? 'attribute float en;' : ''} varying vec3 vc; varying float va;
 void main(){ float k = 0.7 + seed * 0.6; vec3 p = position * box + wind * t * k; ${rain ? '' : 'p.x += sin(t * (0.6 + seed) + seed * 40.0) * 0.35; p.z += cos(t * (0.5 + seed * 0.7) + seed * 27.0) * 0.35;'} vec3 c = cameraPosition; p = mod(p - c + box * 0.5, box) - box * 0.5 + c; p.y += 1.5; ${rain ? 'p -= normalize(wind) * en * 0.38;' : ''}
-vec2 uv = p.xz / (2.0 * half_) + 0.5; float roof = texture2D(mask, uv).r; vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv; va = (1.0 - smoothstep(box.x * 0.3, box.x * 0.52, length(p - c))) * smoothstep(0.25, 0.9, d); if (p.y < roof) { va = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
+vec2 uv = p.xz / (2.0 * half_) + 0.5; float roof = texture2D(mask, uv).r; vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv; va = (1.0 - smoothstep(box.x * 0.3, box.x * 0.52, length(p - c))) * smoothstep(0.25, 0.9, d); if (p.y < roof || fract(seed * 17.31) > dens) { va = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 0.01), fd); l += vec3(1.0, 0.88, 0.66) * fi * smoothstep(0.86, 0.97, co) / (1.0 + dq * dq * 0.10); for (int i = 0; i < 6; i++) { float e = distance(p, lp[i].xyz); l += lc[i] * lp[i].w / (1.5 + e * e); } vc = l; ${rain ? '' : `float sz = ps * (${sleet ? '0.010' : mist ? '0.02' : '0.016'} + seed * 0.016) / max(d, 0.3); gl_PointSize = clamp(sz, 1.0, max(8.0, 0.026 * ps)); va *= min(1.0, sz * sz);`} }`.replace(
         /half_/g,
         'halfW',
@@ -96,6 +97,12 @@ vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 
   /** So viele Sekunden haengt jede Flocke in der Luft */ hold = 0;
   private own = 0;
   private last = 0;
+  /** Wetterphasen (Omsk): Anteil der Flocken und Tempo der Uhr */
+  gale(dens: number, rate: number): void {
+    this.u.dens.value = dens;
+    this.rate = rate;
+  }
+  private rate = 1;
   update(
     t: number,
     h: number,
@@ -106,7 +113,7 @@ vec3 l = col; vec3 q = p - fp; float dq = length(q); float co = dot(q / max(dq, 
     const dt = Math.min(0.1, Math.max(0, t - this.last));
     this.last = t;
     if (this.hold > 0) this.hold -= dt;
-    else this.own += dt;
+    else this.own += dt * this.rate;
     this.u.t.value = this.own;
     this.u.ps.value = h;
     this.u.fp.value.copy(flash.p);

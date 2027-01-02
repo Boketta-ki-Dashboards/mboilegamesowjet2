@@ -1,5 +1,6 @@
 import type { Layout, Motif, PosterSpec } from './art';
 import { posterId } from '../gameplay/progress';
+import { KAZAN, OMSK } from './more';
 type L3 = { de: string; en: string; ru: string };
 export interface PosterEntry {
   id: string;
@@ -1383,10 +1384,12 @@ const D: R[][] = [
     ],
   ],
 ];
-export const POSTERS: PosterEntry[] = D.flatMap((lv, i) =>
+/** Kartenkennung zu jedem Block: 1 bis 10, dann Omsk und Kasan */
+const CITY = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 20];
+export const POSTERS: PosterEntry[] = [...D, OMSK, KAZAN].flatMap((lv, i) =>
   lv.map((r, k): PosterEntry => ({
-    id: posterId(i + 1, k + 1),
-    level: i + 1,
+    id: posterId(CITY[i], k + 1),
+    level: CITY[i],
     n: k + 1,
     title: { de: r[7], en: r[8], ru: r[5].replace('\n', ' ') },
     note: { de: r[9], en: r[10], ru: r[11] },

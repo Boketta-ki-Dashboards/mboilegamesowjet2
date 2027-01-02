@@ -24,7 +24,7 @@ export type DemoAct =
   | 'brace'
   /** hebt einen Hoerer ab */
   | 'phone';
-export type DemoFx = 'steam' | 'clank' | 'dark' | 'ring' | 'crowd' | 'whistle';
+export type DemoFx = 'steam' | 'clank' | 'dark' | 'ring' | 'crowd' | 'whistle' | 'storm';
 export interface Beat {
   /** Sekunden nach Beginn */ t: number;
   who: 'foe' | number;

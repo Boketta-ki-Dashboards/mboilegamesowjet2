@@ -1,3 +1,4 @@
+import { DOCS_N } from './supplement';
 import { ITEM } from './items';
 import type { L10n } from '../levels/types';
 import type { HomeType } from '../world/home-stories';
@@ -391,6 +392,7 @@ export const DOCS: readonly Doc[] = [
       '«Пострадавших нет. Девять шкафчиков остаются закрытыми. Кто ночью смотрит на факел, видит перед ним девять теней»',
     ),
   },
+  ...DOCS_N,
   {
     id: 'K01',
     city: 0,
@@ -516,6 +518,9 @@ export const CACHE: Record<number, Cache> = {
   16: 'wallSafe',
   17: 'hollowRadio',
   18: 'looseBoard',
+  19: 'looseBoard',
+  20: 'hollowRadio',
+  21: 'wallSafe',
 };
 /** Zahlenraetsel der Schatullen: Der Hinweis steht im Deckel, die Loesung liegt in der Wohnung und in der Zahl der Nacht */
 export const RIDDLES: Record<number, { clue: L10n; code: string; wrong: string[] }> = {
