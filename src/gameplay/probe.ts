@@ -1,3 +1,4 @@
+import { isExtra } from '../levels/order';
 import type { L10n } from '../levels/types';
 import { closets, rooms } from '../enemies/plan';
 import { levelIds } from './progress';
@@ -133,7 +134,7 @@ export const PROBES: Probe[] = [
     id: 'zimmer',
     level: 6,
     posters: 5,
-    have: [1, 2, 3, 4, 6],
+    have: [1, 2, 3, 5, 6],
     at: { x: 40, z: 60, yaw: 1.2 },
     seed: 4,
     name: L('Swerdlowsk: Hinterhalt im Werk', 'Sverdlovsk: ambush in the works', 'Свердловск: засада в цеху'),
@@ -146,7 +147,7 @@ export const PROBES: Probe[] = [
     setup: (s) =>
       lurk(
         s,
-        rooms(s.level).find((q) => q.ref === 5),
+        rooms(s.level).find((q) => q.ref === 4),
         5,
       ),
   },
@@ -804,12 +805,11 @@ export const PROBES: Probe[] = [
 export const probeOpts = (p: Probe): SessionOpts => ({
   seed: p.seed,
   plan: null,
-  collected:
-    p.level > 10
-      ? []
-      : p.have
-        ? levelIds(p.level).filter((q) => p.have!.includes(Number(q.slice(-2))))
-        : levelIds(p.level).slice(0, p.posters),
+  collected: isExtra(p.level)
+    ? []
+    : p.have
+      ? levelIds(p.level).filter((q) => p.have!.includes(Number(q.slice(-2))))
+      : levelIds(p.level).slice(0, p.posters),
   ...p.opts,
 });
 export function beginProbe(p: Probe, s: GameSession): void {

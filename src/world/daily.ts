@@ -187,6 +187,26 @@ export const SCENES: Record<number, Scene[]> = {
     { kind: 'betrieb', ids: [1, 2, 9] },
     { kind: 'innen', ids: [34, 38, 44], zones: [[5], [5], [3, 5]] },
   ],
+  // Omsk uebernimmt Magadans Lebensmittel: Brotwagen, Waage, Flaschenkasten
+  19: [
+    { kind: 'hof', ids: [21, 25] },
+    { kind: 'eingang', ids: [29, 17] },
+    { kind: 'betrieb', ids: [6, 7, 5] },
+    {
+      kind: 'innen',
+      ids: [37, 33],
+      zones: [
+        [1, 2],
+        [5, 7, 3],
+      ],
+    },
+  ],
+  20: [
+    { kind: 'hof', ids: [28, 24] },
+    { kind: 'eingang', ids: [43, 8] },
+    { kind: 'betrieb', ids: [10, 11, 9] },
+    { kind: 'innen', ids: [39, 44, 31], zones: [[2], [1, 8], [3, 1]] },
+  ],
 };
 /** Stellen, die zwar frei aussehen, aber hinter einer Absperrung liegen (x, z, Radius); daily.test.ts prueft die Erreichbarkeit. */
 const BLOCKED: Record<number, [number, number, number][]> = {

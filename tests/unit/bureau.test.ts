@@ -1,3 +1,4 @@
+import { ID, MAP_IDS } from '../../src/levels/order';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -454,19 +455,23 @@ describe('Mischa und Papiere', () => {
 describe('Staedte', () => {
   const L: Record<number, BuiltLevel> = {};
   beforeAll(async () => {
-    for (let n = 1; n <= 18; n++) L[n] = buildLevel(await entry(n)!.load());
+    for (const n of MAP_IDS) L[n] = buildLevel(await entry(n)!.load());
   }, 60000);
-  it.each(ALL_MAPS.map((q) => q.num))('Stadt %i: alle Posten stehen frei auf begehbarem Boden, Engstellen gibt es genug', (n) => {
-    const s = new GameSession(L[n], { seed: 2 }),
-      { nav: N, sealed, b } = L[n];
-    expect(s.bureau.prof.posts.length).toBeGreaterThan(0);
-    for (const q of s.bureau.prof.posts) {
-      const y = q.y ?? b.baseH(q.x, q.z),
-        k = N.nearest(q.x, y + 0.2, q.z, 2);
-      expect([n, q.x, q.z, k >= 0 && !sealed[k]]).toEqual([n, q.x, q.z, true]);
-      expect([n, q.x, q.z, Math.abs(N.y[k] - y) < 1]).toEqual([n, q.x, q.z, true]);
-    }
-    expect(s.bureau.passages.length).toBeGreaterThan(5);
-    s.dispose();
-  });
+  // Prypjat ist geraeumt: dort gibt es keine Ermittler
+  it.each(ALL_MAPS.map((q) => q.num).filter((n) => n !== ID.pripyat))(
+    'Stadt %i: alle Posten stehen frei auf begehbarem Boden, Engstellen gibt es genug',
+    (n) => {
+      const s = new GameSession(L[n], { seed: 2 }),
+        { nav: N, sealed, b } = L[n];
+      expect(s.bureau.prof.posts.length).toBeGreaterThan(0);
+      for (const q of s.bureau.prof.posts) {
+        const y = q.y ?? b.baseH(q.x, q.z),
+          k = N.nearest(q.x, y + 0.2, q.z, 2);
+        expect([n, q.x, q.z, k >= 0 && !sealed[k]]).toEqual([n, q.x, q.z, true]);
+        expect([n, q.x, q.z, Math.abs(N.y[k] - y) < 1]).toEqual([n, q.x, q.z, true]);
+      }
+      expect(s.bureau.passages.length).toBeGreaterThan(5);
+      s.dispose();
+    },
+  );
 });

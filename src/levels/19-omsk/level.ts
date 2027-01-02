@@ -481,7 +481,10 @@ export const level: LevelDef = {
       lit: 0.6,
       front: [{ x: -7, y: 0.05, w: 4.4, h: 4.2, k: 'hole' }, ...row(4, 28, 1.8, 4, 4, 'factory', { skip: [1], lit: true })],
       left: [{ x: 3, y: 0.08, w: 1.5, h: 2.3, k: 'hole' }],
-      right: [{ x: -4, y: 1.8, w: 4, h: 3.6, k: 'factory' }],
+      right: [
+        { x: -4, y: 1.8, w: 4, h: 3.6, k: 'factory' },
+        { x: 4.6, y: 0.95, w: 1.3, h: 1.35, k: 'hole' },
+      ],
       back: row(4, 28, 1.8, 4, 4, 'factory'),
       rooms: [
         { x0: -13.6, x1: 5.4, z0: -8.1, z1: 8.1, h: 6.6, wall: 'brickR', floor: 'concF', tint: [0.6, 0.54, 0.5], dado: DADO.none },
@@ -494,9 +497,12 @@ export const level: LevelDef = {
         { x0: 5.4, x1: 5.8, z0: 2, z1: 3.6, h: 2.3, door: 'steel' },
         { x0: 5.4, x1: 5.8, z0: -5.4, z1: -3.9, h: 2.2, door: 'wood' },
         { x0: 9, x1: 10.5, z0: -1.3, z1: -1, h: 2.2, door: 'wood' },
+        // Offenes Fenster der Meisterstube: schneller Ausstieg nach Sueden
+        { x0: 13.6, x1: 14, z0: -5.25, z1: -3.95, h: 1.35, sill: 0.95 },
       ],
       plan: { lamps: false },
     });
+    b.vault('window', new Frame(Ws.f.x, Ws.f.y + 0.12, Ws.f.z, Ws.f.yaw), 13.8, -4.6, H, 1.2, 0.95, 0.9);
     b.sign(Ws.F, 'РЕМОНТНЫЕ МАСТЕРСКИЕ', 'neon', 2, 6.5, 0.08, 9.4, 0.7);
     b.label('МАСТЕРСКИЕ', 73, 2, 12, -H);
     b.lamp(Ws.F, -7, 4.6, 1.8, SODA, 17, 15);

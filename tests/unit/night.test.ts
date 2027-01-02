@@ -734,7 +734,8 @@ describe('Passant und Zeuge', () => {
       s.bus.on('talk', (e) => {
         // Bewohner mit einer eigenen Frage und Kontrollen zaehlen gesondert (state.test, bureau.test)
         if (e.open?.who === 'ask') asked++;
-        else if (e.open && e.open.who !== 'friend' && e.open.who !== 'kgb') {
+        // Wer bei Bewohnern klingelt oder eintritt, hat das Gespraech selbst gesucht (who 'home', seit 0.17)
+        else if (e.open && !['friend', 'kgb', 'home'].includes(e.open.who)) {
           at.push(s.time);
           expect(s.stage).toBeLessThan(9);
         }

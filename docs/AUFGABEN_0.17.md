@@ -133,30 +133,30 @@ Wortlaut: [auftraege/AUFTRAG_0.17.0_NACHTRAG.txt](auftraege/AUFTRAG_0.17.0_NACHT
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| L1 | Neue Reihenfolge: Workuta, Leningrad, Norilsk, Wladiwostok, Wolgograd, Jekaterinburg, Murmansk, Omsk, Nowosibirsk, Moskau; nachvollziehbare Steigerung | Offen |  |  |  |  |
-| L2 | Stabile Missions-IDs; Fortschritt, Bestzeiten, Sammlerstücke hängen nicht an der Reihenfolge; keine festen Grenzen 15/18 | Offen |  |  |  |  |
-| L3 | Spielstand: Sicherung vor der Migration, alte Abschlüsse nach Stadt, Magadan archiviert, Omsk neu ohne falsche Bestzeit, nichts verloren | Offen |  |  |  |  |
-| L4 | Jekaterinburg: Titel mit Свердловск · 1976, historische Texte bleiben beim alten Namen | Offen |  |  |  |  |
-| L5 | Jekaterinburg sichtbar und baulich aufgewertet: Industrie, Schienen, Ural, Teich, Konstruktivismus, Arbeiterviertel | Offen |  |  |  |  |
-| L6 | Jekaterinburg: mehrere Werkseingänge, Wartungswege, Schichtwechsel, Arbeitergruppen, Abkürzungen, eigene Sammlerstücke | Offen |  |  |  |  |
-| L7 | Omsk: eigene Karte mit Irtysch, Brücke, Holzhäusern, Straßenbahn, Heizrohren, Dampf; historisch geprüft | Offen |  |  |  |  |
-| L8 | Omsk: drei Wetterphasen mit Sichtweite der Miliz, Schrittgeräusch, Laternen | Offen |  |  |  |  |
-| L9 | Omsk: Fußspuren nur aus der Nähe lesbar, verwehen, keine Ortung | Offen |  |  |  |  |
-| L10 | Omsk: neun Plakate in sechs Bereichen, zwei Wege zum Ausgang, Flucht, Fahrt, Dialoge, Sammlerstück | Offen |  |  |  |  |
-| L11 | Kasan: verschlossene Akte, Freischaltung nach zehn Kapiteln mit Animation, auch für bisherige Spieler | Offen |  |  |  |  |
-| L12 | Kasan: eigene Karte, Kreml, Mauern, Holzhäuser, tatarische Beschriftung, historisch geprüft, Bodennebel | Offen |  |  |  |  |
-| L13 | Kasan: wandernde Kontrollstellen, vorhersagbar durch Beobachtung, Funk und Gespräche; Wolga, Informanten, Geister, zwei Fluchten | Offen |  |  |  |  |
-| L14 | Kasan: Anhänger, Handschuhe, Stempel, Kennzeichen im Profil, eigenes Ende, Sammlungseintrag, sichtbar hochwertiger | Offen |  |  |  |  |
-| L15 | Ordschonikidse archiviert, Bausteine weiter benutzt, nicht als neunte Zusatzmission sichtbar | Offen |  |  |  |  |
-| L16 | Tschernobyl: Herbst 1986, „Zehn Jahre später“, eigene Einordnung, respektvoll, Stadt erst seit Monaten leer | Offen |  |  |  |  |
-| L17 | Tschernobyl: Karte mit Riesenrad, Autoscooter, Wohnblocks, Kindergarten, Schule, Kulturpalast, Bussen, Kontrollpunkt, Kraftwerk in der Ferne | Offen |  |  |  |  |
-| L18 | Tschernobyl: keine Passanten, eigene Stille, seltene Bewohner, manche nicht wirklich | Offen |  |  |  |  |
-| L19 | Strahlung: vier Zonen, erkennbar, fair, Wegentscheidungen, Geigerzähler ohne Taschenplatz, missionseigene Gegenstände | Offen |  |  |  |  |
-| L20 | Der Unbekannte: Schutzanzug, Gasmaske, eigenes Verhalten, Lampe wirkt schwächer, kein Teleport | Offen |  |  |  |  |
-| L21 | Tschernobyl: eigene Erscheinungen, sparsam | Offen |  |  |  |  |
-| L22 | „Die letzte Aufzeichnung“: elf Stationen, zwei Reihenfolgen, zwei Fluchten, 15–25 Minuten | Offen |  |  |  |  |
-| L23 | Tschernobyl: eigenes Ende mit Licht im Wohnblock, Funkspruch, Stempel „Akte geschlossen“; vier Sammlerstücke | Offen |  |  |  |  |
-| L24 | Beide Auswahlansichten: Namen, Nummern, Koordinaten, Texte, Bilder, Fahrten, Ladeanimation, Ergebnis, Sammlung, Statistik, Sprachpakete, Testszenen | Offen |  |  |  |  |
-| L25 | Echte, unverwechselbare Vorschaubilder; Tschernobyl als versiegelte Akte 1986 | Offen |  |  |  |  |
+| L1 | Neue Reihenfolge: Workuta, Leningrad, Norilsk, Wladiwostok, Wolgograd, Jekaterinburg, Murmansk, Omsk, Nowosibirsk, Moskau; nachvollziehbare Steigerung | Getestet | `levels/order.ts` `CAMPAIGN`, `climbOf`, `riskOf` | `migration.test.ts`, `content.test.ts` | Kapitelauswahl ansehen | Blick und Gehör der Miliz steigen von 0,90 auf 1,12 |
+| L2 | Stabile Missions-IDs; Fortschritt, Bestzeiten, Sammlerstücke hängen nicht an der Reihenfolge; keine festen Grenzen 15/18 | Getestet | `levels/order.ts` `ID`, `MAP_IDS`, `save.ts` Schema 4 | `migration.test.ts`, `save.test.ts`, `extra.test.ts` |  |  |
+| L3 | Spielstand: Sicherung vor der Migration, alte Abschlüsse nach Stadt, Magadan archiviert, Omsk neu ohne falsche Bestzeit, nichts verloren | Getestet | `save.ts` `BACKUP_KEY`, `retired`, `veteran` | `migration.test.ts`: voller, halber und neuer Stand | Einstellungen → Daten → Sicherung zurückholen | Magadan-Zeiten stehen nur noch im Archiv des Spielstands |
+| L4 | Jekaterinburg: Titel mit Свердловск · 1976, historische Texte bleiben beim alten Namen | Getestet | `levels/index.ts` `headline`, `native`; `arrival.ts`, `atlas.ts` | `content.test.ts`, Bildprobe | Kapitel 6 ansehen und starten |  |
+| L5 | Jekaterinburg sichtbar und baulich aufgewertet: Industrie, Schienen, Ural, Teich, Konstruktivismus, Arbeiterviertel | Getestet | `world/kit-ural.ts`, `06-sverdlovsk/works.ts` | `supplement.test.ts`, `levels.test.ts`, neun Bildproben | Kapitel 6: zum Weißen Turm und zum Teich gehen | Ural nur als Silhouette |
+| L6 | Jekaterinburg: mehrere Werkseingänge, Wartungswege, Schichtwechsel, Arbeitergruppen, Abkürzungen, eigene Sammlerstücke | Getestet | `rules.ts` `Works`, `06-sverdlovsk/night.ts` `gates` | `supplement.test.ts`, `scenes17.test.ts` 14 | Testszene 0.17 · 14 | Sammlerstücke: Malachit-Ei, Weißer Turm, Hitzehandschuhe |
+| L7 | Omsk: eigene Karte mit Irtysch, Brücke, Holzhäusern, Straßenbahn, Heizrohren, Dampf; historisch geprüft | Getestet | `world/kit-omsk.ts`, `19-omsk/` | `supplement.test.ts`, `levels.test.ts`, zwölf Bildproben | Kapitel 8 |  |
+| L8 | Omsk: drei Wetterphasen mit Sichtweite der Miliz, Schrittgeräusch, Laternen | Getestet | `rules.ts` `Buran`, `render/weather.ts`, `effects.ts` | `supplement.test.ts`, `scenes17.test.ts` 15 | Testszene 0.17 · 15 |  |
+| L9 | Omsk: Fußspuren nur aus der Nähe lesbar, verwehen, keine Ortung | Getestet | `rules.ts` `Buran` (erbt von `Prints`) | `supplement.test.ts` | Im Schnee laufen, dann im Sturm |  |
+| L10 | Omsk: neun Plakate in sechs Bereichen, zwei Wege zum Ausgang, Flucht, Fahrt, Dialoge, Sammlerstück | Getestet | `19-omsk/night.ts`, Flucht mit dem Aerosani | `film.test.ts`, `flights.test.ts`, `collection.test.ts` | Kapitel 8 zu Ende spielen |  |
+| L11 | Kasan: verschlossene Akte, Freischaltung nach zehn Kapiteln mit Animation, auch für bisherige Spieler | Getestet | `ui/sealed.ts`, `save.ts` `secretOpen`, `unsealed` | `migration.test.ts`, Browserprobe mit altem Spielstand | Kapitel öffnen: Die Akte bricht einmal auf |  |
+| L12 | Kasan: eigene Karte, Kreml, Mauern, Holzhäuser, tatarische Beschriftung, historisch geprüft, Bodennebel | Getestet | `world/kit-kazan.ts`, `20-kazan/` | `supplement.test.ts`, `levels.test.ts`, Bildproben | Kapitel 11 | Die Kul-Scharif-Moschee fehlt mit Absicht: gebaut erst 1996 bis 2005 |
+| L13 | Kasan: wandernde Kontrollstellen, vorhersagbar durch Beobachtung, Funk und Gespräche; Wolga, Informanten, Geister, zwei Fluchten | Getestet | `rules.ts` `Closed`, `gameplay/omens.ts` | `supplement.test.ts`, `scenes17.test.ts` 16 und Erscheinungen | Testszene 0.17 · 16, dabei die Karte öffnen |  |
+| L14 | Kasan: Anhänger, Handschuhe, Stempel, Kennzeichen im Profil, eigenes Ende, Sammlungseintrag, sichtbar hochwertiger | Getestet | `story/collection.ts` `prizes`, `screens.ts` `elfmark`, Film „Schwarzer Wolga“ | `collection.test.ts`, `film.test.ts` | Kapitel 11 abschließen, dann Sammlung und Hauptmenü |  |
+| L15 | Ordschonikidse archiviert, Bausteine weiter benutzt, nicht als neunte Zusatzmission sichtbar | Getestet | `levels/order.ts` `ARCHIVED` | `extra.test.ts`, `content.test.ts` |  | Karte bleibt gebaut und geprüft; Fundstücke liegen jetzt in Tbilissi und Grosny |
+| L16 | Tschernobyl: Herbst 1986, „Zehn Jahre später“, eigene Einordnung, respektvoll, Stadt erst seit Monaten leer | Getestet | `21-pripyat/level.ts` `card`, `hud.ts` `card` | Bildprobe | Zusatznacht 7 starten |  |
+| L17 | Tschernobyl: Karte mit Riesenrad, Autoscooter, Wohnblocks, Kindergarten, Schule, Kulturpalast, Bussen, Kontrollpunkt, Kraftwerk in der Ferne | Getestet | `world/kit-pripyat.ts`, `21-pripyat/level.ts` | `levels.test.ts`, `supplement.test.ts`, Bildproben | Zusatznacht 7 |  |
+| L18 | Tschernobyl: keine Passanten, eigene Stille, seltene Bewohner, manche nicht wirklich | Getestet | `night.ts` `deserted`, `souls`, `LAND` | `supplement.test.ts` |  |  |
+| L19 | Strahlung: vier Zonen, erkennbar, fair, Wegentscheidungen, Geigerzähler ohne Taschenplatz, missionseigene Gegenstände | Getestet | `gameplay/dose.ts`, `ui/counter.ts` | `supplement.test.ts`, `scenes17.test.ts` 17 | Testszene 0.17 · 17 | Spielregel, keine Darstellung echter Dosiswerte |
+| L20 | Der Unbekannte: Schutzanzug, Gasmaske, eigenes Verhalten, Lampe wirkt schwächer, kein Teleport | Getestet | `21-pripyat/mission.ts` `stranger`, `militia.ts` `visor`, `surge` | `supplement.test.ts` | Zusatznacht 7 ab Station 2 |  |
+| L21 | Tschernobyl: eigene Erscheinungen, sparsam | Getestet | `gameplay/omens.ts`, `21-pripyat/night.ts` `omens` | `supplement.test.ts`, `scenes17.test.ts` |  | Höchstens alle anderthalb Minuten eine |
+| L22 | „Die letzte Aufzeichnung“: elf Stationen, zwei Reihenfolgen, zwei Fluchten, 15–25 Minuten | Getestet | `21-pripyat/mission.ts` | `supplement.test.ts`, Testspieler auf beiden Lösungswegen | Zusatznacht 7, oder Testszene 0.17 · 18 | Dauer geschätzt: Der Testspieler kennt jeden Ort und braucht gut sechs Minuten |
+| L23 | Tschernobyl: eigenes Ende mit Licht im Wohnblock, Funkspruch, Stempel „Akte geschlossen“; vier Sammlerstücke | Getestet | `film.ts` `stay`, `homecoming.ts`, `story/collection.ts` | `film.test.ts`, `collection.test.ts`, Bildproben beider Enden | Testszene 0.17 · 18 | Testszenen speichern nichts, also auch kein Sammlerstück |
+| L24 | Beide Auswahlansichten: Namen, Nummern, Koordinaten, Texte, Bilder, Fahrten, Ladeanimation, Ergebnis, Sammlung, Statistik, Sprachpakete, Testszenen | Getestet | `geo.ts`, `brief.json`, `flights.ts`, `sheets.ts`, `SPRACHPAKETE.md` | `atlas.test.ts`, `flights.test.ts`, `scenes17.test.ts` | Kapitel → Karte |  |
+| L25 | Echte, unverwechselbare Vorschaubilder; Tschernobyl als versiegelte Akte 1986 | Getestet | `tools/ui-pictures.mjs`, `public/assets/ui/ch06, ch19, ch20, ch21` | Bildprobe | Kapitel und Zusatznächte ansehen |  |
 | L26 | Gemeinsame Abschlusstests nach §13 des Nachtrags | Offen |  |  |  |  |
 | L27 | Abschluss nach §14: Vorschau, Übersichten, Nachweise, Bilder, Kurzanleitung | Offen |  |  |  |  |

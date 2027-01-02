@@ -1,3 +1,4 @@
+import { ID, MAP_IDS } from '../../src/levels/order';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { entry } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -27,17 +28,18 @@ const calm = (n: number, seed = 7): GameSession => {
   return s;
 };
 describe('Alltagsszenen', () => {
-  it('54 Szenen, drei je Stadt, keine gleicht einer anderen', () => {
-    expect(EVERYDAY).toHaveLength(54);
-    for (let n = 1; n <= 18; n++) expect(EVERYDAY.filter((q) => q.city === n)).toHaveLength(3);
-    expect(new Set(EVERYDAY.map((q) => q.id)).size).toBe(54);
+  it('sechzig Szenen, drei je bewohnter Stadt, keine gleicht einer anderen', () => {
+    // Prypjat ist geraeumt: dort spielt niemand Alltag
+    expect(EVERYDAY).toHaveLength(60);
+    for (const n of MAP_IDS.filter((q) => q !== ID.pripyat)) expect(EVERYDAY.filter((q) => q.city === n)).toHaveLength(3);
+    expect(new Set(EVERYDAY.map((q) => q.id)).size).toBe(60);
     // Auch der Ablauf wiederholt sich nicht: Personen, Taetigkeiten und Dinge zusammen sind ueberall anders
     const print = EVERYDAY.map((q) => JSON.stringify([q.cast, q.things, q.ride?.plate]));
-    expect(new Set(print).size).toBe(54);
+    expect(new Set(print).size).toBe(60);
     for (const q of EVERYDAY) for (const l of ['de', 'en', 'ru'] as const) expect(q.name[l].length, q.id).toBeGreaterThan(8);
   });
   it('jede Stadt hat drei eigene Klaenge der Gegend mit Untertitel', () => {
-    for (let n = 1; n <= 18; n++) {
+    for (const n of MAP_IDS) {
       expect(REGION[n]).toHaveLength(3);
       for (const q of REGION[n]) expect(STR).toHaveProperty(['cue.r.' + q[3]]);
     }

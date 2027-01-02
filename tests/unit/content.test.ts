@@ -1,3 +1,4 @@
+import { CAMPAIGN, ID, SECRET } from '../../src/levels/order';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels';
@@ -7,12 +8,13 @@ import { contrast, groundOf, sloganInk } from '../../src/posters/art';
 import { STR } from '../../src/i18n/strings';
 
 describe('Inhalte', () => {
-  it('90 Plakate mit eindeutiger ID, eindeutigem russischem Text und Eintraegen in drei Sprachen', () => {
-    expect(POSTERS).toHaveLength(90);
-    expect(new Set(POSTERS.map((p) => p.id)).size).toBe(90);
-    for (let l = 1; l <= 10; l++) for (let n = 1; n <= 9; n++) expect(POSTERS.some((p) => p.id === posterId(l, n))).toBe(true);
+  it('108 Plakate (elf Kapitel und Magadans archivierte neun) mit eindeutiger ID, eindeutigem russischem Text und Eintraegen in drei Sprachen', () => {
+    expect(POSTERS).toHaveLength(108);
+    expect(new Set(POSTERS.map((p) => p.id)).size).toBe(108);
+    for (const l of [...CAMPAIGN, SECRET, ID.magadan])
+      for (let n = 1; n <= 9; n++) expect(POSTERS.some((p) => p.id === posterId(l, n))).toBe(true);
     for (const p of POSTERS) for (const v of Object.values(p.title)) expect(v.trim().length).toBeGreaterThan(1);
-    expect(new Set(POSTERS.map((p) => p.title.ru)).size).toBe(90);
+    expect(new Set(POSTERS.map((p) => p.title.ru)).size).toBe(108);
   });
   it('jede Losung hebt sich vom Grund ab', () => {
     for (const p of POSTERS) expect(contrast(sloganInk(p.spec), groundOf(p.spec)), p.id).toBeGreaterThan(3.9);

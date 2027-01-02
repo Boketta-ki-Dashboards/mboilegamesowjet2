@@ -1,3 +1,4 @@
+import { MAP_IDS } from '../../src/levels/order';
 import { describe, expect, it } from 'vitest';
 import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -35,7 +36,7 @@ const walk = (L: BuiltLevel, a: { x: number; y: number; z: number }, b: { x: num
   return d;
 };
 describe('Nebenorte und Fluchtwege 0.16', () => {
-  for (let n = 1; n <= 18; n++)
+  for (const n of MAP_IDS)
     it(`Stadt ${n}: zwei Orte mit zwei Tueren, Fenster, Mauern, Verstecken und Durchsuchbarem`, async () => {
       const def = await entry(n)!.load(),
         L = buildLevel(def),
@@ -97,13 +98,13 @@ describe('Nebenorte und Fluchtwege 0.16', () => {
       ])
         expect(walk(L, b.spawn, q), `${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBeGreaterThanOrEqual(0);
     });
-  it('dreissig verschiedene Orte mit eigener Geschichte, keiner doppelt', () => {
+  it('sechsunddreissig verschiedene Orte mit eigener Geschichte, keiner doppelt', () => {
     const T = Object.values(THEMES);
-    expect(T).toHaveLength(30);
+    expect(T).toHaveLength(36);
     for (const k of ['name', 'story', 'sign', 'note'] as const)
-      expect(new Set(T.map((q) => q[k])).size, k).toBeGreaterThanOrEqual(k === 'note' ? 28 : 30);
+      expect(new Set(T.map((q) => q[k])).size, k).toBeGreaterThanOrEqual(k === 'note' ? 34 : 36);
     const used = Object.values(SPOTS).flat();
-    expect(new Set(used.map((q) => q.id)).size).toBe(30);
+    expect(new Set(used.map((q) => q.id)).size).toBe(36);
   });
   it('in jedem Nebenort liegt etwas, und eine Suche dort verlangt keinen Bewohner', async () => {
     const L = buildLevel(await entry(4)!.load()),

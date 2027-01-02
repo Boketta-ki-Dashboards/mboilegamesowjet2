@@ -1,3 +1,4 @@
+import { MAP_IDS } from '../../src/levels/order';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { entry, ALL_MAPS } from '../../src/levels';
 import { buildLevel, type BuiltLevel } from '../../src/levels/types';
@@ -11,7 +12,7 @@ import { DT } from '../helpers/run';
 
 const L: Record<number, BuiltLevel> = {};
 beforeAll(async () => {
-  for (let n = 1; n <= 18; n++) L[n] = buildLevel(await entry(n)!.load());
+  for (const n of MAP_IDS) L[n] = buildLevel(await entry(n)!.load());
 }, 60000);
 /** Testspieler laeuft herum, jede Sekunde wird versucht, genau dieses Ereignis auszuloesen. */
 const hunt = (id: WatchId, cities: number[], level = 3): WatchEvent | null => {
