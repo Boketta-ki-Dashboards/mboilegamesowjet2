@@ -1,0 +1,922 @@
+VORKUTA 1976 – VERBINDLICHER NACHTRAG ZUM LAUFENDEN UPDATE 0.17.0
+
+WICHTIG – REIHENFOLGE DER BEARBEITUNG
+
+Unterbrich deine aktuell laufenden Implementierungsarbeiten nicht unnötig.
+
+Dieser Auftrag ergänzt den bisherigen vollständigen Masterprompt für Version 0.17.0.
+
+Alle bisherigen Anforderungen bleiben weiterhin vollständig verbindlich, soweit sie durch diesen Nachtrag nicht ausdrücklich geändert werden.
+
+Bitte gehe folgendermaßen vor:
+
+1. Sichere diesen Nachtrag unmittelbar in deiner Aufgabenliste und Projektdokumentation.
+2. Schließe zunächst die wichtigen laufenden Implementierungsarbeiten des bisherigen Auftrags ab.
+3. Berücksichtige bereits jetzt, dass die bisher geplante Stadt aus Abschnitt 13B durch Tschernobyl ersetzt wird, damit keine unnötige Entwicklungszeit verloren geht.
+4. Implementiere anschließend sämtliche nachfolgenden Kartenänderungen.
+5. Führe notwendige technische Zwischenprüfungen weiterhin durch.
+6. Führe die vollständigen abschließenden Integrations-, Gameplay-, Performance- und Regressionstests erst nach Umsetzung beider Aufträge gemeinsam durch.
+7. Aktualisiere anschließend die private spielbare Vorschau mit dem vollständigen Gesamtstand.
+
+Keine neue separate Entwicklung beginnen.
+Keine bisherigen Funktionen verwerfen.
+Keine bereits funktionierenden Spielmechaniken entfernen.
+Keine unnötigen Rückfragen zwischen den Arbeitsschritten.
+
+==================================================
+1. KORREKTUR DER HAUPTKAMPAGNE
+==================================================
+
+Die bisherige Hauptkampagne besteht aus zehn Städten.
+
+Diese soll geografisch, visuell und spielerisch abwechslungsreicher angeordnet werden.
+
+Die aktuelle Reihenfolge enthält teilweise mehrere zu ähnliche Städte unmittelbar hintereinander.
+
+Insbesondere die Kapitel 6 und 8 sollen überarbeitet werden.
+
+Neue verbindliche Reihenfolge:
+
+01 – Workuta
+02 – Leningrad
+03 – Norilsk
+04 – Wladiwostok
+05 – Wolgograd
+06 – Jekaterinburg
+07 – Murmansk
+08 – Omsk
+09 – Nowosibirsk
+10 – Moskau
+
+Zusätzlich:
+
+11 – Kasan, geheimes freischaltbares Bonuskapitel
+
+Workuta bleibt zwingend das erste Kapitel.
+Moskau bleibt zwingend das reguläre Kampagnenfinale.
+
+Die Kampagne muss trotz der geänderten Reihenfolge eine nachvollziehbare Schwierigkeitssteigerung besitzen.
+
+Passe die entsprechenden Schwierigkeitsparameter, Kapitelübergänge und Freischaltungsbedingungen an.
+
+Alle stadtspezifischen Mechaniken müssen weiterhin zur jeweiligen Stadt gehören.
+
+==================================================
+2. KAPITEL 6 – JEKATERINBURG
+==================================================
+
+Die bisherige Stadt Swerdlowsk soll künftig unter dem bekannteren Namen Jekaterinburg im Auswahlmenü erscheinen.
+
+Mir ist bewusst, dass Jekaterinburg im Jahr 1976 offiziell Swerdlowsk hieß.
+
+Deshalb folgende Darstellung:
+
+Großer Titel:
+JEKATERINBURG
+
+Darunter:
+Свердловск · 1976
+
+In historischen Dokumenten, zeitgenössischen Beschriftungen, Durchsagen und innerhalb der Geschichte weiterhin den damaligen Stadtnamen verwenden.
+
+Diese Karte soll zusätzlich visuell und strukturell aufgewertet werden.
+
+Eine reine Umbenennung reicht nicht aus.
+
+Visuelle Identität:
+
+- Große sowjetische Industriemetropole
+- Breite Straßen
+- Straßenbahnschienen und Oberleitungen
+- Uralgebirge als entfernte geografische Kulisse
+- Industriekomplexe
+- Maschinenbauhallen
+- Werkstore
+- Große Wohnviertel
+- Beleuchtete Verwaltungsgebäude
+- Charakteristische Architektur des sowjetischen Konstruktivismus
+- Stadtteich beziehungsweise Uferbereiche
+- Zeitgenössische Fahrzeuge
+- Arbeiterviertel mit begehbaren Wohnungen
+
+Orientiere dich an der tatsächlichen Architektur und Stadtstruktur der damaligen Stadt.
+
+Nutze nach Möglichkeit markante, bereits 1976 existierende Orientierungspunkte.
+
+Spielmechanik:
+
+Erhalte das vorhandene Konzept der Werkstore und verbessere es.
+
+Der Spieler soll die Miliz durch verschiedene Werkseingänge, Wartungswege und Schichtwechsel auf falsche Spuren führen können.
+
+Ergänze:
+
+- unterschiedliche Eingänge zum Fabrikgelände
+- funktionsfähige Abkürzungen
+- mehrere Innenräume
+- Werkstattbereiche
+- situativ wechselnde Arbeitergruppen
+- verschiedene Fluchtwege
+- eigene Sammlerstücke
+
+Die Stadt muss sich beim Spielen klar von Norilsk und Nowosibirsk unterscheiden.
+
+==================================================
+3. KAPITEL 8 – OMSK
+==================================================
+
+Ersetze das bisherige Kapitel Magadan durch eine vollständig eigenständige Omsk-Karte.
+
+Magadan soll aus der regulären Kampagnenauswahl verschwinden.
+
+Bereits entwickelte Magadan-Inhalte und vorhandene Spielstandinformationen möglichst intern archivieren und weiterhin sicher migrieren.
+
+Neuer Kartenname:
+
+OMSK
+Омск
+
+Untertitel:
+
+«ДЫХАНИЕ СИБИРИ»
+DER ATEM SIBIRIENS
+
+VISUELLES KONZEPT
+
+Eine eisige sibirische Winternacht.
+
+Omsk soll sich weitläufig, kalt und stellenweise bedrückend leer anfühlen, während einzelne Straßen und Wohnviertel sehr belebt sind.
+
+Elemente:
+
+- Zugefrorene Uferbereiche des Irtysch
+- Große Brücken
+- Verschneite Straßen
+- Straßenbahnen
+- Breite Wohnviertel
+- Alte Holzhäuser
+- Sowjetische Wohnblocks
+- Historische Fassaden
+- Industrieanlagen in der Ferne
+- Schneeverwehungen
+- Vereiste Bushaltestellen
+- Beleuchtete Lebensmittelgeschäfte
+- Heizungsrohre
+- Dampfaustritte
+- Starke Windgeräusche
+- Sichtbare Atemwolken
+
+Prüfe passende historische Orientierungspunkte für das Jahr 1976.
+
+Verwende keine modernen Gebäude oder erst später entstandenen Sehenswürdigkeiten.
+
+BESONDERE SPIELMECHANIK – SCHNEESTURM
+
+Omsk erhält wechselnde Wetterphasen.
+
+PHASE 1 – RUHIGE NACHT
+
+Gute Orientierung.
+Normale Sichtweite.
+Hohe Sichtbarkeit für die Miliz.
+
+PHASE 2 – STARKER WIND
+
+Schnee wird über die Straßen geweht.
+Schritte werden teilweise überdeckt.
+Die Orientierung wird schwieriger.
+
+PHASE 3 – SCHNEESTURM
+
+Deutlich eingeschränkte Sichtweite.
+Die Miliz verliert den Spieler leichter.
+Fernliegende Orientierungspunkte verschwinden.
+Nahe Straßenlaternen werden besonders wichtig.
+
+Der Schneesturm soll sowohl Gefahr als auch taktische Möglichkeit sein.
+
+Der Spieler kann ihn nutzen, um eine Verfolgung abzuschütteln oder offene Straßen zu überqueren.
+
+Zusätzlich können frische Fußspuren im Schnee zeitweise Hinweise auf die Bewegungsrichtung geben.
+
+Die Miliz darf solche Spuren nur erkennen, wenn sie sich tatsächlich in deren Nähe befindet.
+
+Schneefall und Wind lassen die Spuren wieder verschwinden.
+
+Keine allwissende Ortung.
+
+Die bestehende Hauptaufgabe mit neun Plakaten bleibt erhalten.
+
+Verteile diese über mehrere unterschiedliche Bereiche.
+
+- Wohnviertel
+- Werkstatt
+- Flussufer
+- Hinterhöfe
+- Öffentliche Gebäude
+- Industriegebiet
+
+Mindestens zwei plausible Wege zum finalen Ausgang.
+
+Eigene Fluchtanimation, Kamerafahrt, Stadtdialoge und mindestens ein exklusives Sammlerstück.
+
+==================================================
+4. GEHEIMES KAPITEL 11 – KASAN
+==================================================
+
+Nach erfolgreichem Abschluss aller zehn regulären Hauptkapitel soll ein zusätzliches geheimes Kapitel freigeschaltet werden.
+
+KASAN
+Казань
+
+Untertitel:
+
+«ПОСЛЕДНЯЯ НОЧЬ»
+DIE LETZTE NACHT
+
+Dieses Kapitel ist eine zusätzliche Belohnung für Spieler, die die gesamte Kampagne abgeschlossen haben.
+
+Moskau bleibt das reguläre Finale.
+
+Kasan dient als anspruchsvolles geheimes Nachspiel.
+
+4.1 FREISCHALTUNG
+
+Vor dem Abschluss:
+
+- Eine verschlossene, ungewöhnliche Missionsakte.
+- Geschwärzter Stadtname.
+- Kein vollständiges Vorschaubild.
+- Dezenter roter Archivstempel.
+- Hinweis auf die notwendigen zehn Kapitel.
+
+Nach Abschluss:
+
+- Kurze Freischaltungsanimation.
+- Geräusch einer sich öffnenden Akte.
+- Schwarze Zensurbalken verschwinden.
+- Der Name KASAN wird sichtbar.
+- Neue Markierung auf der geografischen Karte.
+- Kurzer atmosphärischer Sound.
+
+WICHTIG:
+
+Ich habe bereits alle zehn bisherigen Hauptkapitel abgeschlossen.
+
+Bestehende Spieler mit vollständigem Kampagnenfortschritt müssen diese Freischaltung nach der Spielstandmigration ebenfalls erhalten.
+
+Ich darf durch die Umordnung und den Austausch von Magadan nicht meinen gesamten Fortschritt verlieren.
+
+Omsk darf gleichzeitig als neue, noch persönlich zu spielende Karte gekennzeichnet werden.
+
+Alte Magadan-Bestzeiten dürfen nicht als tatsächlich erreichte Omsk-Bestzeiten dargestellt werden.
+
+4.2 ARCHITEKTUR UND ATMOSPHÄRE
+
+Kasan soll sich deutlich von den bisherigen sowjetischen Städten unterscheiden.
+
+Verwende historisch passende Elemente des Jahres 1976.
+
+- Kasaner Kreml als Orientierungspunkt
+- Weiße Festungsmauern
+- Charakteristische Türme
+- Tatarische Architektur
+- Historische Holzhäuser
+- Sowjetische Wohnviertel
+- Flussufer
+- Alte Straßenbahnen
+- Kleine Geschäfte
+- Innenhöfe
+- Unterschiedliche kulturelle Einflüsse
+- Russische und passende tatarische Beschriftungen
+
+Prüfe sorgfältig, welche Gebäude und Sehenswürdigkeiten 1976 tatsächlich bereits existierten.
+
+Keine Übernahme der heutigen Skyline oder moderner Moscheebauten aus späteren Jahrzehnten.
+
+Wetter:
+
+Eine extrem kalte Nacht mit leichtem Bodennebel, gefrorenen Straßen und vereinzeltem Schneefall.
+
+4.3 SPIELMECHANIK – DIE GESCHLOSSENE STADT
+
+Kasan kombiniert ausgewählte bereits erlernte Mechaniken zu einem anspruchsvollen Bonuskapitel.
+
+Beispielsweise:
+
+- Neun versteckte Plakate oder Dokumente
+- Wechselnde Kontrollstellen
+- Vorübergehend geschlossene Straßen
+- Informanten unter den Bewohnern
+- Ein schwarzer Wolga mit Überwachungsfunktion
+- Mehrere alternative Gebäudeverbindungen
+- Ungewöhnliche Geisterereignisse
+- Zwei unterschiedliche Fluchtrouten
+
+Die Schwierigkeit soll durch intelligent miteinander verbundene Mechaniken entstehen.
+
+Keine permanente ungerechte Mehrfachverfolgung.
+
+Keine erzwungene Wiederholung aller vorherigen Aufgaben.
+
+Mindestens ein eigener neuer Mechanismus:
+
+Bestimmte Kontrollstellen wechseln während der Nacht ihre Position.
+
+Der Spieler kann diese Wechsel durch Beobachtung, Funkmeldungen und Gespräche mit Bewohnern vorhersagen.
+
+Dadurch entstehen neue Fluchtwege und zeitweilige Gefahrenbereiche.
+
+4.4 EXKLUSIVE BELOHNUNGEN
+
+Bei erfolgreichem Abschluss:
+
+- Exklusiver Taschenlampenanhänger
+- Exklusive Handschuhvariante
+- Besonderer Abschlussstempel
+- Permanente Kennzeichnung im Profil
+- Eigene animierte Abschlusssequenz
+- Besonderer Eintrag in der Sammlung
+
+Diese Belohnungen sollen optisch sichtbar hochwertiger als die normalen kostenlosen Varianten sein.
+
+==================================================
+5. VERBINDLICHE ÄNDERUNG VON ABSCHNITT 13B
+==================================================
+
+Der bisherige Abschnitt 13B aus dem ursprünglichen Masterprompt wird vollständig ersetzt.
+
+Die ursprünglich geplante Zusatzmission in Ordschonikidse beziehungsweise Wladikawkas soll nicht mehr als reguläre Zusatzmission erscheinen.
+
+Falls bereits Inhalte dafür entwickelt wurden:
+
+- Sichere die vorhandenen Arbeiten.
+- Verwende geeignete allgemeine technische Komponenten weiter.
+- Vermeide unnötiges Löschen brauchbarer Assets.
+- Veröffentliche die Stadt nicht als zusätzliche neunte Zusatzmission.
+
+An ihrer Stelle entsteht eine vollständig neue Sondermission.
+
+TSCHERNOBYL – PRYPJAT
+ЧЕРНОБЫЛЬ – ПРИПЯТЬ
+
+«ЗОНА МОЛЧАНИЯ»
+DIE ZONE DES SCHWEIGENS
+
+==================================================
+6. TSCHERNOBYL – EIN EIGENSTÄNDIGES HORRORKAPITEL
+==================================================
+
+Diese Karte soll eine der außergewöhnlichsten und unheimlichsten Erfahrungen des gesamten Spiels werden.
+
+Sie soll sich bewusst von sämtlichen anderen Missionen unterscheiden.
+
+6.1 ZEITLICHE EINORDNUNG
+
+Die Hauptgeschichte spielt weiterhin im Jahr 1976.
+
+Tschernobyl spielt als bewusst abgetrennte fiktionale Sonderakte nach der Reaktorkatastrophe im Jahr 1986.
+
+Nutze beispielsweise eine Nacht im Herbst 1986.
+
+Beim Missionsstart erscheint:
+
+ZEHN JAHRE SPÄTER
+
+ПРИПЯТЬ
+УКРАИНСКАЯ ССР
+1986
+
+Die Mission besitzt eine eigene historische Einordnung.
+
+Die Geschichte des Spielers und die konkreten Ereignisse der Mission sind fiktional.
+
+Gehe respektvoll mit der tatsächlichen Katastrophe um.
+
+Keine Darstellung tatsächlicher Opfer als Monster.
+
+Keine unpassenden modernen Elemente.
+
+Die Umgebung darf nicht bereits wie eine seit 40 Jahren überwucherte Ruinenstadt aussehen.
+
+Die Evakuierung liegt innerhalb dieser Mission erst einige Monate zurück.
+
+Viele Gebäude sind noch weitgehend intakt.
+
+Genau das soll den Horror verstärken.
+
+6.2 UMGEBUNG
+
+Erstelle eine vollständig eigene Karte mit deutlichen Anleihen an die tatsächliche Umgebung von Prypjat und dem Kraftwerksgebiet.
+
+Wichtige Orientierungspunkte:
+
+- Das charakteristische Riesenrad
+- Ein verlassener Freizeitpark
+- Stillstehende Autoscooter
+- Verlassene Wohnblocks
+- Ein leerer Kindergarten
+- Eine Schule
+- Ein Kulturpalast
+- Leere Sportanlagen
+- Zurückgelassene Busse
+- Verlassene Geschäfte
+- Kontrollpunkte
+- Warnschilder
+- Strommasten
+- Industrieanlagen
+- Das Kraftwerk als entfernte markante Silhouette
+- Leere Straßen
+- Offene Wohnungstüren
+- Zurückgelassene persönliche Gegenstände
+
+Die Karte darf größer und räumlich ungewöhnlicher als eine typische Zusatzmission wirken.
+
+Nutze mehrere sinnvolle Verbindungen zwischen den Bereichen.
+
+Keine bloße bestehende Stadt mit verändertem Wetter.
+
+6.3 ABSOLUTE STILLE
+
+Auf dieser Karte sollen sich normalerweise keine gewöhnlichen Passanten auf den Straßen befinden.
+
+Keine normalen Pendler.
+Keine gewöhnlichen Alltagsgespräche.
+Keine belebten Bushaltestellen.
+Kein regulärer Stadtverkehr.
+
+Stattdessen:
+
+- Wind zwischen den Häusern
+- Knarrende Schaukeln
+- Lose Metallbleche
+- Ein entferntes Radio
+- Ein klingelndes Telefon
+- Einzelne Schritte aus einem leeren Treppenhaus
+- Gelegentliche Funkmeldungen
+- Entfernte mechanische Geräusche
+- Ein unregelmäßig knackender Geigerzähler
+
+Lange Phasen unangenehmer Stille sind ausdrücklich erwünscht.
+
+Diese Karte benötigt eine eigene Audioatmosphäre.
+
+6.4 SELTSAME BEWOHNER
+
+In wenigen ausgewählten Innenräumen können noch einzelne Menschen erscheinen.
+
+Maximal wenige solcher Begegnungen pro Durchlauf.
+
+Beispiele:
+
+- Eine ältere Frau sitzt in ihrer Küche.
+- Ein Mann betrachtet schweigend einen ausgeschalteten Fernseher.
+- Eine Person steht am Fenster eines ansonsten leeren Wohnblocks.
+- Ein Bewohner warnt vor einem bestimmten Gebäude.
+- Jemand bittet darum, ein zurückgelassenes Foto zu finden.
+
+Einige Begegnungen könnten tatsächlich real sein.
+
+Andere können übernatürliche Erscheinungen sein.
+
+Wenn der Spieler einen Raum verlässt und zurückkehrt, kann die Person verschwunden sein.
+
+Solche Ereignisse sparsam, überzeugend und mit unterschiedlichen Varianten einsetzen.
+
+Keine normalen wiederholten Fragen nach einem Bus.
+
+==================================================
+7. TSCHERNOBYL – STRAHLUNGSSYSTEM
+==================================================
+
+Diese Mission erhält ein exklusives Spielsystem.
+
+Der Spieler verfügt über einen tragbaren Geigerzähler.
+
+Das Gerät soll als glaubwürdiges physisches Objekt innerhalb der Spielwelt beziehungsweise als passend gestaltetes Messinstrument dargestellt werden.
+
+7.1 UNTERSCHIEDLICHE GEFAHRENZONEN
+
+Verteile räumlich nachvollziehbare Gefahrenbereiche.
+
+ZONE 1 – GERING
+
+- Vereinzeltes Klicken
+- Kein unmittelbarer negativer Effekt
+- Gut geeignete Aufenthaltsbereiche
+
+ZONE 2 – ERHÖHT
+
+- Häufigeres Klicken
+- Langsamer Anstieg der spielinternen Belastung
+- Leichte visuelle Störungen nach längerer Zeit
+
+ZONE 3 – HOCH
+
+- Starkes Klicken
+- Schnellere Belastung
+- Leichte Einschränkung der Ausdauerregeneration
+- Wahrnehmungsstörungen
+
+ZONE 4 – EXTREM
+
+- Sehr schnelle Warnsignale
+- Schnell steigende Gefahr
+- Stärkere visuelle Effekte
+- Nur kurze Durchquerung sinnvoll
+
+Alle Werte sind bewusst abstrahierte Spielmechaniken.
+
+Keine realweltliche Strahlenschutzsimulation behaupten.
+
+7.2 TAKTISCHE ENTSCHEIDUNGEN
+
+Der Spieler soll regelmäßig zwischen verschiedenen Wegen entscheiden.
+
+Beispiel:
+
+Eine kurze Straße führt durch einen stark belasteten Bereich.
+
+Eine längere Route führt durch ein verlassenes Wohnhaus, in dem möglicherweise etwas auf ihn wartet.
+
+Alternativ kann er über einen Innenhof und eine Werkstatt gehen.
+
+Gefahrenbereiche müssen erkennbar, lernbar und fair sein.
+
+Keine unsichtbaren sofortigen Todeszonen.
+
+Keine zufällige vollständige Blockierung eines Pflichtziels.
+
+7.3 MESSGERÄT UND INVENTAR
+
+Der Geigerzähler ist ein missionsspezifischer Ausrüstungsgegenstand.
+
+Er verbraucht keinen regulären Inventarplatz.
+
+Er kann überprüft und hörbar wahrgenommen werden.
+
+Weitere mögliche missionsspezifische Gegenstände:
+
+- Schutzkleidung
+- Filter für belastete Staubbereiche
+- Ersatzbatterien
+- Dosimeter
+- Zugangskarten
+- Karten mit markierten Gefahrenbereichen
+
+Keine Gegenstände sollen fälschlich suggerieren, dass eine gewöhnliche Atemschutzmaske sämtliche Formen von Strahlung abschirmt.
+
+7.4 BALANCING
+
+Die Mission muss ohne perfekte Vorkenntnisse spielbar bleiben.
+
+Der Spieler soll eine vernünftige Chance haben, eine riskante Route zu korrigieren.
+
+Mindestens zwei vollständig überprüfte Lösungswege.
+
+Keine unlösbare Situation aufgrund fehlender zufälliger Gegenstände.
+
+==================================================
+8. TSCHERNOBYL – DER UNBEKANNTE
+==================================================
+
+Diese Mission soll einen eigenen Hauptgegner erhalten.
+
+Interner Name:
+
+THE UNKNOWN
+НЕИЗВЕСТНЫЙ
+DER UNBEKANNTE
+
+Eine große dunkle Gestalt in einem abgenutzten Schutzanzug mit alter Gasmaske.
+
+Merkmale:
+
+- Undurchsichtige Sichtgläser
+- Schwere Stiefel
+- Unregelmäßige Atemgeräusche
+- Eine alte Taschenlampe
+- Mechanische Funkstörungen
+- Ungewöhnlich ruhige Bewegungen
+
+Er soll nicht wie ein normaler Milizbeamter wirken.
+
+Der Spieler soll sich zunächst fragen, ob dieser Mensch ihm helfen möchte.
+
+8.1 VERHALTEN
+
+- Beobachtet manchmal aus der Entfernung.
+- Steht gelegentlich regungslos in einem Fenster.
+- Verschwindet hinter einer Gebäudeecke.
+- Reagiert besonders auf laute Geräusche.
+- Untersucht eingeschaltete Geräte.
+- Kann plötzlich deutlich schneller werden.
+- Nutzt Gebäude und alternative Zugänge.
+- Kann den Spieler bei echtem Sichtverlust wieder verlieren.
+
+Seine Präsenz wird durch das Atmen und einzelne Funksignale angekündigt.
+
+Er darf nicht permanent in unmittelbarer Nähe erscheinen.
+
+Keine unfairen Teleportationen direkt vor den Spieler.
+
+8.2 VERTEIDIGUNG
+
+Die gewöhnliche Taschenlampe ist gegen seine Schutzbrille weniger wirksam.
+
+Eine längere erfolgreiche Blendung kann ihn kurz irritieren.
+
+Ablenkungsgegenstände, Hindernisse, Verstecke und kluge Wegwahl besitzen eine größere Bedeutung.
+
+Die Mission muss auch ohne vollständiges Inventar lösbar bleiben.
+
+8.3 GEISTER
+
+Tschernobyl erhält zusätzliche eigene Erscheinungen.
+
+Beispiele:
+
+- Eine Gestalt am Riesenrad.
+- Eine Silhouette in einer leeren Wohnung.
+- Ein plötzlich beleuchtetes Klassenzimmer.
+- Eine Person am Ende eines dunklen Flurs.
+- Eine scheinbar leere Wohnung, in der plötzlich ein Radio läuft.
+- Eine Spiegelung, die keine erkennbare Quelle besitzt.
+
+Bestehende Geistermechaniken sinnvoll erweitern.
+
+Keine permanente Aneinanderreihung von Jumpscares.
+
+Der wichtigste Horror entsteht aus der Erwartung, dass jederzeit etwas passieren könnte.
+
+==================================================
+9. TSCHERNOBYL – EIGENE MISSION
+==================================================
+
+Die Mission erhält einen eigenen vollständigen Ablauf.
+
+Keine gewöhnliche Neun-Plakate-Mission.
+
+Arbeitstitel:
+
+DIE LETZTE AUFZEICHNUNG
+
+Der Spieler erhält einen unvollständigen Funkspruch aus der evakuierten Stadt und muss herausfinden, woher dieser stammt.
+
+Vorgeschlagene Missionsstationen:
+
+1. Verlassenen Kontrollpunkt untersuchen.
+2. Geigerzähler und Gebietskarte finden.
+3. Einen Wohnblock erreichen.
+4. Eine zurückgelassene Tonbandaufnahme untersuchen.
+5. Hinweise in einem Schulgebäude suchen.
+6. Eine Zugangskarte im Kulturpalast beschaffen.
+7. Die Stromversorgung eines Funkraums wiederherstellen.
+8. Eine zweite Nachricht im Freizeitpark lokalisieren.
+9. Die Herkunft des Funksignals ermitteln.
+10. Die letzte Aufzeichnung sichern.
+11. Einen sicheren Evakuierungsweg erreichen.
+
+Mindestens zwei unterschiedliche Reihenfolgen oder Lösungsvarianten für einen Teil der Aufgaben.
+
+Mindestens zwei Fluchtrouten:
+
+A – Ein bereitstehendes Evakuierungsfahrzeug.
+
+B – Eine alternative Route über einen verlassenen Bahnbereich.
+
+Zielspielzeit beim ersten erfolgreichen Durchlauf ungefähr 15 bis 25 Minuten.
+
+Die Länge soll durch Erkundung, Gefahrenzonen, Orientierung und interessante Aufgaben entstehen.
+
+Keine künstlichen Wartezeiten.
+
+9.1 BESONDERES ENDE
+
+Erstelle eine exklusive filmische Abschlusssequenz.
+
+Beispiel:
+
+Der Spieler erreicht das Fluchtfahrzeug.
+
+Die Tür fällt zu.
+
+Der Motor startet.
+
+Das Fahrzeug fährt aus der verlassenen Stadt.
+
+Die Kamera bleibt zunächst an der Straße zurück.
+
+Im Hintergrund ist das Riesenrad zu erkennen.
+
+In einem zuvor verlassenen Wohnblock geht ein einzelnes Licht an.
+
+Ein letzter Funkspruch ist zu hören.
+
+Die Kamera steigt langsam über die Stadt.
+
+Das Bild geht in die geografische Karte über.
+
+Ein roter Archivstempel erscheint.
+
+АКТ ЗАКРЫТ
+AKTE GESCHLOSSEN
+
+9.2 EXKLUSIVE SAMMLERSTÜCKE
+
+Mindestens:
+
+- Kleiner Dosimeter-Anhänger
+- Besonderer Anhänger in Form eines Riesenrades
+- Abgenutzte Schutzhandschuhe
+- Versteckte besondere Archivaufnahme
+
+Diese Gegenstände werden dauerhaft im vorhandenen Sammlungssystem gespeichert.
+
+==================================================
+10. AKTUALISIERUNG DER KARTEN- UND MENÜANSICHT
+==================================================
+
+Integriere sämtliche Änderungen vollständig in beide vorhandenen beziehungsweise geplanten Ansichten.
+
+- Klassische Kapitelauswahl
+- Interaktive geografische Missionskarte
+
+Aktualisiere:
+
+- Stadtbezeichnungen
+- Kapitelnummern
+- russische Namen
+- historische Namen
+- geografische Koordinaten
+- Missionsbeschreibungen
+- Kapitelübergänge
+- Freischaltungsbedingungen
+- Vorschaubilder
+- Kamerafahrten
+- Ladeanimationen
+- Fluchtsequenzen
+- Ergebnisbildschirme
+- Sammlungszuordnungen
+- Statistiken
+- Sprachmanifest
+- Spieltestszenen
+
+Erstelle für alle neuen beziehungsweise wesentlich überarbeiteten Karten echte Vorschauaufnahmen aus ihrer jeweiligen Spielwelt.
+
+Keine wiederverwendeten generischen Screenshots.
+
+Die Vorschaubilder sollen deutlich zeigen, warum sich die Städte voneinander unterscheiden.
+
+Beispiele:
+
+Jekaterinburg – große Industriearchitektur und Werkstore.
+
+Omsk – verschneites Flussufer und beleuchtete Straßenbahn.
+
+Kasan – Festungsmauern und historische Architektur.
+
+Tschernobyl – verlassenes Riesenrad und dunkle Wohnblocks.
+
+Tschernobyl erhält innerhalb der Zusatzmissionen eine besondere optische Kennzeichnung als versiegelte Sonderakte aus dem Jahr 1986.
+
+==================================================
+11. ENDGÜLTIGER KARTENUMFANG
+==================================================
+
+REGULÄRE HAUPTKAMPAGNE
+
+01 Workuta
+02 Leningrad
+03 Norilsk
+04 Wladiwostok
+05 Wolgograd
+06 Jekaterinburg
+07 Murmansk
+08 Omsk
+09 Nowosibirsk
+10 Moskau
+
+GEHEIMES BONUSKAPITEL
+
+11 Kasan
+
+ZUSATZMISSIONEN
+
+01 Sotschi
+02 Tbilissi
+03 Kiew
+04 Odessa
+05 Taschkent
+06 Prag
+07 Tschernobyl / Prypjat
+08 Grosny
+
+Gesamtumfang nach vollständiger Umsetzung:
+
+10 reguläre Hauptkapitel
+1 geheimes Bonuskapitel
+8 Zusatzmissionen
+
+19 vollständig spielbare Karten.
+
+Passe sämtliche bisherigen fest einprogrammierten Begrenzungen für 15 oder 18 Karten entsprechend an.
+
+Verwende stabile eindeutige Missions-IDs.
+
+Die Reihenfolge der Kampagne darf nicht mehr die alleinige Grundlage für gespeicherte Fortschritte, Bestzeiten und Sammlerstücke sein.
+
+==================================================
+12. SPIELSTÄNDE – BESONDERS WICHTIG
+==================================================
+
+Mein aktueller Spielstand enthält bereits alle zehn abgeschlossenen Hauptkapitel.
+
+Dieser Fortschritt muss erhalten bleiben.
+
+Vor der Migration eine wiederherstellbare Sicherung des bestehenden Spielstandes anlegen.
+
+Beachte insbesondere:
+
+- Swerdlowsk entspricht Jekaterinburg.
+- Bestehende Abschlüsse dieser Stadt erhalten.
+- Bestehende Magadan-Abschlüsse intern archivieren.
+- Omsk als neue spielbare Mission verfügbar machen.
+- Keine falschen Omsk-Bestzeiten aus Magadan übernehmen.
+- Kasan für bisherige vollständige Kampagnenspieler automatisch freischalten.
+- Andere Kapitelabschlüsse korrekt anhand ihrer Stadt zuordnen.
+- Keine verlorenen Ausrüstungsgegenstände.
+- Keine verlorenen freigeschalteten Fähigkeiten.
+- Keine verlorenen Sammlerstücke.
+- Keine verlorenen Einstellungen.
+
+Teste die Migration mit einem alten vollständigen Spielstand, einem teilweise abgeschlossenen Spielstand und einem vollständig neuen Profil.
+
+==================================================
+13. GEMEINSAME ABSCHLUSSTESTS
+==================================================
+
+Erst nachdem der ursprüngliche Auftrag und dieser Nachtrag umgesetzt sind, die vollständigen finalen Tests durchführen.
+
+Zusätzliche Testpunkte:
+
+- Alle 19 Karten lassen sich laden.
+- Alle 19 Karten haben erreichbare Ziele.
+- Alle Fluchtrouten sind tatsächlich benutzbar.
+- Keine falschen Kapitelverknüpfungen.
+- Funktionierende Freischaltung von Kasan.
+- Korrekte Migration alter Spielstände.
+- Funktionierender Schneesturm in Omsk.
+- Funktionierende Sichtweitenanpassung der KI.
+- Funktionierende Gefahrenzonen in Tschernobyl.
+- Funktionierender Geigerzähler.
+- Eigener Hauptgegner in Tschernobyl.
+- Keine gewöhnlichen Passanten auf den verlassenen Straßen.
+- Korrekte geografische Kartenpositionen.
+- Passende individuelle Vorschaubilder.
+- Funktionierende Kamerafahrten.
+- Keine verlorenen Funktionen des ursprünglichen 0.17.0-Auftrags.
+- Keine relevanten Performanceverschlechterungen.
+
+Vermeide unnötige mehrstündige Wiederholungsschleifen auf grafisch ungeeigneten GitHub-Testrechnern.
+
+Prüfe tatsächliche technische Fehler gründlich.
+
+Nutze deterministische Simulationen, gezielte Browserprüfungen sowie Bildvergleiche, wenn diese für die konkrete Prüfung geeignet sind.
+
+==================================================
+14. ABSCHLUSS UND VORSCHAU
+==================================================
+
+Arbeite eigenständig weiter, ohne auf eine zusätzliche Nachricht von mir zu warten.
+
+Ich gehe schlafen und möchte beim nächsten Öffnen der Sitzung möglichst den vollständig spielbaren Gesamtstand vorfinden.
+
+Erstelle regelmäßig nachvollziehbare Zwischencommits und aktualisiere den Wiederaufnahmestand in docs/NEXT_RUN.md.
+
+Falls das Nutzungslimit erreicht wird, darf kein bereits geleisteter Entwicklungsfortschritt verloren gehen.
+
+Am Ende benötige ich:
+
+- Vollständige aktualisierte private Spielvorschau.
+- Übersicht aller umgesetzten Funktionen aus beiden Aufträgen.
+- Übersicht sämtlicher 19 Karten.
+- Nachweis der Spielstandmigration.
+- Information zur Freischaltung von Kasan.
+- Screenshots von Jekaterinburg, Omsk, Kasan und Tschernobyl.
+- Tatsächliche Testergebnisse.
+- Ehrliche Auflistung eventuell verbleibender Einschränkungen.
+- Aktuellen Branch und Commit.
+- Kurze Anleitung, wie ich die neuen Karten unmittelbar testen kann.
+
+Keine kostenpflichtigen ElevenLabs-Aufrufe ohne gesonderte Freigabe.
+
+Kein Merge nach main.
+
+Keine öffentliche Veröffentlichung.
+
+Dieser Nachtrag ist Bestandteil des bereits laufenden Updates 0.17.0 und ersetzt ausschließlich die ausdrücklich genannten Karten und die bisherige Kartenreihenfolge.
+
+Alle weiteren Anforderungen des ursprünglichen Masterprompts bleiben bestehen.
+
+Fahre jetzt mit deinen aktuellen Arbeiten fort und integriere anschließend diesen Nachtrag vollständig.

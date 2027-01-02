@@ -2,15 +2,14 @@
 
 ## Laufend: 0.17.0 „Die letzte Chance“
 
-Auftrag: [auftraege/AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md). Reihenfolge der Phasen A bis K steht im Auftrag, §21.
+Zwei verbindliche Aufträge, ein Update: [AUFTRAG_0.17.0.txt](auftraege/AUFTRAG_0.17.0.txt) und [Nachtrag mit Kartenänderungen](auftraege/AUFTRAG_0.17.0_NACHTRAG.txt). Stand je Anforderung: [AUFGABEN_0.17.md](AUFGABEN_0.17.md), Abschnitte B bis K und L.
 
-- **Abgeschlossen:** A bis G (Miliz, Tasche, Sammlung, Bewohner und Telefone, Schrankausbruch und Hindernisse, Prag, Ordschonikidse, Grosny)
-- **Als Nächstes:** H (Atlas und Ladesequenz), I (Hauptmenüszene, Missionsenden), J (Ton, Sprachmanifest, Leistung, Spielstand, Tests), K (Vorschau, Bilder, Bericht)
-- **Für J vorgemerkt:** Noch ohne Aufnahme, aber verdrahtet: `bag_open`, `bag_close`, `use_*`, `item_*`, `cracker_*`, `pradio_on`, `fuse_in`, `phone_rip`, `phone_smash`, `burst_door`, `body_fall`, `top_*`, `kick_wood`, `scrape`. Obergrenze für alle Dateien bleibt 40 MB
+- **Fertig:** B bis I, Ton und Sprachpakete (J1, J2), Vergleichsmessung gegen 0.16.0 (Rohdaten noch im Bericht einzutragen)
+- **Jetzt:** L in der Reihenfolge Kennungen und Migration, Jekaterinburg, Omsk, Kasan, Tschernobyl, Ansichten und Bilder
+- **Danach gemeinsam:** volle Tests (`npm test`, `npx playwright test`, Prüfwerkzeuge für alle Karten), Leistung, Bilder, Vorschau, Bericht
+- **Feste Kennungen:** 1 Workuta, 2 Norilsk, 3 Murmansk, 4 Leningrad, 5 Wolgograd, 6 Swerdlowsk/Jekaterinburg, 7 Nowosibirsk, 8 Magadan (Archiv), 9 Wladiwostok, 10 Moskau, 11 Sotschi, 12 Tbilissi, 13 Kiew, 14 Odessa, 15 Taschkent, 16 Prag, 17 Ordschonikidse (Archiv), 18 Grosny, 19 Omsk, 20 Kasan, 21 Tschernobyl. Die Reihenfolge steht getrennt davon in `src/levels/index.ts`.
 - **Nichts senden:** keine ElevenLabs-Aufnahmen ohne eigene Freigabe. Kein Merge nach `main`, kein Force-Push, Pages bleibt aus.
 - **Tests:** Bestandenes nicht ohne Grund wiederholen (Wunsch von Niklas, 28. Dezember 2026).
-
-Referenzvideo (nicht im Repository): Zwei waagerechte, dann zwei senkrechte Linien fahren aufs Ziel. Im kleinen Rahmen erscheint blass das nächste Bild, dann reißt der Rahmen auf die volle Fläche auf. Dreimal hintereinander, je rund vier Sekunden; zuletzt öffnet sich das Spielbild.
 
 ---
 

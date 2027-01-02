@@ -425,7 +425,7 @@ export const level: LevelDef = {
       b.use(id, b.frame(x, z, y), 0, 1.35, 0, 0);
     kiosk(b, -2.4, 0.9, 0, 'TRAFIKA', [0.3, 0.42, 0.36]);
     b.use('trafika', b.frame(-2.4, 0.9, 0), 0.4, 1.35, 1.35, 0);
-    column(b, -17.4, 15.2, ['DIVADLO', 'KONCERT', 'KINO']);
+    column(b, -14.6, 1.6, ['DIVADLO', 'KONCERT', 'KINO']);
     column(b, 36.6, 1.6, ['KINO', 'VÝSTAVA', 'DIVADLO']);
     // ------------------------------------------------ Oberstadt
     const I1 = block(b, -30.5, -38, 0, {

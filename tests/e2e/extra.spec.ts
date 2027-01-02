@@ -29,6 +29,9 @@ const start = (page: Page, done: number[]): Promise<void> =>
 for (const [from, to] of [
   [11, 13],
   [14, 15],
+  [16, 16],
+  [17, 17],
+  [18, 18],
 ])
   test(`Zusatznaechte ${from} bis ${to}: Menue, Aufgabe, Abfahrt, Ergebnis, naechste Nacht`, async ({ page }) => {
     test.setTimeout(600_000);
@@ -38,8 +41,8 @@ for (const [from, to] of [
     );
     await page.getByRole('button', { name: /außer Plan/ }).click();
     const cards = page.locator('.cards.five .card');
-    await expect(cards).toHaveCount(5);
-    await expect(page.locator('.cards.five .card.lock')).toHaveCount(15 - from);
+    await expect(cards).toHaveCount(8);
+    await expect(page.locator('.cards.five .card.lock')).toHaveCount(18 - from);
     await cards.nth(from - 11).click();
     for (let n = from; n <= to; n++) {
       await waitPlaying(page, n);

@@ -892,7 +892,7 @@ export const level: LevelDef = {
     // ------------------------------------------------ Grenzen
     for (const p of [
       [
-        [-70, -72],
+        [-72.6, -72],
         [-36, -72],
         [-36, -62],
       ],
@@ -914,8 +914,9 @@ export const level: LevelDef = {
         [66, 46],
       ],
       [
-        [-70, -72],
-        [-70, 57],
+        // Hinter den Haeusern vorbei, nicht durch ihre Wohnungen
+        [-72.6, -72],
+        [-72.6, 57],
         [-47.2, 57],
       ],
       [

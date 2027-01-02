@@ -124,3 +124,39 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 | K2 | Dokumentation, Änderungsprotokoll, 15-Minuten-Spieltest | Offen |  |  |  |  |
 | K3 | Vergleichsbilder der zwölf Neuerungen | Offen |  |  |  |  |
 | K4 | Abschlussbericht, 13 Punkte | Offen |  |  |  |  |
+
+# Nachtrag zu 0.17.0 (2. Januar 2027)
+
+Wortlaut: [auftraege/AUFTRAG_0.17.0_NACHTRAG.txt](auftraege/AUFTRAG_0.17.0_NACHTRAG.txt). Verbindlicher Teil desselben Updates. Abschließende Gesamttests erst, wenn beide Aufträge umgesetzt sind. Abschnitt 13B (Ordschonikidse) ist durch Tschernobyl ersetzt, Magadan durch Omsk.
+
+## L – Kartenänderungen
+
+| Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | Neue Reihenfolge: Workuta, Leningrad, Norilsk, Wladiwostok, Wolgograd, Jekaterinburg, Murmansk, Omsk, Nowosibirsk, Moskau; nachvollziehbare Steigerung | Offen |  |  |  |  |
+| L2 | Stabile Missions-IDs; Fortschritt, Bestzeiten, Sammlerstücke hängen nicht an der Reihenfolge; keine festen Grenzen 15/18 | Offen |  |  |  |  |
+| L3 | Spielstand: Sicherung vor der Migration, alte Abschlüsse nach Stadt, Magadan archiviert, Omsk neu ohne falsche Bestzeit, nichts verloren | Offen |  |  |  |  |
+| L4 | Jekaterinburg: Titel mit Свердловск · 1976, historische Texte bleiben beim alten Namen | Offen |  |  |  |  |
+| L5 | Jekaterinburg sichtbar und baulich aufgewertet: Industrie, Schienen, Ural, Teich, Konstruktivismus, Arbeiterviertel | Offen |  |  |  |  |
+| L6 | Jekaterinburg: mehrere Werkseingänge, Wartungswege, Schichtwechsel, Arbeitergruppen, Abkürzungen, eigene Sammlerstücke | Offen |  |  |  |  |
+| L7 | Omsk: eigene Karte mit Irtysch, Brücke, Holzhäusern, Straßenbahn, Heizrohren, Dampf; historisch geprüft | Offen |  |  |  |  |
+| L8 | Omsk: drei Wetterphasen mit Sichtweite der Miliz, Schrittgeräusch, Laternen | Offen |  |  |  |  |
+| L9 | Omsk: Fußspuren nur aus der Nähe lesbar, verwehen, keine Ortung | Offen |  |  |  |  |
+| L10 | Omsk: neun Plakate in sechs Bereichen, zwei Wege zum Ausgang, Flucht, Fahrt, Dialoge, Sammlerstück | Offen |  |  |  |  |
+| L11 | Kasan: verschlossene Akte, Freischaltung nach zehn Kapiteln mit Animation, auch für bisherige Spieler | Offen |  |  |  |  |
+| L12 | Kasan: eigene Karte, Kreml, Mauern, Holzhäuser, tatarische Beschriftung, historisch geprüft, Bodennebel | Offen |  |  |  |  |
+| L13 | Kasan: wandernde Kontrollstellen, vorhersagbar durch Beobachtung, Funk und Gespräche; Wolga, Informanten, Geister, zwei Fluchten | Offen |  |  |  |  |
+| L14 | Kasan: Anhänger, Handschuhe, Stempel, Kennzeichen im Profil, eigenes Ende, Sammlungseintrag, sichtbar hochwertiger | Offen |  |  |  |  |
+| L15 | Ordschonikidse archiviert, Bausteine weiter benutzt, nicht als neunte Zusatzmission sichtbar | Offen |  |  |  |  |
+| L16 | Tschernobyl: Herbst 1986, „Zehn Jahre später“, eigene Einordnung, respektvoll, Stadt erst seit Monaten leer | Offen |  |  |  |  |
+| L17 | Tschernobyl: Karte mit Riesenrad, Autoscooter, Wohnblocks, Kindergarten, Schule, Kulturpalast, Bussen, Kontrollpunkt, Kraftwerk in der Ferne | Offen |  |  |  |  |
+| L18 | Tschernobyl: keine Passanten, eigene Stille, seltene Bewohner, manche nicht wirklich | Offen |  |  |  |  |
+| L19 | Strahlung: vier Zonen, erkennbar, fair, Wegentscheidungen, Geigerzähler ohne Taschenplatz, missionseigene Gegenstände | Offen |  |  |  |  |
+| L20 | Der Unbekannte: Schutzanzug, Gasmaske, eigenes Verhalten, Lampe wirkt schwächer, kein Teleport | Offen |  |  |  |  |
+| L21 | Tschernobyl: eigene Erscheinungen, sparsam | Offen |  |  |  |  |
+| L22 | „Die letzte Aufzeichnung“: elf Stationen, zwei Reihenfolgen, zwei Fluchten, 15–25 Minuten | Offen |  |  |  |  |
+| L23 | Tschernobyl: eigenes Ende mit Licht im Wohnblock, Funkspruch, Stempel „Akte geschlossen“; vier Sammlerstücke | Offen |  |  |  |  |
+| L24 | Beide Auswahlansichten: Namen, Nummern, Koordinaten, Texte, Bilder, Fahrten, Ladeanimation, Ergebnis, Sammlung, Statistik, Sprachpakete, Testszenen | Offen |  |  |  |  |
+| L25 | Echte, unverwechselbare Vorschaubilder; Tschernobyl als versiegelte Akte 1986 | Offen |  |  |  |  |
+| L26 | Gemeinsame Abschlusstests nach §13 des Nachtrags | Offen |  |  |  |  |
+| L27 | Abschluss nach §14: Vorschau, Übersichten, Nachweise, Bilder, Kurzanleitung | Offen |  |  |  |  |

@@ -1,5 +1,52 @@
 # Änderungen
 
+## 0.17.0 – Die letzte Chance / «ПОСЛЕДНИЙ ШАНС» (2. Januar 2027)
+
+Grundlage: 0.16.0, Commit `8a38045`. Auftrag: [docs/auftraege/AUFTRAG_0.17.0.txt](docs/auftraege/AUFTRAG_0.17.0.txt), Stand je Anforderung: [docs/AUFGABEN_0.17.md](docs/AUFGABEN_0.17.md). Messwerte: [docs/messungen/BERICHT_0.17.0.md](docs/messungen/BERICHT_0.17.0.md). Keine Sprachausgabe erzeugt, keine Kosten.
+
+### Miliz
+
+- **Kein Kampieren mehr.** Steht ein Beamter an deinem Ziel, geht er nach 6 bis 12 Sekunden 15 bis 30 Meter weiter, kommt zu wechselnden Zeiten zurück und prüft auch andere Zugänge. Bleiben darf er nur mit Sicht oder frischem Hinweis.
+- **Der Kran in Odessa ist gelöst.** Ursache waren Überstiege und Schritte, die deinen genauen Ort durch Wände verrieten.
+- **Sichtverlust in Stufen:** 4 bis 7 Sekunden Nachverfolgung, 7 bis 14 Sekunden Suche, dann Rückkehr. Haltung, Kopf, Schritte, Funk und Musik zeigen dir, in welcher Stufe er ist.
+
+### Tasche und Sammlung
+
+- **Tasche mit acht Plätzen** und drei Schnellgriffen auf 1, 2 und 3. Das Spiel läuft weiter, während du suchst.
+- **Zehn Gegenstände:** Ersatzbatterie, 50-Prozent-Zelle, Feldration, Tonikum, Sportnahrung, Knallkörper, Taschenradio, Filzsohlen, Thermoskanne, Sicherung.
+- **Sammlung im Hauptmenü:** 28 Anhänger, 19 Paar Handschuhe, acht Andenken. Zehn sind von Anfang an frei, jede der 18 Städte hat ein eigenes Stück.
+
+### Menschen
+
+- **Mehr Gespräche:** 60 neue Einstiege, 50 Nachfragen, 42 Reaktionen. Die letzten zwölf kommen nicht wieder.
+- **Bewohner mit eigenem Wesen,** zwei bis vier Gesprächsstufen. Sie verstecken dich, geben dir etwas, werfen dich hinaus oder greifen zum Telefon.
+- **Das Telefon** lässt sich in jeder Phase unterbrechen und zerstören.
+- **Der schwarze Wolga** überwacht, kontrolliert oder kommt nach einem Anruf. Manchmal ist er harmlos.
+
+### Flucht
+
+- **Schrankausbruch** mit Umschalt und E: Die Tür trifft nur, wer davor steht. Danach liegt er rund drei Sekunden. Je Schrank einmal.
+- **Hindernisse zum Umwerfen,** fünf bis acht je Karte. Die Miliz tritt sie weg, schiebt sie, geht herum oder stürzt.
+
+### Drei neue Nächte
+
+- **Prag, Die letzte Straßenbahn:** Die Bahn fährt wirklich, gibt Deckung und übertönt Schritte. Alle außer Mischa sprechen Tschechisch.
+- **Ordschonikidse, Die Stimme der Berge:** Funkstationen abhören, peilen, der Gegner peilt zurück.
+- **Grosny, Das schwarze Feuer:** Dampf, Maschinen und drei Betriebszustände verändern die Wege.
+
+### Karte, Ankunft, Missionsende
+
+- **Landkarte** der Gebiete von 1976 als zweite Ansicht der Missionsauswahl, mit Missionsakte und Lageplan je Stadt. Die alte Ansicht bleibt die Vorgabe.
+- **Zielerfassung** in drei Stufen bis in das laufende Spielbild, danach eine eigene Kamerafahrt je Stadt. Bis zu deiner Bestätigung steht die Nacht still.
+- **Hauptmenü mit Geschichte:** Ein Wolga hält, zwei Männer steigen aus, das Licht wandert durchs Treppenhaus. Jede Runde etwas anders.
+- **Missionsende:** einsteigen, Türen zu, Blick zurück, die Miliz kommt zu spät. Dann Karte, roter Stempel und die Akte mit allen Werten.
+
+### Ton, Technik
+
+- **39 neue Klänge,** dazu ferne Ortsklänge für die drei neuen Städte.
+- **Drei Sprachpakete** liegen zur Freigabe bereit ([docs/SPRACHPAKETE.md](docs/SPRACHPAKETE.md)): 649 Zeilen, 17.965 Zeichen. Nichts davon ist erzeugt.
+- Spielstände aus 0.16 und früher laufen weiter. 13 neue Testszenen unter **Kapitel**.
+
 ## 0.16.0 – Du bist nicht allein / «ТЫ НЕ ОДИН» (28. Dezember 2026)
 
 Grundlage: 0.14.1, Commit `8611237`. Aufträge: [docs/auftraege/](docs/auftraege/), Stand je Anforderung: [docs/AUFGABEN_0.16.md](docs/AUFGABEN_0.16.md). Messwerte: [docs/messungen/BERICHT_0.16.0.md](docs/messungen/BERICHT_0.16.0.md). Eine Fassung 0.15.0 gab es nicht; was der Nachtrag daraus nennt, steckt hier. Keine Sprachausgabe erzeugt, keine Kosten.
