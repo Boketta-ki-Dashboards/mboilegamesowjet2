@@ -242,6 +242,16 @@ const MAPS: readonly LevelEntry[] = [
     ['Hör auf den Funk. Geh durch die Lücke.', 'Listen to the radio. Go through the gap.', 'Слушай рацию. Иди в просвет.'],
     () => import('./20-kazan/level').then((m) => m.level),
   ),
+  E(
+    21,
+    '21-pripyat',
+    'Tschernobyl',
+    'Chernobyl',
+    'Чернобыль',
+    'zone',
+    ['Hör auf das Klicken. Mach keinen Lärm.', 'Listen to the clicking. Make no noise.', 'Слушай щелчки. Не шуми.'],
+    () => import('./21-pripyat/level').then((m) => m.level),
+  ),
 ];
 const byId = new Map(MAPS.map((q) => [q.num, q]));
 export const entry = (n: number): LevelEntry | undefined => byId.get(n);

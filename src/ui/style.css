@@ -658,6 +658,27 @@ input[type='range'].f::-moz-range-thumb {
     0 0 8px rgba(0, 0, 0, 0.8);
   color: #ddd5bf;
 }
+/* Messgeraet der Sonderakte Prypjat */
+.geiger {
+  position: absolute;
+  left: clamp(0.8rem, 2vw, 1.8rem);
+  bottom: clamp(5.2rem, 13vh, 7.4rem);
+  width: clamp(118px, 12.5vw, 208px);
+  aspect-ratio: 208 / 132;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55));
+  transform: rotate(-1.4deg);
+  animation: geiger-in 0.5s ease-out;
+}
+@keyframes geiger-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-6deg);
+  }
+}
+.hud.mapon .geiger {
+  opacity: 0;
+}
 .hud.off {
   opacity: 0;
 }
@@ -953,6 +974,48 @@ input[type='range'].f::-moz-range-thumb {
 .mname span {
   font: italic 400 1.1rem var(--s);
   color: #cbc2a4;
+}
+.mcard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-align: center;
+  text-shadow: 0 0 1.4rem #000;
+  opacity: 0;
+  animation: mcard 8.2s ease-in-out 0.2s;
+}
+.mcard i {
+  margin-bottom: 1rem;
+  color: #b9b294;
+  font: italic 400 1.25rem var(--s);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.mcard b {
+  font-size: clamp(3rem, 8.4vw, 7rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+}
+.mcard span {
+  font-size: 1.35rem;
+  letter-spacing: 0.3em;
+  color: #cbc2a4;
+}
+@keyframes mcard {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  76% {
+    opacity: 1;
+  }
 }
 @keyframes mname {
   0%,

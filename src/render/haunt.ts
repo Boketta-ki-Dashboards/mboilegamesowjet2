@@ -861,11 +861,12 @@ export class HauntView {
     };
     if (E.visible) put(E.x, E.y, E.z, 1);
     for (const c of s.civ.list) put(c.x, c.y, c.z, 0.92);
-    put(s.friend.x, s.friend.y, s.friend.z, 0.92);
+    if (!s.veiled) put(s.friend.x, s.friend.y, s.friend.z, 0.92);
     const fd = Math.hypot(s.friend.x - p.x, s.friend.z - p.z);
     this.sp.center.set(s.friend.x, s.friend.y + 0.95, s.friend.z);
     if (
       fd < 80 &&
+      !s.veiled &&
       (fd < 4 ||
         this.act ||
         ((this.fr.intersectsSphere(this.sp) || (this.lv.mirrored && fd < 16)) && this.lv.shows(s.friend.x, s.friend.y, s.friend.z)))

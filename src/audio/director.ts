@@ -32,6 +32,7 @@ export const LAND: Record<number, readonly string[]> = {
   16: ['tram_far', 'bells_old', 'tram_far'],
   17: ['river_far', 'river_far', 'rail_far', 'dog_1'],
   18: ['flare_far', 'pump_far', 'rail_far'],
+  21: ['swing_0', 'sheet_flap_0', 'swing_1', 'far_clank_2', 'sheet_flap_1'],
 };
 /** Uebersetzt Simulationsereignisse in raeumlichen Klang. Entscheidet nichts ueber den Spielverlauf. */
 export class AudioDirector {
@@ -787,6 +788,18 @@ export class AudioDirector {
   private motor = '';
   /** Klaenge der Stadtregeln. Der Ort ist immer der wirkliche Ort des Geschehens. */
   private rule(e: RuleEvent): void {
+    if (e.k === 'tick') {
+      // Bei hoher Rate verschmelzen die Klicks zu einem Knattern
+      this.A.play('geiger_' + (e.v > 0.6 ? 2 : e.v > 0.3 ? 1 : 0), {
+        bus: 'sfx',
+        gain: 0.32 + e.v * 0.3,
+        dry: true,
+        limit: 6,
+        rate: 0.94 + Math.random() * 0.12,
+      });
+      return;
+    }
+    if (e.k === 'piece') return;
     const A = this.A;
     if (e.k === 'learn' || e.k === 'note') return;
     if (e.k === 'paper') {

@@ -4,6 +4,7 @@ import type { Fx } from './stages';
 import type { Rng } from '../engine/math';
 import type { Demo } from './demo';
 import type { Film } from './film';
+import type { CivKind } from './civilians';
 
 export type Pt2 = [number, number];
 /** Hauptregel einer Stadt. Genau eine je Kapitel; die Umsetzung steht in rules.ts. */
@@ -25,13 +26,24 @@ export type RuleId =
   | 'pair'
   | 'shutters'
   // seit 0.17
+  | 'zone'
   | 'buran'
   | 'closed'
   | 'tram'
   | 'waves'
   | 'steam';
 /** Gestalt des Gegners: Uniform oder die Arbeitskleidung der Zusatznaechte */
-export type Guise = 'militia' | 'porter' | 'lineman' | 'inspector' | 'overseer' | 'police' | 'tracker' | 'guard';
+export type Guise =
+  | 'militia'
+  | 'porter'
+  | 'lineman'
+  | 'inspector'
+  | 'overseer'
+  | 'police'
+  | 'tracker'
+  | 'guard'
+  /** Prypjat: Schutzanzug, Gasmaske, alte Lampe; spricht nie */
+  | 'unknown';
 /** Was die Zeugen dieser Nacht tun, falls sie das Abreissen wirklich sehen. Steht fest, bevor man ihnen begegnet. */
 export type Trait = 'report' | 'warn' | 'quiet';
 /** Eine handgepruefte Begegnungsvariante. Welche gilt, bestimmt der Startwert des Versuchs. */
@@ -97,6 +109,25 @@ export interface NightDef {
     /** Tor dieser Schicht */ gate?: number;
   }[];
   /** Werkstore (Jekaterinburg): Eingaenge, zwischen denen die Schicht wechselt */ gates?: { x: number; z: number; name: L10n }[];
+  /** Geraeumte Stadt (Prypjat): keine Passanten, Ermittler, Fahrzeuge und Gespraeche; Mischa erscheint erst am Ende */ deserted?: true;
+  /** Plaetze der wenigen, die noch hier sind */ souls?: Partial<
+    Record<
+      'grandma' | 'tv' | 'window' | 'warner' | 'photo',
+      { kind: CivKind; x: number; y?: number; z: number; yaw: number; sit?: boolean }
+    >
+  >;
+  /** Eigene Erscheinungen: wo man sein muss (x, z, Umkreis), wo etwas geschieht (x, z, Hoehe) */ omens?: {
+    id: string;
+    near: [number, number, number];
+    at: [number, number, number];
+    figure?: [number, number, number];
+    y?: number;
+    kind?: CivKind;
+    glow?: boolean;
+    sound?: string;
+    cue?: string;
+  }[];
+  /** Fenster, in dem im Schlussbild ein Licht angeht: x, z, Hoehe */ lone?: [number, number, number];
   /** Kontrollstellen (Kasan): Mitte der Schranke, Platz der Wache, Breite, Name und Funkspruch */ posts?: {
     x: number;
     z: number;

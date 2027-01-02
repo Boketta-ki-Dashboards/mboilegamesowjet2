@@ -278,7 +278,7 @@ export class Militia {
   /** Dauer der Blendung auf dieser Schwierigkeit; am Boden die Zeit bis zum Aufstehen. */
   get stunTime(): number {
     if (this.downed) return this.downed.sec;
-    return this.d.stun * this.rest + (this.indoors ? ROOM_STUN : 0);
+    return (this.d.stun * this.rest + (this.indoors ? ROOM_STUN : 0)) / this.visor;
   }
   private get alarm(): number {
     return Math.min(5, this.w.alarm?.() ?? 0);
@@ -600,13 +600,15 @@ export class Militia {
   }
   /** Volles Jagdtempo; ausser im Albtraum immer unter dem Sprint des Spielers. */
   private get full(): number {
-    const v = this.p.chase * this.d.speed * this.w.mods.speed * (1 + ERR.speed * this.alarm),
+    const v = this.p.chase * this.d.speed * this.w.mods.speed * (1 + ERR.speed * this.alarm) * this.surge,
       cap = this.w.cap ?? 99;
     // Wut: ein fester Aufschlag, der sich weder mit sich selbst noch mit anderen Zuschlaegen aufschaukelt
     if (this.rage > 0) return Math.min(Math.max(cap, (this.w.top ?? cap) * RAGE.cap), Math.min(cap, v) * RAGE.speed);
     return Math.min(cap, v) * this.glare;
   }
   /** Restzeit des Wutmodus nach einer vollen Blendung */ rage = 0;
+  /** Dunkle Sichtglaeser: So viel laenger muss man ihn anleuchten, und so viel kuerzer haelt es ihn auf (1 = Miliz) */ visor = 1;
+  /** Ploetzlich schneller oder ungewoehnlich ruhig (1 = wie jeder); die Obergrenze der Schwierigkeit gilt weiter */ surge = 1;
   /** Belichtung durch die Lampe, 0..1; ab BEAM.react wehrt er ab (session.ts fuehrt sie) */ exposed = 0;
   /** Tempo waehrend der Belichtung */
   private get glare(): number {

@@ -6,6 +6,10 @@ import { posterId } from '../../src/gameplay/progress';
 import { BURAN, Buran, Closed, POSTS, Works } from '../../src/gameplay/rules';
 import { segDist } from '../../src/engine/math';
 import { DT } from '../helpers/run';
+import { Dose, DOSE } from '../../src/gameplay/dose';
+import { Bot } from '../../src/gameplay/bot';
+import { Pripyat, setup, SPOTS } from '../../src/levels/21-pripyat/mission';
+import { isExtra } from '../../src/levels/order';
 
 /** Staedte des Nachtrags 0.17: Jekaterinburg, Omsk, Kasan, Prypjat */
 const L: Record<number, BuiltLevel> = {},
@@ -280,5 +284,162 @@ describe('Kasan: die geschlossene Stadt', () => {
     for (const r of s.night.routes)
       for (let i = 1; i < r.via.length; i++) expect(walk(s.level, r.via[i - 1], r.via[i]), `${r.name.de} ${i}`).toBeGreaterThan(0);
     expect(s.night.film.kind).toBe('car');
+  });
+});
+
+describe('Prypjat 1986: die Zone des Schweigens', () => {
+  const zone = async (o: SessionOpts = {}): Promise<{ s: GameSession; M: Pripyat }> => {
+    const s = new GameSession(await get(21), { seed: 100, quiet: true, ...o });
+    return { s, M: s.goal as Pripyat };
+  };
+  it('vier Stufen mit steigender Folge; die erste erholt, keine toetet, und der Zaehler warnt vor der Gefahr', () => {
+    const d = new Dose(SPOTS),
+      at = (x: number, z: number, sec: number): number => {
+        const was = d.v;
+        for (let t = 0; t < sec; t += DT) d.update(DT, x, z, 0);
+        return d.v - was;
+      };
+    d.armed = true;
+    // Vom Rand in die Mitte der Allee steigt der Messwert stetig und durchlaeuft alle vier Stufen
+    const seen = new Set<number>();
+    let last = -1;
+    for (let x = 22; x >= 0; x -= 0.5) {
+      const k = d.level(x, 45);
+      expect(k).toBeGreaterThanOrEqual(last - 1e-9);
+      last = k;
+      seen.add(Dose.zone(k));
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3, 4]);
+    const quick = at(0, 45, 3),
+      near = at(0, 45 + 11, 3),
+      edge = at(0, 45 + 14.6, 3);
+    expect(quick).toBeGreaterThan(near);
+    expect(near).toBeGreaterThan(edge);
+    expect(edge).toBeGreaterThan(0);
+    // Auch nach einer Minute im Schlimmsten lebt man; die Werte laufen an, nichts geschieht ploetzlich
+    at(0, 45, 60);
+    expect(d.v).toBe(100);
+    expect(d.breath).toBeLessThan(0.6);
+    expect(at(60, 0, 30)).toBeLessThan(0);
+    const before = d.v;
+    d.wash();
+    expect(before - d.v).toBeGreaterThan(DOSE.wash * 0.9);
+  });
+  it('jede Stelle laesst sich umgehen: kein Ziel liegt in Stufe 4, und zu jedem fuehrt ein Weg ohne Stufe 4', async () => {
+    const { s, M } = await zone(),
+      N = s.level.nav,
+      D = M.dose,
+      cost = (n: number): number => (D.level(N.x[n], N.z[n]) >= DOSE.edge[2] ? Infinity : 1),
+      spawn = s.level.b.spawn;
+    for (const d of s.level.b.devices.filter((q) => q.name && !/^tuer/.test(q.name))) {
+      expect(Dose.zone(D.level(d.x, d.z) * (d.zone ? 0.45 : 1)), d.name).toBeLessThan(4);
+      const at = { x: d.x + Math.sin(d.yaw) * 0.9, z: d.z + Math.cos(d.yaw) * 0.9 },
+        p = N.path(spawn.x, spawn.y, spawn.z, at.x, d.y - 1.1, at.z, 400000, cost);
+      expect(p, d.name).not.toBeNull();
+      for (const q of p!) expect(D.level(q.x, q.z), d.name).toBeLessThan(DOSE.edge[2] + 0.02);
+    }
+  });
+  it('elf Stationen; Schule und Kulturpalast gehen in beiden Reihenfolgen, Strom auf zwei Wegen, zwei Ausgaenge', async () => {
+    for (const [a, b, power, way] of [
+      ['tafel', 'kabinett', 'trafo', 'ruf'],
+      ['kabinett', 'tafel', 'diesel', 'weiche'],
+    ]) {
+      const { s, M } = await zone(),
+        C = M.cfg,
+        dev = (n: string) => s.level.b.devices.find((q) => q.name === n)!,
+        use = (n: string): void => {
+          M.cool.fill(0);
+          expect(M.use(dev(n)), n).toBe(true);
+        };
+      expect(M.count).toEqual([0, 11]);
+      for (const n of [
+        'wachbuch',
+        'geiger',
+        'liste',
+        'band' + C.flat,
+        a,
+        b,
+        power,
+        'park' + C.park,
+        'freq' + C.freq,
+        'quelle' + C.source,
+        way,
+      ])
+        use(n);
+      expect(M.count).toEqual([11, 11]);
+      expect(M.stage).toBe(9);
+      expect(M.way).toBe(way === 'ruf' ? 0 : 1);
+      expect(M.papers.length).toBeGreaterThanOrEqual(8);
+      // Zwischenstand laden ergibt denselben Auftrag
+      const t = (await zone({ mission: M.save() })).M;
+      expect([t.count, t.way, t.power, t.dose.armed, t.papers.length]).toEqual([M.count, M.way, M.power, true, M.papers.length]);
+    }
+  });
+  it('keine Passanten, keine Ermittler, kein Wagen; hoechstens drei Menschen, und wer fort war, kann verschwunden sein', async () => {
+    const s = new GameSession(await get(21), { seed: 5 });
+    for (let t = 0; t < 90; t += DT) s.tick(DT, NO_INPUT);
+    // Nur Erscheinungen duerfen auftauchen, nie ein Mensch auf der Strasse
+    expect(s.civ.list.filter((c) => c.role !== 'shade').map((c) => c.role)).toEqual([]);
+    expect(s.bureau.agents).toHaveLength(0);
+    expect(s.volga.active).toBe(false);
+    for (let k = 1; k < 30; k++) {
+      const c = setup(k * 977);
+      expect(c.folk).toHaveLength(3);
+      expect(c.folk).toContain('photo');
+    }
+    const M = s.goal as Pripyat;
+    M.phase = 3;
+    const go = (x: number, z: number, sec: number): void => {
+        for (let t = 0; t < sec; t += DT) {
+          for (const e of s.foes) e.grace = 5;
+          s.player.place(x, 0.2, z, 0);
+          s.tick(DT, NO_INPUT);
+        }
+      },
+      N = s.night.souls!,
+      k = M.cfg.folk.find((q) => q !== 'photo')!,
+      q = N[k]!;
+    go(q.x, q.z + 20, 0.5);
+    const there = s.civ.list.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < 2);
+    go(q.x + 2, q.z + 2, 0.5);
+    go(q.x, q.z + 24, 0.5);
+    go(q.x, q.z + 20, 0.5);
+    expect(there).toBe(true);
+    expect(s.civ.list.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < 2)).toBe(false);
+  });
+  it('Mischa zeigt sich erst nach der letzten Aufzeichnung und geht dann mit', async () => {
+    const { s } = await zone();
+    expect(s.veiled).toBe(true);
+    const b = new Bot(s);
+    b.fight = false;
+    while (s.time < 900 && s.state === 'playing' && s.stage < 8) {
+      for (const e of s.foes) e.grace = 5;
+      s.tick(DT, b.step());
+      if (s.stage < 7) expect(s.veiled).toBe(true);
+    }
+    expect(s.stage).toBe(8);
+    expect(s.veiled).toBe(false);
+  }, 60000);
+  it('der Unbekannte: geht jedem eingeschalteten Geraet nach, die Lampe irritiert ihn nur kurz, er spricht nie', async () => {
+    const s = new GameSession(await get(21), { seed: 8 }),
+      M = s.goal as Pripyat,
+      E = s.enemy,
+      said: string[] = [];
+    s.bus.on('line', (e) => e.who === 'miliz' && said.push(e.id));
+    M.phase = 5;
+    for (let t = 0; t < 1; t += DT) s.tick(DT, NO_INPUT);
+    expect(E.visor).toBeGreaterThan(1.5);
+    const d = s.level.b.devices.find((q) => q.name === 'diesel')!;
+    Object.assign(E, { x: 46, z: 30, y: 0.1 });
+    E.state = 'PATROL';
+    M.cool.fill(0);
+    M.use(d);
+    expect(E.lead).toBe('sound');
+    const normal = new GameSession(await get(6), { seed: 8 }).enemy;
+    expect(E.stunTime).toBeLessThan(normal.stunTime * 0.65);
+    E.stun(s.view());
+    s.speak('JAG_03', 'miliz', E);
+    expect(said).toHaveLength(0);
+    expect(isExtra(21)).toBe(true);
   });
 });

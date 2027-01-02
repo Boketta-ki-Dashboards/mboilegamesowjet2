@@ -257,7 +257,11 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
       else if (g === 'police') q.color.setRGB(1.25, 1.75, 1.15);
       else if (g === 'tracker') q.color.setRGB(1.5, 1.25, 1);
       else if (g === 'guard') q.color.setRGB(0.75, 1, 1.45);
-      else q.color.setRGB(1.6, 2.1, 1.5);
+      // Gummierter Schutzanzug, abgewetzt, fast schwarz
+      else if (g === 'unknown') {
+        q.color.setRGB(0.42, 0.45, 0.38);
+        q.roughness = 0.42;
+      } else q.color.setRGB(1.6, 2.1, 1.5);
   });
   // Kopfbedeckung im Raum des Kopfknochens: Lage aus der Ruhehaltung
   head.updateWorldMatrix(true, false);
@@ -299,6 +303,37 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
     );
     for (const s of [-1, 1])
       cap.add(mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 14).rotateZ(Math.PI / 2).translate(s * 0.104, -0.13, -0.005), dark));
+  } else if (g === 'unknown') {
+    // Kapuze und Gasmaske mit runden, undurchsichtigen Glaesern, Filterschlauch zur Brust
+    const rub = m(0x15171a, 0.5),
+      hood = m(0x23261f, 0.55),
+      glass = m(0x020303, 0.08, 0.6),
+      ring = m(0x5c5f60, 0.35, 0.8),
+      can = m(0x3c4234, 0.5, 0.3);
+    cap.add(
+      mesh(new THREE.SphereGeometry(0.158, 20, 16).scale(1, 1.14, 1.12).translate(0, -0.1, -0.022), hood),
+      mesh(new THREE.SphereGeometry(0.122, 20, 14).scale(1, 1.16, 0.86).translate(0, -0.13, 0.062), rub),
+      mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.075, 14).rotateX(Math.PI / 2 - 0.34).translate(0, -0.215, 0.168), rub),
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 16).rotateX(Math.PI / 2 - 0.34).translate(0, -0.236, 0.216), can),
+      mesh(
+        new THREE.TorusGeometry(0.165, 0.03, 8, 22)
+          .rotateX(Math.PI / 2)
+          .scale(1, 1.3, 1)
+          .translate(0, -0.275, -0.01),
+        hood,
+      ),
+    );
+    for (const s of [-1, 1])
+      cap.add(
+        mesh(
+          new THREE.CylinderGeometry(0.037, 0.037, 0.014, 18)
+            .rotateX(Math.PI / 2)
+            .rotateY(s * 0.34)
+            .translate(s * 0.05, -0.092, 0.158),
+          glass,
+        ),
+        mesh(new THREE.TorusGeometry(0.038, 0.0065, 8, 20).rotateY(s * 0.34).translate(s * 0.05, -0.092, 0.161), ring),
+      );
   } else if (g === 'guard') {
     // Schirmmuetze des Werkschutzes, gruenes Band
     cap.add(
@@ -342,6 +377,17 @@ function dressUp(c: Character, g: Exclude<Guise, 'militia'>): THREE.Object3D {
     // Handlampe des Werkschutzes
     tool.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 10).translate(0, -0.03, 0), m(0x26282a, 0.5, 0.5)));
     tool.add(mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.05, 12).translate(0, 0.095, 0), m(0x9aa0a4, 0.3, 0.8)));
+  } else if (g === 'unknown') {
+    // Alte Grubenlampe an einem Henkel
+    const bk = m(0x1c1e1e, 0.6, 0.4);
+    tool.add(mesh(new THREE.BoxGeometry(0.1, 0.15, 0.1).translate(0, -0.13, 0), bk));
+    tool.add(mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 18, Math.PI).translate(0, -0.05, 0), bk));
+    tool.add(
+      mesh(
+        new THREE.CylinderGeometry(0.038, 0.038, 0.03, 16).rotateX(Math.PI / 2).translate(0, -0.13, 0.06),
+        c.keep(new THREE.MeshBasicMaterial({ color: 0xffe0a8 })),
+      ),
+    );
   } else if (g === 'police') tool.add(mesh(new THREE.CylinderGeometry(0.013, 0.017, 0.46, 10).translate(0, 0.02, 0), m(0xd8d5c8, 0.5)));
   else tool.add(mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.05, 8).translate(0, -0.3, 0), m(0x5b4024)));
   return tool;

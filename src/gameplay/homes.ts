@@ -255,6 +255,8 @@ export class Homes {
     for (const g of this.gems) this.loot[g.at].push({ id: 'piece', doc: g.doc });
     this.lock();
     for (const h of this.list) {
+      // Geraeumte Stadt: niemand oeffnet, niemand kommt nach Hause
+      if (s.night.deserted) continue;
       const K = TENANTS[h.type],
         u = this.r(),
         k = this.r();

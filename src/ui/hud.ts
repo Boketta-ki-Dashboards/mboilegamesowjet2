@@ -1,3 +1,4 @@
+import { Counter } from './counter';
 import { Homes } from '../gameplay/homes';
 import { doc, LOOT, type LootId } from '../story/homes';
 import type { Route } from '../gameplay/night';
@@ -744,6 +745,17 @@ export class Hud {
     this.cueT = 2.6;
   }
   /** Missionsname nach der Ankunft: links im Bild, ohne die erste Aufgabe zu verdecken */
+  /** Titelkarte der Sonderakte: Zeitangabe, Ort, Republik und Jahr, mittig und langsam */
+  card(over: string, big: string, rows: string[]): void {
+    const e = h('div', { class: 'mcard' }, h('i', {}, over), h('b', { lang: 'ru' }, big), ...rows.map((r) => h('span', { lang: 'ru' }, r)));
+    e.addEventListener('animationend', (v) => v.target === e && e.remove());
+    this.el.append(e);
+  }
+  private meter: Counter | null = null;
+  /** Klick des Zaehlers */
+  tick(v: number): void {
+    this.meter?.tick(v);
+  }
   title(a: string, b: string): void {
     const e = h('div', { class: 'mname' }, h('b', {}, a), h('span', {}, b));
     e.addEventListener('animationend', () => e.remove());
@@ -774,6 +786,16 @@ export class Hud {
         e.classList.toggle('on', i < this.n);
         e.classList.toggle('new', was >= 0 && i === this.n - 1);
       });
+    }
+    // Messgeraet der Zone: erscheint, sobald man es wirklich an sich genommen hat
+    const D = s.dose;
+    if (D?.armed) {
+      if (!this.meter) {
+        this.meter = new Counter();
+        this.el.append(this.meter.el);
+      }
+      this.meter.update(dt, D, this.set.calmFlash);
+      this.meter.el.setAttribute('aria-label', `${t('hud.dose')} ${D.zone} / 4, ${Math.round(D.v)} %`);
     }
     const L = s.light,
       cd = L.cooldown > 0;

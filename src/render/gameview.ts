@@ -51,6 +51,7 @@ const GUISE = {
   police: 'militia',
   tracker: 'man',
   guard: 'worker',
+  unknown: 'worker',
 } as const;
 const F = new THREE.Vector3(),
   V = new THREE.Vector3(),
@@ -568,7 +569,11 @@ export class GameView {
     T.chroma = 0.5;
     T.retro = st.retro ? 1 : 0;
     T.gamma = st.gamma;
-    T.glitch = this.glitch * st.glitch + (s.canSee && s.enemy.dist(p) < 9 && s.stage >= 2 ? 0.16 * st.glitch : 0);
+    const haze = s.dose?.haze ?? 0;
+    T.glitch =
+      this.glitch * st.glitch +
+      haze * 0.42 * st.glitch * (st.calm ? 0.35 : 1) * (0.7 + 0.3 * Math.sin(s.time * 2.3)) +
+      (s.canSee && s.enemy.dist(p) < 9 && s.stage >= 2 ? 0.16 * st.glitch : 0);
     T.danger = s.threat > 0.4 ? smooth(0.4, 1, s.threat) * 0.9 : 0;
     T.fade = 0;
     // Geist: die Stadt entfaerbt sich. Nach dem Schreck bleibt die Bildmitte klar, nur die Raender verschwimmen kurz
@@ -583,7 +588,9 @@ export class GameView {
     this.shock = damp(this.shock, dz, dz > this.shock ? 20 : 3, dt);
     T.blur = 0.95 * this.shock;
     T.vignette += (st.calm ? 1.1 : 1.7) * this.shock;
-    T.sat *= 1 - 0.55 * this.shock;
+    T.sat *= (1 - 0.55 * this.shock) * (1 - 0.3 * haze);
+    T.grain += haze * 1.5 * (st.grain > 0 ? 1 : 0.4);
+    T.vignette = Math.max(T.vignette, haze);
     T.danger = Math.max(T.danger, 0.8 * this.shock);
     T.gain *= 1 - 0.14 * this.shock;
     // Lidschlag

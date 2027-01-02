@@ -1,3 +1,4 @@
+import type { Dose } from './dose';
 import { climbOf, isExtra } from '../levels/order';
 import { BURST, Bursts } from './burst';
 import { Topples } from './topple';
@@ -449,7 +450,8 @@ export class GameSession {
     if (def.night.pair) this.foes.push(officer(1));
     this.enemy = this.foes[0];
     this.enemy.plan = o.plan !== undefined ? o.plan : o.quiet ? null : choose(level, seed, o.avoid);
-    this.civ = new Civilians(level, seed, o.quiet ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
+    this.civ = new Civilians(level, seed, o.quiet || def.night.deserted ? 0 : (def.civil ?? 0.8), this.variant.folk, def.night.haunts);
+    if (def.night.guise === 'unknown') for (const E of this.foes) E.visor = 1.75;
     this.rounds = new Rounds(this);
     this.arbiter = new Arbiter(this);
     this.bureau = new Bureau(this, seed, o.difficulty ?? 'normal', o.state);
@@ -502,7 +504,7 @@ export class GameSession {
         if (this.enemy.dist(c) < 75) this.enemy.tell('witness', to.x, to.y, to.z, ask);
       }
     };
-    this.civ.onlookers = o.quiet ? 0 : def.night.rule === 'crowd' ? 4 : 2;
+    this.civ.onlookers = o.quiet || def.night.deserted ? 0 : def.night.rule === 'crowd' ? 4 : 2;
     this.civ.spots = o.quiet ? [] : b.devices.filter((q) => q.kind === 'water').map((q) => ({ x: q.x, y: q.y - 1, z: q.z }));
     this.civ.onLeave = (c) => this.bus.emit('civLeft', { x: c.x, y: c.y, z: c.z });
     const host: MissionHost = {
@@ -721,7 +723,8 @@ export class GameSession {
           const Q = [...this.variant.first, ...this.variant.beat]
             .map(([x, z]) => ({ x, y: this.level.b.baseH(x, z) + 0.2, z }))
             .filter((q) => Math.hypot(q.x - this.player.x, q.z - this.player.z) > 20 && !this.inView(q.x, q.y + 1.5, q.z));
-          if (Q.length) E.duty(Q[i % Q.length]);
+          // Der Unbekannte tritt nicht zum Dienst an: Er beobachtet erst aus der Ferne
+          if (Q.length && !this.night.deserted) E.duty(Q[i % Q.length]);
         });
       if (n >= 3) this.report(false);
       this.bus.emit('stage', { n });
@@ -837,11 +840,13 @@ export class GameSession {
     this.pursuit();
     for (const E of this.foes) this.separate(E);
     this.people(dt);
-    if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
-    this.folk.update(dt, this.exitOpen || this.stage >= 9);
+    if (!this.night.deserted) {
+      if (!this.o.quiet || this.bureau.agents.length) this.bureau.update(dt);
+      this.folk.update(dt, this.exitOpen || this.stage >= 9);
+    }
     this.hide.update(dt);
     if (!this.o.quiet || this.o.fate?.force) this.fate.update(dt);
-    if (!this.o.quiet) this.surveil.update(dt);
+    if (!this.o.quiet && !this.night.deserted) this.surveil.update(dt);
     this.everyday.update(dt);
     this.look(dt);
     if (!this.o.quiet) this.haunt(dt);
@@ -1300,7 +1305,7 @@ export class GameSession {
     }
     const F = this.friend;
     // Unterwegs nur, wenn er noch etwas hat; Plakat, Tuer und Schrank gehen immer vor
-    if (!this.talk && !F.dead && Math.abs(p.y - F.y) < 1.5) {
+    if (!this.talk && !F.dead && !this.veiled && Math.abs(p.y - F.y) < 1.5) {
       const q = this.aim(F.x, F.y + 1.35, F.z, 2.9, 0.8);
       if (near(q < 0 ? q : q + 0.7))
         best = {
@@ -1692,7 +1697,17 @@ export class GameSession {
   /** Wessen Aufnahme gerade laeuft und wie laut: setzt die Tonausgabe, liest nur die Darstellung (Mundbewegung) */
   voiced: { who: unknown; k: number } = { who: null, k: 0 };
   speak(id: string, who: 'friend' | 'civ' | 'miliz', q: Spot): void {
+    // Der Unbekannte spricht nicht
+    if (who === 'miliz' && this.night.guise === 'unknown') return;
     this.bus.emit('line', { id, who, x: q.x, y: q.y + 1.5, z: q.z, q });
+  }
+  /** Belastung in der Zone (Prypjat), sonst null */
+  get dose(): Dose | null {
+    return (this.goal as { dose?: Dose } | null)?.dose ?? null;
+  }
+  /** Geraeumte Stadt: Mischa ist bis zur letzten Aufgabenphase nicht zu sehen */
+  get veiled(): boolean {
+    return !!this.night.deserted && this.friend.phase === 'start';
   }
   private people(dt: number): void {
     const p = this.player,
@@ -2215,9 +2230,16 @@ export class GameSession {
     if (!B) return;
     const hit = this.lit() === B.E;
     B.t += dt;
-    B.v = clamp(B.v + (hit ? dt / BEAM.full : -dt / BEAM.fade), 0, 1);
+    B.v = clamp(B.v + (hit ? dt / (BEAM.full * B.E.visor) : -dt / BEAM.fade), 0, 1);
     B.E.expose(B.v);
-    if (this.hidden >= 0 || this.lampOut > 0 || !this.light.stunReady || !B.E.stunnable || B.t > BEAM.window || (B.v <= 0 && B.t > 0.3)) {
+    if (
+      this.hidden >= 0 ||
+      this.lampOut > 0 ||
+      !this.light.stunReady ||
+      !B.E.stunnable ||
+      B.t > BEAM.window * B.E.visor ||
+      (B.v <= 0 && B.t > 0.3)
+    ) {
       // Verfehlt: das kostet keine Energie, nur einen Augenblick, bis der Strahl wieder scharf steht
       this.refocus = BEAM.miss;
       B.E.expose(0);
@@ -2665,6 +2687,7 @@ export class GameSession {
   windowOn(k: number): boolean {
     const w = this.state === 'complete' ? this.goal?.window(k) : null;
     if (w !== null && w !== undefined) return w;
+    if (this.night.deserted) return false;
     return !this.winOff.has(k) && this.hours.window(k, this.time);
   }
   private horror(e: HorrorEvent): void {

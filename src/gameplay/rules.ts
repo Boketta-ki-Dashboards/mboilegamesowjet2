@@ -22,6 +22,9 @@ export type RuleEvent =
   | { k: 'use'; x: number; y: number; z: number; id: number }
   | { k: 'believed' | 'doubted'; x: number; y: number; z: number }
   | { k: 'crowd'; x: number; y: number; z: number }
+  /** Prypjat: ein Klick des Zaehlers, v = Messwert 0..1; und ein Sammlerstueck, das jemand ueberreicht */
+  | { k: 'tick'; v: number }
+  | { k: 'piece'; id: string }
   /** Kasan: Kontrollstelle angekuendigt, umgezogen oder Meldung eines Postens */
   | { k: 'post'; phase: 'call' | 'move' | 'report'; x: number; y: number; z: number; n: number }
   /** Omsk: eine neue Wetterphase beginnt */

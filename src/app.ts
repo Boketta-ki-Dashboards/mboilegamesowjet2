@@ -881,6 +881,14 @@ export class App {
       H.caption(t('hint.routes'), 6);
     });
     b.on('rule', (e) => {
+      if (e.k === 'tick') return H.tick(e.v);
+      if (e.k === 'piece') {
+        // Jemand ueberreicht es: gespeichert wie ein Fund
+        if (!this.scene && this.save.piece(e.id)) this.pieces.push(e.id);
+        H.trophy(e.id);
+        this.audio.play('stamp', { gain: 0.5, dry: true });
+        return;
+      }
       // Der erklaerende Satz kommt genau dann, wenn man die Regel im Raum erlebt
       if (e.k === 'learn') H.caption(d.night.learn[lang()], 6.5);
       else if (e.k === 'plan') H.caption(t('hint.plan' + e.route), 6);
@@ -1394,7 +1402,8 @@ export class App {
     this.begin(!this.scene, true);
     A.dispose();
     const d = this.built!.def;
-    this.hud!.title(d.title[lang()], `${d.city[lang()]} · ${d.date}`);
+    if (d.card) this.hud!.card(d.card.over[lang()], d.card.big, d.card.rows);
+    else this.hud!.title(d.title[lang()], `${d.city[lang()]} · ${d.date}`);
   }
   private tick(f: InputFrame): void {
     if (this.session) this.view?.snap(this.session);

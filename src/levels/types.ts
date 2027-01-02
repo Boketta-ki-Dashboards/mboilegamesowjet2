@@ -51,6 +51,7 @@ export interface LevelDef {
   city: L10n;
   title: L10n;
   date: string;
+  /** Eigene Titelkarte beim Start statt Titel und Datum (Sonderakte 1986) */ card?: { over: L10n; big: string; rows: string[] };
   seed: number;
   env: EnvDef;
   terrain: TerrainOpt;

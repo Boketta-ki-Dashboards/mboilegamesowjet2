@@ -99,6 +99,78 @@ export const LINES_N: Line[] = [
     'Posten rückt ab. Nächster Punkt: Universität.',
     'Post moving off. Next point: the university.',
   ),
+  // ---------------------------------------------------------------- 21 Prypjat, 1986. PRI_01 bis PRI_04 und PRI_09 ist Mischa, zehn Jahre aelter
+  L(
+    'PRI_01',
+    'friend',
+    'Если ты это слышишь — значит, ты пришёл. В школу. Девятый класс, доска. И пропуск техника во Дворце.',
+    'Wenn du das hörst, bist du gekommen. In die Schule. Neunte Klasse, die Tafel. Und die Karte des Technikers im Palast.',
+    'If you hear this, you came. Go to the school. Class nine, the blackboard. And the technician’s card in the palace.',
+  ),
+  L(
+    'PRI_02',
+    'friend',
+    'Не включай ничего лишнего. Он идёт на звук. Я не знаю, кто он.',
+    'Schalt nichts ein, was du nicht brauchst. Er geht dem Klang nach. Ich weiß nicht, wer er ist.',
+    'Turn nothing on that you don’t need. He follows the sound. I don’t know who he is.',
+  ),
+  L(
+    'PRI_03',
+    'friend',
+    'Ты близко. Иди на сигнал. И смотри на прибор.',
+    'Du bist nah. Geh dem Signal nach. Und sieh auf das Gerät.',
+    'You are close. Follow the signal. And watch the counter.',
+  ),
+  L(
+    'PRI_04',
+    'friend',
+    'Десять лет я ждал, что ты вернёшься за девятым. Я у въезда. Уходим вместе.',
+    'Zehn Jahre habe ich gewartet, dass du wegen des neunten zurückkommst. Ich bin an der Einfahrt. Wir gehen zusammen.',
+    'Ten years I waited for you to come back for the ninth. I am at the entrance. We leave together.',
+  ),
+  L(
+    'PRI_05',
+    'frau',
+    'Садись, остынет. Автобусы были в два. Я не поехала.',
+    'Setz dich, es wird kalt. Die Busse kamen um zwei. Ich bin nicht mitgefahren.',
+    'Sit down, it’s getting cold. The buses came at two. I did not go.',
+  ),
+  L('PRI_06', 'pendler', 'Тише. Сейчас новости.', 'Leise. Gleich kommen die Nachrichten.', 'Quiet. The news is about to start.'),
+  L(
+    'PRI_07',
+    'frau',
+    'Там внизу кто-то стоит. С апреля.',
+    'Da unten steht jemand. Seit April.',
+    'Someone is standing down there. Since April.',
+  ),
+  L(
+    'PRI_08',
+    'pendler',
+    'К колесу не ходи. Оно ночью крутится.',
+    'Geh nicht zum Riesenrad. Nachts dreht es sich.',
+    'Don’t go to the wheel. At night it turns.',
+  ),
+  L(
+    'PRI_09',
+    'friend',
+    'Говорит девятый. Приём. Здесь никого нет. Повторяю: никого.',
+    'Hier spricht der Neunte. Kommen. Hier ist niemand. Ich wiederhole: niemand.',
+    'This is the ninth speaking. Over. There is no one here. I repeat: no one.',
+  ),
+  L(
+    'PRI_11',
+    'pendler',
+    'В школе осталось фото. Мой класс, девятый. Я их всех помню, а лица забываю. Принеси.',
+    'In der Schule steht noch ein Foto. Meine Klasse, die Neunte. Ich weiß alle Namen, aber die Gesichter gehen. Bring es mir.',
+    'There is a photo left in the school. My class, the ninth. I know all the names, but the faces are going. Bring it to me.',
+  ),
+  L(
+    'PRI_12',
+    'pendler',
+    'Вот они. Все уехали, все живы. Возьми, это с колеса. Мне уже не на чем кататься.',
+    'Da sind sie. Alle sind weggefahren, alle leben. Nimm das, es ist vom Riesenrad. Ich habe nichts mehr zum Fahren.',
+    'There they are. They all left, they are all alive. Take this, it is from the wheel. I have nothing left to ride.',
+  ),
 ];
 export const DOCS_N: Doc[] = [
   {
@@ -119,6 +191,16 @@ export const DOCS_N: Doc[] = [
       '„In Kasan wurden nie Plakate gehängt. Trotzdem sind neun verzeichnet. Der Mann, der sie abnimmt, steht seit 1952 auf unserer Liste.“',
       '“No posters were ever put up in Kazan. Nine are on record all the same. The man taking them down has been on our list since 1952.”',
       '«В Казани плакатов никогда не вешали. Тем не менее их числится девять. Человек, который их снимает, стоит в нашем списке с 1952 года»',
+    ),
+  },
+  {
+    id: 'N21',
+    city: 21,
+    title: T('Tonband ohne Nummer', 'Tape without a number', 'Плёнка без номера'),
+    text: T(
+      '„Aufnahme vom 11. Oktober 1986, 23:12 Uhr. Zu hören sind Schritte, ein Messgerät und jemand, der leise zählt. Er zählt bis neun. Die Stadt ist seit sechs Monaten leer.“',
+      '“Recorded on 11 October 1986, 23:12. Footsteps, a counter and someone counting softly can be heard. He counts to nine. The town has been empty for six months.”',
+      '«Запись от 11 октября 1986 года, 23:12. Слышны шаги, прибор и кто-то тихо считает. Досчитывает до девяти. Город пуст полгода»',
     ),
   },
 ];
@@ -266,6 +348,11 @@ export const REGION_N: Record<number, [string, number, number, string][]> = {
     ['wires', 24, 1.1, 'wires'],
     ['dog_1', 34, 1, 'dogs'],
     ['tram_bell', 30, 0.8, 'trambell'],
+  ],
+  21: [
+    ['swing_0', 26, 0.9, 'zswing'],
+    ['sheet_flap_1', 30, 1, 'sheet'],
+    ['far_clank_1', 46, 0.9, 'zclank'],
   ],
   20: [
     ['bell_far', 46, 0.9, 'bell'],

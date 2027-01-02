@@ -24,6 +24,7 @@ export class Player {
   crouch = 0;
   sprinting = false;
   stamina = 1;
+  /** Faktor auf die Erholung, z. B. durch Belastung in der Zone */ breath = 1;
   /** Voruebergehende Wirkungen aus der Tasche (satchel.ts); 1 = keine */ boost = { walk: 1, sprint: 1, regen: 1, drain: 1 };
   exhausted = false;
   bob = 0;
@@ -83,7 +84,7 @@ export class Player {
           ? (-dt * this.boost.drain) / (8.5 * this.staminaMul)
           : this.rest > 0
             ? 0
-            : (dt * this.boost.regen) / (moving ? 8.4 : 5.6)),
+            : (dt * this.boost.regen * this.breath) / (moving ? 8.4 : 5.6)),
       0,
       1,
     );
