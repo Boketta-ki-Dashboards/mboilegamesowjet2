@@ -22,6 +22,7 @@ import { drawPoster } from '../posters/art';
 import type { Difficulty } from '../gameplay/difficulty';
 import type { Lang } from '../levels/types';
 import { h, set, time } from './dom';
+import { AtlasScreen } from './atlas';
 import { lang, setLang, t } from '../i18n/strings';
 import { ASSET_CREDITS, LIB_CREDITS } from './credits';
 import { BASE } from '../render/assets';
@@ -235,7 +236,31 @@ export class Screens {
     draw();
     return this.file(t('new.title'), box);
   }
+  /** Umschalter ueber der Missionsauswahl; die Wahl bleibt gespeichert */
+  private views(): HTMLElement {
+    const a = this.a,
+      e = h('div', { class: 'seg views' });
+    for (const k of ['chapters', 'map'] as const)
+      e.append(
+        h(
+          'button',
+          {
+            class: a.settings.missions === k ? 'on' : '',
+            onclick: () => {
+              if (a.settings.missions === k) return;
+              a.settings.missions = k;
+              a.save.write();
+              a.audio.play('page_0', { gain: 0.5, dry: true });
+              a.show('chapters', true);
+            },
+          },
+          t('at.' + k),
+        ),
+      );
+    return e;
+  }
   chapters(): HTMLElement {
+    if (this.a.settings.missions === 'map') return new AtlasScreen(this.a, this.views()).el;
     const a = this.a,
       d = a.save.data,
       g = h('div', { class: 'cards' });
@@ -313,6 +338,7 @@ export class Screens {
           ]),
         ),
       ),
+      this.views(),
     );
   }
   /** Zusatzkampagne: fuenf Naechte mit eigenem Fortschritt, Zwischenstand und Andenken. */
@@ -447,6 +473,10 @@ export class Screens {
           ['medium', 'Medium'],
           ['high', 'High'],
           ['ultra', 'Ultra'],
+        ],
+        missions: [
+          ['chapters', t('at.chapters')],
+          ['map', t('at.map')],
         ],
         touch: [
           ['auto', 'Auto'],

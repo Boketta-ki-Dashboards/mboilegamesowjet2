@@ -16,7 +16,8 @@ export const ASSET_CREDITS = [
 export const LIB_CREDITS = [
   'three.js (MIT)',
   'meshoptimizer (MIT)',
-  'Oswald, PT Serif, PT Mono (SIL Open Font License 1.1)',
+  'Oswald, PT Serif, PT Mono, Caveat (SIL Open Font License 1.1)',
+  'Natural Earth (gemeinfrei), world-atlas (ISC)',
   'Vite, TypeScript, Vitest, Playwright',
   'Blender, MPFB (Werkzeuge der Asset-Pipeline)',
 ];

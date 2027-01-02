@@ -263,4 +263,18 @@ export const PROBES17: Probe[] = [
     opts: { mission: { step: 5, v: { st: 2 } } },
     setup: (s) => away(s, 8),
   }),
+  T(12, 'ankunft', {
+    level: 14,
+    posters: 0,
+    at: { x: -40, z: 38, yaw: -Math.PI / 2 },
+    seed: 110,
+    film: true,
+    name: L('Odessa: Kartenzoom und Ankunft', 'Odesa: map zoom and arrival', 'Одесса: приближение карты и прибытие'),
+    todo: L(
+      'Lass die Zielerfassung laufen und sieh dir die Kamerafahrt an. Leertaste, Klick oder Tippen führt zum Startplatz. Jeder weitere Druck kürzt ab.',
+      'Let the targeting run and watch the camera flight. Space, click or tap takes you to the start. Every further press cuts it short.',
+      'Дай наведению отработать и посмотри пролёт камеры. Пробел, щелчок или касание ведут к месту старта. Каждое следующее нажатие ускоряет.',
+    ),
+    setup: (s) => away(s, 10),
+  }),
 ];

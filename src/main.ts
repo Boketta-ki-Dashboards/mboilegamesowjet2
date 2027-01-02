@@ -1,4 +1,6 @@
 import '@fontsource/oswald/cyrillic-400.css';
+import '@fontsource/caveat/cyrillic-600.css';
+import '@fontsource/caveat/latin-600.css';
 import '@fontsource/oswald/cyrillic-500.css';
 import '@fontsource/oswald/cyrillic-600.css';
 import '@fontsource/oswald/cyrillic-700.css';

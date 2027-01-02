@@ -25,6 +25,7 @@ export interface Probe {
   setup?: (s: GameSession) => void;
   /** Abnahmeszene der Fassung 0.16 mit ihrer Nummer aus dem Auftrag, Abschnitt 22 */ no?: number;
   /** Testszene der Fassung 0.17, ebenfalls Abschnitt 22 */ no17?: number;
+  /** Beginnt mit Zielerfassung und Ankunftsfahrt wie nach dem Start von der Landkarte */ film?: boolean;
 }
 export const PROBES: Probe[] = [
   {

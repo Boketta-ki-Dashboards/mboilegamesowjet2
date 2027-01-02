@@ -16,6 +16,10 @@ import { beginProbe, type Probe, probeOpts, PROBES } from './gameplay/probe';
 import { entry, isExtra, LEVELS, LEVEL_COUNT, native } from './levels';
 import { buildLevel, type BuiltLevel } from './levels/types';
 import { SHOUT_CS } from './story/czech';
+import { Arrival } from './ui/arrival';
+import { atlas, AtlasPainter } from './ui/atlasmap';
+import { lastView } from './ui/atlas';
+import { FLIGHTS } from './gameplay/flights';
 import { Assets, BASE } from './render/assets';
 import { loadFonts } from './render/atlas';
 import { GameView, INTRO_TIME } from './render/gameview';
@@ -23,7 +27,7 @@ import { Pipeline } from './render/pipeline';
 import { Adapt, RASTER_STEPS, STEPS } from './render/adapt';
 import { QUALITY, type Quality, type QualityName } from './render/quality';
 import { lang, setLang, STR, t } from './i18n/strings';
-import { Hud } from './ui/hud';
+import { Hud, paintMap } from './ui/hud';
 import { LOOT, RIDDLES, type LootId } from './story/homes';
 import { Screens } from './ui/screens';
 import { h, moveFocus, set } from './ui/dom';
@@ -34,6 +38,7 @@ export type GameState =
   | 'MAIN_MENU'
   | 'LOADING'
   | 'INTRO'
+  | 'ARRIVAL'
   | 'PLAYING'
   | 'PAUSED'
   | 'CAPTURE'
@@ -160,6 +165,12 @@ export class App {
       if (this.state === 'PLAYING' && !this.test) this.pause();
     };
     this.input.onDevice = (d) => document.body.classList.toggle('tch', d === 'touch');
+    // Zielerfassung und Ankunftsfahrt: Leertaste, Eingabe und E kuerzen ab
+    addEventListener('keydown', (e) => {
+      if (!this.arrival || e.repeat || !['Space', 'Enter', 'KeyE'].includes(e.code)) return;
+      e.preventDefault();
+      this.arrival.skip();
+    });
     const wake = (): void => {
       void this.audio.unlock().then(() => {
         if (this.state === 'MAIN_MENU') this.menuMusic();
@@ -443,6 +454,15 @@ export class App {
   private nav(n: Nav): void {
     const r = this.root();
     if (!r || performance.now() < this.guard) return;
+    if (this.arrival) {
+      if (n === 'ok') this.arrival.skip();
+      else if (n === 'back' || n === 'pause') {
+        // Abbrechen: Das noch laufende Laden gehoert dann niemandem mehr
+        this.loadId++;
+        this.toMenu();
+      }
+      return;
+    }
     if (this.state === 'OUTRO' && (n === 'ok' || n === 'back' || n === 'pause')) {
       this.skipOutro();
       return;
@@ -501,11 +521,11 @@ export class App {
     }
   }
   // ---------------------------------------------------------------- Kapitel
-  play(n: number, checkpoint = false): void {
+  play(n: number, checkpoint = false, film = false): void {
     if (!Number.isInteger(n) || !entry(n)) return;
     if (!this.dev && !this.save.open(n)) return;
     const go = (): void => {
-      void this.start(n, checkpoint);
+      void this.start(n, checkpoint, null, film);
     };
     if (!this.save.data.warned && !this.test) {
       this.swap(
@@ -519,9 +539,10 @@ export class App {
     }
     go();
   }
-  private async start(n: number, checkpoint: boolean, scene: Probe | null = null): Promise<void> {
+  private async start(n: number, checkpoint: boolean, scene: Probe | null = null, film = false): Promise<void> {
     const id = ++this.loadId;
-    this.input.lock();
+    // Nach der Landkarte bleibt der Zeiger frei, bis der Spieler die Ankunft bestaetigt
+    if (!film) this.input.lock();
     this.endSession();
     this.state = 'LOADING';
     this.scene = scene;
@@ -531,7 +552,27 @@ export class App {
     this.menuView?.dispose();
     this.menuView = null;
     this.still.style.opacity = '0';
-    const L = this.scr.loading(n);
+    // Filmischer Beginn nur nach dem Start von der Landkarte; Kapitelansicht, Zwischenstand und Testszene bleiben, wie sie waren
+    const P = film && !checkpoint && (scene?.film || (!scene && this.settings.arrival)) ? await atlas() : null;
+    if (id !== this.loadId) return;
+    const from = lastView() ?? AtlasPainter.fit(innerWidth, innerHeight),
+      quick = this.built?.def.num === n,
+      A = P
+        ? new Arrival(
+            { stage: this.ui, view: this.canvas, sound: (k, g = 0.5) => this.audio.play(k, { gain: g, dry: true }) },
+            P,
+            n,
+            from,
+            { done: [...this.save.data.completed, ...this.save.data.extra.completed] },
+            {
+              still: this.settings.reducedMotion || this.settings.calmCam,
+              quick: quick && !scene,
+              device: this.input.device === 'pad' ? 'pad' : this.input.device === 'touch' ? 'touch' : 'key',
+            },
+          )
+        : null,
+      L = A ?? this.scr.loading(n);
+    this.arrival = A;
     this.swap(L.el);
     this.audio.stopLoops();
     this.requality = false;
@@ -544,6 +585,8 @@ export class App {
       L.set(0.06, t('load.world'));
       await new Promise((r) => setTimeout(r, 20));
       if (!this.built || this.built.def.num !== n) this.built = buildLevel(def);
+      A?.plans(this.built);
+      await A?.calm();
       const v = new GameView(this.built, this.q, this.A, this.pipe, this.r, this.viewSettings());
       await Promise.all([v.load(), Promise.race([this.audio.unlock(), new Promise((r) => setTimeout(r, 2500))])]);
       if (id !== this.loadId) {
@@ -568,7 +611,12 @@ export class App {
         .then(() => this.audio.preload(['sir_far', 'siren_far', 'sir_near', 'siren_near', 'sir_pass']));
       if (id !== this.loadId) return;
       L.set(1);
-      this.begin(!cp && !scene);
+      if (A) {
+        // Ab hier laeuft nur die Kamera; die Sitzung beginnt erst mit der Bestaetigung
+        this.state = 'ARRIVAL';
+        this.audio.loop(def.env.ambience, 0.55, 'ambient', 2);
+        A.ready();
+      } else this.begin(!cp && !scene);
     } catch (e) {
       if (id !== this.loadId) return;
       console.error(e);
@@ -586,7 +634,7 @@ export class App {
   private scene: Probe | null = null;
   probe(id: Probe['id']): void {
     const p = PROBES.find((q) => q.id === id);
-    if (p) void this.start(p.level, false, p);
+    if (p) void this.start(p.level, false, p, p.film);
   }
   /** In diesem Lauf gefundene Sammlerstuecke */ private pieces: string[] = [];
   /** Anhaenger oder Handschuhe gewechselt: im laufenden Spiel sofort zu sehen */
@@ -825,7 +873,8 @@ export class App {
     }
     void clip;
   }
-  private begin(first: boolean): void {
+  /** Laufende Zielerfassung und Ankunftsfahrt */ private arrival: Arrival | null = null;
+  private begin(first: boolean, arrived = false): void {
     this.swap(null);
     this.input.release();
     this.input.game = true;
@@ -835,6 +884,7 @@ export class App {
     if (this.input.device !== 'touch') this.input.lock();
     const intro =
       first &&
+      !arrived &&
       !this.settings.skipIntro &&
       !this.test &&
       !(this.save.book(this.level).stats[this.level]?.deaths || this.save.book(this.level).stats[this.level]?.runs);
@@ -899,6 +949,8 @@ export class App {
     this.bot = null;
   }
   private endSession(): void {
+    this.arrival?.dispose();
+    this.arrival = null;
     this.closeSession();
     if (this.view) {
       const v = this.view;
@@ -1138,7 +1190,8 @@ export class App {
       s = this.session,
       v = this.view;
     this.r.info.reset();
-    if (this.state === 'MAIN_MENU' && this.menuView) {
+    if (this.arrival) this.arrive(dt);
+    else if (this.state === 'MAIN_MENU' && this.menuView) {
       this.menuT += dt;
       this.menuView.menu(dt, this.menuT, this.settings.reducedMotion, MENU_CAM);
       this.menuView.render();
@@ -1197,6 +1250,28 @@ export class App {
     }
     this.gl.calls = this.r.info.render.calls;
     this.gl.tris = this.r.info.render.triangles;
+  }
+  /** Zielerfassung, Fahrt und Uebergang. Solange sie laeuft, tickt die Sitzung nicht: keine Zeit, kein Verbrauch, keine Gegner. */
+  private arrive(dt: number): void {
+    const A = this.arrival!,
+      s = this.session,
+      v = this.view;
+    A.update(dt);
+    if (A.world && s && v) {
+      // Steht das Bild (ruhige Kamera, schwaches Geraet), genuegt jedes dritte Zeichnen
+      const still = A.still;
+      if (!still || A.phase !== 'flight' || this.frames % 3 === 0) {
+        v.arrive(dt, s, FLIGHTS[this.level], A.clock, A.mix, still);
+        v.render();
+      }
+    }
+    if (!A.done || !s || !v) return;
+    this.arrival = null;
+    v.landed();
+    this.begin(!this.scene, true);
+    A.dispose();
+    const d = this.built!.def;
+    this.hud!.title(d.title[lang()], `${d.city[lang()]} · ${d.date}`);
   }
   private tick(f: InputFrame): void {
     if (this.session) this.view?.snap(this.session);
@@ -1285,6 +1360,15 @@ export class App {
       }
       this.stepping = was;
       return this.api.state();
+    },
+    /** Lageplan der laufenden Karte als Bild (tools/ui-pictures.mjs) */
+    plan: (size: number) => paintMap(this.built!, size).toDataURL('image/webp', 0.72),
+    /** Ankunftsfahrt zur Sekunde t zeichnen; mix fuehrt in die Augen des Spielers */
+    flight: (t: number, mix = 0) => {
+      if (!this.session || !this.view) return;
+      for (let i = 4; i >= 0; i--) this.view.arrive(0.1, this.session, FLIGHTS[this.level], Math.max(0, t - i * 0.1), mix, false);
+      this.view.render();
+      return FLIGHTS[this.level].dur;
     },
     /** Schlussbild an die Stelle u (0..1) setzen und zeichnen. */
     outro: (u: number) => {

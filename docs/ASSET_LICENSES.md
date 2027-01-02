@@ -322,7 +322,7 @@ Alle Sammlungen stehen unter CC0 1.0. Geschnitten, gefiltert, normalisiert und i
 | Datei oder Präfix | Beschreibung |
 | --- | --- |
 | `models/statues/` | Sieben Statuen, vollstaendig prozedural modelliert auf MakeHuman-Koerpern (CC0) (04, 05); Lenin seit 0.9.1 neu: Mantel, Weste, Kopf, Haende (11) |
-| `ui/` | Kapitelbilder: unveraenderte Aufnahmen aus dem Spiel |
+| `ui/` | Kapitelbilder und Lageplaene: unveraenderte Aufnahmen aus dem Spiel (tools/ui-pictures.mjs) |
 | `audio/mus_waltz.mp3` | „Вальс полярной ночи“, Komposition Niklas Boketta, aus legacy/original-game.html uebertragen und neu instrumentiert |
 | `audio/mus_` | Musikflaechen, numerisch synthetisiert (08) |
 | `audio/amb_` | Umgebungsgeraeusche, synthetisiert (08) |
@@ -365,5 +365,8 @@ Statuen, Gebäude, Straßen, Schilder, Banner, Schneefall und alle übrigen Baut
 | PT Serif (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-serif |
 | PT Mono (Fontsource) | OFL-1.1 | https://fontsource.org/fonts/pt-mono |
 | Noto Sans Georgian (Fontsource), nur Tbilissi | OFL-1.1 | https://fontsource.org/fonts/noto-sans-georgian |
+| Caveat (Fontsource), Handschrift im Atlas | OFL-1.1 | https://fontsource.org/fonts/caveat |
+| Natural Earth, Umrisse des Atlas (src/ui/atlas-geo.json), Grenzen auf 1976 bearbeitet | gemeinfrei | https://www.naturalearthdata.com |
+| world-atlas 2.0.2, Aufbereitung dieser Umrisse | ISC | https://github.com/topojson/world-atlas |
 | Piper (Werkzeug, nicht ausgeliefert) | GPL-3.0 | https://github.com/OHF-Voice/piper1-gpl |
 | Hi-Fi TTS (Trainingsgrundlage der Stimme dmitri) | CC-BY-4.0 | https://www.openslr.org/109/ |

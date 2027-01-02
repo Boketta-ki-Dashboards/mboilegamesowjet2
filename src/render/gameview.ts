@@ -1,8 +1,10 @@
 import { FilmView } from './film';
+import { pose, type Flight } from '../gameplay/flights';
+import { Vehicle } from './vehicle';
 import { MissionView } from './missionview';
 import { DAILY_ACT } from '../gameplay/things';
 import { Mirrors } from './mirror';
-import { RIDE, SHOT } from '../gameplay/film';
+import { along, locate, RIDE, SHOT } from '../gameplay/film';
 import { HIT_TIME } from '../enemies/phantom';
 import * as THREE from 'three';
 import type { BuiltLevel } from '../levels/types';
@@ -511,6 +513,7 @@ export class GameView {
         inside = s.hidden >= 0 && !(s.lockerPhase === 'enter' && s.lockerT < 0.34);
       this.body.update(dt, p, { lightOn: lit, hidden: s.hidden >= 0, t: this.t });
       this.handle = damp(this.handle, 0, 4.5, dt);
+      this.greet = Math.min(1, damp(this.greet, 1.02, 3.4, dt));
       this.hands.visible = !inside;
       cam.updateMatrixWorld();
       if (!inside)
@@ -519,7 +522,7 @@ export class GameView {
           speed: p.speed,
           sprint: p.sprinting,
           aim: s.beam ? 1 : 0,
-          low: Math.max(this.leapK, s.hidden >= 0 ? 0.3 : 0),
+          low: Math.max(this.leapK, s.hidden >= 0 ? 0.3 : 0, 1 - this.greet),
           fall: fl ? smooth(0, 0.16, fl.t / CLASH.fall) * (1 - smooth(0.62, 0.95, fl.t / CLASH.fall)) : 0,
           grip: this.gripK,
           tug: this.tug * this.tugS,
@@ -874,6 +877,95 @@ export class GameView {
     T.fade = Math.max(1 - smooth(0, 0.25, t), cut(SHOT.inside), cut(SHOT.out), smooth(SHOT.dark + 0.6, SHOT.end - 0.1, t));
     this.level.update(dt, this.t, s, cam, this.pipe.sh || this.pipe.h, this.flash);
   }
+  private guest: Vehicle | null = null;
+  /** Hand mit Lampe kommt nach der Ankunft von unten ins Bild, 0..1 */ private greet = 1;
+  /**
+   * Ankunftsfahrt (gameplay/flights.ts): dieselbe Szene, in der gleich gespielt wird. Die Sitzung steht dabei still; `mix` fuehrt
+   * von der Fahrt in die Augen des Spielers.
+   */
+  arrive(dt: number, s: GameSession, f: Flight, t: number, mix: number, still: boolean): void {
+    this.t += dt;
+    const q = pose(f, t, still),
+      p = s.player,
+      cam = this.cam,
+      k = smooth(0, 1, mix),
+      e = this.L.def.env;
+    cam.position.set(...q.at);
+    cam.lookAt(V.set(...q.look));
+    if (k > 0) {
+      const from = new THREE.Quaternion().copy(cam.quaternion);
+      E.set(p.pitch, p.yaw, 0);
+      cam.position.lerp(V.set(p.x, p.vy + p.eyeH, p.z), k);
+      cam.quaternion.setFromEuler(E);
+      cam.quaternion.slerpQuaternions(from, cam.quaternion.clone(), smooth(0.05, 0.95, mix));
+    }
+    cam.fov = lerp(q.fov, this.set.fov, k);
+    cam.near = 0.1;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const R = f.ride;
+    if (R && !still) {
+      if (!this.guest) {
+        this.guest = new Vehicle(R.kind, R.tint, R.plate, 1, this.level.shared);
+        this.scene.add(this.guest.root);
+      }
+      const d = Math.max(0, t - R.from) * R.speed,
+        { length } = locate(R.path, 0, 0),
+        w = along(R.path, Math.min(length, d));
+      this.guest.root.visible = d < length && mix < 0.6;
+      this.guest.update(
+        dt,
+        this.t,
+        { x: w.x, z: w.z, h: w.h, d, v: R.speed, a: 0, steer: 0, door: 0, light: 1, gate: 0 },
+        (x, z) => this.L.b.baseH(x, z),
+        R.y,
+      );
+    }
+    this.mission?.update(dt, this.t);
+    this.body.c.root.visible = this.hands.visible = false;
+    this.views.forEach((v) => (v.c.root.visible = false));
+    this.spot.intensity = this.scareL.intensity = this.fill.intensity = 0;
+    this.spot.visible = true;
+    this.beam.visible = false;
+    this.flash.i = 0;
+    this.haunt.act = null;
+    this.haunt.update(dt, this.t, s, cam, 0);
+    this.rules.update(dt, s, cam);
+    const T = this.pipe.p;
+    // Weitsicht in der Hoehe, am Boden der Nebel des Spiels
+    this.level.moving = this.level.whole = k < 0.75;
+    this.level.shared.uFogD.value = e.fogDensity * lerp(lerp(f.fog ?? 0.42, 0.8, smooth(0.3, 1, t / f.dur)), 1, k);
+    Object.assign(T, {
+      t: this.t,
+      sat: e.sat,
+      gain: e.gain,
+      glitch: 0,
+      danger: 0,
+      blur: 0,
+      rip: 0,
+      trace: 0,
+      edge: 0,
+      chroma: 0.4,
+      vignette: 1,
+      fade: 0,
+    });
+    T.tint.setRGB(...e.tint);
+    T.grain = this.set.grain;
+    T.bloom = this.set.bloom ? 1 : 0;
+    T.retro = this.set.retro ? 1 : 0;
+    T.gamma = this.set.gamma;
+    this.level.update(dt, this.t, s, cam, this.pipe.sh || this.pipe.h, this.flash);
+    if (mix >= 1) this.landed();
+  }
+  /** Ankunft beendet: normale Sichtpruefung, Gastfahrzeug weg, die Hand hebt die Lampe */
+  landed(): void {
+    this.level.moving = this.level.whole = false;
+    this.cam.near = 0.055;
+    this.guest?.dispose();
+    this.guest?.root.removeFromParent();
+    this.guest = null;
+    this.greet = 0;
+  }
   /** Menuekamera: ruhige Fahrt vor echter Levelkulisse. */
   menu(dt: number, t: number, still: boolean, at: { x: number; y: number; z: number; lx: number; ly: number; lz: number }): void {
     this.t += dt;
@@ -969,6 +1061,7 @@ export class GameView {
     this.chars.forEach((c) => c.dispose());
     this.haunt.dispose();
     this.films.forEach((f) => f.dispose());
+    this.guest?.dispose();
     this.mission?.dispose();
     this.mirrors?.dispose();
     this.hands?.dispose();

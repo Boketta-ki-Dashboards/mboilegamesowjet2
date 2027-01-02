@@ -743,6 +743,12 @@ export class Hud {
     this.cue.classList.add('on');
     this.cueT = 2.6;
   }
+  /** Missionsname nach der Ankunft: links im Bild, ohne die erste Aufgabe zu verdecken */
+  title(a: string, b: string): void {
+    const e = h('div', { class: 'mname' }, h('b', {}, a), h('span', {}, b));
+    e.addEventListener('animationend', () => e.remove());
+    this.el.append(e);
+  }
   objective(a: string, b: string, dur = 5): void {
     this.obj.replaceChildren(h('b', {}, a), h('span', {}, b));
     this.obj.classList.add('on');

@@ -26,6 +26,8 @@ export interface Settings {
   lang: Lang;
   difficulty: Difficulty;
   skipIntro: boolean;
+  /** Missionsauswahl: Karteikarten oder Landkarte */ missions: 'chapters' | 'map';
+  /** Filmischer Missionsbeginn nach der Landkarte */ arrival: boolean;
   hints: boolean;
   crosshair: boolean;
   mapHelp: boolean;
@@ -95,6 +97,8 @@ export const DEFAULTS: Settings = {
   lang: 'de',
   difficulty: 'normal',
   skipIntro: false,
+  missions: 'chapters',
+  arrival: true,
   hints: true,
   crosshair: true,
   mapHelp: false,
@@ -139,7 +143,7 @@ export const DEFAULTS: Settings = {
   mishaFate: true,
 };
 export const GROUPS = {
-  gameplay: ['difficulty', 'skipIntro', 'hints', 'crosshair', 'mapHelp', 'mishaFate'],
+  gameplay: ['difficulty', 'missions', 'arrival', 'skipIntro', 'hints', 'crosshair', 'mapHelp', 'mishaFate'],
   graphics: ['quality', 'scale', 'adaptive', 'grain', 'grainAmt', 'vignette', 'bloom', 'retro', 'gamma', 'fps', 'fpsLimit'],
   audio: ['master', 'sfx', 'music', 'ambient', 'voice', 'enemy', 'scareVol', 'dynamic', 'softHorror'],
   controls: ['sens', 'padSens', 'deadzone', 'invertY', 'vibration', 'touch', 'keys'],
@@ -172,6 +176,7 @@ const ENUM: Partial<Record<keyof Settings, readonly string[]>> = {
   difficulty: ['easy', 'normal', 'hard'],
   quality: ['auto', 'low', 'medium', 'high', 'ultra'],
   touch: ['auto', 'on', 'off'],
+  missions: ['chapters', 'map'],
 };
 /** Unbekannte/ungueltige Werte fallen auf den Standard zurueck; Zahlen werden begrenzt. */
 export function cleanSettings(raw: unknown): Settings {

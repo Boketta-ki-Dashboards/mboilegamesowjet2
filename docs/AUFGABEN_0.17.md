@@ -84,14 +84,14 @@ Status: **Offen**, **In Arbeit**, **Fertig** (im Spiel erreichbar und geprüft),
 
 | Kennung | Anforderung | Status | Wo | Geprüft | Selbst ausprobieren | Einschränkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| H1 | Umschalter Kapitel / Karte, Wahl bleibt gespeichert, alte Ansicht unverändert | Offen |  |  |  |  |
-| H2 | Karte: 18 Städte am richtigen Ort, verschieben, zoomen, Touch, Controller, Zustände, weiche Fahrt | Offen |  |  |  |  |
-| H3 | Missionsakte mit allen neun Angaben | Offen |  |  |  |  |
-| H4 | Zielerfassung in drei Stufen bis zum Stadtgrundriss aus echten Kartendaten | Offen |  |  |  |  |
-| H5 | Beobachtungsfenster mit echtem Spielbild, öffnet sich auf die volle Fläche | Offen |  |  |  |  |
-| H6 | Eigene Kamerafahrt je Stadt, nicht durch Wände; ruhige Schleife bis zur Bestätigung | Offen |  |  |  |  |
-| H7 | Übergang in die Ich-Perspektive; vorher läuft nichts | Offen |  |  |  |  |
-| H8 | Überspringbar, Schnellstart bei erneutem Versuch, reduzierte Bewegung, keine künstliche Wartezeit | Offen |  |  |  |  |
+| H1 | Umschalter Kapitel / Karte, Wahl bleibt gespeichert, alte Ansicht unverändert | Getestet | `src/ui/screens.ts` `views()`, `settings.missions` | `atlas.test.ts`, Bildprobe | Kapitel wählen → oben [Kapitel] [Karte] | Vorgabe bleibt die Kapitelansicht |
+| H2 | Karte: 18 Städte am richtigen Ort, verschieben, zoomen, Touch, Controller, Zustände, weiche Fahrt | Getestet | `src/ui/atlas.ts`, `atlasmap.ts`, `geo.ts`, `atlas-geo.json`, `tools/atlas-geo.py` | `atlas.test.ts` (Lage, Entfernungen, Zoom, Treffer), Bildprobe Mac, Handy hoch und quer | Ziehen, Rad, zwei Finger, Pfeile, Steuerkreuz | Umrisse aus Natural Earth, Grenzen auf 1976 nachgezogen; Höhenlinien sind stilisiert |
+| H3 | Missionsakte mit allen neun Angaben | Getestet | `src/ui/atlas.ts` `file()`, `src/levels/brief.json`, `tools/brief.mts`, `tools/ui-pictures.mjs` | `atlas.test.ts`, Bildprobe | Stadt antippen: Akte rechts, Lageplan angeheftet |  |
+| H4 | Zielerfassung in drei Stufen bis zum Stadtgrundriss aus echten Kartendaten | Getestet | `src/ui/arrival.ts` | `atlas.test.ts` (Reihenfolge der Stufen), Bildfolge Moskau und Prag | Karte → Mission starten | Stadtgrundriss kommt aus denselben Daten wie die Karte im Spiel |
+| H5 | Beobachtungsfenster mit echtem Spielbild, öffnet sich auf die volle Fläche | Getestet | `src/ui/arrival.ts` `hunt()`, `GameView.arrive()` | `atlas.test.ts`, Bildfolge | Karte → Mission starten | Dasselbe 3D-Bild wie im Spiel, keine zweite Welt |
+| H6 | Eigene Kamerafahrt je Stadt, nicht durch Wände; ruhige Schleife bis zur Bestätigung | Getestet | `src/gameplay/flights.ts` | `flights.test.ts` (18 Wege, Abstand zu Wänden und Boden, ruhiger Lauf, nahtlose Schleife), Bildfolge aller Städte | Karte → Mission starten, nicht drücken | Kleine Dinge ohne Kollision (Lampenköpfe, Baumkronen) prüft der Test nicht, nur die Bildprobe |
+| H7 | Übergang in die Ich-Perspektive; vorher läuft nichts | Getestet | `App.arrive()`, `GameView.arrive()`, `landed()` | Browserlauf Testszene 12: Zeit 0, Ladung 100 % bis zur Bestätigung | Leertaste, Klick oder Tippen | Gegner, Uhr und Verbrauch stehen, weil die Sitzung erst danach tickt |
+| H8 | Überspringbar, Schnellstart bei erneutem Versuch, reduzierte Bewegung, keine künstliche Wartezeit | Getestet | `src/ui/arrival.ts` `skip()`, `still`, `quick` | `atlas.test.ts`, Browserlauf | Dreimal drücken; Einstellungen → Gameplay und Barrierearmut | Wird das Gerät in der Fahrt langsamer als etwa 13 Bilder je Sekunde, steht das Bild |
 
 ## I – Hauptmenü und Missionsende (§16, §17)
 
